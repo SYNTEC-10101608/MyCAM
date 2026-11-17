@@ -32,7 +32,6 @@ namespace MyCAM.Editor
 			IsFixedToolVecEditable = true;
 			IsTraverseEditable = true;
 			IsFlyCutEditable = true;
-			IsAutoOrderEditable = true;
 			IsPathCompensateEditable = true;
 			IsMicroJointEditable = true;
 			IsExtendedGCodeEditable = true;
@@ -51,7 +50,6 @@ namespace MyCAM.Editor
 		public bool IsFixedToolVecEditable;
 		public bool IsTraverseEditable;
 		public bool IsFlyCutEditable;
-		public bool IsAutoOrderEditable;
 		public bool IsPathCompensateEditable;
 		public bool IsMicroJointEditable;
 		public bool IsExtendedGCodeEditable;
@@ -639,6 +637,11 @@ namespace MyCAM.Editor
 
 		public void SetProcessPath( bool isNeedProcess )
 		{
+			// Keep path order action active during property changes
+			if( m_CurrentAction is PathOrderAction orderAction ) {
+				orderAction.ChangePathProperties( null, isNeedProcess );
+				return;
+			}
 			// one shot edit, multi edit supported
 			if( !ValidateBeforeOneShotEdit( out List<string> szPathIDList, true ) ) {
 				return;
@@ -659,6 +662,11 @@ namespace MyCAM.Editor
 
 		public void SetPathLayer( int nTechLayer )
 		{
+			// Keep path order action active during property changes
+			if( m_CurrentAction is PathOrderAction orderAction ) {
+				orderAction.ChangePathProperties( nTechLayer, null );
+				return;
+			}
 			// one shot edit, multi edit supported
 			if( !ValidateBeforeOneShotEdit( out List<string> szPathIDList, true ) ) {
 				return;
@@ -740,48 +748,25 @@ namespace MyCAM.Editor
 		#endregion
 
 		// sort API
-		public void SetManualOrder()
+		public void StartPathOrder()
 		{
-			if( IsSameAction( EditActionType.ManualOrder ) ) {
+			if( IsSameAction( EditActionType.PathOrder ) ) {
 				m_CurrentAction.End();
 				return;
 			}
 			EndActionIfNotDefault();
-			ManualOrderAction action = new ManualOrderAction( m_DataManager, m_Viewer, m_TreeView, m_ViewManager, m_DefaultAction as SelectPathAction );
-
-			// change order will cause tree node color change, so need to refresh tree
-			action.ShowOrderData += () => ShowAllCAMData( true );
-			action.RaiseActionStart += ManualStartIO;
-			action.NeedDoOptimized += DoOptimizeIKContinuity;
-
-			StartEditAction( action );
-		}
-
-		public void AutoSortProcess()
-		{
-			if( IsSameAction( EditActionType.AutoSortPath ) ) {
-				m_CurrentAction.End();
-				return;
-			}
-
-			EndActionIfNotDefault();
-
-			AutoSortPathAction action = new AutoSortPathAction( m_DataManager, m_DefaultAction as SelectPathAction );
-			action.SortCompleted += ( newPathIDList ) =>
+			PathOrderAction action = new PathOrderAction(
+				m_DataManager, m_Viewer, m_TreeView, m_ViewManager, m_DefaultAction as SelectPathAction );
+			action.BeginOrder += () => ManualStartIO( true );
+			action.UpdateOrderDisplay += () => m_IndexRenderer.Show();
+			action.FinishOrder += hasChanges =>
 			{
-				//apply new order
-				m_DataManager.SetSortedPathIDList( newPathIDList );
-
-				// optimize IK continuity after sorting
-				DoOptimizeIKContinuity();
-
-				// reset select to first path after sort, to avoid confusion, and also trigger select related data refresh
-				if( m_DefaultAction is SelectPathAction selectAction ) {
-					selectAction.ClearSelection();
-					selectAction.SelectPathByID( m_DataManager.PathIDList.First() );
+				if( hasChanges ) {
+					OptimizeIKContinuityData();
 				}
+				ManualStartIO( false );
+				ShowAllCAMData();
 			};
-
 			StartEditAction( action );
 		}
 
@@ -925,7 +910,6 @@ namespace MyCAM.Editor
 				editableInfo.IsMicroJointEditable = false;
 				editableInfo.IsRCornerEditable = false;
 				editableInfo.IsContourEditable = false;
-				editableInfo.IsAutoOrderEditable = false;
 			}
 
 			// closed path editable only: start point, overcut, lead line, change lead dir

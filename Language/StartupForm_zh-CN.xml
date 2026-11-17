@@ -85,10 +85,8 @@
 	<Message ID="m_tsbFixedToolVec_ToolTip" Content="调整孔路径的姿态" />
 	<Message ID="m_tsbOptimizeIK" Content="优化轴向" />
 	<Message ID="m_tsbOptimizeIK_ToolTip" Content="优化所有路径之间的旋转轴角度" />
-	<Message ID="m_tsbManualOrder" Content="手动排序" />
-	<Message ID="m_tsbManualOrder_ToolTip" Content="手动排序路径" />
-	<Message ID="m_tsbAutoOrder" Content="自动排序" />
-	<Message ID="m_tsbAutoOrder_ToolTip" Content="选择自动排序路径的方式" />
+	<Message ID="m_tsbPathOrder" Content="路径排序" />
+	<Message ID="m_tsbPathOrder_ToolTip" Content="调整路径加工顺序" />
 	<Message ID="m_tsbSetTraverseData" Content="空移" />
 	<Message ID="m_tsbSetTraverseData_ToolTip" Content="调整选择路径的空移方式" />
 	<Message ID="m_tsbEntryAndExitSetting" Content="进入/退出" />

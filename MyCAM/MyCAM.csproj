@@ -92,15 +92,14 @@
     <Compile Include="Editor\Action\CAD\PlaceRingShapeAction.cs" />
     <Compile Include="Editor\Action\CAD\WireDiscreteVertexAction.cs" />
     <Compile Include="Editor\Action\CAM\AddPathAction.cs" />
-    <Compile Include="Editor\Action\CAM\AutoSortPathAction.cs" />
     <Compile Include="Editor\Action\CAM\CalibrationREFAction.cs" />
     <Compile Include="Editor\Action\CAM\ContourEditAction.cs" />
     <Compile Include="Editor\Action\CAM\ExtendedGCodeAction.cs" />
     <Compile Include="Editor\Action\CAM\LockABAction.cs" />
     <Compile Include="Editor\Action\CAM\FlyCutAction.cs" />
-    <Compile Include="Editor\Action\CAM\ManualOrderAction.cs" />
     <Compile Include="Editor\Action\CAM\PathCompensationAction.cs" />
     <Compile Include="Editor\Action\CAM\PathEditAction.cs" />
+    <Compile Include="Editor\Action\CAM\PathOrderAction.cs" />
     <Compile Include="Editor\Action\CAM\RCornerAction.cs" />
     <Compile Include="Editor\Action\CAM\CNCThreePointAction.cs" />
     <Compile Include="Editor\Action\MeasureAction.cs" />
@@ -143,12 +142,6 @@
     <Compile Include="Editor\Dialog\GlassDXFImportDlg.Designer.cs">
       <DependentUpon>GlassDXFImportDlg.cs</DependentUpon>
     </Compile>
-    <Compile Include="Editor\Dialog\AutoSortPathDlg.cs">
-      <SubType>Form</SubType>
-    </Compile>
-    <Compile Include="Editor\Dialog\AutoSortPathDlg.Designer.cs">
-      <DependentUpon>AutoSortPathDlg.cs</DependentUpon>
-    </Compile>
     <Compile Include="Editor\Dialog\LockMSAxisDlg.cs">
       <SubType>Form</SubType>
     </Compile>
@@ -180,11 +173,14 @@
     <Compile Include="Editor\Dialog\MicroJointDlg.Designer.cs">
       <DependentUpon>MicroJointDlg.cs</DependentUpon>
     </Compile>
-    <Compile Include="Editor\Dialog\OrderDialog.cs">
+    <Compile Include="Editor\Dialog\PathOrderDlg.cs">
       <SubType>Form</SubType>
     </Compile>
-    <Compile Include="Editor\Dialog\OrderDialog.Designer.cs">
-      <DependentUpon>OrderDialog.cs</DependentUpon>
+    <Compile Include="Editor\Dialog\PathOrderDlg.Designer.cs">
+      <DependentUpon>PathOrderDlg.cs</DependentUpon>
+    </Compile>
+    <Compile Include="Editor\Dialog\DraggableGridView.cs">
+      <SubType>Component</SubType>
     </Compile>
     <Compile Include="Editor\Dialog\RCornerDlg.cs">
       <SubType>Form</SubType>
@@ -467,9 +463,6 @@
       <DependentUpon>GlassDXFImportDlg.cs</DependentUpon>
       <SubType>Designer</SubType>
     </EmbeddedResource>
-    <EmbeddedResource Include="Editor\Dialog\AutoSortPathDlg.resx">
-      <DependentUpon>AutoSortPathDlg.cs</DependentUpon>
-    </EmbeddedResource>
     <EmbeddedResource Include="Editor\Dialog\ExtendedGCodeDlg.resx">
       <DependentUpon>ExtendedGCodeDlg.cs</DependentUpon>
     </EmbeddedResource>
@@ -479,9 +472,6 @@
     <EmbeddedResource Include="Editor\Dialog\MicroJointDlg.resx">
       <DependentUpon>MicroJointDlg.cs</DependentUpon>
     </EmbeddedResource>
-    <EmbeddedResource Include="Editor\Dialog\OrderDialog.resx">
-      <DependentUpon>OrderDialog.cs</DependentUpon>
-    </EmbeddedResource>
     <EmbeddedResource Include="Editor\Dialog\PathCompensateDlg.resx">
       <DependentUpon>PathCompensateDlg.cs</DependentUpon>
     </EmbeddedResource>
@@ -490,6 +480,9 @@
     </EmbeddedResource>
     <EmbeddedResource Include="Editor\Dialog\PathEditDlg.resx">
       <DependentUpon>PathEditDlg.cs</DependentUpon>
+    </EmbeddedResource>
+    <EmbeddedResource Include="Editor\Dialog\PathOrderDlg.resx">
+      <DependentUpon>PathOrderDlg.cs</DependentUpon>
     </EmbeddedResource>
     <EmbeddedResource Include="Editor\Dialog\PatternSettingDlg.resx">
       <DependentUpon>PatternSettingDlg.cs</DependentUpon>

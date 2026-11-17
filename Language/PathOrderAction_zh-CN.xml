@@ -1,0 +1,6 @@
+<?xml version="1.0" encoding="utf-8"?>
+<ResMap>
+  <Message ID="NoPathSelected" Content="[操作提醒]未选取任何路径" />
+  <Message ID="CannotGetPathCraftInfo" Content="无法获取路径 {0} 的加工资讯" />
+  <Message ID="SortFailed" Content="排序未产生有效结果，已保留原顺序。" />
+</ResMap>

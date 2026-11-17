@@ -1,0 +1,6 @@
+<?xml version="1.0" encoding="utf-8"?>
+<ResMap>
+  <Message ID="NoPathSelected" Content="[Operation Reminder] No toolpath selected" />
+  <Message ID="CannotGetPathCraftInfo" Content="Unable to retrieve processing information for toolpath {0}" />
+  <Message ID="SortFailed" Content="Sorting produced no valid result. The original order has been preserved." />
+</ResMap>

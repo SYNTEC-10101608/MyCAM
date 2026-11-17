@@ -632,14 +632,9 @@ namespace MyCAM
 		}
 
 		// sort
-		void m_tsbManualOrder_Click( object sender, EventArgs e )
+		void m_tsbPathOrder_Click( object sender, EventArgs e )
 		{
-			m_CAMEditor.SetManualOrder();
-		}
-
-		void m_tsbAutoOrder_Click( object sender, EventArgs e )
-		{
-			m_CAMEditor.AutoSortProcess();
+			m_CAMEditor.StartPathOrder();
 		}
 
 		// post parameter setting
@@ -949,9 +944,8 @@ namespace MyCAM
 						m_tsbEntryAndExitSetting.BackColor = DEFAULT_BtnColor;
 						OnCAMDlgActionStatusChange( actionStatus );
 						break;
-					case EditActionType.ManualOrder:
-						m_tsbManualOrder.BackColor = DEFAULT_BtnColor;
-						OnCAMDlgActionStatusChange( actionStatus );
+					case EditActionType.PathOrder:
+						m_tsbPathOrder.BackColor = DEFAULT_BtnColor;
 						break;
 					case EditActionType.Measure:
 						m_tsbMeasureCAM.BackColor = DEFAULT_BtnColor;
@@ -1008,9 +1002,8 @@ namespace MyCAM
 					m_tsbEntryAndExitSetting.BackColor = ON_ButtonColor;
 					OnCAMDlgActionStatusChange( actionStatus );
 					break;
-				case EditActionType.ManualOrder:
-					m_tsbManualOrder.BackColor = ON_ButtonColor;
-					OnCAMDlgActionStatusChange( actionStatus );
+				case EditActionType.PathOrder:
+					m_tsbPathOrder.BackColor = ON_ButtonColor;
 					break;
 				case EditActionType.Measure:
 					m_tsbMeasureCAM.BackColor = ON_ButtonColor;
@@ -1032,7 +1025,7 @@ namespace MyCAM
 			m_tsbToolVec.Enabled = editableInfo.IsToolVecEditable;
 			m_tsbToolVecReverse.Enabled = editableInfo.IsToolVecReverseEditable;
 			m_tsbFixedToolVec.Enabled = editableInfo.IsFixedToolVecEditable;
-			m_tsbAutoOrder.Enabled = editableInfo.IsAutoOrderEditable;
+			m_tsbPathOrder.Enabled = true;
 			m_tsbReverse.Enabled = editableInfo.IsPathReverseEditable;
 			m_tsbPathCompensation.Enabled = editableInfo.IsPathCompensateEditable;
 			m_tsbMicroJoint.Enabled = editableInfo.IsMicroJointEditable;
@@ -1843,11 +1836,8 @@ namespace MyCAM
 			m_tsbOptimizeIK.Text = m_LanguageManager.TryGetString( "m_tsbOptimizeIK", m_tsbOptimizeIK.Text );
 			m_tsbOptimizeIK.ToolTipText = m_LanguageManager.TryGetString( "m_tsbOptimizeIK_ToolTip", m_tsbOptimizeIK.ToolTipText );
 
-			m_tsbManualOrder.Text = m_LanguageManager.TryGetString( "m_tsbManualOrder", m_tsbManualOrder.Text );
-			m_tsbManualOrder.ToolTipText = m_LanguageManager.TryGetString( "m_tsbManualOrder_ToolTip", m_tsbManualOrder.ToolTipText );
-
-			m_tsbAutoOrder.Text = m_LanguageManager.TryGetString( "m_tsbAutoOrder", m_tsbAutoOrder.Text );
-			m_tsbAutoOrder.ToolTipText = m_LanguageManager.TryGetString( "m_tsbAutoOrder_ToolTip", m_tsbAutoOrder.ToolTipText );
+			m_tsbPathOrder.Text = m_LanguageManager.TryGetString( "m_tsbPathOrder", m_tsbPathOrder.Text );
+			m_tsbPathOrder.ToolTipText = m_LanguageManager.TryGetString( "m_tsbPathOrder_ToolTip", m_tsbPathOrder.ToolTipText );
 
 			m_tsbSetTraverseData.Text = m_LanguageManager.TryGetString( "m_tsbSetTraverseData", m_tsbSetTraverseData.Text );
 			m_tsbSetTraverseData.ToolTipText = m_LanguageManager.TryGetString( "m_tsbSetTraverseData_ToolTip", m_tsbSetTraverseData.ToolTipText );
