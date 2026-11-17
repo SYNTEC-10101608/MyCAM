@@ -1,4 +1,4 @@
-using MyCAM.App;
+﻿using MyCAM.App;
 using MyCAM.Data;
 using MyCAM.Helper;
 using OCC.gp;
@@ -27,53 +27,54 @@ namespace MyCAM.Editor
 		public Action<bool> FinishOrder;
 		public Action BeginOrder;
 
-		public void ChangePathProperties( int? techLayer, bool? processPath )
+		public void ChangePathProperties( int? nTechLayer, bool? isProcessPath )
 		{
-			List<string> selectedIDs = m_SelectPathAction.GetSelectedIDs();
-			if( selectedIDs.Count == 0 ) {
+			List<string> selectedIDList = m_SelectPathAction.GetSelectedIDs();
+			if( selectedIDList.Count == 0 ) {
 				MyApp.Logger.ShowOnLogPanel( m_LanguageManager.TryGetString( "NoPathSelected", NO_PATH_SELECTED ), MyApp.NoticeType.Hint );
 				return;
 			}
 			// Update only the requested properties
-			List<string> changedIDs = new List<string>();
-			foreach( string pathID in selectedIDs ) {
-				CraftData craftData = m_CraftDataByID[ pathID ];
-				if( techLayer.HasValue && craftData.TechLayer != techLayer.Value ) {
-					int previousLayer = craftData.TechLayer;
-					craftData.TechLayer = techLayer.Value;
-					if( craftData.TechLayer != previousLayer ) {
-						changedIDs.Add( pathID );
+			List<string> changedIDList = new List<string>();
+			foreach( string szPathID in selectedIDList ) {
+				CraftData craftData = m_CraftDataMap[ szPathID ];
+				if( nTechLayer.HasValue && craftData.TechLayer != nTechLayer.Value ) {
+					int nPreviousLayer = craftData.TechLayer;
+					craftData.TechLayer = nTechLayer.Value;
+					if( craftData.TechLayer != nPreviousLayer ) {
+						changedIDList.Add( szPathID );
 					}
 				}
-				if( processPath.HasValue && craftData.ProcessPath != processPath.Value ) {
-					craftData.ProcessPath = processPath.Value;
-					m_ProcessChanged = true;
-					changedIDs.Add( pathID );
+				if( isProcessPath.HasValue && craftData.ProcessPath != isProcessPath.Value ) {
+					craftData.ProcessPath = isProcessPath.Value;
+					m_isProcessChanged = true;
+					changedIDList.Add( szPathID );
 				}
 			}
-			if( changedIDs.Count == 0 ) {
+			if( changedIDList.Count == 0 ) {
 				return;
 			}
 			// Pause selection sync while updating the view
-			m_IsSyncing = true;
+			m_isSyncing = true;
 			try {
-				m_ViewManager.UpdatePaths( changedIDs );
-				foreach( string pathID in changedIDs ) {
-					m_ViewManager.UpdatePathNodeForeColor( pathID, !m_CraftDataByID[ pathID ].ProcessPath );
+				m_ViewManager.UpdatePaths( changedIDList );
+				foreach( string szPathID in changedIDList ) {
+					m_ViewManager.UpdatePathNodeForeColor( szPathID, !m_CraftDataMap[ szPathID ].ProcessPath );
 				}
 				m_Viewer.UpdateView();
 			}
 			finally {
 				// Restore selection sync even if update fails
-				m_IsSyncing = false;
+				m_isSyncing = false;
 			}
-			SetSelection( selectedIDs );
+			SetSelection( selectedIDList );
 			UpdateRows();
 		}
 
 		public override void Start()
 		{
 			base.Start();
+
 			// Prepare path data before starting selection and display
 			if( !InitializeCraftData() ) {
 				base.End();
@@ -100,15 +101,15 @@ namespace MyCAM.Editor
 
 		bool InitializeCraftData()
 		{
-			foreach( string pathID in m_DataManager.PathIDList ) {
-				if( !DataGettingHelper.GetCraftDataByID( pathID, out CraftData craftData ) ) {
+			foreach( string szPathID in m_DataManager.PathIDList ) {
+				if( !DataGettingHelper.GetCraftDataByID( szPathID, out CraftData craftData ) ) {
 					MyApp.Logger.ShowOnLogPanel(
 						string.Format( m_LanguageManager.TryGetString( "CannotGetPathCraftInfo", CANNOT_GET_PATH_CRAFT_INFO ),
-							m_DataManager.GetPathName( pathID ) ),
+							m_DataManager.GetPathName( szPathID ) ),
 						MyApp.NoticeType.Warning );
 					return false;
 				}
-				m_CraftDataByID.Add( pathID, craftData );
+				m_CraftDataMap.Add( szPathID, craftData );
 			}
 			return true;
 		}
@@ -126,10 +127,10 @@ namespace MyCAM.Editor
 
 		public override void End()
 		{
-			if( m_IsEnding ) {
+			if( m_isEnding ) {
 				return;
 			}
-			m_IsEnding = true;
+			m_isEnding = true;
 			UpdateFlagDisplay( null );
 			m_SelectPathAction.SelectionChange -= OnSelectionChanged;
 			if( m_Dialog != null ) {
@@ -146,48 +147,50 @@ namespace MyCAM.Editor
 				m_Dialog = null;
 			}
 
-			List<string> selectedIDs = m_SelectPathAction.GetSelectedIDs();
+			List<string> selectedIDList = m_SelectPathAction.GetSelectedIDs();
+
 			// Refresh display and optimize IK when needed
-			FinishOrder?.Invoke( m_HasAppliedChanges || m_ProcessChanged );
+			FinishOrder?.Invoke( m_isOrderChanged || m_isProcessChanged );
+
 			// Restore selection after the tree is refreshed
-			SetSelection( selectedIDs );
+			SetSelection( selectedIDList );
 			m_SelectPathAction.End();
 			base.End();
 		}
 
 		void OnSelectionChanged()
 		{
-			if( !m_IsSyncing && m_Dialog != null ) {
+			if( !m_isSyncing && m_Dialog != null ) {
 				m_Dialog.SetSelectedPathIDs( m_SelectPathAction.GetSelectedIDs() );
 				UpdateOperationState();
 			}
 		}
 
-		void OnDialogSelectionChanged( List<string> selectedIDs )
+		void OnDialogSelectionChanged( List<string> selectedIDList )
 		{
-			if( m_IsSyncing ) {
+			if( m_isSyncing ) {
 				return;
 			}
-			SetSelection( selectedIDs );
+			SetSelection( selectedIDList );
 			UpdateOperationState();
 		}
 
 		void UpdateOperationState()
 		{
-			string flagName = m_FlagID == null ? null : m_DataManager.GetPathTree().First( path => path.UID == m_FlagID ).Name;
-			m_Dialog.SetOperationState( m_OrderIDs, m_SelectPathAction.GetSelectedIDs(), m_FlagID, flagName );
-			UpdateFlagDisplay( m_ShowFlag ? m_FlagID : null );
+			string szFlagName = m_szFlagID == null ? null : m_DataManager.GetPathTree().First( path => path.UID == m_szFlagID ).Name;
+			m_Dialog.SetOperationState( m_OrderIDList, m_SelectPathAction.GetSelectedIDs(), m_szFlagID, szFlagName );
+			UpdateFlagDisplay( m_isFlagShown ? m_szFlagID : null );
 		}
 
-		void UpdateFlagDisplay( string flagID )
+		void UpdateFlagDisplay( string szFlagID )
 		{
 			MultiSelectTreeView tree = m_TreeView as MultiSelectTreeView;
 			if( tree == null ) {
 				return;
 			}
 			TreeNode nextNode = null;
-			if( flagID != null ) {
-				m_ViewManager.TreeNodeMap.TryGetValue( flagID, out nextNode );
+			if( szFlagID != null ) {
+				m_ViewManager.TreeNodeMap.TryGetValue( szFlagID, out nextNode );
 			}
 			if( ReferenceEquals( m_FlagNode, nextNode ) ) {
 				return;
@@ -195,9 +198,9 @@ namespace MyCAM.Editor
 			// Clear the old flag and restore path color
 			if( m_FlagNode != null ) {
 				tree.SetFlagNode( m_FlagNode, false );
-				string oldID = m_FlagNode.Tag as string;
-				if( oldID != null ) {
-					m_ViewManager.UpdatePathNodeForeColor( oldID, !m_CraftDataByID[ oldID ].ProcessPath );
+				string szOldID = m_FlagNode.Tag as string;
+				if( szOldID != null ) {
+					m_ViewManager.UpdatePathNodeForeColor( szOldID, !m_CraftDataMap[ szOldID ].ProcessPath );
 				}
 			}
 			m_FlagNode = nextNode;
@@ -208,173 +211,180 @@ namespace MyCAM.Editor
 
 		void OnManualModeChanged( bool isManual )
 		{
-			m_ShowFlag = isManual;
+			m_isFlagShown = isManual;
 			UpdateOperationState();
 		}
 
-		bool TryGetSingleSelection( out string pathID )
+		bool TryGetSingleSelection( out string szPathID )
 		{
-			List<string> selectedIDs = m_SelectPathAction.GetSelectedIDs();
-			pathID = selectedIDs.Count == 1 ? selectedIDs[ 0 ] : null;
-			if( pathID != null ) {
+			List<string> selectedIDList = m_SelectPathAction.GetSelectedIDs();
+			szPathID = selectedIDList.Count == 1 ? selectedIDList[ 0 ] : null;
+			if( szPathID != null ) {
 				return true;
 			}
 			return false;
 		}
 
-		void OnManualMove( int direction )
+		void OnManualMove( int nDirection )
 		{
-			if( !TryGetSingleSelection( out string pathID ) ) {
+			if( !TryGetSingleSelection( out string szPathID ) ) {
 				return;
 			}
-			int index = m_OrderIDs.IndexOf( pathID );
+			int nIndex = m_OrderIDList.IndexOf( szPathID );
+
 			// Zero moves the path to the top
-			int destination = direction == 0 ? 0 : index + direction;
-			if( destination < 0 || destination >= m_OrderIDs.Count || destination == index ) {
+			int nDestinationIndex = nDirection == 0 ? 0 : nIndex + nDirection;
+			if( nDestinationIndex < 0 || nDestinationIndex >= m_OrderIDList.Count || nDestinationIndex == nIndex ) {
 				return;
 			}
-			List<string> order = new List<string>( m_OrderIDs );
-			order.RemoveAt( index );
-			order.Insert( destination, pathID );
-			CommitOrder( order );
+			List<string> orderList = new List<string>( m_OrderIDList );
+			orderList.RemoveAt( nIndex );
+			orderList.Insert( nDestinationIndex, szPathID );
+			CommitOrder( orderList );
 		}
 
 		void OnSetFlag()
 		{
-			if( TryGetSingleSelection( out string pathID ) ) {
-				m_FlagID = pathID;
+			if( TryGetSingleSelection( out string szPathID ) ) {
+				m_szFlagID = szPathID;
 				UpdateOperationState();
 			}
 		}
 
 		void OnMoveAfterFlag()
 		{
-			if( !TryGetSingleSelection( out string pathID ) ) {
+			if( !TryGetSingleSelection( out string szPathID ) ) {
 				return;
 			}
-			if( m_FlagID == null ) {
+			if( m_szFlagID == null ) {
 				return;
 			}
-			OnMoveRequested( new List<string> { pathID }, m_FlagID, true );
+			OnMoveRequested( new List<string> { szPathID }, m_szFlagID, true );
+
 			// Move the flag to the selected path
-			m_FlagID = pathID;
+			m_szFlagID = szPathID;
 			UpdateOperationState();
 		}
 
 		void OnSortRequested( SortParams parameters )
 		{
 			HashSet<string> selectedSet = new HashSet<string>( m_SelectPathAction.GetSelectedIDs() );
+
 			// Keep selected paths in the current order
-			List<string> input = m_OrderIDs.Where( selectedSet.Contains ).ToList();
-			if( input.Count < 2 ) {
+			List<string> inputList = m_OrderIDList.Where( selectedSet.Contains ).ToList();
+			if( inputList.Count < 2 ) {
 				return;
 			}
-			List<string> result;
+			List<string> resultList;
 			if( parameters.Method == SortMethod.ShortestPath ) {
-				result = PathSortHelper.SortByShortestPath( input, input[ 0 ] );
+				resultList = PathSortHelper.SortByShortestPath( inputList, inputList[ 0 ] );
 			}
 			else {
 				RotaryAxis rotaryAxis = parameters.CylinderAxis == CylinderAxisType.X ? RotaryAxis.X
 					: parameters.CylinderAxis == CylinderAxisType.Y ? RotaryAxis.Y : RotaryAxis.Z;
 				gp_Dir axis = RotateAxisDef.RotaryAxisToDir( rotaryAxis );
-				result = parameters.Method == SortMethod.CylinderVertical
-					? PathSortHelper.SortCylinderVertical( input, axis, new gp_Pnt(),
+				resultList = parameters.Method == SortMethod.CylinderVertical
+					? PathSortHelper.SortCylinderVertical( inputList, axis, new gp_Pnt(),
 						parameters.IsRotationDescending, parameters.IsExtrusionDescending, parameters.RotationBandwidth_deg )
-					: PathSortHelper.SortCylinderHorizontal( input, axis, new gp_Pnt(),
+					: PathSortHelper.SortCylinderHorizontal( inputList, axis, new gp_Pnt(),
 						parameters.IsExtrusionDescending, parameters.IsRotationDescending, parameters.ExtrusionBandwidth_mm );
 			}
-			HashSet<string> inputSet = new HashSet<string>( input );
+			HashSet<string> inputSet = new HashSet<string>( inputList );
+
 			// Reject missing, duplicate, or unexpected paths
-			if( result == null || result.Count != input.Count || new HashSet<string>( result ).Count != input.Count
-				|| !inputSet.SetEquals( result ) ) {
+			if( resultList == null || resultList.Count != inputList.Count || new HashSet<string>( resultList ).Count != inputList.Count
+				|| !inputSet.SetEquals( resultList ) ) {
 				MyApp.Logger.ShowOnLogPanel( m_LanguageManager.TryGetString( "SortFailed", SORT_FAILED ), MyApp.NoticeType.Warning );
 				return;
 			}
 			// Insert sorted paths at the first selected position
-			int firstIndex = m_OrderIDs.FindIndex( inputSet.Contains );
-			List<string> remaining = m_OrderIDs.Where( id => !inputSet.Contains( id ) ).ToList();
-			remaining.InsertRange( firstIndex, result );
-			CommitOrder( remaining );
+			int nFirstIndex = m_OrderIDList.FindIndex( inputSet.Contains );
+			List<string> remainingList = m_OrderIDList.Where( szID => !inputSet.Contains( szID ) ).ToList();
+			remainingList.InsertRange( nFirstIndex, resultList );
+			CommitOrder( remainingList );
 		}
 
-		void SetSelection( List<string> selectedIDs )
+		void SetSelection( List<string> selectedIDList )
 		{
 			// Prevent selection events from syncing back
-			m_IsSyncing = true;
+			m_isSyncing = true;
 			try {
 				m_SelectPathAction.ClearSelection();
-				foreach( string pathID in selectedIDs ) {
-					m_SelectPathAction.SelectPathByID( pathID );
+				foreach( string szPathID in selectedIDList ) {
+					m_SelectPathAction.SelectPathByID( szPathID );
 				}
 			}
 			finally {
 				// Restore selection sync even if selection fails
-				m_IsSyncing = false;
+				m_isSyncing = false;
 			}
 		}
 
-		void OnMoveRequested( List<string> selectedIDs, string targetID, bool after )
+		void OnMoveRequested( List<string> selectedIDList, string szTargetID, bool isAfter )
 		{
-			if( selectedIDs.Contains( targetID ) ) {
+			if( selectedIDList.Contains( szTargetID ) ) {
 				return;
 			}
-			HashSet<string> selectedSet = new HashSet<string>( selectedIDs );
+			HashSet<string> selectedSet = new HashSet<string>( selectedIDList );
+
 			// Keep moved paths in the current order
-			List<string> movedIDs = m_OrderIDs.Where( selectedSet.Contains ).ToList();
-			if( movedIDs.Count == 0 ) {
+			List<string> movedIDList = m_OrderIDList.Where( selectedSet.Contains ).ToList();
+			if( movedIDList.Count == 0 ) {
 				return;
 			}
-			List<string> remainingIDs = m_OrderIDs.Where( id => !selectedSet.Contains( id ) ).ToList();
+			List<string> remainingIDList = m_OrderIDList.Where( szID => !selectedSet.Contains( szID ) ).ToList();
+
 			// Find the target after removing selected paths
-			int targetIndex = remainingIDs.IndexOf( targetID );
-			if( targetIndex < 0 ) {
+			int nTargetIndex = remainingIDList.IndexOf( szTargetID );
+			if( nTargetIndex < 0 ) {
 				return;
 			}
-			remainingIDs.InsertRange( targetIndex + ( after ? 1 : 0 ), movedIDs );
-			CommitOrder( remainingIDs );
+			remainingIDList.InsertRange( nTargetIndex + ( isAfter ? 1 : 0 ), movedIDList );
+			CommitOrder( remainingIDList );
 		}
 
-		void CommitOrder( List<string> order )
+		void CommitOrder( List<string> orderList )
 		{
-			if( order.SequenceEqual( m_DataManager.PathIDList ) ) {
+			if( orderList.SequenceEqual( m_DataManager.PathIDList ) ) {
 				return;
 			}
-			List<string> selectedIDs = m_SelectPathAction.GetSelectedIDs();
+			List<string> selectedIDList = m_SelectPathAction.GetSelectedIDs();
+
 			// Pause selection sync while rebuilding the tree
-			m_IsSyncing = true;
+			m_isSyncing = true;
 			try {
 				// Update the official order before refreshing the view
-				m_DataManager.SetSortedPathIDList( new List<string>( order ) );
-				m_HasAppliedChanges = true;
+				m_DataManager.SetSortedPathIDList( new List<string>( orderList ) );
+				m_isOrderChanged = true;
 				m_ViewManager.SyncPathTree( m_DataManager.GetPathTree() );
-				UpdateFlagDisplay( m_ShowFlag ? m_FlagID : null );
+				UpdateFlagDisplay( m_isFlagShown ? m_szFlagID : null );
 				UpdateOrderDisplay.Invoke();
 				m_Viewer.UpdateView();
 			}
 			finally {
 				// Restore selection sync even if refresh fails
-				m_IsSyncing = false;
+				m_isSyncing = false;
 			}
 			// Restore selection using the same path IDs
-			SetSelection( selectedIDs );
+			SetSelection( selectedIDList );
 			UpdateRows();
 		}
 
 		void UpdateRows()
 		{
-			List<PathOrderRow> rows = new List<PathOrderRow>();
-			IReadOnlyList<PathTreeItem> paths = m_DataManager.GetPathTree();
-			m_OrderIDs = paths.Select( path => path.UID ).ToList();
-			for( int i = 0; i < paths.Count; i++ ) {
-				CraftData craftData = m_CraftDataByID[ paths[ i ].UID ];
-				rows.Add( new PathOrderRow {
-					PathID = paths[ i ].UID,
+			List<PathOrderRow> rowList = new List<PathOrderRow>();
+			IReadOnlyList<PathTreeItem> pathList = m_DataManager.GetPathTree();
+			m_OrderIDList = pathList.Select( path => path.UID ).ToList();
+			for( int i = 0; i < pathList.Count; i++ ) {
+				CraftData craftData = m_CraftDataMap[ pathList[ i ].UID ];
+				rowList.Add( new PathOrderRow {
+					PathID = pathList[ i ].UID,
 					NewOrder = i + 1,
 					TechLayer = craftData.TechLayer,
 					ProcessPath = craftData.ProcessPath
 				} );
 			}
-			m_Dialog.SetRows( rows );
+			m_Dialog.SetRows( rowList );
 			OnSelectionChanged();
 		}
 
@@ -382,19 +392,19 @@ namespace MyCAM.Editor
 		readonly TreeView m_TreeView;
 		readonly ViewManager m_ViewManager;
 		readonly SelectPathAction m_SelectPathAction;
-		readonly Dictionary<string, CraftData> m_CraftDataByID = new Dictionary<string, CraftData>();
+		readonly Dictionary<string, CraftData> m_CraftDataMap = new Dictionary<string, CraftData>();
 		readonly LanguageManager.LanguageManager m_LanguageManager = new LanguageManager.LanguageManager( "PathOrderAction" );
 		const string NO_PATH_SELECTED = "[操作提醒]未選取任何路徑";
 		const string CANNOT_GET_PATH_CRAFT_INFO = "無法獲取路徑 {0} 的加工資訊";
 		const string SORT_FAILED = "排序未產生有效結果，已保留原順序。";
-		List<string> m_OrderIDs;
+		List<string> m_OrderIDList;
 		PathOrderDlg m_Dialog;
-		bool m_IsSyncing;
-		bool m_IsEnding;
-		bool m_HasAppliedChanges;
-		bool m_ProcessChanged;
-		string m_FlagID;
+		bool m_isSyncing;
+		bool m_isEnding;
+		bool m_isOrderChanged;
+		bool m_isProcessChanged;
+		string m_szFlagID;
 		TreeNode m_FlagNode;
-		bool m_ShowFlag = true;
+		bool m_isFlagShown = true;
 	}
 }

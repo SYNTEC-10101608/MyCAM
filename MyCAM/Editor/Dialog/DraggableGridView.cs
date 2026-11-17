@@ -1,4 +1,4 @@
-using System;
+﻿using System;
 using System.Collections.Generic;
 using System.ComponentModel;
 using System.Drawing;
@@ -27,39 +27,39 @@ namespace MyCAM.Editor
 				.Select( row => row.Index ).ToList();
 		}
 
-		public void SetSelectedRowIndices( IReadOnlyList<int> rowIndices )
+		public void SetSelectedRowIndices( IReadOnlyList<int> rowIndexList )
 		{
 			// Block selection events during row updates
-			m_SelectionUpdateDepth++;
+			m_nSelectionUpdateDepth++;
 			try {
-				HashSet<int> selectedIndices = new HashSet<int>( rowIndices );
+				HashSet<int> selectedIndexSet = new HashSet<int>( rowIndexList );
 				ClearSelection();
 				foreach( DataGridViewRow row in Rows ) {
-					row.Selected = selectedIndices.Contains( row.Index );
+					row.Selected = selectedIndexSet.Contains( row.Index );
 				}
 			}
 			finally {
 				// Restore event handling even if selection fails
-				m_SelectionUpdateDepth--;
+				m_nSelectionUpdateDepth--;
 			}
 		}
 
 		public void BeginRowsUpdate()
 		{
-			m_SelectionUpdateDepth++;
+			m_nSelectionUpdateDepth++;
 			CancelGesture();
 			AnchorRowIndex = INVALID_ROW_INDEX;
 		}
 
 		public void EndRowsUpdate()
 		{
-			m_SelectionUpdateDepth--;
+			m_nSelectionUpdateDepth--;
 		}
 
 		protected override void OnSelectionChanged( EventArgs e )
 		{
 			base.OnSelectionChanged( e );
-			if( m_SelectionUpdateDepth == 0 ) {
+			if( m_nSelectionUpdateDepth == 0 ) {
 				SelectedRowsChanged?.Invoke( GetSelectedRowIndices() );
 			}
 		}
@@ -69,7 +69,7 @@ namespace MyCAM.Editor
 			if( e.Button == MouseButtons.Left && HitTest( e.X, e.Y ).RowIndex >= 0 ) {
 				Focus();
 				Capture = true;
-				m_IsRowGesture = true;
+				m_isRowGesture = true;
 				HandleRowMouseDown( e );
 				return;
 			}
@@ -78,7 +78,7 @@ namespace MyCAM.Editor
 
 		protected override void OnMouseMove( MouseEventArgs e )
 		{
-			if( m_IsRowGesture ) {
+			if( m_isRowGesture ) {
 				HandleRowMouseMove( e );
 				return;
 			}
@@ -87,27 +87,28 @@ namespace MyCAM.Editor
 
 		protected override void OnMouseUp( MouseEventArgs e )
 		{
-			if( m_IsRowGesture && e.Button == MouseButtons.Left ) {
-				List<int> draggedRows = null;
-				int targetIndex = INVALID_ROW_INDEX;
-				bool after = false;
-				int clickedIndex = INVALID_ROW_INDEX;
+			if( m_isRowGesture && e.Button == MouseButtons.Left ) {
+				List<int> draggedRowIndexList = null;
+				int nTargetIndex = INVALID_ROW_INDEX;
+				bool isAfter = false;
+				int nClickedIndex = INVALID_ROW_INDEX;
+
 				// Separate a completed drag from a single click
-				if( m_ActiveDrag != null && UpdateDropTarget( e.Location ) ) {
-					draggedRows = m_ActiveDrag;
-					targetIndex = m_DropRowIndex;
-					after = m_DropAfter;
+				if( m_ActiveDragRowIndexList != null && UpdateDropTarget( e.Location ) ) {
+					draggedRowIndexList = m_ActiveDragRowIndexList;
+					nTargetIndex = m_nDropRowIndex;
+					isAfter = m_isDropAfter;
 				}
-				else if( m_ActiveDrag == null && m_ClickPending
-					&& m_DragRowIndex >= 0 && m_DragRowIndex < Rows.Count ) {
-					clickedIndex = m_DragRowIndex;
+				else if( m_ActiveDragRowIndexList == null && m_isClickPending
+					&& m_nDragRowIndex >= 0 && m_nDragRowIndex < Rows.Count ) {
+					nClickedIndex = m_nDragRowIndex;
 				}
 				CancelGesture();
-				if( draggedRows != null ) {
-					MoveRequested?.Invoke( draggedRows, targetIndex, after );
+				if( draggedRowIndexList != null ) {
+					MoveRequested?.Invoke( draggedRowIndexList, nTargetIndex, isAfter );
 				}
-				else if( clickedIndex >= 0 ) {
-					SetSelectedRowIndices( new[] { clickedIndex } );
+				else if( nClickedIndex >= 0 ) {
+					SetSelectedRowIndices( new[] { nClickedIndex } );
 					SelectedRowsChanged?.Invoke( GetSelectedRowIndices() );
 				}
 				return;
@@ -117,7 +118,7 @@ namespace MyCAM.Editor
 
 		protected override void OnMouseCaptureChanged( EventArgs e )
 		{
-			if( !Capture && m_IsRowGesture ) {
+			if( !Capture && m_isRowGesture ) {
 				CancelGesture();
 			}
 			base.OnMouseCaptureChanged( e );
@@ -125,7 +126,7 @@ namespace MyCAM.Editor
 
 		protected override bool ProcessCmdKey( ref Message msg, Keys keyData )
 		{
-			if( keyData == Keys.Escape && m_IsRowGesture ) {
+			if( keyData == Keys.Escape && m_isRowGesture ) {
 				CancelGesture();
 				return true;
 			}
@@ -134,7 +135,7 @@ namespace MyCAM.Editor
 
 		protected override void OnMouseWheel( MouseEventArgs e )
 		{
-			if( m_ActiveDrag != null ) {
+			if( m_ActiveDragRowIndexList != null ) {
 				Point point = PointToClient( MousePosition );
 				if( ClientRectangle.Contains( point ) ) {
 					ScrollDuringDrag( e.Delta, point );
@@ -146,51 +147,53 @@ namespace MyCAM.Editor
 
 		void HandleRowMouseDown( MouseEventArgs e )
 		{
-			m_DragArmed = false;
-			m_ClickPending = false;
+			m_isDragArmed = false;
+			m_isClickPending = false;
 			m_MouseDownPoint = e.Location;
-			m_DragRowIndex = HitTest( e.X, e.Y ).RowIndex;
-			bool ctrl = ( ModifierKeys & Keys.Control ) != 0;
-			bool shift = ( ModifierKeys & Keys.Shift ) != 0;
-			List<int> selectedIndices = GetSelectedRowIndices();
+			m_nDragRowIndex = HitTest( e.X, e.Y ).RowIndex;
+			bool isCtrlPressed = ( ModifierKeys & Keys.Control ) != 0;
+			bool isShiftPressed = ( ModifierKeys & Keys.Shift ) != 0;
+			List<int> selectedIndexList = GetSelectedRowIndices();
+
 			// Select rows between the anchor and clicked row
-			if( shift ) {
+			if( isShiftPressed ) {
 				if( AnchorRowIndex < 0 || AnchorRowIndex >= Rows.Count ) {
-					AnchorRowIndex = m_DragRowIndex;
+					AnchorRowIndex = m_nDragRowIndex;
 				}
-				if( !ctrl ) {
-					selectedIndices.Clear();
+				if( !isCtrlPressed ) {
+					selectedIndexList.Clear();
 				}
-				for( int i = Math.Min( AnchorRowIndex, m_DragRowIndex ); i <= Math.Max( AnchorRowIndex, m_DragRowIndex ); i++ ) {
-					if( !selectedIndices.Contains( i ) ) {
-						selectedIndices.Add( i );
+				for( int i = Math.Min( AnchorRowIndex, m_nDragRowIndex ); i <= Math.Max( AnchorRowIndex, m_nDragRowIndex ); i++ ) {
+					if( !selectedIndexList.Contains( i ) ) {
+						selectedIndexList.Add( i );
 					}
 				}
 			}
-			else if( ctrl ) {
+			else if( isCtrlPressed ) {
 				// Toggle the clicked row in the selection
-				if( !selectedIndices.Remove( m_DragRowIndex ) ) {
-					selectedIndices.Add( m_DragRowIndex );
+				if( !selectedIndexList.Remove( m_nDragRowIndex ) ) {
+					selectedIndexList.Add( m_nDragRowIndex );
 				}
-				AnchorRowIndex = m_DragRowIndex;
+				AnchorRowIndex = m_nDragRowIndex;
 			}
 			else {
-				if( !selectedIndices.Contains( m_DragRowIndex ) ) {
-					selectedIndices = new List<int> { m_DragRowIndex };
+				if( !selectedIndexList.Contains( m_nDragRowIndex ) ) {
+					selectedIndexList = new List<int> { m_nDragRowIndex };
 				}
-				AnchorRowIndex = m_DragRowIndex;
+				AnchorRowIndex = m_nDragRowIndex;
+
 				// Delay clearing other selected rows until mouse release
-				m_ClickPending = true;
-				m_DragArmed = true;
+				m_isClickPending = true;
+				m_isDragArmed = true;
 			}
-			m_SelectionUpdateDepth++;
+			m_nSelectionUpdateDepth++;
 			try {
-				CurrentCell = Rows[ m_DragRowIndex ].Cells[ 0 ];
-				SetSelectedRowIndices( selectedIndices );
+				CurrentCell = Rows[ m_nDragRowIndex ].Cells[ 0 ];
+				SetSelectedRowIndices( selectedIndexList );
 			}
 			finally {
 				// Restore event handling even if selection fails
-				m_SelectionUpdateDepth--;
+				m_nSelectionUpdateDepth--;
 			}
 			SelectedRowsChanged?.Invoke( GetSelectedRowIndices() );
 		}
@@ -201,15 +204,15 @@ namespace MyCAM.Editor
 				CancelGesture();
 				return;
 			}
-			if( m_ActiveDrag != null ) {
+			if( m_ActiveDragRowIndexList != null ) {
 				UpdateDropTarget( e.Location );
 				return;
 			}
-			if( !m_DragArmed ) {
+			if( !m_isDragArmed ) {
 				return;
 			}
 			if( ( ModifierKeys & ( Keys.Control | Keys.Shift ) ) != 0 ) {
-				m_DragArmed = false;
+				m_isDragArmed = false;
 				return;
 			}
 			// Start dragging only after passing the mouse threshold
@@ -219,29 +222,29 @@ namespace MyCAM.Editor
 			if( threshold.Contains( e.Location ) ) {
 				return;
 			}
-			m_DragArmed = false;
-			List<int> selectedIndices = GetSelectedRowIndices();
-			if( m_DragRowIndex < 0 || m_DragRowIndex >= Rows.Count
-				|| !selectedIndices.Contains( m_DragRowIndex ) ) {
+			m_isDragArmed = false;
+			List<int> selectedIndexList = GetSelectedRowIndices();
+			if( m_nDragRowIndex < 0 || m_nDragRowIndex >= Rows.Count
+				|| !selectedIndexList.Contains( m_nDragRowIndex ) ) {
 				return;
 			}
-			m_ClickPending = false;
-			m_ActiveDrag = selectedIndices;
+			m_isClickPending = false;
+			m_ActiveDragRowIndexList = selectedIndexList;
 			m_PreDragCursor = Cursor;
-			m_WheelDelta = 0;
+			m_nWheelDelta = 0;
 			UpdateDropTarget( e.Location );
 		}
 
 		protected override void OnPaint( PaintEventArgs e )
 		{
 			base.OnPaint( e );
-			if( m_DropRowIndex < 0 || m_DropRowIndex >= Rows.Count ) {
+			if( m_nDropRowIndex < 0 || m_nDropRowIndex >= Rows.Count ) {
 				return;
 			}
-			Rectangle bounds = GetRowDisplayRectangle( m_DropRowIndex, false );
-			int y = m_DropAfter ? bounds.Bottom - 1 : bounds.Top;
+			Rectangle bounds = GetRowDisplayRectangle( m_nDropRowIndex, false );
+			int nY = m_isDropAfter ? bounds.Bottom - 1 : bounds.Top;
 			using( Pen pen = new Pen( Color.DodgerBlue, INSERTION_MARK_PEN_WIDTH ) ) {
-				e.Graphics.DrawLine( pen, bounds.Left, y, bounds.Right - 1, y );
+				e.Graphics.DrawLine( pen, bounds.Left, nY, bounds.Right - 1, nY );
 			}
 		}
 
@@ -249,7 +252,7 @@ namespace MyCAM.Editor
 		{
 			ClearInsertionMark();
 			base.OnScroll( e );
-			if( m_ActiveDrag != null ) {
+			if( m_ActiveDragRowIndexList != null ) {
 				// Update the drop target after scrolling
 				UpdateDropTarget( PointToClient( MousePosition ) );
 			}
@@ -257,29 +260,31 @@ namespace MyCAM.Editor
 
 		bool UpdateDropTarget( Point point )
 		{
-			int index = ClientRectangle.Contains( point ) ? HitTest( point.X, point.Y ).RowIndex : INVALID_ROW_INDEX;
+			int nIndex = ClientRectangle.Contains( point ) ? HitTest( point.X, point.Y ).RowIndex : INVALID_ROW_INDEX;
+
 			// Reject drops outside rows or on selected rows
-			if( m_ActiveDrag == null || index < 0 || m_ActiveDrag.Contains( index ) ) {
+			if( m_ActiveDragRowIndexList == null || nIndex < 0 || m_ActiveDragRowIndexList.Contains( nIndex ) ) {
 				ClearInsertionMark();
-				if( m_ActiveDrag != null ) {
+				if( m_ActiveDragRowIndexList != null ) {
 					Cursor = Cursors.No;
 				}
 				return false;
 			}
 			Cursor = Cursors.Hand;
-			Rectangle bounds = GetRowDisplayRectangle( index, false );
+			Rectangle bounds = GetRowDisplayRectangle( nIndex, false );
+
 			// Use the row midpoint to choose before or after
-			bool after = point.Y >= bounds.Top + bounds.Height / 2;
-			int y = after ? bounds.Bottom - 1 : bounds.Top;
-			Rectangle insertionBounds = new Rectangle( bounds.Left, y - INSERTION_MARK_VERTICAL_OFFSET,
+			bool isAfter = point.Y >= bounds.Top + bounds.Height / 2;
+			int nY = isAfter ? bounds.Bottom - 1 : bounds.Top;
+			Rectangle insertionBounds = new Rectangle( bounds.Left, nY - INSERTION_MARK_VERTICAL_OFFSET,
 				bounds.Width, INSERTION_MARK_INVALIDATE_HEIGHT );
-			if( m_DropRowIndex == index && m_DropAfter == after && m_InsertionMarkBounds == insertionBounds ) {
+			if( m_nDropRowIndex == nIndex && m_isDropAfter == isAfter && m_InsertionMarkBounds == insertionBounds ) {
 				return true;
 			}
 			// Redraw the old and new insertion marks
 			Rectangle oldBounds = m_InsertionMarkBounds;
-			m_DropRowIndex = index;
-			m_DropAfter = after;
+			m_nDropRowIndex = nIndex;
+			m_isDropAfter = isAfter;
 			m_InsertionMarkBounds = insertionBounds;
 			InvalidateInsertionMark( oldBounds );
 			InvalidateInsertionMark( insertionBounds );
@@ -288,11 +293,11 @@ namespace MyCAM.Editor
 
 		void ClearInsertionMark()
 		{
-			if( m_DropRowIndex < 0 ) {
+			if( m_nDropRowIndex < 0 ) {
 				return;
 			}
 			Rectangle oldBounds = m_InsertionMarkBounds;
-			m_DropRowIndex = INVALID_ROW_INDEX;
+			m_nDropRowIndex = INVALID_ROW_INDEX;
 			m_InsertionMarkBounds = Rectangle.Empty;
 			InvalidateInsertionMark( oldBounds );
 		}
@@ -307,60 +312,61 @@ namespace MyCAM.Editor
 
 		void CancelGesture()
 		{
-			bool releaseCapture = m_IsRowGesture;
-			if( m_ActiveDrag != null ) {
+			bool isCaptureReleaseNeeded = m_isRowGesture;
+			if( m_ActiveDragRowIndexList != null ) {
 				Cursor = m_PreDragCursor;
 				m_PreDragCursor = null;
 			}
-			m_IsRowGesture = false;
-			m_DragArmed = false;
-			m_ClickPending = false;
-			m_DragRowIndex = INVALID_ROW_INDEX;
-			m_ActiveDrag = null;
-			m_WheelDelta = 0;
+			m_isRowGesture = false;
+			m_isDragArmed = false;
+			m_isClickPending = false;
+			m_nDragRowIndex = INVALID_ROW_INDEX;
+			m_ActiveDragRowIndexList = null;
+			m_nWheelDelta = 0;
 			ClearInsertionMark();
-			if( releaseCapture && IsHandleCreated && Capture ) {
+			if( isCaptureReleaseNeeded && IsHandleCreated && Capture ) {
 				Capture = false;
 			}
 		}
 
-		void ScrollDuringDrag( int delta, Point point )
+		void ScrollDuringDrag( int nDelta, Point point )
 		{
-			int lines = SystemInformation.MouseWheelScrollLines;
-			if( lines == 0 || FirstDisplayedScrollingRowIndex < 0 ) {
+			int nLines = SystemInformation.MouseWheelScrollLines;
+			if( nLines == 0 || FirstDisplayedScrollingRowIndex < 0 ) {
 				return;
 			}
 			// Accumulate partial wheel movement into full steps
-			m_WheelDelta += delta;
-			int notches = m_WheelDelta / WHEEL_DELTA;
-			m_WheelDelta %= WHEEL_DELTA;
-			if( notches == 0 ) {
+			m_nWheelDelta += nDelta;
+			int nNotches = m_nWheelDelta / WHEEL_DELTA;
+			m_nWheelDelta %= WHEEL_DELTA;
+			if( nNotches == 0 ) {
 				return;
 			}
 			// Use page height when wheel scrolling is by page
-			int count = lines < 0 ? Math.Max( 1, DisplayedRowCount( false ) ) : lines;
-			int steps = Math.Abs( notches ) * count;
-			int index = FirstDisplayedScrollingRowIndex;
-			int maxFirst = GetLastScrollingStart();
+			int nCount = nLines < 0 ? Math.Max( 1, DisplayedRowCount( false ) ) : nLines;
+			int nSteps = Math.Abs( nNotches ) * nCount;
+			int nIndex = FirstDisplayedScrollingRowIndex;
+			int nMaxFirstIndex = GetLastScrollingStart();
+
 			// Scroll visible rows without passing the last start
-			for( int i = 0; i < steps; i++ ) {
-				int next = notches > 0 ? Rows.GetPreviousRow( index, DataGridViewElementStates.Visible )
-					: Rows.GetNextRow( index, DataGridViewElementStates.Visible );
-				if( next < 0 || ( notches < 0 && next > maxFirst ) || Rows[ next ].Frozen ) {
+			for( int i = 0; i < nSteps; i++ ) {
+				int nNextIndex = nNotches > 0 ? Rows.GetPreviousRow( nIndex, DataGridViewElementStates.Visible )
+					: Rows.GetNextRow( nIndex, DataGridViewElementStates.Visible );
+				if( nNextIndex < 0 || ( nNotches < 0 && nNextIndex > nMaxFirstIndex ) || Rows[ nNextIndex ].Frozen ) {
 					break;
 				}
-				index = next;
+				nIndex = nNextIndex;
 			}
 			ClearInsertionMark();
-			m_SelectionUpdateDepth++;
+			m_nSelectionUpdateDepth++;
 			try {
-				if( index != FirstDisplayedScrollingRowIndex ) {
-					FirstDisplayedScrollingRowIndex = index;
+				if( nIndex != FirstDisplayedScrollingRowIndex ) {
+					FirstDisplayedScrollingRowIndex = nIndex;
 				}
 			}
 			finally {
 				// Restore event handling even if scrolling fails
-				m_SelectionUpdateDepth--;
+				m_nSelectionUpdateDepth--;
 			}
 			UpdateDropTarget( point );
 		}
@@ -368,32 +374,33 @@ namespace MyCAM.Editor
 		int GetLastScrollingStart()
 		{
 			// Find the height available for rows
-			int height = ClientSize.Height - ( ColumnHeadersVisible ? ColumnHeadersHeight : 0 );
+			int nHeight = ClientSize.Height - ( ColumnHeadersVisible ? ColumnHeadersHeight : 0 );
 			if( BorderStyle == BorderStyle.Fixed3D ) {
-				height -= 2 * SystemInformation.Border3DSize.Height;
+				nHeight -= 2 * SystemInformation.Border3DSize.Height;
 			}
 			else if( BorderStyle == BorderStyle.FixedSingle ) {
-				height -= 2 * SystemInformation.BorderSize.Height;
+				nHeight -= 2 * SystemInformation.BorderSize.Height;
 			}
 			foreach( HScrollBar bar in Controls.OfType<HScrollBar>() ) {
 				if( bar.Visible ) {
-					height -= bar.Height;
+					nHeight -= bar.Height;
 				}
 			}
-			int total = 0;
-			int first = INVALID_ROW_INDEX;
+			int nTotalHeight = 0;
+			int nFirstIndex = INVALID_ROW_INDEX;
+
 			// Fit bottom rows to find the last scroll start
 			for( int i = Rows.Count - 1; i >= 0; i-- ) {
 				if( !Rows[ i ].Visible || Rows[ i ].Frozen ) {
 					continue;
 				}
-				if( first >= 0 && total + Rows[ i ].Height > height ) {
+				if( nFirstIndex >= 0 && nTotalHeight + Rows[ i ].Height > nHeight ) {
 					break;
 				}
-				first = i;
-				total += Rows[ i ].Height;
+				nFirstIndex = i;
+				nTotalHeight += Rows[ i ].Height;
 			}
-			return first >= 0 ? first : FirstDisplayedScrollingRowIndex;
+			return nFirstIndex >= 0 ? nFirstIndex : FirstDisplayedScrollingRowIndex;
 		}
 
 		protected override void OnHandleDestroyed( EventArgs e )
@@ -402,12 +409,12 @@ namespace MyCAM.Editor
 			base.OnHandleDestroyed( e );
 		}
 
-		protected override void Dispose( bool disposing )
+		protected override void Dispose( bool isDisposing )
 		{
-			if( disposing ) {
+			if( isDisposing ) {
 				CancelGesture();
 			}
-			base.Dispose( disposing );
+			base.Dispose( isDisposing );
 		}
 
 		const int WHEEL_DELTA = 120;
@@ -415,17 +422,17 @@ namespace MyCAM.Editor
 		const int INSERTION_MARK_VERTICAL_OFFSET = 2;
 		const int INSERTION_MARK_PEN_WIDTH = 2;
 		const int INVALID_ROW_INDEX = -1;
-		int m_WheelDelta;
-		int m_SelectionUpdateDepth;
-		bool m_IsRowGesture;
-		bool m_ClickPending;
-		bool m_DragArmed;
+		int m_nWheelDelta;
+		int m_nSelectionUpdateDepth;
+		bool m_isRowGesture;
+		bool m_isClickPending;
+		bool m_isDragArmed;
 		Point m_MouseDownPoint;
-		int m_DragRowIndex = INVALID_ROW_INDEX;
-		List<int> m_ActiveDrag;
+		int m_nDragRowIndex = INVALID_ROW_INDEX;
+		List<int> m_ActiveDragRowIndexList;
 		Cursor m_PreDragCursor;
-		int m_DropRowIndex = INVALID_ROW_INDEX;
-		bool m_DropAfter;
+		int m_nDropRowIndex = INVALID_ROW_INDEX;
+		bool m_isDropAfter;
 		Rectangle m_InsertionMarkBounds;
 	}
 }

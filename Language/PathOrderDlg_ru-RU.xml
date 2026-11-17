@@ -1,34 +1,34 @@
-<?xml version="1.0" encoding="utf-8"?>
+﻿<?xml version="1.0" encoding="utf-8"?>
 <ResMap>
-  <Message ID="FormTitle" Content="Порядок траекторий" />
-  <Message ID="m_colNewOrder" Content="Порядок" />
-  <Message ID="m_colTechLayer" Content="Слой" />
-  <Message ID="m_colProcessPath" Content="Обработка" />
-  <Message ID="m_gbxSortingMethod" Content="Способ сортировки" />
-  <Message ID="m_rbtnManual" Content="Ручной порядок" />
-  <Message ID="m_rbtnShorterstDistance" Content="Кратчайшее расстояние" />
-  <Message ID="m_rbtnCylinderSort" Content="Круглая труба" />
-  <Message ID="m_btnMoveToTop" Content="В начало" />
-  <Message ID="m_btnMoveUp" Content="Вверх" />
-  <Message ID="m_btnMoveDown" Content="Вниз" />
-  <Message ID="m_btnSort" Content="Сортировать" />
-  <Message ID="m_btnSetFlag" Content="Установить флаг" />
-  <Message ID="m_btnMoveAfterFlag" Content="Переместить после флага" />
-  <Message ID="m_lblDirection" Content="Направление сортировки" />
-  <Message ID="m_rbtnVertical" Content="Вертикально" />
-  <Message ID="m_rbtnHorizontal" Content="Горизонтально" />
-  <Message ID="m_lblTubeDirection" Content="Ось трубы" />
-  <Message ID="Axis_X" Content="Ось X" />
-  <Message ID="Axis_Y" Content="Ось Y" />
-  <Message ID="Axis_Z" Content="Ось Z" />
-  <Message ID="Bandwidth_Rotation" Content="Угол группировки" />
-  <Message ID="Bandwidth_Extrusion" Content="Интервал группировки" />
-  <Message ID="Order_Rotation" Content="Направление вращения" />
-  <Message ID="Order_Extrusion" Content="Порядок вдоль оси" />
-  <Message ID="RotationDir_Clockwise" Content="По часовой стрелке" />
-  <Message ID="RotationDir_Counterclockwise" Content="Против часовой стрелки" />
-  <Message ID="ExtrusionDir_FromTop" Content="Сверху вниз" />
-  <Message ID="ExtrusionDir_FromBottom" Content="Снизу вверх" />
-  <Message ID="Flag_NotSet" Content="Текущий флаг: не установлен" />
-  <Message ID="Flag_Current" Content="Текущий флаг: {0}" />
+	<Message ID="FormTitle" Content="Порядок траекторий" />
+	<Message ID="m_colNewOrder" Content="Порядок" />
+	<Message ID="m_colTechLayer" Content="Слой" />
+	<Message ID="m_colProcessPath" Content="Обработка" />
+	<Message ID="m_gbxSortingMethod" Content="Способ сортировки" />
+	<Message ID="m_rbtnManual" Content="Ручной порядок" />
+	<Message ID="m_rbtnShorterstDistance" Content="Кратчайшее расстояние" />
+	<Message ID="m_rbtnCylinderSort" Content="Круглая труба" />
+	<Message ID="m_btnMoveToTop" Content="В начало" />
+	<Message ID="m_btnMoveUp" Content="Вверх" />
+	<Message ID="m_btnMoveDown" Content="Вниз" />
+	<Message ID="m_btnSort" Content="Сортировать" />
+	<Message ID="m_btnSetFlag" Content="Установить флаг" />
+	<Message ID="m_btnMoveAfterFlag" Content="Переместить после флага" />
+	<Message ID="m_lblDirection" Content="Направление сортировки" />
+	<Message ID="m_rbtnVertical" Content="Вертикально" />
+	<Message ID="m_rbtnHorizontal" Content="Горизонтально" />
+	<Message ID="m_lblTubeDirection" Content="Ось трубы" />
+	<Message ID="Axis_X" Content="Ось X" />
+	<Message ID="Axis_Y" Content="Ось Y" />
+	<Message ID="Axis_Z" Content="Ось Z" />
+	<Message ID="Bandwidth_Rotation" Content="Угол группировки" />
+	<Message ID="Bandwidth_Extrusion" Content="Интервал группировки" />
+	<Message ID="Order_Rotation" Content="Направление вращения" />
+	<Message ID="Order_Extrusion" Content="Порядок вдоль оси" />
+	<Message ID="RotationDir_Clockwise" Content="По часовой стрелке" />
+	<Message ID="RotationDir_Counterclockwise" Content="Против часовой стрелки" />
+	<Message ID="ExtrusionDir_FromTop" Content="Сверху вниз" />
+	<Message ID="ExtrusionDir_FromBottom" Content="Снизу вверх" />
+	<Message ID="Flag_NotSet" Content="Текущий флаг: не установлен" />
+	<Message ID="Flag_Current" Content="Текущий флаг: {0}" />
 </ResMap>

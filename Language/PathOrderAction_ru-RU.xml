@@ -1,6 +1,6 @@
-<?xml version="1.0" encoding="utf-8"?>
+﻿<?xml version="1.0" encoding="utf-8"?>
 <ResMap>
-  <Message ID="NoPathSelected" Content="[Напоминание об операции] Путь не выбран" />
-  <Message ID="CannotGetPathCraftInfo" Content="Не удалось получить информацию о обработке пути {0}" />
-  <Message ID="SortFailed" Content="Сортировка не дала корректного результата. Исходный порядок сохранён." />
+	<Message ID="NoPathSelected" Content="[Напоминание об операции] Путь не выбран" />
+	<Message ID="CannotGetPathCraftInfo" Content="Не удалось получить информацию о обработке пути {0}" />
+	<Message ID="SortFailed" Content="Сортировка не дала корректного результата. Исходный порядок сохранён." />
 </ResMap>

@@ -759,9 +759,9 @@ namespace MyCAM.Editor
 				m_DataManager, m_Viewer, m_TreeView, m_ViewManager, m_DefaultAction as SelectPathAction );
 			action.BeginOrder += () => ManualStartIO( true );
 			action.UpdateOrderDisplay += () => m_IndexRenderer.Show();
-			action.FinishOrder += hasChanges =>
+			action.FinishOrder += isChanged =>
 			{
-				if( hasChanges ) {
+				if( isChanged ) {
 					OptimizeIKContinuityData();
 				}
 				ManualStartIO( false );

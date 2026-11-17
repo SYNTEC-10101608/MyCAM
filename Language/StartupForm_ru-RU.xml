@@ -1,4 +1,4 @@
-<?xml version='1.0' encoding='utf-8'?>
+﻿<?xml version='1.0' encoding='utf-8'?>
 <ResMap>
 	<Message ID="FormTitle" Content="Синга Лазер 5-осевой ЧПУ {0}" />
 	<Message ID="Log_LicenseInvalid" Content="Неправильный процесс лицензирования" />

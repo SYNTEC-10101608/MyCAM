@@ -1,4 +1,4 @@
-using System;
+﻿using System;
 using System.Collections.Generic;
 using System.Drawing;
 using System.Linq;
@@ -34,14 +34,14 @@ namespace MyCAM.Editor
 			m_dgvPaths.MoveRequested += OnMoveRequested;
 			m_dgvPaths.CellFormatting += m_dgvPaths_CellFormatting;
 			m_dgvPaths.CellPainting += m_dgvPaths_CellPainting;
-			m_IsInitializing = true;
+			m_isInitializing = true;
 			m_tbxBandWidth.Minimum = 0.001m;
 			m_rbtnManual.Checked = true;
 			m_rbtnVertical.Checked = true;
 			m_rbtnZCoord.Checked = true;
 			m_rbtnUpORClockWise.Checked = true;
 			m_tbxBandWidth.Value = m_RotationBandwidth;
-			m_IsInitializing = false;
+			m_isInitializing = false;
 			ApplyResourcesToUI();
 			UpdateCylinderLabels();
 			UpdateSortMode();
@@ -90,35 +90,35 @@ namespace MyCAM.Editor
 		public Action MoveAfterFlagRequested;
 		public Action<bool> ManualModeChanged;
 
-		void OnSelectedRowsChanged( List<int> rowIndices )
+		void OnSelectedRowsChanged( List<int> rowIndexList )
 		{
-			SelectedPathIDsChanged?.Invoke( rowIndices.Select( GetPathID ).ToList() );
+			SelectedPathIDsChanged?.Invoke( rowIndexList.Select( GetPathID ).ToList() );
 		}
 
-		void OnMoveRequested( List<int> rowIndices, int targetIndex, bool after )
+		void OnMoveRequested( List<int> rowIndexList, int nTargetIndex, bool isAfter )
 		{
-			List<string> pathIDs = rowIndices.Select( GetPathID ).ToList();
-			string targetID = GetPathID( targetIndex );
-			MoveRequested?.Invoke( pathIDs, targetID, after );
+			List<string> pathIDList = rowIndexList.Select( GetPathID ).ToList();
+			string szTargetID = GetPathID( nTargetIndex );
+			MoveRequested?.Invoke( pathIDList, szTargetID, isAfter );
 		}
 
-		string GetPathID( int rowIndex )
+		string GetPathID( int nRowIndex )
 		{
-			return (string)m_dgvPaths.Rows[ rowIndex ].Tag;
+			return (string)m_dgvPaths.Rows[ nRowIndex ].Tag;
 		}
 
-		public void SetOperationState( IReadOnlyList<string> draftIDs, IReadOnlyList<string> selectedIDs,
-			string flagID, string flagName )
+		public void SetOperationState( IReadOnlyList<string> draftIDList, IReadOnlyList<string> selectedIDList,
+			string szFlagID, string szFlagName )
 		{
-			m_OperationDraftIDs = draftIDs.ToList();
-			m_OperationSelectedIDs = selectedIDs.ToList();
-			bool flagChanged = m_FlagID != flagID;
-			m_FlagID = flagID;
-			m_lblFlagPath.Text = flagName == null
+			m_OperationDraftIDList = draftIDList.ToList();
+			m_OperationSelectedIDList = selectedIDList.ToList();
+			bool isFlagChanged = m_szFlagID != szFlagID;
+			m_szFlagID = szFlagID;
+			m_lblFlagPath.Text = szFlagName == null
 				? m_LanguageManager.TryGetString( "Flag_NotSet", FLAG_NOT_SET )
-				: string.Format( m_LanguageManager.TryGetString( "Flag_Current", FLAG_CURRENT ), flagName );
+				: string.Format( m_LanguageManager.TryGetString( "Flag_Current", FLAG_CURRENT ), szFlagName );
 			UpdateOperationButtons();
-			if( flagChanged ) {
+			if( isFlagChanged ) {
 				m_dgvPaths.InvalidateColumn( m_colNewOrder.Index );
 			}
 		}
@@ -126,12 +126,12 @@ namespace MyCAM.Editor
 		private void m_dgvPaths_CellFormatting( object sender, DataGridViewCellFormattingEventArgs e )
 		{
 			if( e.RowIndex >= 0 && e.ColumnIndex == m_colProcessPath.Index ) {
-				bool isProcessing = m_dgvPaths.Rows[ e.RowIndex ].Cells[ e.ColumnIndex ].Tag is bool processPath && processPath;
+				bool isProcessing = m_dgvPaths.Rows[ e.RowIndex ].Cells[ e.ColumnIndex ].Tag is bool isProcessPath && isProcessPath;
 				e.CellStyle.ForeColor = isProcessing ? PROCESS_ENABLED_COLOR : PROCESS_DISABLED_COLOR;
 				e.CellStyle.SelectionForeColor = isProcessing ? PROCESS_ENABLED_SELECTION_COLOR : PROCESS_DISABLED_SELECTION_COLOR;
 			}
 			if( e.RowIndex >= 0 && e.ColumnIndex == m_colNewOrder.Index && m_rbtnManual.Checked
-				&& m_FlagID != null && (string)m_dgvPaths.Rows[ e.RowIndex ].Tag == m_FlagID ) {
+				&& m_szFlagID != null && (string)m_dgvPaths.Rows[ e.RowIndex ].Tag == m_szFlagID ) {
 				e.Value = Convert.ToString( e.Value ) + FLAG_SUFFIX;
 				e.FormattingApplied = true;
 			}
@@ -155,15 +155,16 @@ namespace MyCAM.Editor
 
 		void PaintLayerCellContent( DataGridViewCellPaintingEventArgs e, Color layerColor )
 		{
-			bool selected = ( e.State & DataGridViewElementStates.Selected ) != 0;
-			Color textColor = selected ? e.CellStyle.SelectionForeColor : e.CellStyle.ForeColor;
-			int size = Math.Max( 1, (int)( LAYER_SWATCH_SIZE * e.Graphics.DpiX / DEFAULT_DPI ) );
-			int padding = Math.Max( 1, (int)( LAYER_SWATCH_PADDING * e.Graphics.DpiX / DEFAULT_DPI ) );
-			Rectangle swatch = new Rectangle( e.CellBounds.Left + padding,
-				e.CellBounds.Top + ( e.CellBounds.Height - size ) / 2, size, size );
-			Rectangle textBounds = new Rectangle( swatch.Right + padding, e.CellBounds.Top,
-				Math.Max( 0, e.CellBounds.Right - swatch.Right - padding ), e.CellBounds.Height );
+			bool isSelected = ( e.State & DataGridViewElementStates.Selected ) != 0;
+			Color textColor = isSelected ? e.CellStyle.SelectionForeColor : e.CellStyle.ForeColor;
+			int nSize = Math.Max( 1, (int)( LAYER_SWATCH_SIZE * e.Graphics.DpiX / DEFAULT_DPI ) );
+			int nPadding = Math.Max( 1, (int)( LAYER_SWATCH_PADDING * e.Graphics.DpiX / DEFAULT_DPI ) );
+			Rectangle swatch = new Rectangle( e.CellBounds.Left + nPadding,
+				e.CellBounds.Top + ( e.CellBounds.Height - nSize ) / 2, nSize, nSize );
+			Rectangle textBounds = new Rectangle( swatch.Right + nPadding, e.CellBounds.Top,
+				Math.Max( 0, e.CellBounds.Right - swatch.Right - nPadding ), e.CellBounds.Height );
 			System.Drawing.Drawing2D.GraphicsState state = e.Graphics.Save();
+
 			// Limit drawing to the visible cell area
 			try {
 				e.Graphics.SetClip( Rectangle.Intersect( e.CellBounds, e.ClipBounds ) );
@@ -185,21 +186,21 @@ namespace MyCAM.Editor
 
 		void UpdateOperationButtons()
 		{
-			int index = m_OperationSelectedIDs.Count == 1
-				? m_OperationDraftIDs.IndexOf( m_OperationSelectedIDs[ 0 ] ) : -1;
-			m_btnMoveToTop.Enabled = index > 0;
-			m_btnMoveUp.Enabled = index > 0;
-			m_btnMoveDown.Enabled = index >= 0 && index < m_OperationDraftIDs.Count - 1;
-			m_btnSetFlag.Enabled = index >= 0;
-			m_btnMoveAfterFlag.Enabled = index >= 0 && m_FlagID != null
-				&& m_OperationSelectedIDs[ 0 ] != m_FlagID;
-			int count = m_OperationSelectedIDs.Count;
-			m_btnSort.Enabled = !m_rbtnManual.Checked && count >= 2;
+			int nIndex = m_OperationSelectedIDList.Count == 1
+				? m_OperationDraftIDList.IndexOf( m_OperationSelectedIDList[ 0 ] ) : -1;
+			m_btnMoveToTop.Enabled = nIndex > 0;
+			m_btnMoveUp.Enabled = nIndex > 0;
+			m_btnMoveDown.Enabled = nIndex >= 0 && nIndex < m_OperationDraftIDList.Count - 1;
+			m_btnSetFlag.Enabled = nIndex >= 0;
+			m_btnMoveAfterFlag.Enabled = nIndex >= 0 && m_szFlagID != null
+				&& m_OperationSelectedIDList[ 0 ] != m_szFlagID;
+			int nCount = m_OperationSelectedIDList.Count;
+			m_btnSort.Enabled = !m_rbtnManual.Checked && nCount >= 2;
 		}
 
 		void UpdateSortMode()
 		{
-			if( m_IsInitializing ) {
+			if( m_isInitializing ) {
 				return;
 			}
 			m_pnlManual.Visible = m_rbtnManual.Checked;
@@ -210,37 +211,39 @@ namespace MyCAM.Editor
 			ManualModeChanged?.Invoke( m_rbtnManual.Checked );
 		}
 
-		public void SetRows( IReadOnlyList<PathOrderRow> rows )
+		public void SetRows( IReadOnlyList<PathOrderRow> rowList )
 		{
-			int firstVisibleRow = m_dgvPaths.FirstDisplayedScrollingRowIndex;
-			int anchorIndex = m_dgvPaths.AnchorRowIndex;
+			int nFirstVisibleRowIndex = m_dgvPaths.FirstDisplayedScrollingRowIndex;
+			int nAnchorIndex = m_dgvPaths.AnchorRowIndex;
+
 			// Keep the selection anchor by path ID
-			string anchorID = anchorIndex >= 0 && anchorIndex < m_dgvPaths.Rows.Count
-				? GetPathID( anchorIndex ) : null;
+			string szAnchorID = nAnchorIndex >= 0 && nAnchorIndex < m_dgvPaths.Rows.Count
+				? GetPathID( nAnchorIndex ) : null;
 			m_dgvPaths.BeginRowsUpdate();
+
 			// Rebuild rows without sending selection events
 			try {
 				m_dgvPaths.Rows.Clear();
-				foreach( PathOrderRow row in rows ) {
-					int index = m_dgvPaths.Rows.Add();
-					DataGridViewRow gridRow = m_dgvPaths.Rows[ index ];
+				foreach( PathOrderRow row in rowList ) {
+					int nIndex = m_dgvPaths.Rows.Add();
+					DataGridViewRow gridRow = m_dgvPaths.Rows[ nIndex ];
 					gridRow.Tag = row.PathID;
 					gridRow.Cells[ m_colNewOrder.Index ].Value = row.NewOrder;
 					gridRow.Cells[ m_colTechLayer.Index ].Value = row.TechLayer;
-					int techLayerColorIndex = row.TechLayer;
-					if( techLayerColorIndex < 0 || techLayerColorIndex >= TECH_LAYER_BUTTON_COLOR_LIST.Count ) {
-						techLayerColorIndex = DEFAULT_TECH_LAYER_COLOR_INDEX;
+					int nTechLayerColorIndex = row.TechLayer;
+					if( nTechLayerColorIndex < 0 || nTechLayerColorIndex >= TECH_LAYER_BUTTON_COLOR_LIST.Count ) {
+						nTechLayerColorIndex = DEFAULT_TECH_LAYER_COLOR_INDEX;
 					}
-					gridRow.Cells[ m_colTechLayer.Index ].Tag = TECH_LAYER_BUTTON_COLOR_LIST[ techLayerColorIndex ];
+					gridRow.Cells[ m_colTechLayer.Index ].Tag = TECH_LAYER_BUTTON_COLOR_LIST[ nTechLayerColorIndex ];
 					gridRow.Cells[ m_colProcessPath.Index ].Value = row.ProcessPath ? PROCESS_ENABLED_SYMBOL : PROCESS_DISABLED_SYMBOL;
 					gridRow.Cells[ m_colProcessPath.Index ].Tag = row.ProcessPath;
-					if( anchorID != null && row.PathID == anchorID ) {
-						m_dgvPaths.AnchorRowIndex = index;
+					if( szAnchorID != null && row.PathID == szAnchorID ) {
+						m_dgvPaths.AnchorRowIndex = nIndex;
 					}
 				}
 				m_dgvPaths.ClearSelection();
-				if( firstVisibleRow >= 0 && firstVisibleRow < m_dgvPaths.Rows.Count ) {
-					m_dgvPaths.FirstDisplayedScrollingRowIndex = firstVisibleRow;
+				if( nFirstVisibleRowIndex >= 0 && nFirstVisibleRowIndex < m_dgvPaths.Rows.Count ) {
+					m_dgvPaths.FirstDisplayedScrollingRowIndex = nFirstVisibleRowIndex;
 				}
 			}
 			finally {
@@ -249,13 +252,13 @@ namespace MyCAM.Editor
 			}
 		}
 
-		public void SetSelectedPathIDs( IReadOnlyList<string> pathIDs )
+		public void SetSelectedPathIDs( IReadOnlyList<string> pathIDList )
 		{
-			HashSet<string> selectedIDs = new HashSet<string>( pathIDs );
-			List<int> rowIndices = m_dgvPaths.Rows.Cast<DataGridViewRow>()
-				.Where( row => selectedIDs.Contains( (string)row.Tag ) )
+			HashSet<string> selectedIDSet = new HashSet<string>( pathIDList );
+			List<int> rowIndexList = m_dgvPaths.Rows.Cast<DataGridViewRow>()
+				.Where( row => selectedIDSet.Contains( (string)row.Tag ) )
 				.Select( row => row.Index ).ToList();
-			m_dgvPaths.SetSelectedRowIndices( rowIndices );
+			m_dgvPaths.SetSelectedRowIndices( rowIndexList );
 		}
 
 		private void PathOrderDlg_FormClosing( object sender, FormClosingEventArgs e )
@@ -343,36 +346,36 @@ namespace MyCAM.Editor
 			}
 		}
 
-		void UpdateBandwidth( bool vertical )
+		void UpdateBandwidth( bool isVertical )
 		{
-			if( m_IsInitializing ) {
+			if( m_isInitializing ) {
 				return;
 			}
 			// Keep separate bandwidth values for each direction
-			if( m_IsVerticalBandwidth ) {
+			if( m_isVerticalBandwidth ) {
 				m_RotationBandwidth = m_tbxBandWidth.Value;
 			}
 			else {
 				m_ExtrusionBandwidth = m_tbxBandWidth.Value;
 			}
-			m_IsVerticalBandwidth = vertical;
-			m_tbxBandWidth.Value = vertical ? m_RotationBandwidth : m_ExtrusionBandwidth;
+			m_isVerticalBandwidth = isVertical;
+			m_tbxBandWidth.Value = isVertical ? m_RotationBandwidth : m_ExtrusionBandwidth;
 			UpdateCylinderLabels();
 		}
 
 		void UpdateCylinderLabels()
 		{
-			bool vertical = m_rbtnVertical.Checked;
-			m_lblBandWidth.Text = vertical
+			bool isVertical = m_rbtnVertical.Checked;
+			m_lblBandWidth.Text = isVertical
 				? m_LanguageManager.TryGetString( "Bandwidth_Rotation", BANDWIDTH_ROTATION )
 				: m_LanguageManager.TryGetString( "Bandwidth_Extrusion", BANDWIDTH_EXTRUSION );
-			m_pnlOrder.Text = vertical
+			m_pnlOrder.Text = isVertical
 				? m_LanguageManager.TryGetString( "Order_Rotation", ORDER_ROTATION )
 				: m_LanguageManager.TryGetString( "Order_Extrusion", ORDER_EXTRUSION );
-			m_rbtnUpORClockWise.Text = vertical
+			m_rbtnUpORClockWise.Text = isVertical
 				? m_LanguageManager.TryGetString( "RotationDir_Clockwise", ROTATION_CLOCKWISE )
 				: m_LanguageManager.TryGetString( "ExtrusionDir_FromTop", EXTRUSION_FROM_TOP );
-			m_rbtnDownOrUnderClockWise.Text = vertical
+			m_rbtnDownOrUnderClockWise.Text = isVertical
 				? m_LanguageManager.TryGetString( "RotationDir_Counterclockwise", ROTATION_COUNTERCLOCKWISE )
 				: m_LanguageManager.TryGetString( "ExtrusionDir_FromBottom", EXTRUSION_FROM_BOTTOM );
 		}
@@ -399,15 +402,13 @@ namespace MyCAM.Editor
 		const string FLAG_SUFFIX = " 🚩";
 		const string PROCESS_ENABLED_SYMBOL = "✓";
 		const string PROCESS_DISABLED_SYMBOL = "—";
-		bool m_IsInitializing;
-		bool m_IsVerticalBandwidth = true;
+		bool m_isInitializing;
+		bool m_isVerticalBandwidth = true;
 		decimal m_RotationBandwidth = (decimal)SortParams.DEFAULT_ROTATION_BANDWIDTH_DEG;
 		decimal m_ExtrusionBandwidth = (decimal)SortParams.DEFAULT_EXTRUSION_BANDWIDTH_MM;
-		List<string> m_OperationDraftIDs = new List<string>();
-		List<string> m_OperationSelectedIDs = new List<string>();
-		string m_FlagID;
-
-
+		List<string> m_OperationDraftIDList = new List<string>();
+		List<string> m_OperationSelectedIDList = new List<string>();
+		string m_szFlagID;
 	}
 	public enum SortMethod
 	{
