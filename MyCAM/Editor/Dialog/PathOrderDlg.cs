@@ -8,6 +8,23 @@ namespace MyCAM.Editor
 {
 	internal partial class PathOrderDlg : FormBase
 	{
+		// Match the main-window layer buttons, not the OCC viewport palette.
+		static readonly List<Color> TECH_LAYER_BUTTON_COLOR_LIST = new List<Color> {
+			Color.FromArgb( 127, 127, 127 ),
+			Color.Blue,
+			Color.Orange,
+			Color.Purple,
+			Color.Yellow,
+			Color.Green,
+			Color.Tomato,
+			Color.GreenYellow,
+			Color.Sienna,
+			Color.Fuchsia,
+			Color.Cyan,
+		};
+
+		const int DEFAULT_TECH_LAYER_COLOR_INDEX = 1;
+
 		public PathOrderDlg()
 		{
 			InitializeComponent();
@@ -210,7 +227,11 @@ namespace MyCAM.Editor
 					gridRow.Tag = row.PathID;
 					gridRow.Cells[ m_colNewOrder.Index ].Value = row.NewOrder;
 					gridRow.Cells[ m_colTechLayer.Index ].Value = row.TechLayer;
-					gridRow.Cells[ m_colTechLayer.Index ].Tag = ViewManager.GetTechLayerColor( row.TechLayer );
+					int techLayerColorIndex = row.TechLayer;
+					if( techLayerColorIndex < 0 || techLayerColorIndex >= TECH_LAYER_BUTTON_COLOR_LIST.Count ) {
+						techLayerColorIndex = DEFAULT_TECH_LAYER_COLOR_INDEX;
+					}
+					gridRow.Cells[ m_colTechLayer.Index ].Tag = TECH_LAYER_BUTTON_COLOR_LIST[ techLayerColorIndex ];
 					gridRow.Cells[ m_colProcessPath.Index ].Value = row.ProcessPath ? PROCESS_ENABLED_SYMBOL : PROCESS_DISABLED_SYMBOL;
 					gridRow.Cells[ m_colProcessPath.Index ].Tag = row.ProcessPath;
 					if( anchorID != null && row.PathID == anchorID ) {

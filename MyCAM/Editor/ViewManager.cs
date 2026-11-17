@@ -135,42 +135,6 @@ namespace MyCAM.Editor
 		};
 
 		readonly Viewer m_Viewer;
-		public static System.Drawing.Color GetTechLayerColor( int techLayer )
-		{
-			// Match the main-window layer buttons, not the OCC viewport palette.
-			switch( techLayer ) {
-				case 1:
-					return Color.Blue;
-				case 2:
-					return Color.Orange;
-				case 3:
-					return Color.Purple;
-				case 4:
-					return Color.Yellow;
-				case 5:
-					return Color.Green;
-				case 6:
-					return Color.Tomato;
-				case 7:
-					return Color.GreenYellow;
-				case 8:
-					return Color.Sienna;
-				case 9:
-					return Color.Fuchsia;
-				case 10:
-					return Color.Cyan;
-			}
-			int index = techLayer;
-			if( index < 0 || index >= TECH_Layer_Color_List.Count ) {
-				index = DEFAULT_PATH_COLOR_INDEX;
-			}
-			Quantity_Color color = new Quantity_Color( TECH_Layer_Color_List[ index ] );
-			return System.Drawing.Color.FromArgb(
-				(int)( color.Red() * 255 ),
-				(int)( color.Green() * 255 ),
-				(int)( color.Blue() * 255 ) );
-		}
-
 		readonly HashSet<string> m_PartIDSet = new HashSet<string>();
 		readonly HashSet<string> m_PathIDSet = new HashSet<string>();
 		readonly TopTools_DataMapOfShapeInteger m_ShapeToIDHashMap = new TopTools_DataMapOfShapeInteger();
