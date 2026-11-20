@@ -44,6 +44,7 @@ namespace MyCAM.Editor
 			m_isInitializing = false;
 			ApplyResourcesToUI();
 			UpdateCylinderLabels();
+			UpdateCylinderPreview();
 			UpdateSortMode();
 			UpdateOperationButtons();
 		}
@@ -315,7 +316,8 @@ namespace MyCAM.Editor
 			if( m_rbtnManual.Checked ) {
 				return;
 			}
-			SortParams parameters = new SortParams {
+			SortParams parameters = new SortParams
+			{
 				Method = m_rbtnShorterstDistance.Checked ? SortMethod.ShortestPath
 					: m_rbtnVertical.Checked ? SortMethod.CylinderVertical : SortMethod.CylinderHorizontal,
 				CylinderAxis = m_rbtnXCoord.Checked ? CylinderAxisType.X
@@ -346,6 +348,11 @@ namespace MyCAM.Editor
 			}
 		}
 
+		private void m_rbtnUpORClockWise_CheckedChanged( object sender, EventArgs e )
+		{
+			UpdateCylinderPreview();
+		}
+
 		void UpdateBandwidth( bool isVertical )
 		{
 			if( m_isInitializing ) {
@@ -361,6 +368,7 @@ namespace MyCAM.Editor
 			m_isVerticalBandwidth = isVertical;
 			m_tbxBandWidth.Value = isVertical ? m_RotationBandwidth : m_ExtrusionBandwidth;
 			UpdateCylinderLabels();
+			UpdateCylinderPreview();
 		}
 
 		void UpdateCylinderLabels()
@@ -378,6 +386,20 @@ namespace MyCAM.Editor
 			m_rbtnDownOrUnderClockWise.Text = isVertical
 				? m_LanguageManager.TryGetString( "RotationDir_Counterclockwise", ROTATION_COUNTERCLOCKWISE )
 				: m_LanguageManager.TryGetString( "ExtrusionDir_FromBottom", EXTRUSION_FROM_BOTTOM );
+		}
+
+		void UpdateCylinderPreview()
+		{
+			if( m_rbtnVertical.Checked ) {
+				m_picCylinderPreview.Image = m_rbtnUpORClockWise.Checked
+					? Properties.Resources.Sort_RotationFirst_FromTop_Clockwise
+					: Properties.Resources.Sort_RotationFirst_FromTop_Counterclockwise;
+			}
+			else {
+				m_picCylinderPreview.Image = m_rbtnUpORClockWise.Checked
+					? Properties.Resources.Sort_ExtrusionFirst_FromTop_Counterclockwise
+					: Properties.Resources.Sort_ExtrusionFirst_FromBottom_Counterclockwise;
+			}
 		}
 
 		readonly LanguageManager.LanguageManager m_LanguageManager = new LanguageManager.LanguageManager( "PathOrderDlg" );
@@ -410,6 +432,7 @@ namespace MyCAM.Editor
 		List<string> m_OperationSelectedIDList = new List<string>();
 		string m_szFlagID;
 	}
+
 	public enum SortMethod
 	{
 		ShortestPath,

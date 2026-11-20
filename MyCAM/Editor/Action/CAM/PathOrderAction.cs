@@ -309,10 +309,7 @@ namespace MyCAM.Editor
 			// Prevent selection events from syncing back
 			m_isSyncing = true;
 			try {
-				m_SelectPathAction.ClearSelection();
-				foreach( string szPathID in selectedIDList ) {
-					m_SelectPathAction.SelectPathByID( szPathID );
-				}
+				m_SelectPathAction.SelectPathsByID( selectedIDList );
 			}
 			finally {
 				// Restore selection sync even if selection fails

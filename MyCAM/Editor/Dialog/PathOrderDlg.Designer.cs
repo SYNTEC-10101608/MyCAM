@@ -43,6 +43,7 @@
 			this.m_btnSetFlag = new System.Windows.Forms.Button();
 			this.m_btnMoveAfterFlag = new System.Windows.Forms.Button();
 			this.m_pnlCylinderSort = new System.Windows.Forms.Panel();
+			this.m_picCylinderPreview = new System.Windows.Forms.PictureBox();
 			this.m_pnlSortingOrder = new System.Windows.Forms.Panel();
 			this.m_pnlOrder = new System.Windows.Forms.Label();
 			this.m_rbtnDownOrUnderClockWise = new System.Windows.Forms.RadioButton();
@@ -63,6 +64,7 @@
 			((System.ComponentModel.ISupportInitialize)(this.m_dgvPaths)).BeginInit();
 			this.m_gbxSortingMethod.SuspendLayout();
 			this.m_pnlCylinderSort.SuspendLayout();
+			((System.ComponentModel.ISupportInitialize)(this.m_picCylinderPreview)).BeginInit();
 			this.m_pnlSortingOrder.SuspendLayout();
 			this.m_pnlTubeDirection.SuspendLayout();
 			this.m_pnlSortingDirection.SuspendLayout();
@@ -234,6 +236,7 @@
 			// 
 			// m_pnlCylinderSort
 			// 
+			this.m_pnlCylinderSort.Controls.Add(this.m_picCylinderPreview);
 			this.m_pnlCylinderSort.Controls.Add(this.m_pnlSortingOrder);
 			this.m_pnlCylinderSort.Controls.Add(this.m_pnlTubeDirection);
 			this.m_pnlCylinderSort.Controls.Add(this.m_pnlSortingDirection);
@@ -241,8 +244,17 @@
 			this.m_pnlCylinderSort.Controls.Add(this.m_tbxBandWidth);
 			this.m_pnlCylinderSort.Location = new System.Drawing.Point(329, 68);
 			this.m_pnlCylinderSort.Name = "m_pnlCylinderSort";
-			this.m_pnlCylinderSort.Size = new System.Drawing.Size(328, 165);
+			this.m_pnlCylinderSort.Size = new System.Drawing.Size(328, 355);
 			this.m_pnlCylinderSort.TabIndex = 10;
+			// 
+			// m_picCylinderPreview
+			// 
+			this.m_picCylinderPreview.Location = new System.Drawing.Point(11, 174);
+			this.m_picCylinderPreview.Name = "m_picCylinderPreview";
+			this.m_picCylinderPreview.Size = new System.Drawing.Size(172, 167);
+			this.m_picCylinderPreview.SizeMode = System.Windows.Forms.PictureBoxSizeMode.Zoom;
+			this.m_picCylinderPreview.TabIndex = 14;
+			this.m_picCylinderPreview.TabStop = false;
 			// 
 			// m_pnlSortingOrder
 			// 
@@ -284,6 +296,7 @@
 			this.m_rbtnUpORClockWise.TabStop = true;
 			this.m_rbtnUpORClockWise.Text = "從上往下";
 			this.m_rbtnUpORClockWise.UseVisualStyleBackColor = true;
+			this.m_rbtnUpORClockWise.CheckedChanged += new System.EventHandler(this.m_rbtnUpORClockWise_CheckedChanged);
 			// 
 			// m_pnlTubeDirection
 			// 
@@ -439,8 +452,9 @@
 			this.Controls.Add(this.m_btnMoveToTop);
 			this.Controls.Add(this.m_gbxSortingMethod);
 			this.Controls.Add(this.m_dgvPaths);
-			this.Controls.Add(this.m_pnlManual);
 			this.Controls.Add(this.m_pnlCylinderSort);
+			this.Controls.Add(this.m_pnlManual);
+			this.FormBorderStyle = System.Windows.Forms.FormBorderStyle.FixedToolWindow;
 			this.Name = "PathOrderDlg";
 			this.ShowIcon = false;
 			this.Text = "路徑排序";
@@ -450,6 +464,7 @@
 			this.m_gbxSortingMethod.PerformLayout();
 			this.m_pnlCylinderSort.ResumeLayout(false);
 			this.m_pnlCylinderSort.PerformLayout();
+			((System.ComponentModel.ISupportInitialize)(this.m_picCylinderPreview)).EndInit();
 			this.m_pnlSortingOrder.ResumeLayout(false);
 			this.m_pnlSortingOrder.PerformLayout();
 			this.m_pnlTubeDirection.ResumeLayout(false);
@@ -497,5 +512,6 @@
 		private System.Windows.Forms.DataGridViewTextBoxColumn m_colNewOrder;
 		private System.Windows.Forms.DataGridViewTextBoxColumn m_colTechLayer;
 		private System.Windows.Forms.DataGridViewTextBoxColumn m_colProcessPath;
+		private System.Windows.Forms.PictureBox m_picCylinderPreview;
 	}
 }

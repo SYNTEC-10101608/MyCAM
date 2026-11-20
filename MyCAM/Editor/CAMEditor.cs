@@ -765,7 +765,6 @@ namespace MyCAM.Editor
 					OptimizeIKContinuityData();
 				}
 				ManualStartIO( false );
-				ShowAllCAMData();
 			};
 			StartEditAction( action );
 		}
