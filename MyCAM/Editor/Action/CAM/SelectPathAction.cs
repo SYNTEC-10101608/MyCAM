@@ -96,14 +96,10 @@ namespace MyCAM.Editor
 			}
 		}
 
-		/// <summary>
-		/// Selects the given paths and synchronizes the selection once.
-		/// </summary>
-		/// <param name="pathIDList">The path IDs to select.</param>
 		public void SelectPathsByID( IReadOnlyList<string> pathIDList )
 		{
 			if( pathIDList == null ) {
-				throw new ArgumentNullException( "pathIDList" );
+				return;
 			}
 
 			m_SelectedIDSet.Clear();

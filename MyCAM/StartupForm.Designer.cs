@@ -1,4 +1,4 @@
-namespace MyCAM
+﻿namespace MyCAM
 {
 	partial class StartupForm
 	{
