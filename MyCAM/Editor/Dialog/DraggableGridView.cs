@@ -21,6 +21,8 @@ namespace MyCAM.Editor
 		[DesignerSerializationVisibility( DesignerSerializationVisibility.Hidden )]
 		public int AnchorRowIndex { get; set; } = INVALID_ROW_INDEX;
 
+		private int CurrentRowIndex => CurrentCell == null ? INVALID_ROW_INDEX : CurrentCell.RowIndex;
+
 		public List<int> GetSelectedRowIndices()
 		{
 			return Rows.Cast<DataGridViewRow>().Where( row => row.Selected )
@@ -29,17 +31,25 @@ namespace MyCAM.Editor
 
 		public void SetSelectedRowIndices( IReadOnlyList<int> rowIndexList )
 		{
-			// Block selection events during row updates
+			HashSet<int> selectedIndexSet = new HashSet<int>( rowIndexList );
 			m_nSelectionUpdateDepth++;
 			try {
-				HashSet<int> selectedIndexSet = new HashSet<int>( rowIndexList );
-				ClearSelection();
-				foreach( DataGridViewRow row in Rows ) {
-					row.Selected = selectedIndexSet.Contains( row.Index );
+				List<DataGridViewRow> selectableRowList = Rows.Cast<DataGridViewRow>()
+					.Where( row => selectedIndexSet.Contains( row.Index ) && row.Visible && !row.IsNewRow
+						&& row.Cells.Cast<DataGridViewCell>().Any( cell => cell.Visible ) ).ToList();
+				DataGridViewRow current = selectableRowList.FirstOrDefault( row => row.Index == CurrentRowIndex )
+					?? selectableRowList.FirstOrDefault();
+				if( current != null ) {
+					if( CurrentRowIndex != current.Index ) {
+						CurrentCell = current.Cells.Cast<DataGridViewCell>().First( cell => cell.Visible );
+					}
+					if( AnchorRowIndex < 0 || AnchorRowIndex >= Rows.Count ) {
+						AnchorRowIndex = current.Index;
+					}
 				}
+				ApplySelectedRows( selectedIndexSet );
 			}
 			finally {
-				// Restore event handling even if selection fails
 				m_nSelectionUpdateDepth--;
 			}
 		}
@@ -108,7 +118,7 @@ namespace MyCAM.Editor
 					MoveRequested?.Invoke( draggedRowIndexList, nTargetIndex, isAfter );
 				}
 				else if( nClickedIndex >= 0 ) {
-					SetSelectedRowIndices( new[] { nClickedIndex } );
+					ApplySelectedRows( new[] { nClickedIndex } );
 					SelectedRowsChanged?.Invoke( GetSelectedRowIndices() );
 				}
 				return;
@@ -130,7 +140,20 @@ namespace MyCAM.Editor
 				CancelGesture();
 				return true;
 			}
+			if( HandleSelectionKey( keyData ) ) {
+				return true;
+			}
 			return base.ProcessCmdKey( ref msg, keyData );
+		}
+
+		protected override bool ProcessDialogKey( Keys keyData )
+		{
+			return HandleSelectionKey( keyData ) || base.ProcessDialogKey( keyData );
+		}
+
+		protected override bool ProcessDataGridViewKey( KeyEventArgs e )
+		{
+			return HandleSelectionKey( e.KeyData ) || base.ProcessDataGridViewKey( e );
 		}
 
 		protected override void OnMouseWheel( MouseEventArgs e )
@@ -151,37 +174,17 @@ namespace MyCAM.Editor
 			m_isClickPending = false;
 			m_MouseDownPoint = e.Location;
 			m_nDragRowIndex = HitTest( e.X, e.Y ).RowIndex;
-			bool isCtrlPressed = ( ModifierKeys & Keys.Control ) != 0;
-			bool isShiftPressed = ( ModifierKeys & Keys.Shift ) != 0;
 			List<int> selectedIndexList = GetSelectedRowIndices();
+			SelectionController.SelectionMode mode =
+				SelectionController.GetMode( ModifierKeys, MultiSelect );
 
-			// Select rows between the anchor and clicked row
-			if( isShiftPressed ) {
-				if( AnchorRowIndex < 0 || AnchorRowIndex >= Rows.Count ) {
-					AnchorRowIndex = m_nDragRowIndex;
-				}
-				if( !isCtrlPressed ) {
-					selectedIndexList.Clear();
-				}
-				for( int i = Math.Min( AnchorRowIndex, m_nDragRowIndex ); i <= Math.Max( AnchorRowIndex, m_nDragRowIndex ); i++ ) {
-					if( !selectedIndexList.Contains( i ) ) {
-						selectedIndexList.Add( i );
-					}
-				}
+			int nAnchorIndex = AnchorRowIndex;
+			List<int> nextSelectionList = GetRowSelection( selectedIndexList, m_nDragRowIndex, ref nAnchorIndex, mode );
+			AnchorRowIndex = nAnchorIndex;
+			if( mode != SelectionController.SelectionMode.Replace || !selectedIndexList.Contains( m_nDragRowIndex ) ) {
+				selectedIndexList = nextSelectionList;
 			}
-			else if( isCtrlPressed ) {
-				// Toggle the clicked row in the selection
-				if( !selectedIndexList.Remove( m_nDragRowIndex ) ) {
-					selectedIndexList.Add( m_nDragRowIndex );
-				}
-				AnchorRowIndex = m_nDragRowIndex;
-			}
-			else {
-				if( !selectedIndexList.Contains( m_nDragRowIndex ) ) {
-					selectedIndexList = new List<int> { m_nDragRowIndex };
-				}
-				AnchorRowIndex = m_nDragRowIndex;
-
+			if( mode == SelectionController.SelectionMode.Replace ) {
 				// Delay clearing other selected rows until mouse release
 				m_isClickPending = true;
 				m_isDragArmed = true;
@@ -189,7 +192,7 @@ namespace MyCAM.Editor
 			m_nSelectionUpdateDepth++;
 			try {
 				CurrentCell = Rows[ m_nDragRowIndex ].Cells[ 0 ];
-				SetSelectedRowIndices( selectedIndexList );
+				ApplySelectedRows( selectedIndexList );
 			}
 			finally {
 				// Restore event handling even if selection fails
@@ -216,10 +219,8 @@ namespace MyCAM.Editor
 				return;
 			}
 			// Start dragging only after passing the mouse threshold
-			Size dragSize = SystemInformation.DragSize;
-			Rectangle threshold = new Rectangle( m_MouseDownPoint.X - dragSize.Width / 2,
-				m_MouseDownPoint.Y - dragSize.Height / 2, dragSize.Width, dragSize.Height );
-			if( threshold.Contains( e.Location ) ) {
+			if( !SelectionController.IsDragThresholdExceeded(
+				m_MouseDownPoint, e.Location, SystemInformation.DragSize ) ) {
 				return;
 			}
 			m_isDragArmed = false;
@@ -258,6 +259,96 @@ namespace MyCAM.Editor
 			}
 		}
 
+		private bool HandleSelectionKey( Keys keyData )
+		{
+			SelectionController.KeyboardAction action = SelectionController.GetKeyboardAction( keyData );
+			if( action == SelectionController.KeyboardAction.None ) {
+				return false;
+			}
+			List<DataGridViewRow> rowList = GetSelectableRows();
+			List<int> selectedIndexList = GetSelectedRowIndices();
+			HashSet<int> oldSet = new HashSet<int>( selectedIndexList );
+			int nCurrentIndex = CurrentRowIndex;
+			int nAnchorIndex = AnchorRowIndex;
+			if( action == SelectionController.KeyboardAction.Previous
+				|| action == SelectionController.KeyboardAction.Next ) {
+				int nPosition = rowList.FindIndex( row => row.Index == nCurrentIndex );
+				if( nPosition < 0 ) {
+					nPosition = rowList.FindIndex( row => row.Displayed );
+					if( nPosition < 0 && rowList.Count > 0 ) {
+						nPosition = 0;
+					}
+				}
+				else {
+					nPosition += action == SelectionController.KeyboardAction.Previous ? -1 : 1;
+				}
+				if( nPosition < 0 || nPosition >= rowList.Count ) {
+					return true;
+				}
+				nCurrentIndex = rowList[ nPosition ].Index;
+				SelectionController.SelectionMode mode = SelectionController.GetMode( keyData, MultiSelect );
+				selectedIndexList = GetRowSelection( selectedIndexList, nCurrentIndex, ref nAnchorIndex, mode );
+			}
+			else if( MultiSelect && action == SelectionController.KeyboardAction.SelectAll ) {
+				selectedIndexList = Rows.Cast<DataGridViewRow>().Where( row => !row.IsNewRow )
+					.Select( row => row.Index ).ToList();
+			}
+			else if( MultiSelect && action == SelectionController.KeyboardAction.ReverseSelection ) {
+				foreach( DataGridViewRow row in Rows ) {
+					if( !row.IsNewRow ) {
+						SelectionController.Toggle( selectedIndexList, row.Index );
+					}
+				}
+			}
+			else {
+				return true;
+			}
+			m_nSelectionUpdateDepth++;
+			try {
+				if( nCurrentIndex >= 0 && nCurrentIndex < Rows.Count && Rows[ nCurrentIndex ].Visible
+					&& Rows[ nCurrentIndex ].Cells.Count > 0 ) {
+					CurrentCell = Rows[ nCurrentIndex ].Cells[ 0 ];
+				}
+				AnchorRowIndex = nAnchorIndex;
+				ApplySelectedRows( selectedIndexList );
+			}
+			finally {
+				m_nSelectionUpdateDepth--;
+			}
+			List<int> newSelectedIndexList = GetSelectedRowIndices();
+			if( !oldSet.SetEquals( newSelectedIndexList ) ) {
+				SelectedRowsChanged?.Invoke( newSelectedIndexList );
+			}
+			return true;
+		}
+
+		private List<int> GetRowSelection( List<int> selectedIndexList, int nIndex, ref int nAnchorIndex,
+			SelectionController.SelectionMode mode )
+		{
+			List<int> rowIndexList = Enumerable.Range( 0, Rows.Count ).ToList();
+			return SelectionController.GetSelection( rowIndexList, selectedIndexList, ref nAnchorIndex, nIndex, mode );
+		}
+
+		private void ApplySelectedRows( IEnumerable<int> rowIndexList )
+		{
+			HashSet<int> selectedIndexSet = new HashSet<int>( rowIndexList );
+			m_nSelectionUpdateDepth++;
+			try {
+				ClearSelection();
+				foreach( DataGridViewRow row in Rows ) {
+					row.Selected = selectedIndexSet.Contains( row.Index );
+				}
+			}
+			finally {
+				m_nSelectionUpdateDepth--;
+			}
+		}
+
+		private List<DataGridViewRow> GetSelectableRows()
+		{
+			return Rows.Cast<DataGridViewRow>().Where( row => row.Visible && !row.IsNewRow ).ToList();
+		}
+
 		bool UpdateDropTarget( Point point )
 		{
 			int nIndex = ClientRectangle.Contains( point ) ? HitTest( point.X, point.Y ).RowIndex : INVALID_ROW_INDEX;
@@ -274,13 +365,14 @@ namespace MyCAM.Editor
 			Rectangle bounds = GetRowDisplayRectangle( nIndex, false );
 
 			// Use the row midpoint to choose before or after
-			bool isAfter = point.Y >= bounds.Top + bounds.Height / 2;
+			bool isAfter = SelectionController.IsDropAfter( bounds, point );
 			int nY = isAfter ? bounds.Bottom - 1 : bounds.Top;
 			Rectangle insertionBounds = new Rectangle( bounds.Left, nY - INSERTION_MARK_VERTICAL_OFFSET,
 				bounds.Width, INSERTION_MARK_INVALIDATE_HEIGHT );
 			if( m_nDropRowIndex == nIndex && m_isDropAfter == isAfter && m_InsertionMarkBounds == insertionBounds ) {
 				return true;
 			}
+
 			// Redraw the old and new insertion marks
 			Rectangle oldBounds = m_InsertionMarkBounds;
 			m_nDropRowIndex = nIndex;
@@ -336,23 +428,19 @@ namespace MyCAM.Editor
 				return;
 			}
 			// Accumulate partial wheel movement into full steps
-			m_nWheelDelta += nDelta;
-			int nNotches = m_nWheelDelta / WHEEL_DELTA;
-			m_nWheelDelta %= WHEEL_DELTA;
-			if( nNotches == 0 ) {
+			int nSteps = SelectionController.GetWheelSteps(
+				ref m_nWheelDelta, nDelta, nLines, DisplayedRowCount( false ) );
+			if( nSteps == 0 ) {
 				return;
 			}
-			// Use page height when wheel scrolling is by page
-			int nCount = nLines < 0 ? Math.Max( 1, DisplayedRowCount( false ) ) : nLines;
-			int nSteps = Math.Abs( nNotches ) * nCount;
 			int nIndex = FirstDisplayedScrollingRowIndex;
 			int nMaxFirstIndex = GetLastScrollingStart();
 
 			// Scroll visible rows without passing the last start
-			for( int i = 0; i < nSteps; i++ ) {
-				int nNextIndex = nNotches > 0 ? Rows.GetPreviousRow( nIndex, DataGridViewElementStates.Visible )
+			for( int i = 0; i < Math.Abs( nSteps ); i++ ) {
+				int nNextIndex = nSteps > 0 ? Rows.GetPreviousRow( nIndex, DataGridViewElementStates.Visible )
 					: Rows.GetNextRow( nIndex, DataGridViewElementStates.Visible );
-				if( nNextIndex < 0 || ( nNotches < 0 && nNextIndex > nMaxFirstIndex ) || Rows[ nNextIndex ].Frozen ) {
+				if( nNextIndex < 0 || ( nSteps < 0 && nNextIndex > nMaxFirstIndex ) || Rows[ nNextIndex ].Frozen ) {
 					break;
 				}
 				nIndex = nNextIndex;
@@ -417,7 +505,6 @@ namespace MyCAM.Editor
 			base.Dispose( isDisposing );
 		}
 
-		const int WHEEL_DELTA = 120;
 		const int INSERTION_MARK_INVALIDATE_HEIGHT = 5;
 		const int INSERTION_MARK_VERTICAL_OFFSET = 2;
 		const int INSERTION_MARK_PEN_WIDTH = 2;

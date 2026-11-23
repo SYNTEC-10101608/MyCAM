@@ -49,16 +49,10 @@ namespace MyCAM.Editor
 				return;
 			}
 			foreach( TreeNode node in GetAllNodes( this.Nodes ) ) {
-				if( m_SelectedNodes.Contains( node ) ) {
-					m_SelectedNodes.Remove( node );
-					HighlightNode( node, false );
-				}
-				else {
-					m_SelectedNodes.Add( node );
-					HighlightNode( node, true );
-				}
+				bool isSelected = SelectionController.Toggle( m_SelectedNodes, node );
+				HighlightNode( node, isSelected );
 			}
-			OnSelectionChanged();
+			RaiseSelectionChanged();
 		}
 
 		public void SelectNode( TreeNode node )
@@ -72,11 +66,15 @@ namespace MyCAM.Editor
 			m_SelectedNodes.Add( node );
 			HighlightNode( node, true );
 
-			// only set anchor when shift is not pressed
-			if( ( ModifierKeys & Keys.Shift ) != Keys.Shift ) {
-				m_AnchorNode = node;
+			// Existing callers may rebuild the selection while processing the change event.
+			if( m_nNotificationDepth == 0 ) {
+				// only set anchor when shift is not pressed
+				if( ( ModifierKeys & Keys.Shift ) != Keys.Shift ) {
+					m_AnchorNode = node;
+				}
+				m_CurrentNode = node;
 			}
-			OnSelectionChanged();
+			RaiseSelectionChanged();
 		}
 
 		public void UnselectNode( TreeNode node )
@@ -86,7 +84,7 @@ namespace MyCAM.Editor
 			}
 			if( m_SelectedNodes.Remove( node ) ) {
 				HighlightNode( node, false );
-				OnSelectionChanged();
+				RaiseSelectionChanged();
 			}
 		}
 
@@ -96,7 +94,7 @@ namespace MyCAM.Editor
 				return;
 			}
 			ClearSelectionSilent();
-			OnSelectionChanged();
+			RaiseSelectionChanged();
 		}
 
 		void ClearSelectionSilent()
@@ -117,7 +115,7 @@ namespace MyCAM.Editor
 				m_SelectedNodes.Add( n );
 				HighlightNode( n, true );
 			}
-			OnSelectionChanged();
+			RaiseSelectionChanged();
 		}
 
 		protected override void OnBeforeSelect( TreeViewCancelEventArgs e )
@@ -136,46 +134,8 @@ namespace MyCAM.Editor
 		protected override void OnMouseDown( MouseEventArgs e )
 		{
 			TreeNode node = this.GetNodeAt( e.Location );
-			if( node == null ) {
-				base.OnMouseDown( e );
-				return;
-			}
-
-			bool ctrl = ( ModifierKeys & Keys.Control ) == Keys.Control;
-			bool shift = ( ModifierKeys & Keys.Shift ) == Keys.Shift;
-
-			if( !ctrl && !shift || !isAllowMultiSelect ) {
-
-				// normal click: clear selection, select this node
-				ClearSelectionSilent();
-				SelectNode( node );
-				m_AnchorNode = node;
-			}
-			else if( ctrl ) {
-
-				// ctrl click: toggle this node
-				if( m_SelectedNodes.Contains( node ) ) {
-					UnselectNode( node );
-				}
-				else {
-					SelectNode( node );
-				}
-				m_AnchorNode = node;
-			}
-			else if( shift ) {
-
-				// shift click: select range from anchor to this node, don't change anchor
-				if( m_AnchorNode == null ) {
-
-					// no anchor, behave like normal click but set anchor
-					ClearSelectionSilent();
-					SelectNodeWithoutAnchor( node );
-					m_AnchorNode = node;
-				}
-				else {
-					SelectRange( m_AnchorNode, node, ctrlMode: false );
-					// don't change anchor here
-				}
+			if( node != null ) {
+				SelectNodeFromInput( node, ModifierKeys, false );
 			}
 			base.OnMouseDown( e );
 		}
@@ -187,101 +147,104 @@ namespace MyCAM.Editor
 
 		void MultiSelectTreeView_KeyDown( object sender, KeyEventArgs e )
 		{
-			// handle up / down navigation
-			if( e.KeyCode == Keys.Up || e.KeyCode == Keys.Down ) {
+			SelectionController.KeyboardAction action = SelectionController.GetKeyboardAction( e.KeyData );
+			if( action == SelectionController.KeyboardAction.Previous
+				|| action == SelectionController.KeyboardAction.Next ) {
 				e.Handled = true;
 				TreeNode next = null;
-				if( m_SelectedNodes.Count > 0 ) {
-
-					// pick last selected as focus
-					TreeNode current = m_SelectedNodes.Last();
-					next = ( e.KeyCode == Keys.Up ) ? GetPreviousVisibleNode( current ) : GetNextVisibleNode( current );
+				TreeNode current = m_CurrentNode;
+				if( m_SelectedNodes.Count > 0 && current != null && GetVisibleNodes().Contains( current ) ) {
+					next = action == SelectionController.KeyboardAction.Previous ? GetPreviousVisibleNode( current )
+						: GetNextVisibleNode( current );
 				}
 				else {
-
-					// pick first visible node
 					next = this.TopNode;
 				}
-
 				if( next != null ) {
-					bool ctrl = ( ModifierKeys & Keys.Control ) == Keys.Control;
-					bool shift = ( ModifierKeys & Keys.Shift ) == Keys.Shift;
-
-					// if no modifier or multi-select not allowed: clear selection and select next
-					if( !ctrl && !shift || !isAllowMultiSelect ) {
-						ClearSelection();
-						SelectNode( next );
-						m_AnchorNode = next;
-					}
-					else if( ctrl ) {
-
-						// toggle
-						if( m_SelectedNodes.Contains( next ) ) {
-							UnselectNode( next );
-						}
-						else {
-							SelectNode( next );
-						}
-
-						m_AnchorNode = next;
-					}
-					else if( shift ) {
-
-						// shift navigation: don't change anchor
-						if( m_AnchorNode == null ) {
-							SelectNodeWithoutAnchor( next );
-							m_AnchorNode = next;
-						}
-						else {
-							SelectRange( m_AnchorNode, next, ctrlMode: false );
-						}
+					SelectNodeFromInput( next, e.Modifiers, true );
+					if( next.TreeView == this ) {
+						next.EnsureVisible();
 					}
 				}
 			}
-
-			// handle ctrl+a
-			else if( e.Control && e.KeyCode == Keys.A ) {
+			else if( action == SelectionController.KeyboardAction.SelectAll ) {
 				e.Handled = true;
 				SelectAll();
 			}
-
-			// handle ctrl+r
-			else if( e.Control && e.KeyCode == Keys.R ) {
+			else if( action == SelectionController.KeyboardAction.ReverseSelection ) {
 				e.Handled = true;
 				ReverseSelection();
 			}
 		}
 
-		void SelectRange( TreeNode anchor, TreeNode current, bool ctrlMode )
+		private void RaiseSelectionChanged()
 		{
-			if( anchor == null || current == null ) {
+			m_nNotificationDepth++;
+			try {
+				OnSelectionChanged();
+			}
+			finally {
+				m_nNotificationDepth--;
+			}
+		}
+
+		private void SetSelectionPosition( TreeNode anchor, TreeNode current )
+		{
+			if( m_nNotificationDepth > 0 || ( m_AnchorNode == anchor && m_CurrentNode == current ) ) {
 				return;
 			}
+			m_AnchorNode = anchor;
+			m_CurrentNode = current;
+		}
 
-			// build a list of visible nodes in display order
-			List<TreeNode> visible = GetAllNodes( this.Nodes ).ToList();
-			int idx1 = visible.IndexOf( anchor );
-			int idx2 = visible.IndexOf( current );
-			if( idx1 < 0 || idx2 < 0 ) {
-				return;
+		private void SelectNodeFromInput( TreeNode node, Keys modifiers, bool isKeyboard )
+		{
+			SelectionController.SelectionMode mode = SelectionController.GetMode( modifiers, isAllowMultiSelect );
+			bool isRange = mode == SelectionController.SelectionMode.Range
+				|| mode == SelectionController.SelectionMode.AddRange;
+			List<TreeNode> nodeList = isRange ? GetAllNodes( this.Nodes ).ToList() : new List<TreeNode> { node };
+			TreeNode anchor = m_AnchorNode;
+			bool isInitialRange = isRange && ( anchor == null || !nodeList.Contains( anchor ) );
+			List<TreeNode> selectionList = SelectionController.GetSelection( nodeList, m_SelectedNodes, ref anchor,
+				node, mode );
+			if( mode == SelectionController.SelectionMode.Replace ) {
+				if( isKeyboard ) {
+					ClearSelection();
+				}
+				else {
+					ClearSelectionSilent();
+				}
+				SelectNode( node );
 			}
-
-			int start = Math.Min( idx1, idx2 );
-			int end = Math.Max( idx1, idx2 );
-
-			if( !ctrlMode ) {
-				ClearSelection();
-			}
-
-			for( int i = start; i <= end; i++ ) {
-				TreeNode n = visible[ i ];
-				if( !m_SelectedNodes.Contains( n ) ) {
-					m_SelectedNodes.Add( n );
-					HighlightNode( n, true );
+			else if( mode == SelectionController.SelectionMode.Toggle ) {
+				if( selectionList.Contains( node ) ) {
+					SelectNode( node );
+				}
+				else {
+					UnselectNode( node );
 				}
 			}
-
-			OnSelectionChanged();
+			else if( isRange ) {
+				if( mode == SelectionController.SelectionMode.Range && ( isKeyboard || !isInitialRange ) ) {
+					ClearSelection();
+				}
+				else if( mode == SelectionController.SelectionMode.Range ) {
+					ClearSelectionSilent();
+				}
+				foreach( TreeNode selectedNode in selectionList ) {
+					if( isInitialRange ) {
+						SelectNodeWithoutAnchor( selectedNode );
+					}
+					else if( !m_SelectedNodes.Contains( selectedNode ) ) {
+						m_SelectedNodes.Add( selectedNode );
+						HighlightNode( selectedNode, true );
+					}
+				}
+				if( !isInitialRange ) {
+					RaiseSelectionChanged();
+				}
+			}
+			SetSelectionPosition( anchor, node );
 		}
 
 		void HighlightNode( TreeNode node, bool highlight )
@@ -371,6 +334,17 @@ namespace MyCAM.Editor
 			return node.Parent;
 		}
 
+		private List<TreeNode> GetVisibleNodes()
+		{
+			List<TreeNode> nodeList = new List<TreeNode>();
+			TreeNode node = Nodes.Count > 0 ? Nodes[ 0 ] : null;
+			while( node != null ) {
+				nodeList.Add( node );
+				node = GetNextVisibleNode( node );
+			}
+			return nodeList;
+		}
+
 		void MultiSelectTreeView_BeforeCollapse( object sender, TreeViewCancelEventArgs e )
 		{
 			e.Cancel = true;
@@ -391,7 +365,7 @@ namespace MyCAM.Editor
 			}
 			m_SelectedNodes.Add( node );
 			HighlightNode( node, true );
-			OnSelectionChanged();
+			RaiseSelectionChanged();
 		}
 
 		// maintains the selected nodes
@@ -399,5 +373,8 @@ namespace MyCAM.Editor
 
 		// anchor node for shift selection
 		TreeNode m_AnchorNode = null;
+
+		private TreeNode m_CurrentNode;
+		private int m_nNotificationDepth;
 	}
 }

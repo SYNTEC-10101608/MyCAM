@@ -233,6 +233,7 @@
     <Compile Include="Editor\Renderer\ToolVecAndPathVisibleHelper.cs" />
     <Compile Include="Editor\Renderer\ToolVecEditRender.cs" />
     <Compile Include="Editor\Renderer\ToolVecRenderer.cs" />
+    <Compile Include="Editor\SelectionController.cs" />
     <Compile Include="FileManager\SupportBracketParamsDTO.cs" />
     <Compile Include="Helper\CAD\StdPatternDiscreteFactory.cs" />
     <Compile Include="Helper\CAD\SupportDesignHelper.cs" />
