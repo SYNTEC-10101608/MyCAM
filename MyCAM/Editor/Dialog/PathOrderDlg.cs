@@ -90,6 +90,8 @@ namespace MyCAM.Editor
 		public Action SetFlagRequested;
 		public Action MoveAfterFlagRequested;
 		public Action<bool> ManualModeChanged;
+		public Action<int> TechLayerChangeRequested;
+		public Action<bool> ProcessPathChangeRequested;
 
 		void OnSelectedRowsChanged( List<int> rowIndexList )
 		{
@@ -401,6 +403,70 @@ namespace MyCAM.Editor
 					: Properties.Resources.Sort_ExtrusionFirst_FromBottom_Counterclockwise;
 			}
 		}
+
+		#region Toolstrip Layer Button
+
+		private void m_tsbLayer1_Click( object sender, EventArgs e )
+		{
+			TechLayerChangeRequested?.Invoke( 1 );
+		}
+
+		private void m_tsbLayer2_Click( object sender, EventArgs e )
+		{
+			TechLayerChangeRequested?.Invoke( 2 );
+		}
+
+		private void m_tsbLayer3_Click( object sender, EventArgs e )
+		{
+			TechLayerChangeRequested?.Invoke( 3 );
+		}
+
+		private void m_tsbLayer4_Click( object sender, EventArgs e )
+		{
+			TechLayerChangeRequested?.Invoke( 4 );
+		}
+
+		private void m_tsbLayer5_Click( object sender, EventArgs e )
+		{
+			TechLayerChangeRequested?.Invoke( 5 );
+		}
+
+		private void m_tsbLayer6_Click( object sender, EventArgs e )
+		{
+			TechLayerChangeRequested?.Invoke( 6 );
+		}
+
+		private void m_tsbLayer7_Click( object sender, EventArgs e )
+		{
+			TechLayerChangeRequested?.Invoke( 7 );
+		}
+
+		private void m_tsbLayer8_Click( object sender, EventArgs e )
+		{
+			TechLayerChangeRequested?.Invoke( 8 );
+		}
+
+		private void m_tsbLayer9_Click( object sender, EventArgs e )
+		{
+			TechLayerChangeRequested?.Invoke( 9 );
+		}
+
+		private void m_tsbLayer10_Click( object sender, EventArgs e )
+		{
+			TechLayerChangeRequested?.Invoke( 10 );
+		}
+
+		private void m_tsbLayerNone_Click( object sender, EventArgs e )
+		{
+			ProcessPathChangeRequested?.Invoke( false );
+		}
+
+		private void m_tsbNeedProcess_Click( object sender, EventArgs e )
+		{
+			ProcessPathChangeRequested?.Invoke( true );
+		}
+
+		#endregion
 
 		readonly LanguageManager.LanguageManager m_LanguageManager = new LanguageManager.LanguageManager( "PathOrderDlg" );
 		static readonly Color LAYER_SWATCH_BORDER_COLOR = Color.DimGray;

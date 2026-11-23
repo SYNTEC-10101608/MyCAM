@@ -94,6 +94,8 @@ namespace MyCAM.Editor
 			m_Dialog.SetFlagRequested += OnSetFlag;
 			m_Dialog.MoveAfterFlagRequested += OnMoveAfterFlag;
 			m_Dialog.ManualModeChanged += OnManualModeChanged;
+			m_Dialog.TechLayerChangeRequested += OnTechLayerChangeRequested;
+			m_Dialog.ProcessPathChangeRequested += OnProcessPathChangeRequested;
 			UpdateRows();
 			OnSelectionChanged();
 			m_Dialog.Show( MyApp.MainForm );
@@ -142,6 +144,8 @@ namespace MyCAM.Editor
 				m_Dialog.SetFlagRequested -= OnSetFlag;
 				m_Dialog.MoveAfterFlagRequested -= OnMoveAfterFlag;
 				m_Dialog.ManualModeChanged -= OnManualModeChanged;
+				m_Dialog.TechLayerChangeRequested -= OnTechLayerChangeRequested;
+				m_Dialog.ProcessPathChangeRequested -= OnProcessPathChangeRequested;
 				m_Dialog.Close();
 				m_Dialog.Dispose();
 				m_Dialog = null;
@@ -164,6 +168,16 @@ namespace MyCAM.Editor
 				m_Dialog.SetSelectedPathIDs( m_SelectPathAction.GetSelectedIDs() );
 				UpdateOperationState();
 			}
+		}
+
+		void OnTechLayerChangeRequested( int nTechLayer )
+		{
+			ChangePathProperties( nTechLayer, null );
+		}
+
+		void OnProcessPathChangeRequested( bool isProcessPath )
+		{
+			ChangePathProperties( null, isProcessPath );
 		}
 
 		void OnDialogSelectionChanged( List<string> selectedIDList )

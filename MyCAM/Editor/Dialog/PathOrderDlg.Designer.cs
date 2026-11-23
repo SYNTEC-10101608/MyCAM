@@ -61,6 +61,19 @@
 			this.m_tbxBandWidth = new MyCAM.Editor.DebouncedNumericUpDown();
 			this.m_pnlManual = new System.Windows.Forms.Panel();
 			this.m_lblFlagPath = new System.Windows.Forms.Label();
+			this.m_tsLayer = new System.Windows.Forms.ToolStrip();
+			this.m_tsbLayer1 = new System.Windows.Forms.ToolStripButton();
+			this.m_tsbLayer2 = new System.Windows.Forms.ToolStripButton();
+			this.m_tsbLayer3 = new System.Windows.Forms.ToolStripButton();
+			this.m_tsbLayer4 = new System.Windows.Forms.ToolStripButton();
+			this.m_tsbLayer5 = new System.Windows.Forms.ToolStripButton();
+			this.m_tsbLayer6 = new System.Windows.Forms.ToolStripButton();
+			this.m_tsbLayer7 = new System.Windows.Forms.ToolStripButton();
+			this.m_tsbLayer8 = new System.Windows.Forms.ToolStripButton();
+			this.m_tsbLayer9 = new System.Windows.Forms.ToolStripButton();
+			this.m_tsbLayer10 = new System.Windows.Forms.ToolStripButton();
+			this.m_tsbLayerNone = new System.Windows.Forms.ToolStripButton();
+			this.m_tsbNeedProcess = new System.Windows.Forms.ToolStripButton();
 			((System.ComponentModel.ISupportInitialize)(this.m_dgvPaths)).BeginInit();
 			this.m_gbxSortingMethod.SuspendLayout();
 			this.m_pnlCylinderSort.SuspendLayout();
@@ -70,6 +83,7 @@
 			this.m_pnlSortingDirection.SuspendLayout();
 			((System.ComponentModel.ISupportInitialize)(this.m_tbxBandWidth)).BeginInit();
 			this.m_pnlManual.SuspendLayout();
+			this.m_tsLayer.SuspendLayout();
 			this.SuspendLayout();
 			// 
 			// m_dgvPaths
@@ -204,7 +218,7 @@
 			// 
 			// m_btnSort
 			// 
-			this.m_btnSort.Location = new System.Drawing.Point(582, 242);
+			this.m_btnSort.Location = new System.Drawing.Point(582, 224);
 			this.m_btnSort.Name = "m_btnSort";
 			this.m_btnSort.Size = new System.Drawing.Size(75, 48);
 			this.m_btnSort.TabIndex = 7;
@@ -441,13 +455,166 @@
 			this.m_lblFlagPath.TabIndex = 10;
 			this.m_lblFlagPath.Text = "目前旗標：未設定";
 			// 
+			// m_tsLayer
+			// 
+			this.m_tsLayer.Dock = System.Windows.Forms.DockStyle.Right;
+			this.m_tsLayer.GripStyle = System.Windows.Forms.ToolStripGripStyle.Hidden;
+			this.m_tsLayer.ImageScalingSize = new System.Drawing.Size(20, 20);
+			this.m_tsLayer.Items.AddRange(new System.Windows.Forms.ToolStripItem[] {
+            this.m_tsbLayer1,
+            this.m_tsbLayer2,
+            this.m_tsbLayer3,
+            this.m_tsbLayer4,
+            this.m_tsbLayer5,
+            this.m_tsbLayer6,
+            this.m_tsbLayer7,
+            this.m_tsbLayer8,
+            this.m_tsbLayer9,
+            this.m_tsbLayer10,
+            this.m_tsbLayerNone,
+            this.m_tsbNeedProcess});
+			this.m_tsLayer.Location = new System.Drawing.Point(687, 0);
+			this.m_tsLayer.Name = "m_tsLayer";
+			this.m_tsLayer.Size = new System.Drawing.Size(25, 435);
+			this.m_tsLayer.TabIndex = 12;
+			this.m_tsLayer.Text = "toolStrip1";
+			// 
+			// m_tsbLayer1
+			// 
+			this.m_tsbLayer1.AutoSize = false;
+			this.m_tsbLayer1.BackColor = System.Drawing.Color.Blue;
+			this.m_tsbLayer1.DisplayStyle = System.Windows.Forms.ToolStripItemDisplayStyle.Text;
+			this.m_tsbLayer1.ForeColor = System.Drawing.Color.White;
+			this.m_tsbLayer1.Name = "m_tsbLayer1";
+			this.m_tsbLayer1.Size = new System.Drawing.Size(24, 24);
+			this.m_tsbLayer1.Text = "1";
+			this.m_tsbLayer1.Click += new System.EventHandler(this.m_tsbLayer1_Click);
+			// 
+			// m_tsbLayer2
+			// 
+			this.m_tsbLayer2.AutoSize = false;
+			this.m_tsbLayer2.BackColor = System.Drawing.Color.Orange;
+			this.m_tsbLayer2.DisplayStyle = System.Windows.Forms.ToolStripItemDisplayStyle.Text;
+			this.m_tsbLayer2.Name = "m_tsbLayer2";
+			this.m_tsbLayer2.Size = new System.Drawing.Size(24, 24);
+			this.m_tsbLayer2.Text = "2";
+			this.m_tsbLayer2.Click += new System.EventHandler(this.m_tsbLayer2_Click);
+			// 
+			// m_tsbLayer3
+			// 
+			this.m_tsbLayer3.AutoSize = false;
+			this.m_tsbLayer3.BackColor = System.Drawing.Color.Purple;
+			this.m_tsbLayer3.DisplayStyle = System.Windows.Forms.ToolStripItemDisplayStyle.Text;
+			this.m_tsbLayer3.ForeColor = System.Drawing.Color.White;
+			this.m_tsbLayer3.Name = "m_tsbLayer3";
+			this.m_tsbLayer3.Size = new System.Drawing.Size(24, 24);
+			this.m_tsbLayer3.Text = "3";
+			this.m_tsbLayer3.Click += new System.EventHandler(this.m_tsbLayer3_Click);
+			// 
+			// m_tsbLayer4
+			// 
+			this.m_tsbLayer4.AutoSize = false;
+			this.m_tsbLayer4.BackColor = System.Drawing.Color.Yellow;
+			this.m_tsbLayer4.DisplayStyle = System.Windows.Forms.ToolStripItemDisplayStyle.Text;
+			this.m_tsbLayer4.Name = "m_tsbLayer4";
+			this.m_tsbLayer4.Size = new System.Drawing.Size(24, 24);
+			this.m_tsbLayer4.Text = "4";
+			this.m_tsbLayer4.Click += new System.EventHandler(this.m_tsbLayer4_Click);
+			// 
+			// m_tsbLayer5
+			// 
+			this.m_tsbLayer5.AutoSize = false;
+			this.m_tsbLayer5.BackColor = System.Drawing.Color.Green;
+			this.m_tsbLayer5.DisplayStyle = System.Windows.Forms.ToolStripItemDisplayStyle.Text;
+			this.m_tsbLayer5.ForeColor = System.Drawing.Color.White;
+			this.m_tsbLayer5.Name = "m_tsbLayer5";
+			this.m_tsbLayer5.Size = new System.Drawing.Size(24, 24);
+			this.m_tsbLayer5.Text = "5";
+			this.m_tsbLayer5.Click += new System.EventHandler(this.m_tsbLayer5_Click);
+			// 
+			// m_tsbLayer6
+			// 
+			this.m_tsbLayer6.AutoSize = false;
+			this.m_tsbLayer6.BackColor = System.Drawing.Color.Tomato;
+			this.m_tsbLayer6.DisplayStyle = System.Windows.Forms.ToolStripItemDisplayStyle.Text;
+			this.m_tsbLayer6.Name = "m_tsbLayer6";
+			this.m_tsbLayer6.Size = new System.Drawing.Size(24, 24);
+			this.m_tsbLayer6.Text = "6";
+			this.m_tsbLayer6.Click += new System.EventHandler(this.m_tsbLayer6_Click);
+			// 
+			// m_tsbLayer7
+			// 
+			this.m_tsbLayer7.AutoSize = false;
+			this.m_tsbLayer7.BackColor = System.Drawing.Color.GreenYellow;
+			this.m_tsbLayer7.DisplayStyle = System.Windows.Forms.ToolStripItemDisplayStyle.Text;
+			this.m_tsbLayer7.Name = "m_tsbLayer7";
+			this.m_tsbLayer7.Size = new System.Drawing.Size(24, 24);
+			this.m_tsbLayer7.Text = "7";
+			this.m_tsbLayer7.Click += new System.EventHandler(this.m_tsbLayer7_Click);
+			// 
+			// m_tsbLayer8
+			// 
+			this.m_tsbLayer8.AutoSize = false;
+			this.m_tsbLayer8.BackColor = System.Drawing.Color.Sienna;
+			this.m_tsbLayer8.DisplayStyle = System.Windows.Forms.ToolStripItemDisplayStyle.Text;
+			this.m_tsbLayer8.ForeColor = System.Drawing.Color.White;
+			this.m_tsbLayer8.Name = "m_tsbLayer8";
+			this.m_tsbLayer8.Size = new System.Drawing.Size(24, 24);
+			this.m_tsbLayer8.Text = "8";
+			this.m_tsbLayer8.Click += new System.EventHandler(this.m_tsbLayer8_Click);
+			// 
+			// m_tsbLayer9
+			// 
+			this.m_tsbLayer9.AutoSize = false;
+			this.m_tsbLayer9.BackColor = System.Drawing.Color.Fuchsia;
+			this.m_tsbLayer9.DisplayStyle = System.Windows.Forms.ToolStripItemDisplayStyle.Text;
+			this.m_tsbLayer9.Name = "m_tsbLayer9";
+			this.m_tsbLayer9.Size = new System.Drawing.Size(24, 24);
+			this.m_tsbLayer9.Text = "9";
+			this.m_tsbLayer9.Click += new System.EventHandler(this.m_tsbLayer9_Click);
+			// 
+			// m_tsbLayer10
+			// 
+			this.m_tsbLayer10.AutoSize = false;
+			this.m_tsbLayer10.BackColor = System.Drawing.Color.Cyan;
+			this.m_tsbLayer10.DisplayStyle = System.Windows.Forms.ToolStripItemDisplayStyle.Text;
+			this.m_tsbLayer10.Name = "m_tsbLayer10";
+			this.m_tsbLayer10.Size = new System.Drawing.Size(24, 24);
+			this.m_tsbLayer10.Text = "10";
+			this.m_tsbLayer10.Click += new System.EventHandler(this.m_tsbLayer10_Click);
+			// 
+			// m_tsbLayerNone
+			// 
+			this.m_tsbLayerNone.AutoSize = false;
+			this.m_tsbLayerNone.BackColor = System.Drawing.Color.White;
+			this.m_tsbLayerNone.DisplayStyle = System.Windows.Forms.ToolStripItemDisplayStyle.Text;
+			this.m_tsbLayerNone.Font = new System.Drawing.Font("Microsoft Sans Serif", 9F, System.Drawing.FontStyle.Bold, System.Drawing.GraphicsUnit.Point, ((byte)(0)));
+			this.m_tsbLayerNone.ForeColor = System.Drawing.Color.Red;
+			this.m_tsbLayerNone.Name = "m_tsbLayerNone";
+			this.m_tsbLayerNone.Size = new System.Drawing.Size(24, 24);
+			this.m_tsbLayerNone.Text = "X";
+			this.m_tsbLayerNone.Click += new System.EventHandler(this.m_tsbLayerNone_Click);
+			// 
+			// m_tsbNeedProcess
+			// 
+			this.m_tsbNeedProcess.AutoSize = false;
+			this.m_tsbNeedProcess.BackColor = System.Drawing.Color.White;
+			this.m_tsbNeedProcess.DisplayStyle = System.Windows.Forms.ToolStripItemDisplayStyle.Text;
+			this.m_tsbNeedProcess.Font = new System.Drawing.Font("Microsoft Sans Serif", 9F, System.Drawing.FontStyle.Bold, System.Drawing.GraphicsUnit.Point, ((byte)(0)));
+			this.m_tsbNeedProcess.ForeColor = System.Drawing.Color.Blue;
+			this.m_tsbNeedProcess.Name = "m_tsbNeedProcess";
+			this.m_tsbNeedProcess.Size = new System.Drawing.Size(24, 24);
+			this.m_tsbNeedProcess.Text = "✓";
+			this.m_tsbNeedProcess.Click += new System.EventHandler(this.m_tsbNeedProcess_Click);
+			// 
 			// PathOrderDlg
 			// 
 			this.AutoScaleDimensions = new System.Drawing.SizeF(8F, 15F);
 			this.AutoScaleMode = System.Windows.Forms.AutoScaleMode.Font;
-			this.ClientSize = new System.Drawing.Size(669, 435);
-			this.Controls.Add(this.m_btnMoveDown);
+			this.ClientSize = new System.Drawing.Size(712, 435);
 			this.Controls.Add(this.m_btnSort);
+			this.Controls.Add(this.m_tsLayer);
+			this.Controls.Add(this.m_btnMoveDown);
 			this.Controls.Add(this.m_btnMoveUp);
 			this.Controls.Add(this.m_btnMoveToTop);
 			this.Controls.Add(this.m_gbxSortingMethod);
@@ -474,7 +641,10 @@
 			((System.ComponentModel.ISupportInitialize)(this.m_tbxBandWidth)).EndInit();
 			this.m_pnlManual.ResumeLayout(false);
 			this.m_pnlManual.PerformLayout();
+			this.m_tsLayer.ResumeLayout(false);
+			this.m_tsLayer.PerformLayout();
 			this.ResumeLayout(false);
+			this.PerformLayout();
 
 		}
 
@@ -513,5 +683,18 @@
 		private System.Windows.Forms.DataGridViewTextBoxColumn m_colTechLayer;
 		private System.Windows.Forms.DataGridViewTextBoxColumn m_colProcessPath;
 		private System.Windows.Forms.PictureBox m_picCylinderPreview;
+		private System.Windows.Forms.ToolStrip m_tsLayer;
+		private System.Windows.Forms.ToolStripButton m_tsbLayer1;
+		private System.Windows.Forms.ToolStripButton m_tsbLayer2;
+		private System.Windows.Forms.ToolStripButton m_tsbLayer3;
+		private System.Windows.Forms.ToolStripButton m_tsbLayer4;
+		private System.Windows.Forms.ToolStripButton m_tsbLayer5;
+		private System.Windows.Forms.ToolStripButton m_tsbLayer6;
+		private System.Windows.Forms.ToolStripButton m_tsbLayer7;
+		private System.Windows.Forms.ToolStripButton m_tsbLayer8;
+		private System.Windows.Forms.ToolStripButton m_tsbLayer9;
+		private System.Windows.Forms.ToolStripButton m_tsbLayer10;
+		private System.Windows.Forms.ToolStripButton m_tsbLayerNone;
+		private System.Windows.Forms.ToolStripButton m_tsbNeedProcess;
 	}
 }
