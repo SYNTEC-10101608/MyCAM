@@ -1,4 +1,4 @@
-<?xml version="1.0" encoding="utf-8"?>
+﻿<?xml version="1.0" encoding="utf-8"?>
 <ResMap>
 	<Message ID="Preparing" Content="Подготовка" />
 	<Message ID="ImportTitle" Content="Импорт файла" />
@@ -70,4 +70,18 @@
 	<Message ID="ProjectContourEdges" Content="Проецирование отдельных рёбер" />
 	<Message ID="DisplayParts" Content="Отображение моделей" />
 	<Message ID="DisplayPaths" Content="Отображение траекторий" />
+	<Message ID="ProjectSaveTitle" Content="Сохранение проекта" />
+	<Message ID="ProjectSavePrepareStage" Content="Подготовка" />
+	<Message ID="ProjectSaveWriteStage" Content="Запись" />
+	<Message ID="ProjectSaveUpdateStage" Content="Обновление" />
+	<Message ID="PrepareProjectSave" Content="Подготовка данных проекта" />
+	<Message ID="WriteProjectTemp" Content="Запись временного файла" />
+	<Message ID="SyncProjectTemp" Content="Синхронизация временного файла" />
+	<Message ID="VerifyProjectTempXml" Content="Проверка XML временного файла" />
+	<Message ID="VerifyProjectTempHash" Content="Сравнение SHA-256 временного файла" />
+	<Message ID="ReplaceProjectFile" Content="Замена файла проекта" />
+	<Message ID="VerifyProjectFileXml" Content="Проверка XML файла проекта" />
+	<Message ID="VerifyProjectFileHash" Content="Сравнение SHA-256 файла проекта" />
+	<Message ID="CleanupProjectBackup" Content="Очистка резервной копии" />
+	<Message ID="ProjectSaveComplete" Content="Сохранение завершено" />
 </ResMap>

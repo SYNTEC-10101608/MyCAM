@@ -640,6 +640,7 @@
     </Compile>
     <Compile Include="Helper\LoadingBar\LoadingHelper.cs" />
     <Compile Include="Helper\FileIO\CadFileReader.cs" />
+    <Compile Include="Helper\FileIO\SaveProjectFileHelper.cs" />
     <Compile Include="Data\LoadingBar\LoadingBarInfo.cs" />
     <Compile Include="LoadingManager\LoadingBarManager.cs" />
   </ItemGroup>

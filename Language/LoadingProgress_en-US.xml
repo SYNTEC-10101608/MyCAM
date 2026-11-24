@@ -1,4 +1,4 @@
-<?xml version="1.0" encoding="utf-8"?>
+﻿<?xml version="1.0" encoding="utf-8"?>
 <ResMap>
 	<Message ID="Preparing" Content="Preparing" />
 	<Message ID="ImportTitle" Content="Import file" />
@@ -70,4 +70,18 @@
 	<Message ID="ProjectContourEdges" Content="Project contours edge by edge" />
 	<Message ID="DisplayParts" Content="Display models" />
 	<Message ID="DisplayPaths" Content="Display toolpaths" />
+	<Message ID="ProjectSaveTitle" Content="Save project" />
+	<Message ID="ProjectSavePrepareStage" Content="Prepare" />
+	<Message ID="ProjectSaveWriteStage" Content="Write" />
+	<Message ID="ProjectSaveUpdateStage" Content="Update" />
+	<Message ID="PrepareProjectSave" Content="Prepare project data" />
+	<Message ID="WriteProjectTemp" Content="Write temporary file" />
+	<Message ID="SyncProjectTemp" Content="Flush temporary file" />
+	<Message ID="VerifyProjectTempXml" Content="Check temporary file XML" />
+	<Message ID="VerifyProjectTempHash" Content="Compare temporary file SHA-256" />
+	<Message ID="ReplaceProjectFile" Content="Replace project file" />
+	<Message ID="VerifyProjectFileXml" Content="Check project file XML" />
+	<Message ID="VerifyProjectFileHash" Content="Compare project file SHA-256" />
+	<Message ID="CleanupProjectBackup" Content="Clean up backup" />
+	<Message ID="ProjectSaveComplete" Content="Save complete" />
 </ResMap>

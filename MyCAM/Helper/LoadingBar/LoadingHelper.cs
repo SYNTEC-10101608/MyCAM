@@ -19,7 +19,10 @@ namespace MyCAM.Helper.LoadingBar
 		SubmitStage, DisplayStage, DxfStage, SurfaceStage, ProjectionStage, ProjectStage,
 		ConvertDxf, ConnectDxfContours, BuildTargetSurface, ProjectContours, BuildEdgeMap,
 		ReadProject, RestoreObjects, RestoreSettings, ApplyProject, RestoreSupportBracket,
-		ImportComplete, ItemCountFormat, ProjectTitle, TubeTopic, ProjectContourEdges, DisplayParts, DisplayPaths
+		ImportComplete, ItemCountFormat, ProjectTitle, TubeTopic, ProjectContourEdges, DisplayParts, DisplayPaths,
+		ProjectSaveTitle, ProjectSavePrepareStage, ProjectSaveWriteStage, ProjectSaveUpdateStage,
+		PrepareProjectSave, WriteProjectTemp, SyncProjectTemp, VerifyProjectTempXml, VerifyProjectTempHash,
+		ReplaceProjectFile, VerifyProjectFileXml, VerifyProjectFileHash, CleanupProjectBackup, ProjectSaveComplete
 	}
 
 	internal sealed class LoadingProgressDisplay
@@ -142,7 +145,21 @@ namespace MyCAM.Helper.LoadingBar
 			{ LoadingText.TubeTopic, TUBE_TOPIC },
 			{ LoadingText.ProjectContourEdges, PROJECT_CONTOUR_EDGES },
 			{ LoadingText.DisplayParts, DISPLAY_PARTS },
-			{ LoadingText.DisplayPaths, DISPLAY_PATHS }
+			{ LoadingText.DisplayPaths, DISPLAY_PATHS },
+			{ LoadingText.ProjectSaveTitle, PROJECT_SAVE_TITLE },
+			{ LoadingText.ProjectSavePrepareStage, PROJECT_SAVE_PREPARE_STAGE },
+			{ LoadingText.ProjectSaveWriteStage, PROJECT_SAVE_WRITE_STAGE },
+			{ LoadingText.ProjectSaveUpdateStage, PROJECT_SAVE_UPDATE_STAGE },
+			{ LoadingText.PrepareProjectSave, PREPARE_PROJECT_SAVE },
+			{ LoadingText.WriteProjectTemp, WRITE_PROJECT_TEMP },
+			{ LoadingText.SyncProjectTemp, SYNC_PROJECT_TEMP },
+			{ LoadingText.VerifyProjectTempXml, VERIFY_PROJECT_TEMP_XML },
+			{ LoadingText.VerifyProjectTempHash, VERIFY_PROJECT_TEMP_HASH },
+			{ LoadingText.ReplaceProjectFile, REPLACE_PROJECT_FILE },
+			{ LoadingText.VerifyProjectFileXml, VERIFY_PROJECT_FILE_XML },
+			{ LoadingText.VerifyProjectFileHash, VERIFY_PROJECT_FILE_HASH },
+			{ LoadingText.CleanupProjectBackup, CLEANUP_PROJECT_BACKUP },
+			{ LoadingText.ProjectSaveComplete, PROJECT_SAVE_COMPLETE }
 		};
 
 		static readonly AnalysisDefinition[] m_AnalysisSteps = {
@@ -264,7 +281,8 @@ namespace MyCAM.Helper.LoadingBar
 			int percent = definition.Start + (int)( ( definition.End - definition.Start ) * ( definition.Index + fraction ) / definition.Count );
 
 			// The last workflow event explicitly reaches 100%.
-			if( progress.Step == LoadingStep.PathsComplete || progress.Step == LoadingStep.SimulationComplete || progress.Step == LoadingStep.ImportComplete ) {
+			if( progress.Step == LoadingStep.PathsComplete || progress.Step == LoadingStep.SimulationComplete
+				|| progress.Step == LoadingStep.ImportComplete || progress.Step == LoadingStep.ProjectSaveComplete ) {
 				percent = 100;
 				isComplete = true;
 			}
@@ -311,49 +329,85 @@ namespace MyCAM.Helper.LoadingBar
 		static Dictionary<LoadingStep, Definition> CreateWorkflow( LoadingWorkflow workflow )
 		{
 			Dictionary<LoadingStep, Definition> result;
-			if( workflow == LoadingWorkflow.DxfImport || workflow == LoadingWorkflow.ProjectImport ) {
+			if( workflow == LoadingWorkflow.ProjectSave ) {
 				result = new Dictionary<LoadingStep, Definition>();
-				if( workflow == LoadingWorkflow.DxfImport ) {
-					AddGroup( result, LoadingText.ReadStage, 0, 15, new[] { new[] { LoadingStep.ReadFile } }, new[] { LoadingText.ReadFile } );
-					AddGroup( result, LoadingText.DxfStage, 15, 35, new[] { new[] { LoadingStep.ConvertDxf }, new[] { LoadingStep.ConnectDxfContours } }, new[] { LoadingText.ConvertDxf, LoadingText.ConnectDxfContours } );
-					AddGroup( result, LoadingText.SurfaceStage, 35, 40, new[] { new[] { LoadingStep.BuildTargetSurface } }, new[] { LoadingText.BuildTargetSurface } );
-					AddGroup( result, LoadingText.ProjectionStage, 40, 65, new[] { new[] { LoadingStep.ProjectContours }, new[] { LoadingStep.ProjectContourEdges }, new[] { LoadingStep.BuildEdgeMap } }, new[] { LoadingText.ProjectContours, LoadingText.ProjectContourEdges, LoadingText.BuildEdgeMap } );
-					AddGroup( result, LoadingText.PathStage, 65, 90, new[] {
+				AddGroup( result, LoadingText.ProjectSavePrepareStage, 0, 10,
+					new[] { new[] { LoadingStep.PrepareProjectSave } },
+					new[] { LoadingText.PrepareProjectSave } );
+				AddGroup( result, LoadingText.ProjectSaveWriteStage, 10, 75,
+					new[] {
+						new[] { LoadingStep.WriteProjectTemp },
+						new[] { LoadingStep.SyncProjectTemp },
+						new[] { LoadingStep.VerifyProjectTempXml },
+						new[] { LoadingStep.VerifyProjectTempHash }
+					},
+					new[] {
+						LoadingText.WriteProjectTemp,
+						LoadingText.SyncProjectTemp,
+						LoadingText.VerifyProjectTempXml,
+						LoadingText.VerifyProjectTempHash
+					} );
+				AddGroup( result, LoadingText.ProjectSaveUpdateStage, 75, 99,
+					new[] {
+						new[] { LoadingStep.ReplaceProjectFile },
+						new[] { LoadingStep.VerifyProjectFileXml },
+						new[] { LoadingStep.VerifyProjectFileHash },
+						new[] { LoadingStep.CleanupProjectBackup }
+					},
+					new[] {
+						LoadingText.ReplaceProjectFile,
+						LoadingText.VerifyProjectFileXml,
+						LoadingText.VerifyProjectFileHash,
+						LoadingText.CleanupProjectBackup
+					} );
+				AddSingle( result, LoadingStep.Preparing, LoadingText.Preparing, 0 );
+				AddSingle( result, LoadingStep.ProjectSaveComplete, LoadingText.ProjectSaveComplete, 100 );
+			}
+			else {
+				if( workflow == LoadingWorkflow.DxfImport || workflow == LoadingWorkflow.ProjectImport ) {
+					result = new Dictionary<LoadingStep, Definition>();
+					if( workflow == LoadingWorkflow.DxfImport ) {
+						AddGroup( result, LoadingText.ReadStage, 0, 15, new[] { new[] { LoadingStep.ReadFile } }, new[] { LoadingText.ReadFile } );
+						AddGroup( result, LoadingText.DxfStage, 15, 35, new[] { new[] { LoadingStep.ConvertDxf }, new[] { LoadingStep.ConnectDxfContours } }, new[] { LoadingText.ConvertDxf, LoadingText.ConnectDxfContours } );
+						AddGroup( result, LoadingText.SurfaceStage, 35, 40, new[] { new[] { LoadingStep.BuildTargetSurface } }, new[] { LoadingText.BuildTargetSurface } );
+						AddGroup( result, LoadingText.ProjectionStage, 40, 65, new[] { new[] { LoadingStep.ProjectContours }, new[] { LoadingStep.ProjectContourEdges }, new[] { LoadingStep.BuildEdgeMap } }, new[] { LoadingText.ProjectContours, LoadingText.ProjectContourEdges, LoadingText.BuildEdgeMap } );
+						AddGroup( result, LoadingText.PathStage, 65, 90, new[] {
 						new[] { LoadingStep.AddPart },
 						new[] { LoadingStep.CalculatePaths, LoadingStep.ValidatePath, LoadingStep.DiscretizeCurves, LoadingStep.CalculatePathPoints, LoadingStep.BuildPathCache, LoadingStep.SetPathStart }
 					}, new[] { LoadingText.AddPart, LoadingText.CalculatePaths } );
-					result[ LoadingStep.ConvertDxf ].Counter = LoadingText.ItemCountFormat;
-					result[ LoadingStep.ProjectContours ].Counter = LoadingText.ItemCountFormat;
-					result[ LoadingStep.ProjectContourEdges ].Counter = LoadingText.ItemCountFormat;
-					result[ LoadingStep.BuildEdgeMap ].Counter = LoadingText.ItemCountFormat;
-				}
-				else {
-					AddGroup( result, LoadingText.ReadStage, 0, 20, new[] { new[] { LoadingStep.ReadProject } }, new[] { LoadingText.ReadProject } );
-					AddGroup( result, LoadingText.ProjectStage, 20, 85, new[] {
+						result[ LoadingStep.ConvertDxf ].Counter = LoadingText.ItemCountFormat;
+						result[ LoadingStep.ProjectContours ].Counter = LoadingText.ItemCountFormat;
+						result[ LoadingStep.ProjectContourEdges ].Counter = LoadingText.ItemCountFormat;
+						result[ LoadingStep.BuildEdgeMap ].Counter = LoadingText.ItemCountFormat;
+					}
+					else {
+						AddGroup( result, LoadingText.ReadStage, 0, 20, new[] { new[] { LoadingStep.ReadProject } }, new[] { LoadingText.ReadProject } );
+						AddGroup( result, LoadingText.ProjectStage, 20, 85, new[] {
 						new[] { LoadingStep.RestoreObjects }, new[] { LoadingStep.RestoreSettings }, new[] { LoadingStep.ApplyProject }, new[] { LoadingStep.RestoreSupportBracket }
 					}, new[] { LoadingText.RestoreObjects, LoadingText.RestoreSettings, LoadingText.ApplyProject, LoadingText.RestoreSupportBracket } );
-					result[ LoadingStep.RestoreObjects ].Counter = LoadingText.ItemCountFormat;
+						result[ LoadingStep.RestoreObjects ].Counter = LoadingText.ItemCountFormat;
+					}
+					AddDisplayGroup( result, workflow == LoadingWorkflow.DxfImport ? 90 : 85 );
+					AddSingle( result, LoadingStep.Preparing, LoadingText.Preparing, 0 );
 				}
-				AddDisplayGroup( result, workflow == LoadingWorkflow.DxfImport ? 90 : 85 );
-				AddSingle( result, LoadingStep.Preparing, LoadingText.Preparing, 0 );
+				else {
+					result = CreateDefinitions();
+					if( workflow == LoadingWorkflow.ModelImport ) {
+						SetRange( result, LoadingText.SewStage, 75, 85 );
+						result[ LoadingStep.SewShape ].Count = 1;
+						result.Remove( LoadingStep.AddPart );
+						AddGroup( result, LoadingText.SubmitStage, 85, 90, new[] { new[] { LoadingStep.AddPart } }, new[] { LoadingText.AddPart } );
+						RemoveDisplayGroup( result );
+						AddDisplayGroup( result, 90 );
+					}
+					else if( workflow == LoadingWorkflow.TubeImport ) {
+						SetRange( result, LoadingText.SewStage, 0, 15 );
+						SetRange( result, LoadingText.PlacementStage, 15, 50 );
+						SetRange( result, LoadingText.PathStage, 50, 99 );
+					}
+				}
+				AddSingle( result, LoadingStep.ImportComplete, LoadingText.ImportComplete, 100 );
 			}
-			else {
-				result = CreateDefinitions();
-				if( workflow == LoadingWorkflow.ModelImport ) {
-					SetRange( result, LoadingText.SewStage, 75, 85 );
-					result[ LoadingStep.SewShape ].Count = 1;
-					result.Remove( LoadingStep.AddPart );
-					AddGroup( result, LoadingText.SubmitStage, 85, 90, new[] { new[] { LoadingStep.AddPart } }, new[] { LoadingText.AddPart } );
-					RemoveDisplayGroup( result );
-					AddDisplayGroup( result, 90 );
-				}
-				else if( workflow == LoadingWorkflow.TubeImport ) {
-					SetRange( result, LoadingText.SewStage, 0, 15 );
-					SetRange( result, LoadingText.PlacementStage, 15, 50 );
-					SetRange( result, LoadingText.PathStage, 50, 99 );
-				}
-			}
-			AddSingle( result, LoadingStep.ImportComplete, LoadingText.ImportComplete, 100 );
 			return result;
 		}
 
@@ -551,5 +605,19 @@ namespace MyCAM.Helper.LoadingBar
 		const string PROJECT_CONTOUR_EDGES = "逐邊投影輪廓";
 		const string DISPLAY_PARTS = "顯示模型";
 		const string DISPLAY_PATHS = "顯示路徑";
+		const string PROJECT_SAVE_TITLE = "儲存專案";
+		const string PROJECT_SAVE_PREPARE_STAGE = "準備";
+		const string PROJECT_SAVE_WRITE_STAGE = "寫入";
+		const string PROJECT_SAVE_UPDATE_STAGE = "更新";
+		const string PREPARE_PROJECT_SAVE = "準備專案資料";
+		const string WRITE_PROJECT_TEMP = "寫入暫存檔";
+		const string SYNC_PROJECT_TEMP = "同步暫存檔";
+		const string VERIFY_PROJECT_TEMP_XML = "檢查暫存檔 XML";
+		const string VERIFY_PROJECT_TEMP_HASH = "比對暫存檔 SHA-256";
+		const string REPLACE_PROJECT_FILE = "更新正式檔";
+		const string VERIFY_PROJECT_FILE_XML = "檢查正式檔 XML";
+		const string VERIFY_PROJECT_FILE_HASH = "比對正式檔 SHA-256";
+		const string CLEANUP_PROJECT_BACKUP = "清理備份檔";
+		const string PROJECT_SAVE_COMPLETE = "存檔完成";
 	}
 }

@@ -25,7 +25,8 @@
 		TubeImport,
 		DxfImport,
 		ProjectImport,
-		Simulation
+		Simulation,
+		ProjectSave
 	}
 
 	public enum LoadingStep
@@ -86,6 +87,16 @@
 		ApplyProject,
 		RestoreSupportBracket,
 		ImportComplete,
-		ProjectContourEdges
+		ProjectContourEdges,
+		PrepareProjectSave,
+		WriteProjectTemp,
+		SyncProjectTemp,
+		VerifyProjectTempXml,
+		VerifyProjectTempHash,
+		ReplaceProjectFile,
+		VerifyProjectFileXml,
+		VerifyProjectFileHash,
+		CleanupProjectBackup,
+		ProjectSaveComplete
 	}
 }

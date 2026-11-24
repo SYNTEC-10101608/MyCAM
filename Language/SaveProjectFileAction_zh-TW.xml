@@ -3,4 +3,12 @@
 	<Message ID="NoWorkpieceToExport" Content="尚無工件能夠匯出專案檔" />
 	<Message ID="SaveFileError" Content="儲存檔案時發生錯誤：&#xA;{0}" />
 	<Message ID="SaveProjectTitle" Content="儲存專案" />
+	<Message ID="PrepareProjectDataFailed" Content="準備專案資料失敗" />
+	<Message ID="WriteTempFileFailed" Content="寫入暫存檔失敗" />
+	<Message ID="VerifyTempXmlFailed" Content="檢查暫存檔 XML 失敗" />
+	<Message ID="VerifyTempHashFailed" Content="檢查暫存檔 SHA-256 失敗" />
+	<Message ID="UpdateProjectFileFailed" Content="更新正式檔失敗" />
+	<Message ID="VerifyProjectXmlFailed" Content="檢查正式檔 XML 失敗" />
+	<Message ID="VerifyProjectHashFailed" Content="檢查正式檔 SHA-256 失敗" />
+	<Message ID="ProjectFileRecoveryInfo" Content="請確認備份檔（{0}）及暫存檔（{1}）是否存在。" />
 </ResMap>

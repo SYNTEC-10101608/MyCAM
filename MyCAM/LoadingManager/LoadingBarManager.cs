@@ -63,6 +63,13 @@ namespace MyCAM.LoadingManager
 				LoadingHelper.Get( LoadingText.SimulationTopic ), LoadingStep.PrepareSimulation );
 		}
 
+		public void ShowProjectSave( string szFileName )
+		{
+			m_Workflow = LoadingWorkflow.ProjectSave;
+			Show( LoadingHelper.Get( LoadingText.ProjectSaveTitle ),
+				LoadingHelper.Format( LoadingText.FileTopicFormat, szFileName ), LoadingStep.Preparing );
+		}
+
 		void Show( string szTitle, string szTopic, LoadingStep initialStep )
 		{
 			if( IsDisposed || m_Dialog != null ) {
