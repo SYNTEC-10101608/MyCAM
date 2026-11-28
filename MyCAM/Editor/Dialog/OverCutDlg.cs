@@ -8,22 +8,14 @@ namespace MyCAM.Editor.Dialog
 		public OverCutDlg( double overCutLength )
 		{
 			InitializeComponent();
+			ApplyLanguage();
 			m_OverCutLength = overCutLength;
-			m_tbxOverCutLength.SilentSetValue = (decimal)m_OverCutLength;
-			ApplyResourcesToUI();
-		}
-
-		void ApplyResourcesToUI()
-		{
-			this.Text = m_LanguageManager.TryGetString( "OverCutDlg", this.Text );
-			m_lblOverCutLength.Text = m_LanguageManager.TryGetString( "m_lblOverCutLength", m_lblOverCutLength.Text );
-			m_OverCutUnit.Text = m_LanguageManager.TryGetString( "m_OverCutUnit", m_OverCutUnit.Text );
-			m_btnSure.Text = m_LanguageManager.TryGetString( "m_btnSure", m_btnSure.Text );
+			m_numOverCutLength.SilentSetValue = (decimal)m_OverCutLength;
 		}
 
 		public Func<double, bool> CheckValueGeomRestriction;
 
-		void m_tbxOverCutLength_DebouncedValueChanged( object sender, EventArgs e )
+		void m_numOverCutLength_DebouncedValueChanged( object sender, EventArgs e )
 		{
 			PreviewOverCutResult();
 		}
@@ -44,7 +36,7 @@ namespace MyCAM.Editor.Dialog
 
 		bool IsValidParam()
 		{
-			double dOverCutLength = (double)m_tbxOverCutLength.Value;
+			double dOverCutLength = (double)m_numOverCutLength.Value;
 			if( dOverCutLength < 0 ) {
 				MyApp.Logger.ShowOnLogPanel( m_LanguageManager.TryGetString( "Error_NegativeLength", ERROR_NEGATIVE_LENGTH ), MyApp.NoticeType.Warning );
 				return false;

@@ -1,0 +1,91 @@
+﻿# Confirmed behavior differences of CompareBehavior.ps1: <rule> <class> <control|*> <reason>
+# A SameProperties exception also names the property: SameProperties <class> <control> <property> <reason>
+# Only behavior differences decided in AUTO-23254 may be listed here, each with its decision date.
+
+# numeric inputs become DebouncedNumericUpDown (decision 2026-11-15 "數值輸入")
+# AutoSortPathDlg (decision 2026-11-21 "數值框操作"): one Increment per wheel notch instead of the system scroll
+# lines x Increment, and a value out of range restores the latest valid value instead of being clamped to the limit
+TypeReplace AutoSortPathDlg m_numExtrusionBandwidth NumericUpDown -> DebouncedNumericUpDown, same range and decimals
+TypeReplace AutoSortPathDlg m_numRotationBandwidth NumericUpDown -> DebouncedNumericUpDown, same range and decimals
+
+# read-only coordinate fields become labels (decision 2026-11-15 "只顯示座標的欄位"); confirmed read-only: always ReadOnly, code only sets / reads Text
+TypeReplace CalibrationREFDlg m_lblPnt*Value TextBox -> Label, the value can no longer be selected or copied
+TypeReplace AxisTransformDlg m_num* NumericUpDown -> DebouncedNumericUpDown; ranges are set in code, one increment per wheel notch as before (the custom MouseWheel handler is no longer needed)
+TypeReplace AxisTransformDlg m_numStep* TextBox -> DebouncedNumericUpDown (0.001 to 99999, 3 decimals); the Leave / Enter handlers still parse the text
+TypeReplace AddPathDlg m_num* TextBox -> DebouncedNumericUpDown (D1 0.001 to 90 / 3 decimals, chord error 0.0001 to 99999 / 4 decimals, line length 0.001 to 99999 / 3 decimals); the Validating / Enter / TextChanged handlers still parse the text
+
+# section title labels become SectionPanel titles (decision 2026-11-15 "區塊標題")
+TypeReplace LeadDlg m_lblLeadIn title moved to m_pnlLeadIn
+TypeReplace LeadDlg label3 title moved to m_pnlLeadOut
+TypeReplace PatternSettingDlg label1 renamed to m_lblPathType (its language ID)
+TypeReplace PatternSettingDlg m_num* TextBox -> DebouncedNumericUpDown (default range -99999 to 99999, 3 decimals; larger values that the TextBox accepted are rejected, decision 2026-11-27 DEC-20); the Leave / Enter handlers still validate the text
+TypeReplace ToolVectorDlg m_lblOnePntToolVecAdjust title moved to m_pnlToolVecInfo
+TypeReplace ToolVectorDlg m_lblToolDirQuickSetBtn title moved to m_pnlQuickSet
+TypeReplace ToolVectorDlg m_lblSetBtn title moved to m_pnlSetting
+TypeReplace ToolVectorDlg m renamed to m_lblInterpolateType (its language ID)
+TypeReplace CNCThreePointDlg m_lblDrawing*Value TextBox -> Label, confirmed read-only (ReadOnly, TabStop false, code only sets Text / Enabled)
+TypeReplace CNCThreePointDlg m_lbl*Step step labels become the titles of their sections (Highlighted marks the current step)
+TypeReplace CNCThreePointDlg m_lbl*Title section title labels removed; the step title names the section
+TypeReplace ThreePtTransformDlg m_lblCAD*Value TextBox -> Label, confirmed display only (disabled, code only sets Text)
+# the text box settings of these read-only fields do not apply to a label, which never takes the focus or input
+SameProperties CalibrationREFDlg m_lblPnt*Value ReadOnly of the former text box; a label cannot be edited
+SameProperties CalibrationREFDlg m_lblPnt*Value TabStop the former read-only text box took the focus; a label is skipped by Tab
+SameProperties CNCThreePointDlg m_lblDrawing*Value ReadOnly of the former text box; a label cannot be edited (TabStop false is kept)
+SameProperties ThreePtTransformDlg m_lblCAD*Value Enabled false of the former text box only made it read-only and grey; the label shows the value as text
+SameProperties ThreePtTransformDlg m_lblCAD*Value TabStop the former disabled text box could not take the focus either; a label is skipped by Tab
+# AxisTransformDlg sets the range and decimals of every box in the constructor, before and after the issue; only the
+# designer defaults of the two types differ (NumericUpDown 0 / 100 / 0 decimals, DebouncedNumericUpDown -99999 / 99999 / 3)
+SameProperties AxisTransformDlg m_num* Minimum designer default only, set in the constructor
+SameProperties AxisTransformDlg m_num* Maximum designer default only, set in the constructor
+SameProperties AxisTransformDlg m_num* DecimalPlaces designer default only, set in the constructor
+TypeReplace ThreePtTransformDlg m_numMachine* TextBox -> DebouncedNumericUpDown (default range -99999 to 99999, 3 decimals, same default values; decision 2026-11-27 DEC-20); an empty field can no longer occur, so the "invalid coordinate" warning is only reached by non-numeric input that the box already rejects
+TypeReplace DesignSupportBracketDlg m_lblSection* section title labels moved to the m_pnl* section titles
+TypeReplace CNCAlarmPanel m_lblTitle title moved to the m_pnlAlarm section title
+
+# CNC panel titles become card titles (decision 2026-11-16 "卡片規格不因所在 UI 類別而分裂"); no code referenced them
+TypeReplace CNCPanel m_lblAuxiliaryTitle title moved to m_pnlAuxiliary
+TypeReplace CNCPanel m_lblJogTitle title moved to m_pnlJog
+TypeReplace CNCPanel m_lblHomeTitle title moved to m_pnlHome
+TypeReplace CNCPanel m_lblStrategyTitle title moved to m_pnlStrategy
+TypeReplace CNCPanel m_lblMachiningTitle title moved to m_pnlMachining
+TypeReplace CNCInfoPanel m_lblHeightGroupTitle title moved to m_pnlHeight
+TypeReplace CNCInfoPanel m_lblMachiningTitle title moved to m_pnlMachining
+
+# code statements that follow the step labels / sections above (CodeState)
+CodeState AddPathDlg m_pnlStepHint the step hint labels moved into the m_pnlStepHint card, which is shown at the same time as the labels
+CodeState CNCThreePointDlg m_lblWorkpieceStep step labels became section titles; m_pnlCalculation is shown / hidden instead of m_lblCalculationStep, the hand-sized ClientSize is replaced by SectionStack
+CodeState CNCThreePointDlg m_pnlWorkpiece same statement as above, written without the removed step labels
+CodeState ToolVectorDlg m_pnlStartEndSwitch the start / end switch row left m_pnlIndexParam; its panel is enabled at the same time (decision 2026-11-16 ToolVectorDlg)
+TypeReplace DesignSupportBracketDlg m_lblXPositionsTitle title moved to the card m_pnlXBracket (2026-11-16: no sub-titles inside a card)
+TypeReplace DesignSupportBracketDlg m_lblYPositionsTitle title moved to the card m_pnlYBracket (2026-11-16: no sub-titles inside a card)
+
+# main window regions are placed by MainLayout instead of TableLayoutPanel (decision 2026-11-19 "主視窗的 TableLayoutPanel")
+CodeState MainLayout m_VerticalHost the SizeChanged handler is removed: only MainLayout.Update sizes the vertical CNC host and places its panels in the same call
+
+# unused second / third tool bar containers removed (decision 2026-11-19 "第二、三層工具列容器"): every page shows one tool strip, so they were never shown
+TypeReplace StartupForm m_tscLevel2Container empty container that was never shown, removed
+TypeReplace StartupForm m_tscLevel3Container empty container that was never shown, removed
+CodeState StartupForm m_tscLevel2Container hiding the removed container is no longer needed
+CodeState StartupForm m_tscLevel3Container hiding the removed container is no longer needed
+CodeState StartupForm m_ToolStripLevelList* the per-level loop only ever showed the first container, which is always shown
+CodeState StartupForm m_tscLevel1Container the first container was never hidden; it is now m_pnlToolBar (see below)
+CodeState StartupForm toolStrip the tool strip of the status is shown and the others hidden, in one assignment instead of two
+
+# function tool bar container ToolStripContainer -> Panel m_pnlToolBar (decision 2026-11-20 "功能工具列容器"): no tool strip
+# was ever docked in its tool strip panels, so it only held the tool strips like a panel
+TypeReplace StartupForm m_tscLevel1Container replaced by the Panel m_pnlToolBar at the same place and size, holding the same tool strips
+
+# wizard pages switched by SectionStack.ShowPage (decision 2026-11-20 "精靈兩型"): the same steps moved into CommonUI
+ShowCalls repository CommonUI/Layout/SectionStack.cs SectionStack.ShowPage shows the form again after the switch, as DesignSupportBracketDlg.ShowPanel did
+CodeState DesignSupportBracketDlg m_pnl*Page ShowPage hides all pages before fitting the form, as ShowPanel did
+CodeState DesignSupportBracketDlg activePanel ShowPage shows the page after the form is fitted, as ShowPanel did
+
+# unused context menu removed (decision 2026-11-20 "ContextMenuStrip"): m_cmsMain was empty and attached to no control
+TypeReplace StartupForm m_cmsMain removed; it had no items and was never shown
+
+# legend swatches become ColorSwatch (decision 2026-11-20 "資料色色塊"): the color is set from ToolVecInterpolateColor
+TypeReplace ToolVectorDlg m_swt* Panel -> ColorSwatch, same place and size; the data color is set in the constructor
+
+# axis points drawn by ColorSwatch (decision 2026-11-20 "資料色色塊"): the panel no longer paints them itself
+CodeState CNCInfoPanel m_pnlCoordinates the Paint handler is replaced by the ColorSwatch axis points m_swtX to m_swtC
+CodeState CNCInfoPanel m_swtC hiding the second rotary axis (master AUTO-23275) hides its ColorSwatch, as the removed Paint handler skipped hidden axes (rebase 2026-11-26)

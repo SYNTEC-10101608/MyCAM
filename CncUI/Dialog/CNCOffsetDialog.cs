@@ -1,14 +1,16 @@
 ﻿using System;
 using System.Windows.Forms;
 using CommonUI.Controls;
+using CommonUI.Forms;
 
 namespace CncUI.Dialog
 {
-	public partial class CNCOffsetDialog : Form
+	public partial class CNCOffsetDialog : DialogBase
 	{
 		public CNCOffsetDialog()
 		{
 			InitializeComponent();
+			ApplyLanguage();
 			m_AxisNames = new[] { m_lblX, m_lblY, m_lblZ, m_lblRotary1, m_lblRotary2 };
 			m_Coordinates = new[] { m_lblXValue, m_lblYValue, m_lblZValue, m_lblRotary1Value, m_lblRotary2Value };
 			m_ZeroButtons = new[] { m_btnXZero, m_btnYZero, m_btnZZero, m_btnRotary1Zero, m_btnRotary2Zero };
@@ -25,7 +27,7 @@ namespace CncUI.Dialog
 		public void ApplyResources()
 		{
 			Text = Language.TryGetString( "Title", TITLE );
-			foreach( PanelButton button in m_ZeroButtons ) {
+			foreach( ThemedButton button in m_ZeroButtons ) {
 				button.Text = Language.TryGetString( "SetZero", SET_ZERO );
 			}
 			m_btnClear.Text = Language.TryGetString( "ClearAll", CLEAR_ALL );
@@ -61,7 +63,7 @@ namespace CncUI.Dialog
 
 		readonly Label[] m_AxisNames;
 		readonly Label[] m_Coordinates;
-		readonly PanelButton[] m_ZeroButtons;
+		readonly ThemedButton[] m_ZeroButtons;
 		int m_nAxisCount;
 
 		const string TITLE = "程式座標偏置";
