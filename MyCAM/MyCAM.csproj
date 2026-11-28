@@ -36,7 +36,7 @@
     <Prefer32Bit>false</Prefer32Bit>
   </PropertyGroup>
   <PropertyGroup>
-    <ApplicationIcon>AppIcon.ico</ApplicationIcon>
+    <ApplicationIcon>Resource\AppIcon.ico</ApplicationIcon>
   </PropertyGroup>
   <ItemGroup>
     <Reference Include="Clipper2Lib">
@@ -119,9 +119,6 @@
     <Compile Include="Editor\Dialog\CalibrationREFDlg.Designer.cs">
       <DependentUpon>CalibrationREFDlg.cs</DependentUpon>
     </Compile>
-    <Compile Include="Editor\Dialog\DebouncedNumericUpDown.cs">
-      <SubType>Component</SubType>
-    </Compile>
     <Compile Include="Editor\Dialog\DesignSupportBracketDlg.cs">
       <SubType>Form</SubType>
     </Compile>
@@ -200,9 +197,6 @@
     </Compile>
     <Compile Include="Editor\Dialog\StartPointDlg.Designer.cs">
       <DependentUpon>StartPointDlg.cs</DependentUpon>
-    </Compile>
-    <Compile Include="Editor\Dialog\SupportPositionRow.cs">
-      <SubType>Component</SubType>
     </Compile>
     <Compile Include="Editor\Renderer\Shape3DRenderer.cs" />
     <Compile Include="Editor\Renderer\MarkerRenderer.cs" />
@@ -339,9 +333,6 @@
     <Compile Include="Editor\Dialog\TraverseDlg.Designer.cs">
       <DependentUpon>TraverseDlg.cs</DependentUpon>
     </Compile>
-    <Compile Include="Editor\MultiSelectTreeView.cs">
-      <SubType>Component</SubType>
-    </Compile>
     <Compile Include="Editor\IEditor.cs" />
     <Compile Include="Editor\Renderer\CAMRendererBase.cs" />
     <Compile Include="Editor\Renderer\CraftRenderer.cs" />
@@ -397,10 +388,14 @@
     <Compile Include="Editor\Dialog\ToolVectorDlg.Designer.cs">
       <DependentUpon>ToolVectorDlg.cs</DependentUpon>
     </Compile>
+    <Compile Include="Editor\DataColor.cs" />
+    <Compile Include="Editor\PathLayerColor.cs" />
+    <Compile Include="Editor\ToolVecInterpolateColor.cs" />
     <Compile Include="Editor\ViewManager.cs" />
     <Compile Include="Data\Object\BasicObject.cs" />
     <Compile Include="Editor\CAMEditor.cs" />
     <Compile Include="Layout\MainLayout.cs" />
+    <Compile Include="Layout\MainLayoutRegions.cs" />
     <Compile Include="LogManager\LogHandler.cs" />
     <Compile Include="Helper\CAM\OverCutHelper.cs" />
     <Compile Include="Post\AxisConfig.cs" />
@@ -649,7 +644,7 @@
     <Compile Include="LoadingManager\LoadingBarManager.cs" />
   </ItemGroup>
   <ItemGroup>
-    <Content Include="AppIcon.ico" />
+    <Content Include="Resource\AppIcon.ico" />
   </ItemGroup>
   <Import Project="$(MSBuildToolsPath)\Microsoft.CSharp.targets" />
 </Project>

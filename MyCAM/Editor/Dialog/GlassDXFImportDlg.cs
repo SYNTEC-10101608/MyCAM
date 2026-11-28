@@ -12,22 +12,13 @@ namespace MyCAM.Editor.Dialog
 		public GlassDXFImportDlg()
 		{
 			InitializeComponent();
+			ApplyLanguage();
 			m_LanguageManager = new LanguageManager.LanguageManager( "GlassDXFImportDlg" );
-			ApplyResourcesToUI();
-		}
-
-		void ApplyResourcesToUI()
-		{
-			this.Text = m_LanguageManager.TryGetString( "GlassDXFImportDlg", this.Text );
-			m_lblRadius.Text = m_LanguageManager.TryGetString( "m_lblRadius", m_lblRadius.Text );
-			m_lblHeight.Text = m_LanguageManager.TryGetString( "m_lblHeight", m_lblHeight.Text );
-			m_btnOK.Text = m_LanguageManager.TryGetString( "m_btnOK", m_btnOK.Text );
-			m_btnCancel.Text = m_LanguageManager.TryGetString( "m_btnCancel", m_btnCancel.Text );
 		}
 
 		void BtnOK_Click( object sender, EventArgs e )
 		{
-			double radius = (double)m_tbxRadius.Value;
+			double radius = (double)m_numRadius.Value;
 			if( radius < 0 || radius > MAX_RADIUS ) {
 
 				string message = string.Format( m_LanguageManager.TryGetString( "RadiusRangeError", RADIUS_RANGE_ERROR ), MAX_RADIUS );
@@ -44,7 +35,7 @@ namespace MyCAM.Editor.Dialog
 				return;
 			}
 
-			double height = (double)m_tbxHeight.Value;
+			double height = (double)m_numHeight.Value;
 			if( height <= 0 || height >= radius ) {
 
 				string message = string.Format( m_LanguageManager.TryGetString( "HeightRangeError", HEIGHT_RANGE_ERROR ), radius );

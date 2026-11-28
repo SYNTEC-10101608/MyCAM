@@ -1,13 +1,14 @@
 ﻿using System;
 using System.Collections.Generic;
-using System.Drawing;
 using System.Globalization;
 using System.Windows.Forms;
+using CommonUI.Forms;
+using CommonUI.Theme;
 using CncManager.Definition;
 
 namespace CncUI
 {
-	public partial class CNCAlarmPanel : UserControl
+	public partial class CNCAlarmPanel : PanelBase
 	{
 		public CNCAlarmPanel()
 		{
@@ -19,11 +20,11 @@ namespace CncUI
 
 		public void ApplyResources()
 		{
-			m_lblTitle.Text = m_IsCurrent
+			// captions and list columns whose ID is the control name, then the texts set at runtime
+			ApplyLanguage( Language );
+			m_pnlAlarm.Text = m_IsCurrent
 				? string.Format( Language.TryGetString( "Title_Current", CURRENT_TITLE ), m_AlarmCount )
 				: Language.TryGetString( "Title_Stale", STALE_TITLE );
-			m_colCode.HeaderText = Language.TryGetString( "m_colCode", CODE );
-			m_colText.HeaderText = Language.TryGetString( "m_colText", ALARM_TEXT );
 			switch( m_Status ) {
 				case CNCAlarmStatus.Updating:
 					m_lblStatus.Text = Language.TryGetString( "Status_Updating", UPDATING );
@@ -39,7 +40,7 @@ namespace CncUI
 					break;
 			}
 			m_lblStatus.Visible = !string.IsNullOrEmpty( m_lblStatus.Text );
-			m_ToolTip.SetToolTip( m_lblStatus, m_lblStatus.Text );
+			m_ttpAlarm.SetToolTip( m_lblStatus, m_lblStatus.Text );
 			RefreshAlarmText();
 			UpdateListBounds();
 		}
@@ -51,19 +52,19 @@ namespace CncUI
 			m_Status = status;
 			m_Error = error;
 			ApplyResources();
-			m_gridAlarms.SuspendLayout();
+			m_dgvAlarms.SuspendLayout();
 			try {
-				m_gridAlarms.Rows.Clear();
+				m_dgvAlarms.Rows.Clear();
 				foreach( CncAlarm alarm in alarms ) {
 					string code = string.Format( CultureInfo.InvariantCulture, "{0}-{1}-{2}",
 						alarm.Category.Replace( "ALARM", string.Empty ), alarm.ObjectID, alarm.AlarmID );
-					int index = m_gridAlarms.Rows.Add( code, GetAlarmText( alarm ) );
-					m_gridAlarms.Rows[ index ].Tag = alarm;
+					int index = m_dgvAlarms.Rows.Add( code, GetAlarmText( alarm ) );
+					m_dgvAlarms.Rows[ index ].Tag = alarm;
 				}
-				m_gridAlarms.DefaultCellStyle.ForeColor = isCurrent ? Color.Firebrick : Color.DimGray;
+				m_dgvAlarms.CellRole = isCurrent ? TextRole.Error : TextRole.Secondary;
 			}
 			finally {
-				m_gridAlarms.ResumeLayout();
+				m_dgvAlarms.ResumeLayout();
 			}
 			UpdateListBounds();
 		}
@@ -76,7 +77,7 @@ namespace CncUI
 
 		void RefreshAlarmText()
 		{
-			foreach( DataGridViewRow row in m_gridAlarms.Rows ) {
+			foreach( DataGridViewRow row in m_dgvAlarms.Rows ) {
 				if( row.Tag is CncAlarm alarm ) {
 					row.Cells[ m_colText.Index ].Value = GetAlarmText( alarm );
 				}
@@ -149,11 +150,15 @@ namespace CncUI
 
 		void UpdateListBounds()
 		{
-			if( m_gridAlarms == null ) {
+			if( m_dgvAlarms == null ) {
 				return;
 			}
-			int top = string.IsNullOrEmpty( m_lblStatus.Text ) ? m_lblStatus.Top : m_lblStatus.Bottom + 4;
-			m_gridAlarms.SetBounds( 8, top, Math.Max( 0, ClientSize.Width - 16 ), Math.Max( 0, ClientSize.Height - top - 8 ) );
+			int top = string.IsNullOrEmpty( m_lblStatus.Text )
+				? m_lblStatus.Top
+				: m_lblStatus.Bottom + ThemeMetrics.CONTROL_GAP;
+			m_dgvAlarms.SetBounds( ThemeMetrics.SECTION_PADDING, top,
+				Math.Max( 0, m_pnlAlarm.ClientSize.Width - 2 * ThemeMetrics.SECTION_PADDING ),
+				Math.Max( 0, m_pnlAlarm.ClientSize.Height - top - ThemeMetrics.SECTION_PADDING ) );
 		}
 
 		IReadOnlyList<CncAxis> m_Axes = Array.AsReadOnly( new CncAxis[ 0 ] );
@@ -164,8 +169,6 @@ namespace CncUI
 
 		const string CURRENT_TITLE = "當前警報（{0}）";
 		const string STALE_TITLE = "當前警報（未更新）";
-		const string CODE = "代碼";
-		const string ALARM_TEXT = "警報內容";
 		const string UPDATING = "正在更新警報，資料尚未確認";
 		const string DISCONNECTED = "連線中斷，警報資料未更新";
 		const string READ_FAILED = "警報讀取失敗，資料未更新：{0}";

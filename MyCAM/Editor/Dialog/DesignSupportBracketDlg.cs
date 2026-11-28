@@ -1,6 +1,8 @@
 ﻿using System;
 using System.Collections.Generic;
 using System.Windows.Forms;
+using CommonUI.Controls;
+using CommonUI.Layout;
 using MyCAM.App;
 using MyCAM.Data;
 
@@ -21,8 +23,8 @@ namespace MyCAM.Editor.Dialog
 		public DesignSupportBracketDlg()
 		{
 			InitializeComponent();
+			ApplyLanguage();
 			m_LanguageManager = new LanguageManager.LanguageManager( "DesignSupportBracketDlg" );
-			ApplyResourcesToUI();
 			LoadImages();
 			RegisterDebouncedHandlers();
 		}
@@ -48,42 +50,6 @@ namespace MyCAM.Editor.Dialog
 		internal string PinLengthName => m_lblPinLength.Text;
 
 		internal string FilletRadiusName => m_lblFilletRadius.Text;
-
-		void ApplyResourcesToUI()
-		{
-			Text = m_LanguageManager.TryGetString( "DesignSupportBracketDlg", Text );
-			m_lblHint.Text = m_LanguageManager.TryGetString( "m_lblHint", m_lblHint.Text );
-			m_btnNext.Text = m_LanguageManager.TryGetString( "m_btnNext", m_btnNext.Text );
-			m_lblSectionBase.Text = m_LanguageManager.TryGetString( "m_lblSectionBase", m_lblSectionBase.Text );
-			m_lblXExtension.Text = m_LanguageManager.TryGetString( "m_lblXExtension", m_lblXExtension.Text );
-			m_lblYExtension.Text = m_LanguageManager.TryGetString( "m_lblYExtension", m_lblYExtension.Text );
-			m_lblSectionBracket.Text = m_LanguageManager.TryGetString( "m_lblSectionBracket", m_lblSectionBracket.Text );
-			m_btnResetPositions.Text = m_LanguageManager.TryGetString( "m_btnResetPositions", m_btnResetPositions.Text );
-			m_lblXPositionsTitle.Text = m_LanguageManager.TryGetString( "m_lblXPositionsTitle", m_lblXPositionsTitle.Text );
-			m_lblYPositionsTitle.Text = m_LanguageManager.TryGetString( "m_lblYPositionsTitle", m_lblYPositionsTitle.Text );
-			m_btnAddXPosition.Text = m_LanguageManager.TryGetString( "m_btnAddXPosition", m_btnAddXPosition.Text );
-			m_btnAddYPosition.Text = m_LanguageManager.TryGetString( "m_btnAddYPosition", m_btnAddYPosition.Text );
-			m_lblSectionBracketHeight.Text = m_LanguageManager.TryGetString( "m_lblSectionBracketHeight", m_lblSectionBracketHeight.Text );
-			m_lblBaseThickness.Text = m_LanguageManager.TryGetString( "m_lblBaseThickness", m_lblBaseThickness.Text );
-			m_lblEngagementDepth.Text = m_LanguageManager.TryGetString( "m_lblEngagementDepth", m_lblEngagementDepth.Text );
-			m_lblXPinCount.Text = m_LanguageManager.TryGetString( "m_lblXPinCount", m_lblXPinCount.Text );
-			m_lblYPinCount.Text = m_LanguageManager.TryGetString( "m_lblYPinCount", m_lblYPinCount.Text );
-			m_lblWallThickness.Text = m_LanguageManager.TryGetString( "m_lblWallThickness", m_lblWallThickness.Text );
-			m_lblRibHeight.Text = m_LanguageManager.TryGetString( "m_lblRibHeight", m_lblRibHeight.Text );
-			m_lblZExtension.Text = m_LanguageManager.TryGetString( "m_lblZExtension", m_lblZExtension.Text );
-			m_lblPinLength.Text = m_LanguageManager.TryGetString( "m_lblPinLength", m_lblPinLength.Text );
-			m_lblFilletRadius.Text = m_LanguageManager.TryGetString( "m_lblFilletRadius", m_lblFilletRadius.Text );
-			m_lblSectionCrossFit.Text = m_LanguageManager.TryGetString( "m_lblSectionCrossFit", m_lblSectionCrossFit.Text );
-			m_lblSectionBracketCount.Text = m_LanguageManager.TryGetString( "m_lblSectionBracketCount", m_lblSectionBracketCount.Text );
-			m_lblSectionBottomPinSize.Text = m_LanguageManager.TryGetString( "m_lblSectionBottomPinSize", m_lblSectionBottomPinSize.Text );
-			m_lblSectionBracketHeight.Text = m_LanguageManager.TryGetString( "m_lblSectionBracketHeight", m_lblSectionBracketHeight.Text );
-			m_btnBack.Text = m_LanguageManager.TryGetString( "m_btnBack", m_btnBack.Text );
-			m_btnGenerate.Text = m_LanguageManager.TryGetString( "m_btnGenerate", m_btnGenerate.Text );
-			m_lblSaveDxfHint.Text = m_LanguageManager.TryGetString( "m_lblSaveDxfHint", m_lblSaveDxfHint.Text );
-			m_btnBrowseSavePath.Text = m_LanguageManager.TryGetString( "m_btnBrowseSavePath", m_btnBrowseSavePath.Text );
-			m_btnSaveDxf.Text = m_LanguageManager.TryGetString( "m_btnSaveDxf", m_btnSaveDxf.Text );
-			m_btnSkipSave.Text = m_LanguageManager.TryGetString( "m_btnSkipSave", m_btnSkipSave.Text );
-		}
 
 		void LoadImages()
 		{
@@ -121,11 +87,11 @@ namespace MyCAM.Editor.Dialog
 		void InitializePositionListsCore( double[] xDefaults, double[] yDefaults )
 		{
 			foreach( double v in xDefaults ) {
-				AddPositionRow( ref m_XRows, m_pnlXPositions, v, System.Drawing.Color.DarkGreen );
+				AddPositionRow( ref m_XRows, m_pnlXPositions, v, X_POSITION_COLOR );
 			}
 
 			foreach( double v in yDefaults ) {
-				AddPositionRow( ref m_YRows, m_pnlYPositions, v, System.Drawing.Color.RoyalBlue );
+				AddPositionRow( ref m_YRows, m_pnlYPositions, v, Y_POSITION_COLOR );
 			}
 
 			RefreshRowIndicesAndLayout( m_XRows, m_pnlXPositions );
@@ -135,52 +101,23 @@ namespace MyCAM.Editor.Dialog
 
 		internal void ShowSelectFacePanel()
 		{
-			ShowPanel( m_pnlSelectFace );
+			ShowPanel( m_pnlSelectFacePage );
 		}
 
 		internal void ShowInputParametersPanel()
 		{
-			ShowPanel( m_pnlInputParameters );
+			ShowPanel( m_pnlInputParametersPage );
 		}
 
 		internal void ShowSaveDxfPanel( string defaultOutputDir )
 		{
-			m_txbSavePath.Text = defaultOutputDir;
-			ShowPanel( m_pnlSaveDxf );
+			m_txtSavePath.Text = defaultOutputDir;
+			ShowPanel( m_pnlSaveDxfPage );
 		}
 
 		void ShowPanel( Panel activePanel )
 		{
-			// hide the dialog during the switch so user won't see the intermediate states
-			bool isShown = Visible;
-			if( isShown ) {
-				Hide();
-			}
-			SuspendLayout();
-
-			// Hide all panels first so the window resizes without showing stale content
-			m_pnlSelectFace.Visible = false;
-			m_pnlInputParameters.Visible = false;
-			m_pnlSaveDxf.Visible = false;
-
-			ClientSize = new System.Drawing.Size(
-				activePanel.Right + activePanel.Left,
-				activePanel.Bottom + activePanel.Top );
-			ResumeLayout( false );
-			PerformLayout();
-
-			// Show the target panel only after the window has been resized
-			activePanel.Visible = true;
-
-			// keep the dialog centered on the main form after the size change
-			// (dialog may be hidden at this point, so calculate and set location directly)
-			Location = MyApp.CalculateDialogCenterLocation( this );
-
-			// show the dialog when everything is ready
-			if( isShown ) {
-				Show();
-			}
-			Refresh();
+			SectionStack.ShowPage( this, activePanel, m_pnlSelectFacePage, m_pnlInputParametersPage, m_pnlSaveDxfPage );
 		}
 
 		internal void TriggerInitialParameterChanged()
@@ -197,23 +134,23 @@ namespace MyCAM.Editor.Dialog
 		{
 			return new SupportBracketData
 			{
-				XExtension = (double)m_txbXExtension.Value,
-				YExtension = (double)m_txbYExtension.Value,
-				BaseThick = (double)m_txbBaseThickness.Value,
+				XExtension = (double)m_numXExtension.Value,
+				YExtension = (double)m_numYExtension.Value,
+				BaseThick = (double)m_numBaseThickness.Value,
 				XPositions = CollectPositions( m_XRows ),
 				YPositions = CollectPositions( m_YRows ),
-				CrossGap = (double)m_txbEngagementDepth.Value,
-				XPinCount = (int)m_txbXPinCount.Value,
-				YPinCount = (int)m_txbYPinCount.Value,
-				WallThick = (double)m_txbWallThickness.Value,
-				RibHeight = (double)m_txbRibHeight.Value,
-				ZExtension = (double)m_txbZExtension.Value,
-				PinLength = (double)m_txbPinLength.Value,
-				FilletRadius = (double)m_txbFilletRadius.Value,
+				CrossGap = (double)m_numEngagementDepth.Value,
+				XPinCount = (int)m_numXPinCount.Value,
+				YPinCount = (int)m_numYPinCount.Value,
+				WallThick = (double)m_numWallThickness.Value,
+				RibHeight = (double)m_numRibHeight.Value,
+				ZExtension = (double)m_numZExtension.Value,
+				PinLength = (double)m_numPinLength.Value,
+				FilletRadius = (double)m_numFilletRadius.Value,
 			};
 		}
 
-		static double[] CollectPositions( List<SupportPositionRow> rows )
+		static double[] CollectPositions( List<RemovableValueRow> rows )
 		{
 			var list = new List<double>( rows.Count );
 			foreach( var row in rows ) {
@@ -244,7 +181,7 @@ namespace MyCAM.Editor.Dialog
 
 		void m_btnSaveDxf_Click( object sender, EventArgs e )
 		{
-			SaveDxf?.Invoke( m_txbSavePath.Text );
+			SaveDxf?.Invoke( m_txtSavePath.Text );
 		}
 
 		void m_btnSkipSave_Click( object sender, EventArgs e )
@@ -264,17 +201,17 @@ namespace MyCAM.Editor.Dialog
 				return;
 			}
 
-			m_txbXExtension.SilentSetValue = (decimal)parameters.XExtension;
-			m_txbYExtension.SilentSetValue = (decimal)parameters.YExtension;
-			m_txbBaseThickness.SilentSetValue = (decimal)parameters.BaseThick;
-			m_txbEngagementDepth.SilentSetValue = (decimal)parameters.CrossGap;
-			m_txbXPinCount.SilentSetValue = (decimal)parameters.XPinCount;
-			m_txbYPinCount.SilentSetValue = (decimal)parameters.YPinCount;
-			m_txbWallThickness.SilentSetValue = (decimal)parameters.WallThick;
-			m_txbRibHeight.SilentSetValue = (decimal)parameters.RibHeight;
-			m_txbZExtension.SilentSetValue = (decimal)parameters.ZExtension;
-			m_txbPinLength.SilentSetValue = (decimal)parameters.PinLength;
-			m_txbFilletRadius.SilentSetValue = (decimal)parameters.FilletRadius;
+			m_numXExtension.SilentSetValue = (decimal)parameters.XExtension;
+			m_numYExtension.SilentSetValue = (decimal)parameters.YExtension;
+			m_numBaseThickness.SilentSetValue = (decimal)parameters.BaseThick;
+			m_numEngagementDepth.SilentSetValue = (decimal)parameters.CrossGap;
+			m_numXPinCount.SilentSetValue = (decimal)parameters.XPinCount;
+			m_numYPinCount.SilentSetValue = (decimal)parameters.YPinCount;
+			m_numWallThickness.SilentSetValue = (decimal)parameters.WallThick;
+			m_numRibHeight.SilentSetValue = (decimal)parameters.RibHeight;
+			m_numZExtension.SilentSetValue = (decimal)parameters.ZExtension;
+			m_numPinLength.SilentSetValue = (decimal)parameters.PinLength;
+			m_numFilletRadius.SilentSetValue = (decimal)parameters.FilletRadius;
 
 			ResetPositionListsFromBBox( parameters.XPositions, parameters.YPositions );
 			if( raiseChanged ) {
@@ -292,12 +229,12 @@ namespace MyCAM.Editor.Dialog
 			AddPositionRowAndUpdate( ref m_YRows, m_pnlYPositions, 0.0 );
 		}
 
-		void AddPositionRowAndUpdate( ref List<SupportPositionRow> targetRows, Panel targetPanel, double defaultValue )
+		void AddPositionRowAndUpdate( ref List<RemovableValueRow> targetRows, Panel targetPanel, double defaultValue )
 		{
 			if( targetRows.Count >= MaxPositionsPerAxis ) {
 				return;
 			}
-			System.Drawing.Color color = ( targetRows == m_XRows ) ? System.Drawing.Color.DarkGreen : System.Drawing.Color.RoyalBlue;
+			System.Drawing.Color color = ( targetRows == m_XRows ) ? X_POSITION_COLOR : Y_POSITION_COLOR;
 			var row = AddPositionRow( ref targetRows, targetPanel, defaultValue, color );
 			RefreshRowIndicesAndLayout( targetRows, targetPanel );
 			UpdateAddButtonsEnabled();
@@ -307,14 +244,15 @@ namespace MyCAM.Editor.Dialog
 			RaiseParameterChanged();
 		}
 
-		SupportPositionRow AddPositionRow(
-			ref List<SupportPositionRow> targetRows,
+		RemovableValueRow AddPositionRow(
+			ref List<RemovableValueRow> targetRows,
 			Panel targetPanel,
 			double defaultValue,
 			System.Drawing.Color? labelColor = null )
 		{
 			string deleteText = m_LanguageManager.TryGetString( "m_btnDeletePosition", DefaultDeletePosition );
-			var row = new SupportPositionRow( defaultValue, labelColor, deleteText );
+			var row = new RemovableValueRow( defaultValue, POSITION_MINIMUM, POSITION_MAXIMUM, POSITION_DECIMAL_PLACES,
+				POSITION_UNIT, deleteText, labelColor );
 			row.DeleteRequested += OnPositionRowDeleteRequested;
 			row.ValueCommitted += OnPositionRowValueCommitted;
 			row.ValueRejected += OnPositionRowValueRejected;
@@ -323,7 +261,7 @@ namespace MyCAM.Editor.Dialog
 			return row;
 		}
 
-		void OnPositionRowDeleteRequested( SupportPositionRow row )
+		void OnPositionRowDeleteRequested( RemovableValueRow row )
 		{
 			var targetRows = m_XRows.Contains( row ) ? m_XRows : m_YRows;
 			var targetPanel = ( targetRows == m_XRows ) ? m_pnlXPositions : m_pnlYPositions;
@@ -341,7 +279,7 @@ namespace MyCAM.Editor.Dialog
 			RaiseParameterChanged();
 		}
 
-		void OnPositionRowValueCommitted( SupportPositionRow row )
+		void OnPositionRowValueCommitted( RemovableValueRow row )
 		{
 			RaiseParameterChanged();
 		}
@@ -351,25 +289,13 @@ namespace MyCAM.Editor.Dialog
 			OnValueRejected( sender, e );
 		}
 
-		void RefreshRowIndicesAndLayout( List<SupportPositionRow> targetRows, Panel targetPanel )
+		void RefreshRowIndicesAndLayout( List<RemovableValueRow> targetRows, Panel targetPanel )
 		{
 			targetPanel.SuspendLayout();
 
 			// Reset scroll position to top-left before re-layout, so that the user sees the first row after adding/removing rows.
 			targetPanel.AutoScrollPosition = new System.Drawing.Point( 0, 0 );
-			int rowWidth = targetPanel.ClientSize.Width - SystemInformation.VerticalScrollBarWidth - 4;
-			if( rowWidth < 200 ) {
-				rowWidth = 200;
-			}
-			int y = 2;
-			for( int i = 0; i < targetRows.Count; i++ ) {
-				var row = targetRows[ i ];
-				row.SetIndex( i + 1 );
-				row.SetRowWidth();
-				row.CanDelete = ( targetRows.Count > 1 );
-				row.Location = new System.Drawing.Point( 2, y );
-				y += row.Height + 2;
-			}
+			RemovableValueRow.Arrange( targetRows );
 			targetPanel.ResumeLayout();
 		}
 
@@ -383,17 +309,17 @@ namespace MyCAM.Editor.Dialog
 		{
 			// Preview params (affects live preview)
 			foreach( DebouncedNumericUpDown nud in new[] {
-					m_txbXExtension, m_txbYExtension,
-					m_txbRibHeight, m_txbZExtension } ) {
+					m_numXExtension, m_numYExtension,
+					m_numRibHeight, m_numZExtension } ) {
 				nud.DebouncedValueChanged += OnPreviewParamChanged;
 			}
 			foreach( DebouncedNumericUpDown nud in new[] {
-					m_txbXExtension, m_txbYExtension,
-					m_txbZExtension, m_txbRibHeight,
-					m_txbEngagementDepth, m_txbBaseThickness,
-					m_txbWallThickness, m_txbPinLength,
-					m_txbFilletRadius,
-					m_txbXPinCount, m_txbYPinCount } ) {
+					m_numXExtension, m_numYExtension,
+					m_numZExtension, m_numRibHeight,
+					m_numEngagementDepth, m_numBaseThickness,
+					m_numWallThickness, m_numPinLength,
+					m_numFilletRadius,
+					m_numXPinCount, m_numYPinCount } ) {
 				nud.RestrictInvalidCharacters = true;
 				nud.ValueRejected += OnValueRejected;
 			}
@@ -417,18 +343,26 @@ namespace MyCAM.Editor.Dialog
 		{
 			using( var dlg = new FolderBrowserDialog() ) {
 				dlg.Description = m_LanguageManager.TryGetString( "m_dlgBrowseSavePath_Description", DefaultBrowseSavePathDescription );
-				dlg.SelectedPath = m_txbSavePath.Text;
+				dlg.SelectedPath = m_txtSavePath.Text;
 				dlg.ShowNewFolderButton = true;
 				if( dlg.ShowDialog( this ) == DialogResult.OK ) {
-					m_txbSavePath.Text = dlg.SelectedPath;
+					m_txtSavePath.Text = dlg.SelectedPath;
 				}
 			}
 		}
 
 		readonly LanguageManager.LanguageManager m_LanguageManager;
-		List<SupportPositionRow> m_XRows = new List<SupportPositionRow>();
-		List<SupportPositionRow> m_YRows = new List<SupportPositionRow>();
+		List<RemovableValueRow> m_XRows = new List<RemovableValueRow>();
+		List<RemovableValueRow> m_YRows = new List<RemovableValueRow>();
 
+		const string POSITION_UNIT = "mm";
+		const decimal POSITION_MINIMUM = -99999;
+		const decimal POSITION_MAXIMUM = 99999;
+		const int POSITION_DECIMAL_PLACES = 1;
+
+		// data colors that tell the X / Y position lists apart
+		static readonly System.Drawing.Color X_POSITION_COLOR = System.Drawing.Color.DarkGreen;
+		static readonly System.Drawing.Color Y_POSITION_COLOR = System.Drawing.Color.RoyalBlue;
 		const string DefaultDeletePosition = "刪除";
 		const string DefaultBrowseSavePathDescription = "選擇儲存資料夾";
 		const string WARN_BELOW_MINIMUM = "輸入值 {0} 小於最小值 {1}";

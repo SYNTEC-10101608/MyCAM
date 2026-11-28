@@ -5,6 +5,10 @@ using System.IO;
 using System.Threading.Tasks;
 using System.Windows.Forms;
 using System.Xml.Linq;
+using CommonUI.Controls;
+using CommonUI.Forms;
+using CommonUI.Layout;
+using CommonUI.Theme;
 using CncManager;
 using CncUI;
 using MyCAM.App;
@@ -26,7 +30,7 @@ using VNCFormsApp;
 
 namespace MyCAM
 {
-	public partial class StartupForm : Form
+	public partial class StartupForm : MainWindowBase
 	{
 		public Action<bool> RaiseShowVecStatusChange;
 		public Action<bool> RaiseShowOrderStatusChange;
@@ -36,12 +40,6 @@ namespace MyCAM
 
 		public StartupForm()
 		{
-			// initialize app setting first, other modules depend on it
-			MyApp.InitAppSetting();
-
-			// apply saved UI language
-			LanguageManager.LanguageManager.CurrentUILanguage = MyApp.AppSetting.UILanguage;
-
 			m_LanguageManager = new LanguageManager.LanguageManager( "StartupForm" );
 
 #if !DEBUG
@@ -52,18 +50,21 @@ namespace MyCAM
 
 			// need to init befor myapp because myapp will use LogPanel
 			InitializeComponent();
-			m_MainLayout = new MainLayout( m_panBackGround, m_tlpBottom, m_panCNC, m_panCNCInfo,
-				m_pnlMessages, m_pnlLog, m_panCNCVertical, m_panVerticalAlarm, m_tsmiCNC, m_tsbController );
-			m_panBackGround.SizeChanged += OnMainLayoutSizeChanged;
+			m_MainLayout = new MainLayout( m_pnlBackGround, m_pnlTreeView, m_pnlViewer, m_tsViewerToolBar, m_pnlBottom,
+				m_pnlCNC, m_pnlCNCInfo, m_pnlMessages, m_pnlLog, m_pnlCNCVertical, m_pnlVerticalAlarm, m_tsmiCNC,
+				m_tsmiController );
+			m_pnlBackGround.SizeChanged += OnMainLayoutSizeChanged;
+			DialogPlacement.AreaProvider = () => m_MainLayout.GetDialogArea( this );
 
 			// app
 			MyApp.MainForm = this;
 			UIListSetting();
+			InitLayerSwatches();
 			InitCNCModule();
 
 			// create the viewer
 			m_Viewer = new Viewer();
-			bool bSucess = m_Viewer.InitViewer( m_panViewer );
+			bool bSucess = m_Viewer.InitViewer( m_pnlViewer );
 			if( !bSucess ) {
 				MyApp.Logger.ShowOnLogPanel( m_LanguageManager.TryGetString( "Log_ViewerInitFailed", LOG_VIEWER_INIT_FAILED ), MyApp.NoticeType.Error );
 				return;
@@ -76,8 +77,7 @@ namespace MyCAM
 			m_TreeView.Location = new System.Drawing.Point( 0, 0 );
 			m_TreeView.Name = "m_TreeView";
 			m_TreeView.TabIndex = 0;
-			m_TreeView.ForeColor = System.Drawing.Color.Black;
-			m_panTreeView.Controls.Add( this.m_TreeView );
+			m_pnlTreeView.Controls.Add( m_TreeView );
 
 			// show G54
 			ShowG54Trihedron();
@@ -226,7 +226,7 @@ namespace MyCAM
 				}
 				return;
 			}
-			m_panBackGround.SuspendLayout();
+			m_pnlBackGround.SuspendLayout();
 			try {
 				if( !m_CNCUIManager.CreatePanels() ) {
 					if( activateMachining ) {
@@ -239,9 +239,9 @@ namespace MyCAM
 				m_CNCUIManager.Panel.Visible = false;
 				m_CNCUIManager.InfoPanel.Visible = false;
 				m_CNCUIManager.Panel.Dock = DockStyle.Fill;
-				m_panCNC.Controls.Add( m_CNCUIManager.Panel );
+				m_pnlCNC.Controls.Add( m_CNCUIManager.Panel );
 				m_CNCUIManager.InfoPanel.Dock = DockStyle.Fill;
-				m_panCNCInfo.Controls.Add( m_CNCUIManager.InfoPanel );
+				m_pnlCNCInfo.Controls.Add( m_CNCUIManager.InfoPanel );
 				UpdateMainLayout();
 				if( activateMachining ) {
 					RefreshToolStripLayout( EUIStatus.Machining );
@@ -250,7 +250,7 @@ namespace MyCAM
 				}
 			}
 			finally {
-				m_panBackGround.ResumeLayout( true );
+				m_pnlBackGround.ResumeLayout( true );
 			}
 			m_MainLayout.FitPanels( m_CNCUIManager.Panel, m_CNCUIManager.InfoPanel );
 			m_CNCUIManager.Panel.Visible = true;
@@ -281,7 +281,7 @@ namespace MyCAM
 				m_CNCUIManager.InfoPanel.VerticalLayout = Height > Width;
 			}
 			m_MainLayout?.Update( Size, m_CNCUIManager != null, m_CurrentUIStatus == EUIStatus.Machining,
-				CNCPanel.GetPreferredSizeForDpi( m_panCNC.DeviceDpi ),
+				CNCPanel.PREFERRED_SIZE,
 				m_CNCUIManager?.Panel, m_CNCUIManager?.InfoPanel,
 				m_CNCUIManager?.AlarmPanel, m_CNCUIManager?.HasAlarmContent == true );
 		}
@@ -345,13 +345,12 @@ namespace MyCAM
 
 		// UI list
 		readonly MainLayout m_MainLayout;
-		Dictionary<EUIStatus, List<Control>> m_UIStatusDic;
-		List<ToolStripContainer> m_ToolStripLevelList;
+		Dictionary<EUIStatus, ToolStrip> m_UIStatusDic;
 		EUIStatus m_CurrentUIStatus = EUIStatus.File;
 
 		// UI color
-		readonly Color DEFAULT_BtnColor = SystemColors.Control;
-		readonly Color ON_ButtonColor = Color.FromArgb( 233, 180, 159 );
+		readonly Color DEFAULT_BtnColor = Color.Empty;
+		readonly Color ON_ButtonColor = ThemeColors.ACCENT_TINT_STRONG;
 
 		const string SOFTWARE_Version = "0.49.0";
 		const string SOFTWARE_Name = "飛切特別版 " + SOFTWARE_Version;
@@ -927,7 +926,7 @@ namespace MyCAM
 					case EditActionType.SetLead:
 						m_tsbSetLead.BackColor = DEFAULT_BtnColor;
 
-						// unlock form 
+						// unlock form
 						OnCAMDlgActionStatusChange( actionStatus );
 						break;
 					case EditActionType.OverCut:
@@ -1072,96 +1071,14 @@ namespace MyCAM
 			}
 			m_CurrentUIStatus = uiStatus;
 
-			// get which tool strip need to show on container
-			List<Control> ShownToolStripList = m_UIStatusDic[ uiStatus ];
-
-			// change tool strip container visible
-			int nContainerLayerToShow = ShownToolStripList.Count;
-			bool bToolStirpShownCountChange = false;
-			for( int i = 0; i < m_ToolStripLevelList.Count; i++ ) {
-
-				// these container visible change
-				if( m_ToolStripLevelList[ i ].Visible != ( i < nContainerLayerToShow ) ) {
-					bToolStirpShownCountChange = true;
+			// the function tool bar shows only the tool strip of this status
+			ToolStrip shownToolStrip = m_UIStatusDic[ uiStatus ];
+			foreach( Control control in m_pnlToolBar.Controls ) {
+				if( control is ToolStrip toolStrip ) {
+					toolStrip.Visible = toolStrip == shownToolStrip;
 				}
-				m_ToolStripLevelList[ i ].Visible = i < nContainerLayerToShow;
-			}
-
-			// change witch tool strip will be show
-			for( int i = 0; i < ShownToolStripList.Count; i++ ) {
-
-				// level 1 container always show on form
-				if( i == 0 && m_ToolStripLevelList[ i ].Visible != true ) {
-					m_ToolStripLevelList[ i ].Visible = true;
-				}
-
-				// change tool strip visible in this container
-				List<ToolStrip> thisToolStrip = GetAllToolStrips( m_ToolStripLevelList[ i ] );
-				foreach( ToolStrip toolStrip in thisToolStrip ) {
-					if( toolStrip == ShownToolStripList[ i ] ) {
-						if( toolStrip.Visible != true ) {
-							toolStrip.Visible = true;
-						}
-						continue;
-					}
-					toolStrip.Visible = false;
-				}
-			}
-
-			// visible will cause layout change need to make sure container layout order correct
-			if( bToolStirpShownCountChange ) {
-				ReLayOutUIZorder();
 			}
 			UpdateMainLayout();
-		}
-
-		List<ToolStrip> GetAllToolStrips( ToolStripContainer container )
-		{
-			List<ToolStrip> childToolStripList = new List<ToolStrip>();
-
-			// container with 5 panel
-			FindContainerAllToolStrips( container.TopToolStripPanel, childToolStripList );
-			FindContainerAllToolStrips( container.BottomToolStripPanel, childToolStripList );
-			FindContainerAllToolStrips( container.LeftToolStripPanel, childToolStripList );
-			FindContainerAllToolStrips( container.RightToolStripPanel, childToolStripList );
-			FindContainerAllToolStrips( container.ContentPanel, childToolStripList );
-			return childToolStripList;
-		}
-
-		// each container will include several tool strips, use this to know which tool strips are belong to this container
-		void FindContainerAllToolStrips( Control parent, List<ToolStrip> totalToolStripList )
-		{
-			foreach( Control control in parent.Controls ) {
-				if( control is ToolStrip toolStrip ) {
-					totalToolStripList.Add( toolStrip );
-				}
-				else if( control.HasChildren ) {
-					FindContainerAllToolStrips( control, totalToolStripList );
-				}
-			}
-		}
-
-		// to make sure container disply order is level 1 -> 3
-		void ReLayOutUIZorder()
-		{
-			int currentIndex = 0;
-
-			// layout from bottom to top
-			if( m_panBackGround.Visible ) {
-				Controls.SetChildIndex( m_panBackGround, currentIndex++ );
-			}
-			if( m_tscLevel3Container.Visible ) {
-				Controls.SetChildIndex( m_tscLevel3Container, currentIndex++ );
-			}
-			if( m_tscLevel2Container.Visible ) {
-				Controls.SetChildIndex( m_tscLevel2Container, currentIndex++ );
-			}
-			if( m_tscLevel1Container.Visible ) {
-				Controls.SetChildIndex( m_tscLevel1Container, currentIndex++ );
-			}
-			if( m_msMode.Visible ) {
-				Controls.SetChildIndex( m_msMode, currentIndex++ );
-			}
 		}
 
 		void EnableAllCAMEnterance()
@@ -1234,10 +1151,6 @@ namespace MyCAM
 		// UI setting
 		void DefaultUISetting()
 		{
-			// hide tool strip container
-			m_tscLevel2Container.Visible = false;
-			m_tscLevel3Container.Visible = false;
-
 			// default is cad mode
 			RefreshToolStripLayout( EUIStatus.File );
 			VisibleCAMQuickToolBarButtons( false );
@@ -1251,25 +1164,32 @@ namespace MyCAM
 		// this setting is for main form to know what situation ui need to refresh as what look like
 		void UIListSetting()
 		{
-			m_UIStatusDic = new Dictionary<EUIStatus, List<Control>>()
+			m_UIStatusDic = new Dictionary<EUIStatus, ToolStrip>()
 			{
-				{ EUIStatus.File, new List<Control>() { m_tsFileFunction } },
-				{ EUIStatus.CAD , new List<Control>() { m_tsCADFunction } },
-				{ EUIStatus.CAM, new List<Control>() { m_tsCAMFunction } },
-				{ EUIStatus.Machining, new List<Control>() { m_tsMachiningFunction } },
-				{ EUIStatus.Simulation, new List<Control>() { m_tsSimuFunc } },
-			};
-			m_ToolStripLevelList = new List<ToolStripContainer>()
-			{
-				m_tscLevel1Container,
-				m_tscLevel2Container,
-				m_tscLevel3Container
+				{ EUIStatus.File, m_tsFileFunction },
+				{ EUIStatus.CAD, m_tsCADFunction },
+				{ EUIStatus.CAM, m_tsCAMFunction },
+				{ EUIStatus.Machining, m_tsMachiningFunction },
+				{ EUIStatus.Simulation, m_tsSimuFunc },
 			};
 		}
 
 		void AdjustToCurrentScreen()
 		{
 			WindowState = FormWindowState.Maximized;
+		}
+
+		// each layer swatch shows the 3D path color of its tech layer (data colors from PathLayerColor)
+		void InitLayerSwatches()
+		{
+			ToolStripButton[] swatchArray = { m_tsbLayer1, m_tsbLayer2, m_tsbLayer3, m_tsbLayer4, m_tsbLayer5,
+				m_tsbLayer6, m_tsbLayer7, m_tsbLayer8, m_tsbLayer9, m_tsbLayer10 };
+			for( int i = 0; i < swatchArray.Length; i++ ) {
+				int nTechLayer = i + 1;
+				Color swatchColor = PathLayerColor.GetSwatchColor( nTechLayer );
+				swatchArray[ i ].BackColor = swatchColor;
+				swatchArray[ i ].ForeColor = PathLayerColor.GetSwatchTextColor( swatchColor );
+			}
 		}
 
 		#region Get machine data
@@ -1385,12 +1305,12 @@ namespace MyCAM
 			MyApp.CNCIP = result.IsSuccess ? ip : null;
 		}
 
-		async void m_tsbCNCConnection_Click( object sender, EventArgs e )
+		async void m_tsmiCNCConnection_Click( object sender, EventArgs e )
 		{
-			if( !m_tsbCNCConnection.Enabled ) {
+			if( !m_tsmiCNCConnection.Enabled ) {
 				return;
 			}
-			m_tsbCNCConnection.Enabled = false;
+			m_tsmiCNCConnection.Enabled = false;
 			try {
 				await SetAndDoConnectAsync();
 			}
@@ -1401,7 +1321,7 @@ namespace MyCAM
 			}
 			finally {
 				if( !IsDisposed && !Disposing ) {
-					m_tsbCNCConnection.Enabled = true;
+					m_tsmiCNCConnection.Enabled = true;
 				}
 			}
 		}
@@ -1510,69 +1430,69 @@ namespace MyCAM
 			VisibleTechLayerButtons( false );
 		}
 
-		void m_btnPlay_Click( object sender, EventArgs e )
+		void m_tsbPlay_Click( object sender, EventArgs e )
 		{
 			m_SimuEditor.PlaySimulation();
 		}
 
-		void m_btnPause_Click( object sender, EventArgs e )
+		void m_tsbPause_Click( object sender, EventArgs e )
 		{
 			m_SimuEditor.PauseSimulation();
 		}
 
-		void m_btnStop_Click( object sender, EventArgs e )
+		void m_tsbStop_Click( object sender, EventArgs e )
 		{
 			m_SimuEditor.StopSimulation();
 		}
 
 		#endregion
 
-		void m_btnPreviousPath_Click( object sender, EventArgs e )
+		void m_tsbPreviousPath_Click( object sender, EventArgs e )
 		{
 			m_SimuEditor.PlayPrePath();
 		}
 
-		void m_btnNextPath_Click( object sender, EventArgs e )
+		void m_tsbNextPath_Click( object sender, EventArgs e )
 		{
 			m_SimuEditor.PlayNextPath();
 		}
 
-		void m_btnPreCollision_Click( object sender, EventArgs e )
+		void m_tsbPreCollision_Click( object sender, EventArgs e )
 		{
 			m_SimuEditor.MoveToPreCollision();
 		}
 
-		void m_btnNextCol_Click( object sender, EventArgs e )
+		void m_tsbNextCol_Click( object sender, EventArgs e )
 		{
 			m_SimuEditor.MoveToNextCollision();
 		}
 
-		void m_btnSpeedUp_Click( object sender, EventArgs e )
+		void m_tsbSpeedUp_Click( object sender, EventArgs e )
 		{
 			m_SimuEditor.SpeedUp();
 		}
 
-		void m_btnSlowDonw_Click( object sender, EventArgs e )
+		void m_tsbSlowDown_Click( object sender, EventArgs e )
 		{
 			m_SimuEditor.SlowDown();
 		}
 
-		void m_btnCheck_Click( object sender, EventArgs e )
+		void m_tsbCheck_Click( object sender, EventArgs e )
 		{
 			m_SimuEditor.CheckExitCollision();
 		}
 
-		void m_btnPrePoint_Click( object sender, EventArgs e )
+		void m_tsbPrePoint_Click( object sender, EventArgs e )
 		{
 			m_SimuEditor.PrePoint();
 		}
 
-		void m_btnNextPoint_Click( object sender, EventArgs e )
+		void m_tsbNextPoint_Click( object sender, EventArgs e )
 		{
 			m_SimuEditor.NextPoint();
 		}
 
-		void m_tsbController_Click( object sender, EventArgs e )
+		void m_tsmiController_Click( object sender, EventArgs e )
 		{
 			ShowController();
 		}
@@ -1595,7 +1515,7 @@ namespace MyCAM
 				m_CNCDlg.Activate();
 				m_CNCDlg.BringToFront();
 
-				m_CNCDlg.PositionInArea( m_panCNCVertical.RectangleToScreen( m_panCNCVertical.ClientRectangle ) );
+				m_CNCDlg.PositionInArea( m_pnlCNCVertical.RectangleToScreen( m_pnlCNCVertical.ClientRectangle ) );
 				return;
 			}
 
@@ -1613,7 +1533,7 @@ namespace MyCAM
 
 			// position dialog in the lower panel area for portrait mode
 			m_CNCDlg.StartPosition = FormStartPosition.Manual;
-			m_CNCDlg.PositionInArea( m_panCNCVertical.RectangleToScreen( m_panCNCVertical.ClientRectangle ) );
+			m_CNCDlg.PositionInArea( m_pnlCNCVertical.RectangleToScreen( m_pnlCNCVertical.ClientRectangle ) );
 			m_CNCDlg.PutVNCOnDlg();
 
 			// subscribe to FormClosed event to clean up reference and restore main form state
@@ -1738,206 +1658,17 @@ namespace MyCAM
 			// form title
 			UpdateFormTitle();
 
-			// menu bar
-			m_tsmiFile.Text = m_LanguageManager.TryGetString( "m_tsmiFile", m_tsmiFile.Text );
-			m_tsmiCAD.Text = m_LanguageManager.TryGetString( "m_tsmiCAD", m_tsmiCAD.Text );
-			m_tsmiCAM.Text = m_LanguageManager.TryGetString( "m_tsmiCAM", m_tsmiCAM.Text );
-			m_tsmiSimulation.Text = m_LanguageManager.TryGetString( "m_tsmiSimulation", m_tsmiSimulation.Text );
-			m_tsbSetting.Text = m_LanguageManager.TryGetString( "m_tsbSetting", m_tsbSetting.Text );
-			m_tsbCNCConnection.Text = m_LanguageManager.TryGetString( "m_tsbCNCConnection", m_tsbCNCConnection.Text );
-			m_tsmiLanguage.Text = m_LanguageManager.TryGetString( "m_tsmiLanguage", m_tsmiLanguage.Text );
-			m_tsbController.Text = m_LanguageManager.TryGetString( "m_tsmiControllerAdvancedSettings", m_tsbController.Text );
-			m_tsmiCNC.Text = m_LanguageManager.TryGetString( "m_tsmiMachining", m_tsmiCNC.Text );
+			// menus, tool bars and captions whose ID is the item / control name (tool tips: <name>_ToolTip)
+			ApplyLanguage( m_LanguageManager );
 			m_CNCUIManager?.ApplyResources();
 
-			// file toolbar
-			m_tsbImport3DFile.Text = m_LanguageManager.TryGetString( "m_tsbImport3DFile", m_tsbImport3DFile.Text );
-			m_tsbImport3DFile.ToolTipText = m_LanguageManager.TryGetString( "m_tsbImport3DFile_ToolTip", m_tsbImport3DFile.ToolTipText );
-
-			m_tsbAddRevolution.Text = m_LanguageManager.TryGetString( "m_tsbAddRevolution", m_tsbAddRevolution.Text );
-			m_tsbAddRevolution.ToolTipText = m_LanguageManager.TryGetString( "m_tsbAddRevolution_ToolTip", m_tsbAddRevolution.ToolTipText );
-
-			m_tsbReadProjectFile.Text = m_LanguageManager.TryGetString( "m_tsbReadProjectFile", m_tsbReadProjectFile.Text );
-			m_tsbReadProjectFile.ToolTipText = m_LanguageManager.TryGetString( "m_tsbReadProjectFile_ToolTip", m_tsbReadProjectFile.ToolTipText );
-
-			m_tsbSaveProjectFile.Text = m_LanguageManager.TryGetString( "m_tsbSaveProjectFile", m_tsbSaveProjectFile.Text );
-			m_tsbSaveProjectFile.ToolTipText = m_LanguageManager.TryGetString( "m_tsbSaveProjectFile_ToolTip", m_tsbSaveProjectFile.ToolTipText );
-
-			m_tsbAddTube.Text = m_LanguageManager.TryGetString( "m_tsbAddTube", m_tsbAddTube.Text );
-			m_tsbAddTube.ToolTipText = m_LanguageManager.TryGetString( "m_tsbAddTube_ToolTip", m_tsbAddTube.ToolTipText );
-
-			// cad toolbar
-			m_tsbSewPart.Text = m_LanguageManager.TryGetString( "m_tsbSewPart", m_tsbSewPart.Text );
-			m_tsbSewPart.ToolTipText = m_LanguageManager.TryGetString( "m_tsbSewPart_ToolTip", m_tsbSewPart.ToolTipText );
-
-			m_tsbDesignSupportBracket.Text = m_LanguageManager.TryGetString( "m_tsbDesignSupportBracket", m_tsbDesignSupportBracket.Text );
-			m_tsbDesignSupportBracket.ToolTipText = m_LanguageManager.TryGetString( "m_tsbDesignSupportBracket_ToolTip", m_tsbDesignSupportBracket.ToolTipText );
-
-			m_tsbAddPoint_AcrCenter.Text = m_LanguageManager.TryGetString( "m_tsbAddPoint_AcrCenter", m_tsbAddPoint_AcrCenter.Text );
-			m_tsbAddPoint_AcrCenter.ToolTipText = m_LanguageManager.TryGetString( "m_tsbAddPoint_AcrCenter_ToolTip", m_tsbAddPoint_AcrCenter.ToolTipText );
-
-			m_tsbAddPoint_EdgeCenter.Text = m_LanguageManager.TryGetString( "m_tsbAddPoint_EdgeCenter", m_tsbAddPoint_EdgeCenter.Text );
-			m_tsbAddPoint_EdgeCenter.ToolTipText = m_LanguageManager.TryGetString( "m_tsbAddPoint_EdgeCenter_ToolTip", m_tsbAddPoint_EdgeCenter.ToolTipText );
-
-			m_tsbAddPoint_PointCenter.Text = m_LanguageManager.TryGetString( "m_tsbAddPoint_PointCenter", m_tsbAddPoint_PointCenter.Text );
-			m_tsbAddPoint_PointCenter.ToolTipText = m_LanguageManager.TryGetString( "m_tsbAddPoint_PointCenter_ToolTip", m_tsbAddPoint_PointCenter.ToolTipText );
-
-			m_tsbAddPoint_BoundingBoxCenter.Text = m_LanguageManager.TryGetString( "m_tsbAddPoint_BoundingBoxCenter", m_tsbAddPoint_BoundingBoxCenter.Text );
-			m_tsbAddPoint_BoundingBoxCenter.ToolTipText = m_LanguageManager.TryGetString( "m_tsbAddPoint_BoundingBoxCenter_ToolTip", m_tsbAddPoint_BoundingBoxCenter.ToolTipText );
-
-			m_tsbAddLine_TwoVertexConnect.Text = m_LanguageManager.TryGetString( "m_tsbAddLine_TwoVertexConnect", m_tsbAddLine_TwoVertexConnect.Text );
-			m_tsbAddLine_TwoVertexConnect.ToolTipText = m_LanguageManager.TryGetString( "m_tsbAddLine_TwoVertexConnect_ToolTip", m_tsbAddLine_TwoVertexConnect.ToolTipText );
-
-			m_tsbManualTransform.Text = m_LanguageManager.TryGetString( "m_tsbManualTransform", m_tsbManualTransform.Text );
-			m_tsbManualTransform.ToolTipText = m_LanguageManager.TryGetString( "m_tsbManualTransform_ToolTip", m_tsbManualTransform.ToolTipText );
-
-			m_tsb3PntTransform.Text = m_LanguageManager.TryGetString( "m_tsb3PntTransform", m_tsb3PntTransform.Text );
-			m_tsb3PntTransform.ToolTipText = m_LanguageManager.TryGetString( "m_tsb3PntTransform_ToolTip", m_tsb3PntTransform.ToolTipText );
-
-			m_tsbAxisTransform.Text = m_LanguageManager.TryGetString( "m_tsbAxisTransform", m_tsbAxisTransform.Text );
-			m_tsbAxisTransform.ToolTipText = m_LanguageManager.TryGetString( "m_tsbAxisTransform_ToolTip", m_tsbAxisTransform.ToolTipText );
-
-			m_tsbMeasureCAD.Text = m_LanguageManager.TryGetString( "m_tsbMeasureCAD", m_tsbMeasureCAD.Text );
-			m_tsbMeasureCAD.ToolTipText = m_LanguageManager.TryGetString( "m_tsbMeasureCAD_ToolTip", m_tsbMeasureCAD.ToolTipText );
-
-			m_tsbWireDiscreteVertex.Text = m_LanguageManager.TryGetString( "m_tsbWireDiscreteVertex", m_tsbWireDiscreteVertex.Text );
-			m_tsbWireDiscreteVertex.ToolTipText = m_LanguageManager.TryGetString( "m_tsbWireDiscreteVertex_ToolTip", m_tsbWireDiscreteVertex.ToolTipText );
-
-			// cam toolbar
-			m_tsbAddPath.Text = m_LanguageManager.TryGetString( "m_tsbAddPath", m_tsbAddPath.Text );
-			m_tsbAddPath.ToolTipText = m_LanguageManager.TryGetString( "m_tsbAddPath_ToolTip", m_tsbAddPath.ToolTipText );
-
-			m_tsbDeletePath.Text = m_LanguageManager.TryGetString( "m_tsbDeletePath", m_tsbDeletePath.Text );
-			m_tsbDeletePath.ToolTipText = m_LanguageManager.TryGetString( "m_tsbDeletePath_ToolTip", m_tsbDeletePath.ToolTipText );
-
-			m_tsbStartPoint.Text = m_LanguageManager.TryGetString( "m_tsbStartPoint", m_tsbStartPoint.Text );
-			m_tsbStartPoint.ToolTipText = m_LanguageManager.TryGetString( "m_tsbStartPoint_ToolTip", m_tsbStartPoint.ToolTipText );
-
-			m_tsbReverse.Text = m_LanguageManager.TryGetString( "m_tsbReverse", m_tsbReverse.Text );
-			m_tsbReverse.ToolTipText = m_LanguageManager.TryGetString( "m_tsbReverse_ToolTip", m_tsbReverse.ToolTipText );
-
-			m_tsbSetLead.Text = m_LanguageManager.TryGetString( "m_tsbSetLead", m_tsbSetLead.Text );
-			m_tsbSetLead.ToolTipText = m_LanguageManager.TryGetString( "m_tsbSetLead_ToolTip", m_tsbSetLead.ToolTipText );
-
-			m_tsbOverCut.Text = m_LanguageManager.TryGetString( "m_tsbOverCut", m_tsbOverCut.Text );
-			m_tsbOverCut.ToolTipText = m_LanguageManager.TryGetString( "m_tsbOverCut_ToolTip", m_tsbOverCut.ToolTipText );
-
-			m_tsbMicroJoint.Text = m_LanguageManager.TryGetString( "m_tsbMicroJoint", m_tsbMicroJoint.Text );
-			m_tsbMicroJoint.ToolTipText = m_LanguageManager.TryGetString( "m_tsbMicroJoint_ToolTip", m_tsbMicroJoint.ToolTipText );
-
-			m_tsbExtendedGCode.Text = m_LanguageManager.TryGetString( "m_tsbExtendedGCode", m_tsbExtendedGCode.Text );
-			m_tsbExtendedGCode.ToolTipText = m_LanguageManager.TryGetString( "m_tsbExtendedGCode_ToolTip", m_tsbExtendedGCode.ToolTipText );
-
-			m_tsbRCorner.Text = m_LanguageManager.TryGetString( "m_tsbRCorner", m_tsbRCorner.Text );
-			m_tsbRCorner.ToolTipText = m_LanguageManager.TryGetString( "m_tsbRCorner_ToolTip", m_tsbRCorner.ToolTipText );
-
-			m_tsbToolVecReverse.Text = m_LanguageManager.TryGetString( "m_tsbToolVecReverse", m_tsbToolVecReverse.Text );
-			m_tsbToolVecReverse.ToolTipText = m_LanguageManager.TryGetString( "m_tsbToolVecReverse_ToolTip", m_tsbToolVecReverse.ToolTipText );
-
-			m_tsbToolVec.Text = m_LanguageManager.TryGetString( "m_tsbToolVec", m_tsbToolVec.Text );
-			m_tsbToolVec.ToolTipText = m_LanguageManager.TryGetString( "m_tsbToolVec_ToolTip", m_tsbToolVec.ToolTipText );
-
-			m_tsbFixedToolVec.Text = m_LanguageManager.TryGetString( "m_tsbFixedToolVec", m_tsbFixedToolVec.Text );
-			m_tsbFixedToolVec.ToolTipText = m_LanguageManager.TryGetString( "m_tsbFixedToolVec_ToolTip", m_tsbFixedToolVec.ToolTipText );
-
-			m_tsbOptimizeIK.Text = m_LanguageManager.TryGetString( "m_tsbOptimizeIK", m_tsbOptimizeIK.Text );
-			m_tsbOptimizeIK.ToolTipText = m_LanguageManager.TryGetString( "m_tsbOptimizeIK_ToolTip", m_tsbOptimizeIK.ToolTipText );
-
-			m_tsbManualOrder.Text = m_LanguageManager.TryGetString( "m_tsbManualOrder", m_tsbManualOrder.Text );
-			m_tsbManualOrder.ToolTipText = m_LanguageManager.TryGetString( "m_tsbManualOrder_ToolTip", m_tsbManualOrder.ToolTipText );
-
-			m_tsbAutoOrder.Text = m_LanguageManager.TryGetString( "m_tsbAutoOrder", m_tsbAutoOrder.Text );
-			m_tsbAutoOrder.ToolTipText = m_LanguageManager.TryGetString( "m_tsbAutoOrder_ToolTip", m_tsbAutoOrder.ToolTipText );
-
-			m_tsbSetTraverseData.Text = m_LanguageManager.TryGetString( "m_tsbSetTraverseData", m_tsbSetTraverseData.Text );
-			m_tsbSetTraverseData.ToolTipText = m_LanguageManager.TryGetString( "m_tsbSetTraverseData_ToolTip", m_tsbSetTraverseData.ToolTipText );
-
-			m_tsbFlyCut.Text = m_LanguageManager.TryGetString( "m_tsbFlyCut", m_tsbFlyCut.Text );
-			m_tsbFlyCut.ToolTipText = m_LanguageManager.TryGetString( "m_tsbFlyCut_ToolTip", m_tsbFlyCut.ToolTipText );
-
-			m_tsbEntryAndExitSetting.Text = m_LanguageManager.TryGetString( "m_tsbEntryAndExitSetting", m_tsbEntryAndExitSetting.Text );
-			m_tsbEntryAndExitSetting.ToolTipText = m_LanguageManager.TryGetString( "m_tsbEntryAndExitSetting_ToolTip", m_tsbEntryAndExitSetting.ToolTipText );
-
-			m_tsbPatternSetting.Text = m_LanguageManager.TryGetString( "m_tsbPatternSetting", m_tsbPatternSetting.Text );
-			m_tsbPatternSetting.ToolTipText = m_LanguageManager.TryGetString( "m_tsbPatternSetting_ToolTip", m_tsbPatternSetting.ToolTipText );
-
-			m_tsbPathEdit.Text = m_LanguageManager.TryGetString( "m_tsbPathEdit", m_tsbPathEdit.Text );
-			m_tsbPathEdit.ToolTipText = m_LanguageManager.TryGetString( "m_tsbPathEdit_ToolTip", m_tsbPathEdit.ToolTipText );
-
-			m_tsbContourEdit.Text = m_LanguageManager.TryGetString( "m_BtnContourEdit", m_tsbContourEdit.Text );
-			m_tsbContourEdit.ToolTipText = m_LanguageManager.TryGetString( "m_BtnContourEdit_ToolTip", m_tsbContourEdit.ToolTipText );
-
-			m_tsbPathCompensation.Text = m_LanguageManager.TryGetString( "m_tsbPathCompensation", m_tsbPathCompensation.Text );
-			m_tsbPathCompensation.ToolTipText = m_LanguageManager.TryGetString( "m_tsbPathCompensation_ToolTip", m_tsbPathCompensation.ToolTipText );
-
-			m_tsbCalibrationPnt.Text = m_LanguageManager.TryGetString( "m_tsbCalibrationPnt", m_tsbCalibrationPnt.Text );
-			m_tsbCalibrationPnt.ToolTipText = m_LanguageManager.TryGetString( "m_tsbCalibrationPnt_ToolTip", m_tsbCalibrationPnt.ToolTipText );
-
-			m_tsbConvertNC.Text = m_LanguageManager.TryGetString( "m_tsbConvertNC", m_tsbConvertNC.Text );
-			m_tsbConvertNC.ToolTipText = m_LanguageManager.TryGetString( "m_tsbConvertNC_ToolTip", m_tsbConvertNC.ToolTipText );
-			m_tsbSetOffset.Text = m_LanguageManager.TryGetString( "m_tsbSetOffset", SET_OFFSET );
-			m_tsbSetOffset.ToolTipText = m_LanguageManager.TryGetString( "m_tsbSetOffset_ToolTip", SET_OFFSET_TOOLTIP );
-			m_tsbProcessSettings.Text = m_LanguageManager.TryGetString( "m_tsbProcessSettings", PROCESS_SETTINGS );
-			m_tsbProcessSettings.ToolTipText = m_LanguageManager.TryGetString( "m_tsbProcessSettings_ToolTip", PROCESS_SETTINGS_TOOLTIP );
-
-			m_tsbMeasureCAM.Text = m_LanguageManager.TryGetString( "m_tsbMeasureCAM", m_tsbMeasureCAM.Text );
-			m_tsbMeasureCAM.ToolTipText = m_LanguageManager.TryGetString( "m_tsbMeasureCAM_ToolTip", m_tsbMeasureCAM.ToolTipText );
-
-			// simulation toolbar
-			m_btnPlay.Text = m_LanguageManager.TryGetString( "m_btnPlay", m_btnPlay.Text );
-			m_btnPlay.ToolTipText = m_LanguageManager.TryGetString( "m_btnPlay_ToolTip", m_btnPlay.ToolTipText );
-
-			m_btnPause.Text = m_LanguageManager.TryGetString( "m_btnPause", m_btnPause.Text );
-			m_btnPause.ToolTipText = m_LanguageManager.TryGetString( "m_btnPause_ToolTip", m_btnPause.ToolTipText );
-
-			m_btnStop.Text = m_LanguageManager.TryGetString( "m_btnStop", m_btnStop.Text );
-			m_btnStop.ToolTipText = m_LanguageManager.TryGetString( "m_btnStop_ToolTip", m_btnStop.ToolTipText );
-
-			m_btnPreviousPath.Text = m_LanguageManager.TryGetString( "m_btnPreviousPath", m_btnPreviousPath.Text );
-			m_btnPreviousPath.ToolTipText = m_LanguageManager.TryGetString( "m_btnPreviousPath_ToolTip", m_btnPreviousPath.ToolTipText );
-
-			m_btnNextPath.Text = m_LanguageManager.TryGetString( "m_btnNextPath", m_btnNextPath.Text );
-			m_btnNextPath.ToolTipText = m_LanguageManager.TryGetString( "m_btnNextPath_ToolTip", m_btnNextPath.ToolTipText );
-
-			m_btnPreCollision.Text = m_LanguageManager.TryGetString( "m_btnPreCollision", m_btnPreCollision.Text );
-			m_btnPreCollision.ToolTipText = m_LanguageManager.TryGetString( "m_btnPreCollision_ToolTip", m_btnPreCollision.ToolTipText );
-
-			m_btnNextCol.Text = m_LanguageManager.TryGetString( "m_btnNextCol", m_btnNextCol.Text );
-			m_btnNextCol.ToolTipText = m_LanguageManager.TryGetString( "m_btnNextCol_ToolTip", m_btnNextCol.ToolTipText );
-
-			m_btnPrePoint.Text = m_LanguageManager.TryGetString( "m_btnPrePoint", m_btnPrePoint.Text );
-			m_btnPrePoint.ToolTipText = m_LanguageManager.TryGetString( "m_btnPrePoint_ToolTip", m_btnPrePoint.ToolTipText );
-
-			m_btnNextPoint.Text = m_LanguageManager.TryGetString( "m_btnNextPoint", m_btnNextPoint.Text );
-			m_btnNextPoint.ToolTipText = m_LanguageManager.TryGetString( "m_btnNextPoint_ToolTip", m_btnNextPoint.ToolTipText );
-
-			m_btnSpeedUp.Text = m_LanguageManager.TryGetString( "m_btnSpeedUp", m_btnSpeedUp.Text );
-			m_btnSpeedUp.ToolTipText = m_LanguageManager.TryGetString( "m_btnSpeedUp_ToolTip", m_btnSpeedUp.ToolTipText );
-
-			m_btnSlowDonw.Text = m_LanguageManager.TryGetString( "m_btnSlowDonw", m_btnSlowDonw.Text );
-			m_btnSlowDonw.ToolTipText = m_LanguageManager.TryGetString( "m_btnSlowDonw_ToolTip", m_btnSlowDonw.ToolTipText );
-
-			m_btnCheck.Text = m_LanguageManager.TryGetString( "m_btnCheck", m_btnCheck.Text );
-			m_btnCheck.ToolTipText = m_LanguageManager.TryGetString( "m_btnCheck_ToolTip", m_btnCheck.ToolTipText );
-
-			m_tsbShowVec.ToolTipText = m_LanguageManager.TryGetString( "ShowVec", m_tsbShowVec.ToolTipText );
-			m_tsbShowOrder.ToolTipText = m_LanguageManager.TryGetString( "ShowOrder", m_tsbShowOrder.ToolTipText );
-			m_tsbShowOrientation.ToolTipText = m_LanguageManager.TryGetString( "ShowOrientation", m_tsbShowOrientation.ToolTipText );
-			m_tsbShowTraverse.ToolTipText = m_LanguageManager.TryGetString( "ShowTraverse", m_tsbShowTraverse.ToolTipText );
-			m_tsbShowMarker.ToolTipText = m_LanguageManager.TryGetString( "ShowMarker", m_tsbShowMarker.ToolTipText );
-
-			m_tsbLayer1.ToolTipText = string.Format( m_LanguageManager.TryGetString( "Layer", LAYER ), 1 );
-			m_tsbLayer2.ToolTipText = string.Format( m_LanguageManager.TryGetString( "Layer", LAYER ), 2 );
-			m_tsbLayer3.ToolTipText = string.Format( m_LanguageManager.TryGetString( "Layer", LAYER ), 3 );
-			m_tsbLayer4.ToolTipText = string.Format( m_LanguageManager.TryGetString( "Layer", LAYER ), 4 );
-			m_tsbLayer5.ToolTipText = string.Format( m_LanguageManager.TryGetString( "Layer", LAYER ), 5 );
-			m_tsbLayer6.ToolTipText = string.Format( m_LanguageManager.TryGetString( "Layer", LAYER ), 6 );
-			m_tsbLayer7.ToolTipText = string.Format( m_LanguageManager.TryGetString( "Layer", LAYER ), 7 );
-			m_tsbLayer8.ToolTipText = string.Format( m_LanguageManager.TryGetString( "Layer", LAYER ), 8 );
-			m_tsbLayer9.ToolTipText = string.Format( m_LanguageManager.TryGetString( "Layer", LAYER ), 9 );
-			m_tsbLayer10.ToolTipText = string.Format( m_LanguageManager.TryGetString( "Layer", LAYER ), 10 );
-			m_tsbLayerNone.ToolTipText = m_LanguageManager.TryGetString( "m_tsbLayerNone_ToolTip", NOT_NEED_PROCESS );
-			m_tsbNeedProcess.ToolTipText = m_LanguageManager.TryGetString( "m_tsbNeedProcess_ToolTip", NEED_PROCESS );
+			// layer tool tips share one formatted text
+			ToolStripButton[] layerButtonArray = { m_tsbLayer1, m_tsbLayer2, m_tsbLayer3, m_tsbLayer4, m_tsbLayer5,
+				m_tsbLayer6, m_tsbLayer7, m_tsbLayer8, m_tsbLayer9, m_tsbLayer10 };
+			for( int i = 0; i < layerButtonArray.Length; i++ ) {
+				layerButtonArray[ i ].ToolTipText = string.Format( m_LanguageManager.TryGetString( "Layer", LAYER ), i
+					+ 1 );
+			}
 		}
 
 		void InitLanguageMenu()
@@ -1967,6 +1698,10 @@ namespace MyCAM
 			// switch language
 			LanguageManager.LanguageManager.CurrentUILanguage = szLanguage;
 
+			// the main window and screens created from now on use the font family of the new language
+			ThemeFonts.Initialize( LanguageManager.LanguageManager.CurrentUILanguage );
+			ApplyThemeFont();
+
 			// persist setting to file
 			MyApp.AppSetting.ApplyUILanguage( szLanguage );
 
@@ -1985,13 +1720,7 @@ namespace MyCAM
 		}
 
 		const string LAYER = "圖層";
-		const string SET_OFFSET = "設定偏置";
-		const string SET_OFFSET_TOOLTIP = "設定程式座標偏置";
-		const string PROCESS_SETTINGS = "工藝設置";
-		const string PROCESS_SETTINGS_TOOLTIP = "開啟控制器工藝設置";
 		const string LOG_CALIBRATION_ERROR = "無法開啟三點校正：{0}";
 		const string LOG_NC_EXPORT_ERROR = "NC 轉出流程失敗：{0}";
-		const String NEED_PROCESS = "加工";
-		const string NOT_NEED_PROCESS = "不加工";
 	}
 }

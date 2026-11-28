@@ -13,31 +13,9 @@ namespace MyCAM.Editor.Dialog
 		public FlyCutDlg()
 		{
 			InitializeComponent();
-			m_nudGroupWidth.Minimum = 0;
+			ApplyLanguage();
+			m_numGroupWidth.Minimum = 0;
 
-			ApplyResourcesToUI();
-		}
-
-		void ApplyResourcesToUI()
-		{
-			this.Text = m_LanguageManager.TryGetString( "FlyCutDlg", this.Text );
-
-			m_lblFlyCut.Text = m_LanguageManager.TryGetString( "m_lblFlyCut", m_lblFlyCut.Text );
-			m_rbtnCircularFlyCut.Text = m_LanguageManager.TryGetString( "m_rbtnCircularFlyCut", m_rbtnCircularFlyCut.Text );
-
-			m_gbxSetting.Text = m_LanguageManager.TryGetString( "m_gbxSetting", m_gbxSetting.Text );
-
-			m_lblStartPosition.Text = m_LanguageManager.TryGetString( "m_lblStartPosition", m_lblStartPosition.Text );
-			m_rbtnLeftTop.Text = m_LanguageManager.TryGetString( "m_rbtnLeftTop", m_rbtnLeftTop.Text );
-			m_rbtnLeftBottom.Text = m_LanguageManager.TryGetString( "m_rbtnLeftBottom", m_rbtnLeftBottom.Text );
-			m_rbtnRightTop.Text = m_LanguageManager.TryGetString( "m_rbtnRightTop", m_rbtnRightTop.Text );
-			m_rbtnRightBottom.Text = m_LanguageManager.TryGetString( "m_rbtnRightBottom", m_rbtnRightBottom.Text );
-
-			m_lblDirection.Text = m_LanguageManager.TryGetString( "m_lblDirection", m_lblDirection.Text );
-			m_rbtnVertical.Text = m_LanguageManager.TryGetString( "m_rbtnVertical", m_rbtnVertical.Text );
-			m_rbtnHorizontal.Text = m_LanguageManager.TryGetString( "m_rbtnHorizontal", m_rbtnHorizontal.Text );
-			m_btnAdd.Text = m_LanguageManager.TryGetString( "m_btnAdd", m_btnAdd.Text );
-			m_btnRemove.Text = m_LanguageManager.TryGetString( "m_btnRemove", m_btnRemove.Text );
 		}
 
 		public void ResetParam( FlyCutParam param )
@@ -49,15 +27,15 @@ namespace MyCAM.Editor.Dialog
 			m_bSuppressValueChanged = true;
 			m_Param = param;
 
-			m_rbtnLeftTop.Checked = m_Param.IsLeftOrRight && m_Param.IsTopOrBottom;
-			m_rbtnLeftBottom.Checked = m_Param.IsLeftOrRight && !m_Param.IsTopOrBottom;
-			m_rbtnRightTop.Checked = !m_Param.IsLeftOrRight && m_Param.IsTopOrBottom;
-			m_rbtnRightBottom.Checked = !m_Param.IsLeftOrRight && !m_Param.IsTopOrBottom;
+			m_rdoLeftTop.Checked = m_Param.IsLeftOrRight && m_Param.IsTopOrBottom;
+			m_rdoLeftBottom.Checked = m_Param.IsLeftOrRight && !m_Param.IsTopOrBottom;
+			m_rdoRightTop.Checked = !m_Param.IsLeftOrRight && m_Param.IsTopOrBottom;
+			m_rdoRightBottom.Checked = !m_Param.IsLeftOrRight && !m_Param.IsTopOrBottom;
 
-			m_rbtnVertical.Checked = m_Param.IsVerticalOrHorizontal;
-			m_rbtnHorizontal.Checked = !m_Param.IsVerticalOrHorizontal;
+			m_rdoVertical.Checked = m_Param.IsVerticalOrHorizontal;
+			m_rdoHorizontal.Checked = !m_Param.IsVerticalOrHorizontal;
 
-			m_nudGroupWidth.SilentSetValue = (decimal)m_Param.GroupWidth;
+			m_numGroupWidth.SilentSetValue = (decimal)m_Param.GroupWidth;
 			m_lblGroupWidth.Text = m_Param.IsGroupWidthAngle
 				? m_LanguageManager.TryGetString( "GroupAngle", GROUP_ANGLE )
 				: m_LanguageManager.TryGetString( "GroupWidth", GROUP_WIDTH );
@@ -89,8 +67,8 @@ namespace MyCAM.Editor.Dialog
 				return;
 			}
 
-			bool isLeftOrRight = m_rbtnLeftTop.Checked || m_rbtnLeftBottom.Checked;
-			bool isTopOrBottom = m_rbtnLeftTop.Checked || m_rbtnRightTop.Checked;
+			bool isLeftOrRight = m_rdoLeftTop.Checked || m_rdoLeftBottom.Checked;
+			bool isTopOrBottom = m_rdoLeftTop.Checked || m_rdoRightTop.Checked;
 
 			PositionChanged?.Invoke( isLeftOrRight, isTopOrBottom );
 		}
@@ -101,18 +79,18 @@ namespace MyCAM.Editor.Dialog
 				return;
 			}
 
-			bool isVerticalOrHorizontal = m_rbtnVertical.Checked;
+			bool isVerticalOrHorizontal = m_rdoVertical.Checked;
 
 			DirectionChanged?.Invoke( isVerticalOrHorizontal );
 		}
 
-		void m_nudGroupWidth_ValueChanged( object sender, EventArgs e )
+		void m_numGroupWidth_ValueChanged( object sender, EventArgs e )
 		{
 			if( m_bSuppressValueChanged || m_Param == null ) {
 				return;
 			}
 
-			GroupWidthChanged?.Invoke( (double)m_nudGroupWidth.Value );
+			GroupWidthChanged?.Invoke( (double)m_numGroupWidth.Value );
 		}
 
 		bool m_bSuppressValueChanged = false;

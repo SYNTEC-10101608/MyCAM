@@ -34,13 +34,56 @@
 	<Reference Include="System.Windows.Forms" />
   </ItemGroup>
   <ItemGroup>
-	<Compile Include="Controls\PanelButton.cs">
+	<Compile Include="Controls\ButtonIndicator.cs" />
+	<Compile Include="Controls\ButtonKind.cs" />
+	<Compile Include="Controls\ColorSwatch.cs">
 	  <SubType>Component</SubType>
 	</Compile>
-	<Compile Include="Controls\GroupPanel.cs">
+	<Compile Include="Controls\CommonButtonText.cs" />
+	<Compile Include="Controls\DebouncedNumericUpDown.cs">
 	  <SubType>Component</SubType>
 	</Compile>
-	<Compile Include="Controls\RoundDrawing.cs" />
+	<Compile Include="Controls\MultiSelectTreeView.cs">
+	  <SubType>Component</SubType>
+	</Compile>
+	<Compile Include="Controls\RemovableValueRow.cs">
+	  <SubType>Component</SubType>
+	</Compile>
+	<Compile Include="Controls\SectionPanel.cs">
+	  <SubType>Component</SubType>
+	</Compile>
+	<Compile Include="Controls\ThemedButton.cs">
+	  <SubType>Component</SubType>
+	</Compile>
+	<Compile Include="Controls\ThemedDataGridView.cs">
+	  <SubType>Component</SubType>
+	</Compile>
+	<Compile Include="Controls\ThemedLabel.cs">
+	  <SubType>Component</SubType>
+	</Compile>
+	<Compile Include="Controls\SwatchShape.cs" />
+	<Compile Include="Controls\ValueRejectedEventArgs.cs" />
+	<Compile Include="Forms\DialogBase.cs">
+	  <SubType>Form</SubType>
+	</Compile>
+	<Compile Include="Forms\MainWindowBase.cs">
+	  <SubType>Form</SubType>
+	</Compile>
+	<Compile Include="Forms\PanelBase.cs">
+	  <SubType>UserControl</SubType>
+	</Compile>
+	<Compile Include="Language\CommonTexts.cs" />
+	<Compile Include="Language\LanguageApplier.cs" />
+	<Compile Include="Layout\DialogPlacement.cs" />
+	<Compile Include="Layout\ResponsiveLayout.cs" />
+	<Compile Include="Layout\SectionStack.cs" />
+	<Compile Include="Theme\RoundDrawing.cs" />
+	<Compile Include="Theme\TextRole.cs" />
+	<Compile Include="Theme\ThemeColors.cs" />
+	<Compile Include="Theme\ThemeFonts.cs" />
+	<Compile Include="Theme\ThemeMetrics.cs" />
+	<Compile Include="Theme\ThemeText.cs" />
+	<Compile Include="Theme\ThemedToolStripRenderer.cs" />
 	<Compile Include="Properties\AssemblyInfo.cs" />
   </ItemGroup>
   <ItemGroup>
@@ -53,6 +96,12 @@
 	<Compile Include="Controls\RoundedProgressBar.cs">
 	  <SubType>Component</SubType>
 	</Compile>
+  </ItemGroup>
+  <ItemGroup>
+	<ProjectReference Include="..\LanguageManager\LanguageManager.csproj">
+	  <Project>{6aa4de88-e3b9-4a29-8df8-dc5dcd0a70cd}</Project>
+	  <Name>LanguageManager</Name>
+	</ProjectReference>
   </ItemGroup>
   <Import Project="$(MSBuildToolsPath)\Microsoft.CSharp.targets" />
 </Project>

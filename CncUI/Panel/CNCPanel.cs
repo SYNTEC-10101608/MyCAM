@@ -4,17 +4,19 @@ using System.ComponentModel;
 using System.Drawing;
 using System.Windows.Forms;
 using CncManager.Definition;
-using CncUI.Controls;
 using CommonUI.Controls;
+using CommonUI.Forms;
+using CommonUI.Layout;
+using CommonUI.Theme;
 
 namespace CncUI
 {
-	public partial class CNCPanel : UserControl
+	public partial class CNCPanel : PanelBase
 	{
 		public CNCPanel()
 		{
 			InitializeComponent();
-			m_Buttons = new Dictionary<CNCButton, PanelButton> {
+			m_Buttons = new Dictionary<CNCButton, ThemedButton> {
 				{ CNCButton.Start, m_btnStart },
 				{ CNCButton.Continue, m_btnContinue },
 				{ CNCButton.Pause, m_btnPause },
@@ -33,7 +35,7 @@ namespace CncUI
 				{ CNCButton.Endpoint, m_btnEndpoint },
 				{ CNCButton.HandwheelSimulation, m_btnHandwheelSimulation }
 			};
-			m_JogStepButtons = new Dictionary<JogStep, PanelButton> {
+			m_JogStepButtons = new Dictionary<JogStep, ThemedButton> {
 				{ JogStep.Step5, m_btnJogStep5 },
 				{ JogStep.Step10, m_btnJogStep10 },
 				{ JogStep.Step50, m_btnJogStep50 },
@@ -76,10 +78,10 @@ namespace CncUI
 			m_btnCalibration.Click += ( sender, e ) => CalibrationClicked?.Invoke();
 			m_btnOuterEquipParameters.Click += ( sender, e ) => OuterEquipParametersClicked?.Invoke();
 			m_btnResumeCutParameters.Click += ( sender, e ) => ResumeCutParametersClicked?.Invoke();
-			m_chbThreePointCalibration.CheckedChanged += ( sender, e ) =>
+			m_chkThreePointCalibration.CheckedChanged += ( sender, e ) =>
 			{
 				if( !m_UpdatingThreePointCalibration ) {
-					ThreePointCalibrationChanged?.Invoke( m_chbThreePointCalibration.Checked );
+					ThreePointCalibrationChanged?.Invoke( m_chkThreePointCalibration.Checked );
 				}
 			};
 			m_Layout = new ResponsiveLayout( m_pnlCommands );
@@ -91,44 +93,20 @@ namespace CncUI
 
 		public void ApplyResources()
 		{
-			m_lblAuxiliaryTitle.Text = Language.TryGetString( "m_lblAuxiliaryTitle", AUXILIARY_TITLE );
-			m_btnOuterEquipParameters.Text = Language.TryGetString( "m_btnOuterEquipParameters", PARAMETERS );
-			m_btnShutter.Text = Language.TryGetString( "m_btnShutter", SHUTTER );
-			m_btnAir.Text = Language.TryGetString( "m_btnAir", AIR );
-			m_btnFollow.Text = Language.TryGetString( "m_btnFollow", FOLLOW );
-			m_btnLaser.Text = Language.TryGetString( "m_btnLaser", LASER );
-			m_btnFocus.Text = Language.TryGetString( "m_btnFocus", FOCUS );
-			m_btnCalibration.Text = Language.TryGetString( "m_btnCalibration", CALIBRATION );
-			m_lblJogTitle.Text = Language.TryGetString( "m_lblJogTitle", JOG_TITLE );
-			m_btnEndpoint.Text = Language.TryGetString( "m_btnEndpoint", ENDPOINT );
-			m_lblHomeTitle.Text = Language.TryGetString( "m_lblHomeTitle", HOME_TITLE );
-			m_btnHomeProgram.Text = Language.TryGetString( "m_btnHomeProgram", HOME_PROGRAM );
-			m_btnHomeMachine.Text = Language.TryGetString( "m_btnHomeMachine", HOME_MACHINE );
-			m_btnSafePosition.Text = Language.TryGetString( "m_btnSafePosition", SAFE_POSITION );
-			m_lblStrategyTitle.Text = Language.TryGetString( "m_lblStrategyTitle", STRATEGY_TITLE );
-			m_btnResumeCutParameters.Text = Language.TryGetString( "m_btnResumeCutParameters", PARAMETERS );
-			m_btnDryRun.Text = Language.TryGetString( "m_btnDryRun", DRY_RUN );
-			m_btnResumeCutting.Text = Language.TryGetString( "m_btnResumeCutting", RESUME_CUTTING );
-			m_btnHandwheelSimulation.Text = Language.TryGetString( "m_btnHandwheelSimulation", HANDWHEEL_SIMULATION );
-			m_lblMachiningTitle.Text = Language.TryGetString( "m_lblMachiningTitle", MACHINING_TITLE );
-			m_chbThreePointCalibration.Text = Language.TryGetString( "m_chbThreePointCalibration", THREE_POINT_CALIBRATION );
-			m_lblFeedOverrideTitle.Text = Language.TryGetString( "m_lblFeedOverrideTitle", FEED_OVERRIDE );
-			m_btnStart.Text = Language.TryGetString( "m_btnStart", START );
-			m_btnPause.Text = Language.TryGetString( "m_btnPause", PAUSE );
-			m_btnContinue.Text = Language.TryGetString( "m_btnContinue", CONTINUE );
-			m_btnStop.Text = Language.TryGetString( "m_btnStop", STOP );
+			// captions whose ID is the control name, then the texts set at runtime
+			ApplyLanguage( Language );
 			SetJogMode( m_Inching );
 		}
 
+		/// <summary>
+		/// Size the main window gives the panel when it has the room: the designer size. Also used before the
+		/// panel is created.
+		/// </summary>
+		public static readonly Size PREFERRED_SIZE = new Size( 288, 756 );
+
 		public override Size GetPreferredSize( Size proposedSize )
 		{
-			return GetPreferredSizeForDpi( DeviceDpi );
-		}
-
-		public static Size GetPreferredSizeForDpi( int dpi )
-		{
-			float scale = dpi / 96F;
-			return new Size( (int)Math.Ceiling( 240 * scale ), (int)Math.Ceiling( 620 * scale ) );
+			return PREFERRED_SIZE;
 		}
 
 		protected override void OnSizeChanged( EventArgs e )
@@ -137,20 +115,16 @@ namespace CncUI
 			UpdateResponsiveLayout();
 		}
 
-		protected override void OnDpiChangedAfterParent( EventArgs e )
-		{
-			base.OnDpiChangedAfterParent( e );
-			UpdateResponsiveLayout();
-		}
-
 		void UpdateResponsiveLayout()
 		{
 			if( m_Layout == null || DesignMode || LicenseManager.UsageMode == LicenseUsageMode.Designtime ) {
 				return;
 			}
-			int inset = Math.Max( 1, DeviceDpi / 96 );
-			m_pnlCommands.SetBounds( inset, inset, Math.Max( 1, ClientSize.Width - 2 * inset ),
-				Math.Max( 1, ClientSize.Height - 2 * inset ) );
+
+			// the cards keep the panel margin and are scaled to the rest
+			int nMargin = ThemeMetrics.PANEL_MARGIN;
+			m_pnlCommands.SetBounds( nMargin, nMargin, Math.Max( 1, ClientSize.Width - 2 * nMargin ),
+				Math.Max( 1, ClientSize.Height - 2 * nMargin ) );
 			m_Layout.Apply( m_pnlCommands );
 		}
 
@@ -257,7 +231,7 @@ namespace CncUI
 		{
 			m_UpdatingThreePointCalibration = true;
 			try {
-				m_chbThreePointCalibration.Checked = enabled;
+				m_chkThreePointCalibration.Checked = enabled;
 			}
 			finally {
 				m_UpdatingThreePointCalibration = false;
@@ -371,8 +345,8 @@ namespace CncUI
 		const string CONTINUE = "繼續";
 		const string STOP = "停止";
 
-		readonly Dictionary<CNCButton, PanelButton> m_Buttons;
-		readonly Dictionary<JogStep, PanelButton> m_JogStepButtons;
+		readonly Dictionary<CNCButton, ThemedButton> m_Buttons;
+		readonly Dictionary<JogStep, ThemedButton> m_JogStepButtons;
 		readonly Dictionary<string, Button[]> m_JogButtons;
 		readonly ResponsiveLayout m_Layout;
 		Button m_PressedJogButton;

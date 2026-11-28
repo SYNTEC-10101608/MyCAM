@@ -3,6 +3,7 @@ using System.Collections.Generic;
 using System.Drawing;
 using System.Windows.Forms;
 using CommonData;
+using CommonUI.Theme;
 using FileTranslator;
 using MyCAM.LogManager;
 using MyCAM.SettingManager;
@@ -81,12 +82,21 @@ namespace MyCAM.App
 			}
 		}
 
-		// init app setting, should be called once at application startup before any setting access
-		public static void InitAppSetting()
+		/// <summary>
+		/// Start-up initialization. Call once in Program.Main before any screen is created.
+		/// </summary>
+		public static void Initialize()
 		{
+			// other modules depend on the app setting
 			if( m_AppSetting == null ) {
 				m_AppSetting = new AppSettingManager();
 			}
+
+			// apply saved UI language
+			LanguageManager.LanguageManager.CurrentUILanguage = m_AppSetting.UILanguage;
+
+			// the font family follows the UI language, and the main window base reads it in its constructor
+			ThemeFonts.Initialize( LanguageManager.LanguageManager.CurrentUILanguage );
 		}
 
 		public static VNCUserControl VNCScreen
@@ -108,53 +118,6 @@ namespace MyCAM.App
 		}
 
 		#region Show Dialog at Form Center
-
-		public static Point CalculateDialogCenterLocation( Form dialog )
-		{
-			if( m_MainForm == null ) {
-				return Point.Empty;
-			}
-
-			// cal new form center
-			FromSizeInfo mainFormInfo = GetFormSizeInfo();
-			int centerX = mainFormInfo.FormCenterX + (int)( ( mainFormInfo.FormWidth - dialog.Width ) / 2 );
-			int centerY = mainFormInfo.FormCenterY + (int)( ( mainFormInfo.FormHeight - dialog.Height ) / 2 );
-
-			// make sure dialog is within working area
-			Screen screen = GetMainFormScreen();
-			Rectangle workingArea = screen.WorkingArea;
-			centerX = Math.Max( workingArea.Left,
-					  Math.Min( centerX, workingArea.Right - dialog.Width ) );
-			centerY = Math.Max( workingArea.Top,
-					  Math.Min( centerY, workingArea.Bottom - dialog.Height ) );
-			if( workingArea.Width < workingArea.Height ) {
-				double offsetRatio = 0.5;
-				centerY = (int)( offsetRatio * centerY );
-			}
-			return new Point( centerX, centerY );
-		}
-
-		static FromSizeInfo GetFormSizeInfo()
-		{
-			if( m_MainForm == null ) {
-				throw new InvalidOperationException( m_LanguageManager.TryGetString( "MainFormNotInitialized", MAIN_FORM_NOT_INITIALIZED ) );
-			}
-			FromSizeInfo mainFormInfo = new FromSizeInfo();
-			mainFormInfo.FormWidth = m_MainForm.Width;
-			mainFormInfo.FormHeight = m_MainForm.Height;
-			mainFormInfo.FormCenterX = m_MainForm.Location.X;
-			mainFormInfo.FormCenterY = m_MainForm.Location.Y;
-
-			return mainFormInfo;
-		}
-
-		static Screen GetMainFormScreen()
-		{
-			if( m_MainForm == null ) {
-				throw new InvalidOperationException( m_LanguageManager.TryGetString( "MainFormNotInitialized", MAIN_FORM_NOT_INITIALIZED ) );
-			}
-			return Screen.FromControl( m_MainForm );
-		}
 
 		static void UnRegistDialogMoveWithMainForm( Form dialog )
 		{
@@ -226,7 +189,6 @@ namespace MyCAM.App
 		static readonly List<DialogEventInfo> m_RegisteredDialogs = new List<DialogEventInfo>();
 		static CustPost m_CustPost = null;
 		static readonly LanguageManager.LanguageManager m_LanguageManager = new LanguageManager.LanguageManager( "MyApp" );
-		const string MAIN_FORM_NOT_INITIALIZED = "MainForm還沒初始化,請先設定 MainForm。";
 		const string LOGGER_NOT_INITIALIZED = "Logger還沒初始化,請先設定 Logger。";
 
 		class DialogEventInfo
@@ -251,14 +213,5 @@ namespace MyCAM.App
 				get; set;
 			}
 		}
-
-		struct FromSizeInfo
-		{
-			public double FormWidth;
-			public double FormHeight;
-			public int FormCenterX;
-			public int FormCenterY;
-		}
-
 	}
 }

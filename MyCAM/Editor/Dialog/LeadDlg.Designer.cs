@@ -27,379 +27,330 @@
 		/// </summary>
 		private void InitializeComponent()
 		{
-			this.m_LeadInAngleUnit = new System.Windows.Forms.Label();
-			this.m_tbxLeadInAngle = new MyCAM.Editor.DebouncedNumericUpDown();
-			this.m_lblLeadInAngle = new System.Windows.Forms.Label();
-			this.m_tbxLeadInArcLength = new MyCAM.Editor.DebouncedNumericUpDown();
-			this.m_LeadInLegnthUnit = new System.Windows.Forms.Label();
-			this.m_btnOK = new System.Windows.Forms.Button();
-			this.m_lblLeadInLength = new System.Windows.Forms.Label();
+			this.m_pnlLeadIn = new CommonUI.Controls.SectionPanel();
+			this.m_lblLeadInLineLength = new CommonUI.Controls.ThemedLabel();
+			this.m_numLeadInStraightLength = new CommonUI.Controls.DebouncedNumericUpDown();
+			this.m_lblLeadInLineLengthUnit = new CommonUI.Controls.ThemedLabel();
+			this.m_lblLeadInLength = new CommonUI.Controls.ThemedLabel();
+			this.m_numLeadInArcLength = new CommonUI.Controls.DebouncedNumericUpDown();
+			this.m_lblLeadInLengthUnit = new CommonUI.Controls.ThemedLabel();
+			this.m_lblLeadInAngle = new CommonUI.Controls.ThemedLabel();
+			this.m_numLeadInAngle = new CommonUI.Controls.DebouncedNumericUpDown();
+			this.m_lblLeadInAngleUnit = new CommonUI.Controls.ThemedLabel();
+			this.m_pnlLeadOut = new CommonUI.Controls.SectionPanel();
+			this.m_lblLeadOutLineLength = new CommonUI.Controls.ThemedLabel();
+			this.m_numLeadOutStraightLength = new CommonUI.Controls.DebouncedNumericUpDown();
+			this.m_lblLeadOutLineLengthUnit = new CommonUI.Controls.ThemedLabel();
+			this.m_lblLeadOutLength = new CommonUI.Controls.ThemedLabel();
+			this.m_numLeadOutArcLength = new CommonUI.Controls.DebouncedNumericUpDown();
+			this.m_lblLeadOutLengthUnit = new CommonUI.Controls.ThemedLabel();
+			this.m_lblLeadOutAngle = new CommonUI.Controls.ThemedLabel();
+			this.m_numLeadOutAngle = new CommonUI.Controls.DebouncedNumericUpDown();
+			this.m_lblLeadOutAngleUnit = new CommonUI.Controls.ThemedLabel();
+			this.m_pnlOption = new CommonUI.Controls.SectionPanel();
 			this.m_chkFlip = new System.Windows.Forms.CheckBox();
-			this.m_lblLeadOutLength = new System.Windows.Forms.Label();
-			this.m_LeadOutAngleUnit = new System.Windows.Forms.Label();
-			this.m_tbxLeadOutArcLength = new MyCAM.Editor.DebouncedNumericUpDown();
-			this.m_LeadOutLegnthUnit = new System.Windows.Forms.Label();
-			this.m_tbxLeadOutAngle = new MyCAM.Editor.DebouncedNumericUpDown();
-			this.m_lblLeadOutAngle = new System.Windows.Forms.Label();
-			this.m_lblLeadIn = new System.Windows.Forms.Label();
-			this.label1 = new System.Windows.Forms.Label();
-			this.m_tbxLeadInStraightLength = new MyCAM.Editor.DebouncedNumericUpDown();
-			this.label2 = new System.Windows.Forms.Label();
-			this.label3 = new System.Windows.Forms.Label();
-			this.label4 = new System.Windows.Forms.Label();
-			this.m_tbxLeadOutStraightLength = new MyCAM.Editor.DebouncedNumericUpDown();
-			this.label5 = new System.Windows.Forms.Label();
-			((System.ComponentModel.ISupportInitialize)(this.m_tbxLeadInAngle)).BeginInit();
-			((System.ComponentModel.ISupportInitialize)(this.m_tbxLeadInArcLength)).BeginInit();
-			((System.ComponentModel.ISupportInitialize)(this.m_tbxLeadOutArcLength)).BeginInit();
-			((System.ComponentModel.ISupportInitialize)(this.m_tbxLeadOutAngle)).BeginInit();
-			((System.ComponentModel.ISupportInitialize)(this.m_tbxLeadInStraightLength)).BeginInit();
-			((System.ComponentModel.ISupportInitialize)(this.m_tbxLeadOutStraightLength)).BeginInit();
+			this.m_btnOK = new CommonUI.Controls.ThemedButton();
+			this.m_pnlLeadIn.SuspendLayout();
+			this.m_pnlLeadOut.SuspendLayout();
+			this.m_pnlOption.SuspendLayout();
+			((System.ComponentModel.ISupportInitialize)(this.m_numLeadInStraightLength)).BeginInit();
+			((System.ComponentModel.ISupportInitialize)(this.m_numLeadInArcLength)).BeginInit();
+			((System.ComponentModel.ISupportInitialize)(this.m_numLeadInAngle)).BeginInit();
+			((System.ComponentModel.ISupportInitialize)(this.m_numLeadOutStraightLength)).BeginInit();
+			((System.ComponentModel.ISupportInitialize)(this.m_numLeadOutArcLength)).BeginInit();
+			((System.ComponentModel.ISupportInitialize)(this.m_numLeadOutAngle)).BeginInit();
 			this.SuspendLayout();
 			// 
-			// m_LeadInAngleUnit
+			// m_pnlLeadIn
 			// 
-			this.m_LeadInAngleUnit.AutoSize = true;
-			this.m_LeadInAngleUnit.Location = new System.Drawing.Point(231, 144);
-			this.m_LeadInAngleUnit.Margin = new System.Windows.Forms.Padding(4, 0, 4, 0);
-			this.m_LeadInAngleUnit.Name = "m_LeadInAngleUnit";
-			this.m_LeadInAngleUnit.Size = new System.Drawing.Size(11, 15);
-			this.m_LeadInAngleUnit.TabIndex = 5;
-			this.m_LeadInAngleUnit.Text = "°";
+			this.m_pnlLeadIn.Controls.Add(this.m_lblLeadInLineLength);
+			this.m_pnlLeadIn.Controls.Add(this.m_numLeadInStraightLength);
+			this.m_pnlLeadIn.Controls.Add(this.m_lblLeadInLineLengthUnit);
+			this.m_pnlLeadIn.Controls.Add(this.m_lblLeadInLength);
+			this.m_pnlLeadIn.Controls.Add(this.m_numLeadInArcLength);
+			this.m_pnlLeadIn.Controls.Add(this.m_lblLeadInLengthUnit);
+			this.m_pnlLeadIn.Controls.Add(this.m_lblLeadInAngle);
+			this.m_pnlLeadIn.Controls.Add(this.m_numLeadInAngle);
+			this.m_pnlLeadIn.Controls.Add(this.m_lblLeadInAngleUnit);
+			this.m_pnlLeadIn.Location = new System.Drawing.Point(12, 12);
+			this.m_pnlLeadIn.Name = "m_pnlLeadIn";
+			this.m_pnlLeadIn.Size = new System.Drawing.Size(296, 129);
+			this.m_pnlLeadIn.TabIndex = 0;
+			this.m_pnlLeadIn.Text = "進入引線";
 			// 
-			// m_tbxLeadInAngle
+			// m_lblLeadInLineLength
 			// 
-			this.m_tbxLeadInAngle.DecimalPlaces = 3;
-			this.m_tbxLeadInAngle.Location = new System.Drawing.Point(133, 138);
-			this.m_tbxLeadInAngle.Margin = new System.Windows.Forms.Padding(4, 4, 4, 4);
-			this.m_tbxLeadInAngle.Maximum = new decimal(new int[] {
-            180,
-            0,
-            0,
-            0});
-			this.m_tbxLeadInAngle.Name = "m_tbxLeadInAngle";
-			this.m_tbxLeadInAngle.Size = new System.Drawing.Size(84, 25);
-			this.m_tbxLeadInAngle.TabIndex = 3;
-			this.m_tbxLeadInAngle.DebouncedValueChanged += new System.EventHandler(this.m_tbxLeadIn_DebouncedValueChanged);
+			this.m_lblLeadInLineLength.AutoSize = true;
+			this.m_lblLeadInLineLength.Location = new System.Drawing.Point(10, 40);
+			this.m_lblLeadInLineLength.Name = "m_lblLeadInLineLength";
+			this.m_lblLeadInLineLength.Size = new System.Drawing.Size(55, 16);
+			this.m_lblLeadInLineLength.TabIndex = 0;
+			this.m_lblLeadInLineLength.Text = "直線長度";
 			// 
-			// m_lblLeadInAngle
+			// m_numLeadInStraightLength
 			// 
-			this.m_lblLeadInAngle.AutoSize = true;
-			this.m_lblLeadInAngle.Location = new System.Drawing.Point(27, 144);
-			this.m_lblLeadInAngle.Margin = new System.Windows.Forms.Padding(4, 0, 4, 0);
-			this.m_lblLeadInAngle.Name = "m_lblLeadInAngle";
-			this.m_lblLeadInAngle.Size = new System.Drawing.Size(67, 15);
-			this.m_lblLeadInAngle.TabIndex = 1;
-			this.m_lblLeadInAngle.Text = "引線夾角";
+			this.m_numLeadInStraightLength.DecimalPlaces = 3;
+			this.m_numLeadInStraightLength.Increment = new decimal(new int[] { 5, 0, 0, 65536});
+			this.m_numLeadInStraightLength.Location = new System.Drawing.Point(100, 36);
+			this.m_numLeadInStraightLength.Maximum = new decimal(new int[] { 99999, 0, 0, 0});
+			this.m_numLeadInStraightLength.Name = "m_numLeadInStraightLength";
+			this.m_numLeadInStraightLength.Size = new System.Drawing.Size(150, 23);
+			this.m_numLeadInStraightLength.TabIndex = 1;
+			this.m_numLeadInStraightLength.DebouncedValueChanged += new System.EventHandler(this.m_tbxLeadIn_DebouncedValueChanged);
 			// 
-			// m_tbxLeadInArcLength
+			// m_lblLeadInLineLengthUnit
 			// 
-			this.m_tbxLeadInArcLength.DecimalPlaces = 3;
-			this.m_tbxLeadInArcLength.Increment = new decimal(new int[] {
-            5,
-            0,
-            0,
-            65536});
-			this.m_tbxLeadInArcLength.Location = new System.Drawing.Point(133, 94);
-			this.m_tbxLeadInArcLength.Margin = new System.Windows.Forms.Padding(4, 4, 4, 4);
-			this.m_tbxLeadInArcLength.Maximum = new decimal(new int[] {
-            99999,
-            0,
-            0,
-            0});
-			this.m_tbxLeadInArcLength.Name = "m_tbxLeadInArcLength";
-			this.m_tbxLeadInArcLength.Size = new System.Drawing.Size(84, 25);
-			this.m_tbxLeadInArcLength.TabIndex = 2;
-			this.m_tbxLeadInArcLength.DebouncedValueChanged += new System.EventHandler(this.m_tbxLeadIn_DebouncedValueChanged);
-			// 
-			// m_LeadInLegnthUnit
-			// 
-			this.m_LeadInLegnthUnit.AutoSize = true;
-			this.m_LeadInLegnthUnit.Location = new System.Drawing.Point(231, 100);
-			this.m_LeadInLegnthUnit.Margin = new System.Windows.Forms.Padding(4, 0, 4, 0);
-			this.m_LeadInLegnthUnit.Name = "m_LeadInLegnthUnit";
-			this.m_LeadInLegnthUnit.Size = new System.Drawing.Size(29, 15);
-			this.m_LeadInLegnthUnit.TabIndex = 4;
-			this.m_LeadInLegnthUnit.Text = "mm";
-			// 
-			// m_btnOK
-			// 
-			this.m_btnOK.Location = new System.Drawing.Point(199, 379);
-			this.m_btnOK.Margin = new System.Windows.Forms.Padding(4, 4, 4, 4);
-			this.m_btnOK.Name = "m_btnOK";
-			this.m_btnOK.Size = new System.Drawing.Size(92, 29);
-			this.m_btnOK.TabIndex = 6;
-			this.m_btnOK.Text = "OK";
-			this.m_btnOK.UseVisualStyleBackColor = true;
-			this.m_btnOK.Click += new System.EventHandler(this.m_btnOK_Click);
+			this.m_lblLeadInLineLengthUnit.AutoSize = true;
+			this.m_lblLeadInLineLengthUnit.Location = new System.Drawing.Point(256, 40);
+			this.m_lblLeadInLineLengthUnit.Name = "m_lblLeadInLineLengthUnit";
+			this.m_lblLeadInLineLengthUnit.Role = CommonUI.Theme.TextRole.Secondary;
+			this.m_lblLeadInLineLengthUnit.Size = new System.Drawing.Size(26, 16);
+			this.m_lblLeadInLineLengthUnit.TabIndex = 2;
+			this.m_lblLeadInLineLengthUnit.Text = "mm";
 			// 
 			// m_lblLeadInLength
 			// 
 			this.m_lblLeadInLength.AutoSize = true;
-			this.m_lblLeadInLength.Location = new System.Drawing.Point(27, 100);
-			this.m_lblLeadInLength.Margin = new System.Windows.Forms.Padding(4, 0, 4, 0);
+			this.m_lblLeadInLength.Location = new System.Drawing.Point(10, 70);
 			this.m_lblLeadInLength.Name = "m_lblLeadInLength";
-			this.m_lblLeadInLength.Size = new System.Drawing.Size(67, 15);
-			this.m_lblLeadInLength.TabIndex = 7;
-			this.m_lblLeadInLength.Text = "圓弧長度";
+			this.m_lblLeadInLength.Size = new System.Drawing.Size(55, 16);
+			this.m_lblLeadInLength.TabIndex = 3;
+			this.m_lblLeadInLength.Text = "半徑";
 			// 
-			// m_chkFlip
+			// m_numLeadInArcLength
 			// 
-			this.m_chkFlip.AutoSize = true;
-			this.m_chkFlip.Location = new System.Drawing.Point(23, 384);
-			this.m_chkFlip.Margin = new System.Windows.Forms.Padding(4, 4, 4, 4);
-			this.m_chkFlip.Name = "m_chkFlip";
-			this.m_chkFlip.Size = new System.Drawing.Size(89, 19);
-			this.m_chkFlip.TabIndex = 8;
-			this.m_chkFlip.Text = "引線反向";
-			this.m_chkFlip.UseVisualStyleBackColor = true;
-			this.m_chkFlip.CheckedChanged += new System.EventHandler(this.m_chkFlip_CheckedChanged);
+			this.m_numLeadInArcLength.DecimalPlaces = 3;
+			this.m_numLeadInArcLength.Increment = new decimal(new int[] { 5, 0, 0, 65536});
+			this.m_numLeadInArcLength.Location = new System.Drawing.Point(100, 66);
+			this.m_numLeadInArcLength.Maximum = new decimal(new int[] { 99999, 0, 0, 0});
+			this.m_numLeadInArcLength.Name = "m_numLeadInArcLength";
+			this.m_numLeadInArcLength.Size = new System.Drawing.Size(150, 23);
+			this.m_numLeadInArcLength.TabIndex = 4;
+			this.m_numLeadInArcLength.DebouncedValueChanged += new System.EventHandler(this.m_tbxLeadIn_DebouncedValueChanged);
+			// 
+			// m_lblLeadInLengthUnit
+			// 
+			this.m_lblLeadInLengthUnit.AutoSize = true;
+			this.m_lblLeadInLengthUnit.Location = new System.Drawing.Point(256, 70);
+			this.m_lblLeadInLengthUnit.Name = "m_lblLeadInLengthUnit";
+			this.m_lblLeadInLengthUnit.Role = CommonUI.Theme.TextRole.Secondary;
+			this.m_lblLeadInLengthUnit.Size = new System.Drawing.Size(26, 16);
+			this.m_lblLeadInLengthUnit.TabIndex = 5;
+			this.m_lblLeadInLengthUnit.Text = "mm";
+			// 
+			// m_lblLeadInAngle
+			// 
+			this.m_lblLeadInAngle.AutoSize = true;
+			this.m_lblLeadInAngle.Location = new System.Drawing.Point(10, 100);
+			this.m_lblLeadInAngle.Name = "m_lblLeadInAngle";
+			this.m_lblLeadInAngle.Size = new System.Drawing.Size(55, 16);
+			this.m_lblLeadInAngle.TabIndex = 6;
+			this.m_lblLeadInAngle.Text = "角度";
+			// 
+			// m_numLeadInAngle
+			// 
+			this.m_numLeadInAngle.DecimalPlaces = 3;
+			this.m_numLeadInAngle.Location = new System.Drawing.Point(100, 96);
+			this.m_numLeadInAngle.Maximum = new decimal(new int[] { 180, 0, 0, 0});
+			this.m_numLeadInAngle.Name = "m_numLeadInAngle";
+			this.m_numLeadInAngle.Size = new System.Drawing.Size(150, 23);
+			this.m_numLeadInAngle.TabIndex = 7;
+			this.m_numLeadInAngle.DebouncedValueChanged += new System.EventHandler(this.m_tbxLeadIn_DebouncedValueChanged);
+			// 
+			// m_lblLeadInAngleUnit
+			// 
+			this.m_lblLeadInAngleUnit.AutoSize = true;
+			this.m_lblLeadInAngleUnit.Location = new System.Drawing.Point(256, 100);
+			this.m_lblLeadInAngleUnit.Name = "m_lblLeadInAngleUnit";
+			this.m_lblLeadInAngleUnit.Role = CommonUI.Theme.TextRole.Secondary;
+			this.m_lblLeadInAngleUnit.Size = new System.Drawing.Size(26, 16);
+			this.m_lblLeadInAngleUnit.TabIndex = 8;
+			this.m_lblLeadInAngleUnit.Text = "°";
+			// 
+			// m_pnlLeadOut
+			// 
+			this.m_pnlLeadOut.Controls.Add(this.m_lblLeadOutLineLength);
+			this.m_pnlLeadOut.Controls.Add(this.m_numLeadOutStraightLength);
+			this.m_pnlLeadOut.Controls.Add(this.m_lblLeadOutLineLengthUnit);
+			this.m_pnlLeadOut.Controls.Add(this.m_lblLeadOutLength);
+			this.m_pnlLeadOut.Controls.Add(this.m_numLeadOutArcLength);
+			this.m_pnlLeadOut.Controls.Add(this.m_lblLeadOutLengthUnit);
+			this.m_pnlLeadOut.Controls.Add(this.m_lblLeadOutAngle);
+			this.m_pnlLeadOut.Controls.Add(this.m_numLeadOutAngle);
+			this.m_pnlLeadOut.Controls.Add(this.m_lblLeadOutAngleUnit);
+			this.m_pnlLeadOut.Location = new System.Drawing.Point(12, 149);
+			this.m_pnlLeadOut.Name = "m_pnlLeadOut";
+			this.m_pnlLeadOut.Size = new System.Drawing.Size(296, 129);
+			this.m_pnlLeadOut.TabIndex = 1;
+			this.m_pnlLeadOut.Text = "退出引線";
+			// 
+			// m_lblLeadOutLineLength
+			// 
+			this.m_lblLeadOutLineLength.AutoSize = true;
+			this.m_lblLeadOutLineLength.Location = new System.Drawing.Point(10, 40);
+			this.m_lblLeadOutLineLength.Name = "m_lblLeadOutLineLength";
+			this.m_lblLeadOutLineLength.Size = new System.Drawing.Size(55, 16);
+			this.m_lblLeadOutLineLength.TabIndex = 0;
+			this.m_lblLeadOutLineLength.Text = "直線長度";
+			// 
+			// m_numLeadOutStraightLength
+			// 
+			this.m_numLeadOutStraightLength.DecimalPlaces = 3;
+			this.m_numLeadOutStraightLength.Increment = new decimal(new int[] { 5, 0, 0, 65536});
+			this.m_numLeadOutStraightLength.Location = new System.Drawing.Point(100, 36);
+			this.m_numLeadOutStraightLength.Maximum = new decimal(new int[] { 99999, 0, 0, 0});
+			this.m_numLeadOutStraightLength.Name = "m_numLeadOutStraightLength";
+			this.m_numLeadOutStraightLength.Size = new System.Drawing.Size(150, 23);
+			this.m_numLeadOutStraightLength.TabIndex = 1;
+			this.m_numLeadOutStraightLength.DebouncedValueChanged += new System.EventHandler(this.m_tbxLeadOut_DebouncedValueChanged);
+			// 
+			// m_lblLeadOutLineLengthUnit
+			// 
+			this.m_lblLeadOutLineLengthUnit.AutoSize = true;
+			this.m_lblLeadOutLineLengthUnit.Location = new System.Drawing.Point(256, 40);
+			this.m_lblLeadOutLineLengthUnit.Name = "m_lblLeadOutLineLengthUnit";
+			this.m_lblLeadOutLineLengthUnit.Role = CommonUI.Theme.TextRole.Secondary;
+			this.m_lblLeadOutLineLengthUnit.Size = new System.Drawing.Size(26, 16);
+			this.m_lblLeadOutLineLengthUnit.TabIndex = 2;
+			this.m_lblLeadOutLineLengthUnit.Text = "mm";
 			// 
 			// m_lblLeadOutLength
 			// 
 			this.m_lblLeadOutLength.AutoSize = true;
-			this.m_lblLeadOutLength.Location = new System.Drawing.Point(27, 288);
-			this.m_lblLeadOutLength.Margin = new System.Windows.Forms.Padding(4, 0, 4, 0);
+			this.m_lblLeadOutLength.Location = new System.Drawing.Point(10, 70);
 			this.m_lblLeadOutLength.Name = "m_lblLeadOutLength";
-			this.m_lblLeadOutLength.Size = new System.Drawing.Size(67, 15);
-			this.m_lblLeadOutLength.TabIndex = 15;
-			this.m_lblLeadOutLength.Text = "圓弧長度";
+			this.m_lblLeadOutLength.Size = new System.Drawing.Size(55, 16);
+			this.m_lblLeadOutLength.TabIndex = 3;
+			this.m_lblLeadOutLength.Text = "半徑";
 			// 
-			// m_LeadOutAngleUnit
+			// m_numLeadOutArcLength
 			// 
-			this.m_LeadOutAngleUnit.AutoSize = true;
-			this.m_LeadOutAngleUnit.Location = new System.Drawing.Point(231, 331);
-			this.m_LeadOutAngleUnit.Margin = new System.Windows.Forms.Padding(4, 0, 4, 0);
-			this.m_LeadOutAngleUnit.Name = "m_LeadOutAngleUnit";
-			this.m_LeadOutAngleUnit.Size = new System.Drawing.Size(11, 15);
-			this.m_LeadOutAngleUnit.TabIndex = 14;
-			this.m_LeadOutAngleUnit.Text = "°";
+			this.m_numLeadOutArcLength.DecimalPlaces = 3;
+			this.m_numLeadOutArcLength.Increment = new decimal(new int[] { 5, 0, 0, 65536});
+			this.m_numLeadOutArcLength.Location = new System.Drawing.Point(100, 66);
+			this.m_numLeadOutArcLength.Maximum = new decimal(new int[] { 99999, 0, 0, 0});
+			this.m_numLeadOutArcLength.Name = "m_numLeadOutArcLength";
+			this.m_numLeadOutArcLength.Size = new System.Drawing.Size(150, 23);
+			this.m_numLeadOutArcLength.TabIndex = 4;
+			this.m_numLeadOutArcLength.DebouncedValueChanged += new System.EventHandler(this.m_tbxLeadOut_DebouncedValueChanged);
 			// 
-			// m_tbxLeadOutArcLength
+			// m_lblLeadOutLengthUnit
 			// 
-			this.m_tbxLeadOutArcLength.DecimalPlaces = 3;
-			this.m_tbxLeadOutArcLength.Increment = new decimal(new int[] {
-            5,
-            0,
-            0,
-            65536});
-			this.m_tbxLeadOutArcLength.Location = new System.Drawing.Point(133, 281);
-			this.m_tbxLeadOutArcLength.Margin = new System.Windows.Forms.Padding(4, 4, 4, 4);
-			this.m_tbxLeadOutArcLength.Maximum = new decimal(new int[] {
-            99999,
-            0,
-            0,
-            0});
-			this.m_tbxLeadOutArcLength.Name = "m_tbxLeadOutArcLength";
-			this.m_tbxLeadOutArcLength.Size = new System.Drawing.Size(84, 25);
-			this.m_tbxLeadOutArcLength.TabIndex = 11;
-			this.m_tbxLeadOutArcLength.DebouncedValueChanged += new System.EventHandler(this.m_tbxLeadOut_DebouncedValueChanged);
-			// 
-			// m_LeadOutLegnthUnit
-			// 
-			this.m_LeadOutLegnthUnit.AutoSize = true;
-			this.m_LeadOutLegnthUnit.Location = new System.Drawing.Point(229, 288);
-			this.m_LeadOutLegnthUnit.Margin = new System.Windows.Forms.Padding(4, 0, 4, 0);
-			this.m_LeadOutLegnthUnit.Name = "m_LeadOutLegnthUnit";
-			this.m_LeadOutLegnthUnit.Size = new System.Drawing.Size(29, 15);
-			this.m_LeadOutLegnthUnit.TabIndex = 13;
-			this.m_LeadOutLegnthUnit.Text = "mm";
-			// 
-			// m_tbxLeadOutAngle
-			// 
-			this.m_tbxLeadOutAngle.DecimalPlaces = 3;
-			this.m_tbxLeadOutAngle.Location = new System.Drawing.Point(133, 331);
-			this.m_tbxLeadOutAngle.Margin = new System.Windows.Forms.Padding(4, 4, 4, 4);
-			this.m_tbxLeadOutAngle.Maximum = new decimal(new int[] {
-            180,
-            0,
-            0,
-            0});
-			this.m_tbxLeadOutAngle.Name = "m_tbxLeadOutAngle";
-			this.m_tbxLeadOutAngle.Size = new System.Drawing.Size(84, 25);
-			this.m_tbxLeadOutAngle.TabIndex = 12;
-			this.m_tbxLeadOutAngle.DebouncedValueChanged += new System.EventHandler(this.m_tbxLeadOut_DebouncedValueChanged);
+			this.m_lblLeadOutLengthUnit.AutoSize = true;
+			this.m_lblLeadOutLengthUnit.Location = new System.Drawing.Point(256, 70);
+			this.m_lblLeadOutLengthUnit.Name = "m_lblLeadOutLengthUnit";
+			this.m_lblLeadOutLengthUnit.Role = CommonUI.Theme.TextRole.Secondary;
+			this.m_lblLeadOutLengthUnit.Size = new System.Drawing.Size(26, 16);
+			this.m_lblLeadOutLengthUnit.TabIndex = 5;
+			this.m_lblLeadOutLengthUnit.Text = "mm";
 			// 
 			// m_lblLeadOutAngle
 			// 
 			this.m_lblLeadOutAngle.AutoSize = true;
-			this.m_lblLeadOutAngle.Location = new System.Drawing.Point(27, 331);
-			this.m_lblLeadOutAngle.Margin = new System.Windows.Forms.Padding(4, 0, 4, 0);
+			this.m_lblLeadOutAngle.Location = new System.Drawing.Point(10, 100);
 			this.m_lblLeadOutAngle.Name = "m_lblLeadOutAngle";
-			this.m_lblLeadOutAngle.Size = new System.Drawing.Size(67, 15);
-			this.m_lblLeadOutAngle.TabIndex = 10;
-			this.m_lblLeadOutAngle.Text = "引線夾角";
+			this.m_lblLeadOutAngle.Size = new System.Drawing.Size(55, 16);
+			this.m_lblLeadOutAngle.TabIndex = 6;
+			this.m_lblLeadOutAngle.Text = "角度";
 			// 
-			// m_lblLeadIn
+			// m_numLeadOutAngle
 			// 
-			this.m_lblLeadIn.AutoSize = true;
-			this.m_lblLeadIn.Font = new System.Drawing.Font("新細明體", 12F, System.Drawing.FontStyle.Regular, System.Drawing.GraphicsUnit.Point, ((byte)(136)));
-			this.m_lblLeadIn.Location = new System.Drawing.Point(16, 12);
-			this.m_lblLeadIn.Margin = new System.Windows.Forms.Padding(4, 0, 4, 0);
-			this.m_lblLeadIn.Name = "m_lblLeadIn";
-			this.m_lblLeadIn.Size = new System.Drawing.Size(69, 20);
-			this.m_lblLeadIn.TabIndex = 16;
-			this.m_lblLeadIn.Text = "引入線";
+			this.m_numLeadOutAngle.DecimalPlaces = 3;
+			this.m_numLeadOutAngle.Location = new System.Drawing.Point(100, 96);
+			this.m_numLeadOutAngle.Maximum = new decimal(new int[] { 180, 0, 0, 0});
+			this.m_numLeadOutAngle.Name = "m_numLeadOutAngle";
+			this.m_numLeadOutAngle.Size = new System.Drawing.Size(150, 23);
+			this.m_numLeadOutAngle.TabIndex = 7;
+			this.m_numLeadOutAngle.DebouncedValueChanged += new System.EventHandler(this.m_tbxLeadOut_DebouncedValueChanged);
 			// 
-			// label1
+			// m_lblLeadOutAngleUnit
 			// 
-			this.label1.AutoSize = true;
-			this.label1.Location = new System.Drawing.Point(27, 56);
-			this.label1.Margin = new System.Windows.Forms.Padding(4, 0, 4, 0);
-			this.label1.Name = "label1";
-			this.label1.Size = new System.Drawing.Size(67, 15);
-			this.label1.TabIndex = 19;
-			this.label1.Text = "直線長度";
+			this.m_lblLeadOutAngleUnit.AutoSize = true;
+			this.m_lblLeadOutAngleUnit.Location = new System.Drawing.Point(256, 100);
+			this.m_lblLeadOutAngleUnit.Name = "m_lblLeadOutAngleUnit";
+			this.m_lblLeadOutAngleUnit.Role = CommonUI.Theme.TextRole.Secondary;
+			this.m_lblLeadOutAngleUnit.Size = new System.Drawing.Size(26, 16);
+			this.m_lblLeadOutAngleUnit.TabIndex = 8;
+			this.m_lblLeadOutAngleUnit.Text = "°";
 			// 
-			// m_tbxLeadInStraightLength
+			// m_pnlOption
 			// 
-			this.m_tbxLeadInStraightLength.DecimalPlaces = 3;
-			this.m_tbxLeadInStraightLength.Increment = new decimal(new int[] {
-            5,
-            0,
-            0,
-            65536});
-			this.m_tbxLeadInStraightLength.Location = new System.Drawing.Point(133, 50);
-			this.m_tbxLeadInStraightLength.Margin = new System.Windows.Forms.Padding(4, 4, 4, 4);
-			this.m_tbxLeadInStraightLength.Maximum = new decimal(new int[] {
-            99999,
-            0,
-            0,
-            0});
-			this.m_tbxLeadInStraightLength.Name = "m_tbxLeadInStraightLength";
-			this.m_tbxLeadInStraightLength.Size = new System.Drawing.Size(84, 25);
-			this.m_tbxLeadInStraightLength.TabIndex = 17;
-			this.m_tbxLeadInStraightLength.DebouncedValueChanged += new System.EventHandler(this.m_tbxLeadIn_DebouncedValueChanged);
+			this.m_pnlOption.Controls.Add(this.m_chkFlip);
+			this.m_pnlOption.Location = new System.Drawing.Point(12, 286);
+			this.m_pnlOption.Name = "m_pnlOption";
+			this.m_pnlOption.Size = new System.Drawing.Size(296, 43);
+			this.m_pnlOption.TabIndex = 2;
 			// 
-			// label2
+			// m_chkFlip
 			// 
-			this.label2.AutoSize = true;
-			this.label2.Location = new System.Drawing.Point(229, 54);
-			this.label2.Margin = new System.Windows.Forms.Padding(4, 0, 4, 0);
-			this.label2.Name = "label2";
-			this.label2.Size = new System.Drawing.Size(29, 15);
-			this.label2.TabIndex = 18;
-			this.label2.Text = "mm";
+			this.m_chkFlip.AutoSize = true;
+			this.m_chkFlip.Location = new System.Drawing.Point(10, 12);
+			this.m_chkFlip.Name = "m_chkFlip";
+			this.m_chkFlip.Size = new System.Drawing.Size(74, 20);
+			this.m_chkFlip.TabIndex = 0;
+			this.m_chkFlip.Text = "引線反向";
+			this.m_chkFlip.CheckedChanged += new System.EventHandler(this.m_chkFlip_CheckedChanged);
 			// 
-			// label3
+			// m_btnOK
 			// 
-			this.label3.AutoSize = true;
-			this.label3.Font = new System.Drawing.Font("新細明體", 12F, System.Drawing.FontStyle.Regular, System.Drawing.GraphicsUnit.Point, ((byte)(136)));
-			this.label3.Location = new System.Drawing.Point(16, 200);
-			this.label3.Margin = new System.Windows.Forms.Padding(4, 0, 4, 0);
-			this.label3.Name = "label3";
-			this.label3.Size = new System.Drawing.Size(69, 20);
-			this.label3.TabIndex = 20;
-			this.label3.Text = "引出線";
-			// 
-			// label4
-			// 
-			this.label4.AutoSize = true;
-			this.label4.Location = new System.Drawing.Point(27, 244);
-			this.label4.Margin = new System.Windows.Forms.Padding(4, 0, 4, 0);
-			this.label4.Name = "label4";
-			this.label4.Size = new System.Drawing.Size(67, 15);
-			this.label4.TabIndex = 23;
-			this.label4.Text = "直線長度";
-			// 
-			// m_tbxLeadOutStraightLength
-			// 
-			this.m_tbxLeadOutStraightLength.DecimalPlaces = 3;
-			this.m_tbxLeadOutStraightLength.Increment = new decimal(new int[] {
-            5,
-            0,
-            0,
-            65536});
-			this.m_tbxLeadOutStraightLength.Location = new System.Drawing.Point(133, 238);
-			this.m_tbxLeadOutStraightLength.Margin = new System.Windows.Forms.Padding(4, 4, 4, 4);
-			this.m_tbxLeadOutStraightLength.Maximum = new decimal(new int[] {
-            99999,
-            0,
-            0,
-            0});
-			this.m_tbxLeadOutStraightLength.Name = "m_tbxLeadOutStraightLength";
-			this.m_tbxLeadOutStraightLength.Size = new System.Drawing.Size(84, 25);
-			this.m_tbxLeadOutStraightLength.TabIndex = 21;
-			this.m_tbxLeadOutStraightLength.DebouncedValueChanged += new System.EventHandler(this.m_tbxLeadOut_DebouncedValueChanged);
-			// 
-			// label5
-			// 
-			this.label5.AutoSize = true;
-			this.label5.Location = new System.Drawing.Point(229, 244);
-			this.label5.Margin = new System.Windows.Forms.Padding(4, 0, 4, 0);
-			this.label5.Name = "label5";
-			this.label5.Size = new System.Drawing.Size(29, 15);
-			this.label5.TabIndex = 22;
-			this.label5.Text = "mm";
+			this.m_btnOK.CommonText = CommonUI.Controls.CommonButtonText.Confirm;
+			this.m_btnOK.Kind = CommonUI.Controls.ButtonKind.Primary;
+			this.m_btnOK.Location = new System.Drawing.Point(228, 345);
+			this.m_btnOK.Name = "m_btnOK";
+			this.m_btnOK.Size = new System.Drawing.Size(80, 28);
+			this.m_btnOK.TabIndex = 3;
+			this.m_btnOK.Text = "確定";
+			this.m_btnOK.Click += new System.EventHandler(this.m_btnOK_Click);
 			// 
 			// LeadDlg
 			// 
-			this.AutoScaleDimensions = new System.Drawing.SizeF(8F, 15F);
-			this.AutoScaleMode = System.Windows.Forms.AutoScaleMode.Font;
-			this.ClientSize = new System.Drawing.Size(307, 420);
-			this.Controls.Add(this.label4);
-			this.Controls.Add(this.m_tbxLeadOutStraightLength);
-			this.Controls.Add(this.label5);
-			this.Controls.Add(this.label3);
-			this.Controls.Add(this.label1);
-			this.Controls.Add(this.m_tbxLeadInStraightLength);
-			this.Controls.Add(this.label2);
-			this.Controls.Add(this.m_lblLeadIn);
-			this.Controls.Add(this.m_lblLeadOutLength);
-			this.Controls.Add(this.m_LeadOutAngleUnit);
-			this.Controls.Add(this.m_tbxLeadOutArcLength);
-			this.Controls.Add(this.m_LeadOutLegnthUnit);
-			this.Controls.Add(this.m_tbxLeadOutAngle);
-			this.Controls.Add(this.m_lblLeadOutAngle);
-			this.Controls.Add(this.m_chkFlip);
-			this.Controls.Add(this.m_lblLeadInLength);
-			this.Controls.Add(this.m_LeadInAngleUnit);
+			this.ClientSize = new System.Drawing.Size(320, 385);
+			this.Controls.Add(this.m_pnlLeadIn);
+			this.Controls.Add(this.m_pnlLeadOut);
+			this.Controls.Add(this.m_pnlOption);
 			this.Controls.Add(this.m_btnOK);
-			this.Controls.Add(this.m_tbxLeadInArcLength);
-			this.Controls.Add(this.m_LeadInLegnthUnit);
-			this.Controls.Add(this.m_tbxLeadInAngle);
-			this.Controls.Add(this.m_lblLeadInAngle);
-			this.FormBorderStyle = System.Windows.Forms.FormBorderStyle.FixedToolWindow;
-			this.Margin = new System.Windows.Forms.Padding(4, 4, 4, 4);
-			this.MaximizeBox = false;
-			this.MinimizeBox = false;
 			this.Name = "LeadDlg";
-			this.ShowIcon = false;
-			this.StartPosition = System.Windows.Forms.FormStartPosition.CenterParent;
-			this.Text = "引線";
-			((System.ComponentModel.ISupportInitialize)(this.m_tbxLeadInAngle)).EndInit();
-			((System.ComponentModel.ISupportInitialize)(this.m_tbxLeadInArcLength)).EndInit();
-			((System.ComponentModel.ISupportInitialize)(this.m_tbxLeadOutArcLength)).EndInit();
-			((System.ComponentModel.ISupportInitialize)(this.m_tbxLeadOutAngle)).EndInit();
-			((System.ComponentModel.ISupportInitialize)(this.m_tbxLeadInStraightLength)).EndInit();
-			((System.ComponentModel.ISupportInitialize)(this.m_tbxLeadOutStraightLength)).EndInit();
+			this.Text = "引線設置";
+			this.m_pnlLeadIn.ResumeLayout(false);
+			this.m_pnlLeadIn.PerformLayout();
+			this.m_pnlLeadOut.ResumeLayout(false);
+			this.m_pnlLeadOut.PerformLayout();
+			this.m_pnlOption.ResumeLayout(false);
+			this.m_pnlOption.PerformLayout();
+			((System.ComponentModel.ISupportInitialize)(this.m_numLeadInStraightLength)).EndInit();
+			((System.ComponentModel.ISupportInitialize)(this.m_numLeadInArcLength)).EndInit();
+			((System.ComponentModel.ISupportInitialize)(this.m_numLeadInAngle)).EndInit();
+			((System.ComponentModel.ISupportInitialize)(this.m_numLeadOutStraightLength)).EndInit();
+			((System.ComponentModel.ISupportInitialize)(this.m_numLeadOutArcLength)).EndInit();
+			((System.ComponentModel.ISupportInitialize)(this.m_numLeadOutAngle)).EndInit();
 			this.ResumeLayout(false);
-			this.PerformLayout();
 
 		}
 
 		#endregion
-		private System.Windows.Forms.Label m_lblLeadInAngle;
-		private MyCAM.Editor.DebouncedNumericUpDown m_tbxLeadInAngle;
-		private MyCAM.Editor.DebouncedNumericUpDown m_tbxLeadInArcLength;
-		private System.Windows.Forms.Label m_LeadInLegnthUnit;
-		private System.Windows.Forms.Label m_LeadInAngleUnit;
-		private System.Windows.Forms.Button m_btnOK;
-		private System.Windows.Forms.Label m_lblLeadInLength;
+
+		private CommonUI.Controls.SectionPanel m_pnlLeadIn;
+		private CommonUI.Controls.ThemedLabel m_lblLeadInLineLength;
+		private CommonUI.Controls.DebouncedNumericUpDown m_numLeadInStraightLength;
+		private CommonUI.Controls.ThemedLabel m_lblLeadInLineLengthUnit;
+		private CommonUI.Controls.ThemedLabel m_lblLeadInLength;
+		private CommonUI.Controls.DebouncedNumericUpDown m_numLeadInArcLength;
+		private CommonUI.Controls.ThemedLabel m_lblLeadInLengthUnit;
+		private CommonUI.Controls.ThemedLabel m_lblLeadInAngle;
+		private CommonUI.Controls.DebouncedNumericUpDown m_numLeadInAngle;
+		private CommonUI.Controls.ThemedLabel m_lblLeadInAngleUnit;
+		private CommonUI.Controls.SectionPanel m_pnlLeadOut;
+		private CommonUI.Controls.ThemedLabel m_lblLeadOutLineLength;
+		private CommonUI.Controls.DebouncedNumericUpDown m_numLeadOutStraightLength;
+		private CommonUI.Controls.ThemedLabel m_lblLeadOutLineLengthUnit;
+		private CommonUI.Controls.ThemedLabel m_lblLeadOutLength;
+		private CommonUI.Controls.DebouncedNumericUpDown m_numLeadOutArcLength;
+		private CommonUI.Controls.ThemedLabel m_lblLeadOutLengthUnit;
+		private CommonUI.Controls.ThemedLabel m_lblLeadOutAngle;
+		private CommonUI.Controls.DebouncedNumericUpDown m_numLeadOutAngle;
+		private CommonUI.Controls.ThemedLabel m_lblLeadOutAngleUnit;
+		private CommonUI.Controls.SectionPanel m_pnlOption;
 		private System.Windows.Forms.CheckBox m_chkFlip;
-		private System.Windows.Forms.Label m_lblLeadOutLength;
-		private System.Windows.Forms.Label m_LeadOutAngleUnit;
-		private MyCAM.Editor.DebouncedNumericUpDown m_tbxLeadOutArcLength;
-		private System.Windows.Forms.Label m_LeadOutLegnthUnit;
-		private MyCAM.Editor.DebouncedNumericUpDown m_tbxLeadOutAngle;
-		private System.Windows.Forms.Label m_lblLeadOutAngle;
-		private System.Windows.Forms.Label m_lblLeadIn;
-		private System.Windows.Forms.Label label1;
-		private MyCAM.Editor.DebouncedNumericUpDown m_tbxLeadInStraightLength;
-		private System.Windows.Forms.Label label2;
-		private System.Windows.Forms.Label label3;
-		private System.Windows.Forms.Label label4;
-		private MyCAM.Editor.DebouncedNumericUpDown m_tbxLeadOutStraightLength;
-		private System.Windows.Forms.Label label5;
+		private CommonUI.Controls.ThemedButton m_btnOK;
 	}
 }

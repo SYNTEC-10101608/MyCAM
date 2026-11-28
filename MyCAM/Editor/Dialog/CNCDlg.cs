@@ -1,22 +1,24 @@
 ﻿using System;
 using System.Drawing;
 using System.Windows.Forms;
+using CommonUI.Forms;
+using CommonUI.Layout;
 using MyCAM.App;
 using VNCFormsApp;
 
 namespace MyCAM.Editor.Dialog
 {
-	public partial class CNCDlg : Form
+	public partial class CNCDlg : DialogBase
 	{
 		public CNCDlg()
 		{
 			InitializeComponent();
-			ApplyResourcesToUI();
+			ApplyLanguage();
+			InitAspectRatio();
 		}
 
-		public void ApplyResourcesToUI()
+		void InitAspectRatio()
 		{
-			this.Text = m_LanguageManager.TryGetString( "CNCDlg", this.Text );
 			// calculate and store original aspect ratio
 			m_DlgHeightAndWidthRatio = (double)ClientSize.Width / ClientSize.Height;
 
@@ -37,7 +39,7 @@ namespace MyCAM.Editor.Dialog
 		{
 			m_PlacementArea = area;
 			if( Owner == null || Owner.Height <= Owner.Width ) {
-				Location = MyApp.CalculateDialogCenterLocation( this );
+				DialogPlacement.MoveToCenter( this );
 				return;
 			}
 			Rectangle workingArea = Screen.FromControl( Owner ).WorkingArea;
@@ -112,7 +114,5 @@ namespace MyCAM.Editor.Dialog
 			UpdateVNCScreen();
 			m_IsResizing = false;
 		}
-
-		readonly LanguageManager.LanguageManager m_LanguageManager = new LanguageManager.LanguageManager( "CNCDlg" );
 	}
 }
