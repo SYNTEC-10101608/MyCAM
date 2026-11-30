@@ -55,4 +55,4 @@ Release note 範例：
 ## 5. Worktree
 
 1. 一個議題一個 branch。Worktree 為選用，同時處理多個議題時使用；單線開發直接在主 checkout 切分支。
-2. 新 worktree 的環境準備見[建置的新工作目錄](../setup/build.md)。
+2. 新 worktree 的環境準備見[建置的新工作目錄](../setup/build.md#新工作目錄)。

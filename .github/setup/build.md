@@ -1,6 +1,6 @@
 # 建置與執行環境
 
-建置、準備執行環境時讀本文件。以 Visual Studio 開啟 `MyCAM.sln`，組態使用 `Debug | Any CPU` 或 `Release | Any CPU`。
+建置、執行期檔案與新工作目錄的準備。以 Visual Studio 開啟 `MyCAM.sln`，組態使用 `Debug | Any CPU` 或 `Release | Any CPU`。
 
 ## 安裝元件
 
@@ -43,3 +43,15 @@
 | 機構參數 | `Machine/MachineData_<機型>Type.mac`（`Spindle` / `Table` / `Mix`） | `Custom/MachineData.mac` |
 | 機構模型 | `Machine/<機型>/*.stl` | `Custom/<機型>/`（程式依 `MachineData.mac` 的機型讀取對應資料夾） |
 | 客製後處理 | `PostConfig/CustPost.cpf` | `Custom/CustPost.cpf` |
+
+## 新工作目錄
+
+新的 clone 或 worktree 第一次建置前的準備；何時使用 worktree 見 Git 流程。
+
+1. 未追蹤的檔案不會出現在新工作目錄，需要由既有的工作目錄複製：`MyCAM/bin/<組態>/` 下的 `FCLTool.dll`、`PostTool.dll` 與 `Custom/`。這些檔案列在 repo 根目錄的 `.worktreeinclude`，Claude Code 建立 worktree 時會自動複製；其他情況手動複製。
+2. 第一次建置後執行 `CopyRef.bat`（見執行期檔案一節）。
+3. 新工作目錄沒有 `.vs/`，`FCLTool` 會回到載入狀態；以 Visual Studio 開啟方案後需再卸載一次，或只用 `Build.bat` 建置（原因見 FCLTool 一節）。
+
+## 部署
+
+尚未建立。
