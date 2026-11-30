@@ -155,7 +155,24 @@
 
 | TEST | 結果 | 備註 |
 | --- | --- | --- |
-| TEST-1～TEST-18 | 未執行 | |
+| TEST-1 | 通過 | `GuidelineCheck.bat -Issue Doc\AUTO-23307`：31 份檔案、79 個引用全部有效 |
+| TEST-2 | 通過 | 同上，沒有往上的連結與同層循環；`process-docs.md` ↔ `process-issue.md` 的互指已改為 `workflow/` → `docs/` 單向 |
+| TEST-3 | 通過 | 重點對象只在常駐檔、六類測試條件只在 `coding/testing.md`、DoD 與審查點通過條件只在 `workflow/issue.md`、分支後綴與 release note 前綴只在 `workflow/git.md`；skill 只寫步驟並引用章節 |
+| TEST-4 | 通過 | `Check.ps1`；`.claude/rules/` 依 TEST-16 建立；`git log --follow` 可追溯三組搬移。首次執行找到 `Invoke-CopilotReview.ps1` 的殘留舊路徑，已修正 |
+| TEST-5 | 通過 | `CLAUDE.md` 只有 `@.github/copilot-instructions.md`；常駐檔五節依序；路由表涵蓋 Spec 1.2 的每個時機 |
+| TEST-6 | 通過 | 13 個階段與 JIRA 狀態、三個審查點、分工、回溯、兩組 DoD 都在；review 六段改引用兩張表；初版回溯一項提及「偏離規劃」，已改為正向表述 |
+| TEST-7 | 通過 | feature 與 bug 結構、README 範本含交接、附錄索引、`Plan.md` 結構、四種編號的排序依據；本議題 README 與 Discussion 索引符合 |
+| TEST-8 | 通過 | 三份骨架範本與本議題三份主文件皆為粗體主題在前、編號在行尾，對照在文末 |
+| TEST-9 | 通過 | 規範表涵蓋 Plan 所列檔案類型，`coding/` 的規範檔都被引用；檢查表五列，第 5 列連到 GuidelineCheck README |
+| TEST-10 | 通過 | 逐項對照 SPEC-23～SPEC-27 |
+| TEST-11 | 通過 | `.gitignore` 沒有 `SESSION.md`；README 的 Release Note 草稿與 MR 說明附註涵蓋 Spec 第 3 節四項 |
+| TEST-12 | 待人工 | VS 2026 Copilot |
+| TEST-13 | Claude Code 通過；VS 待人工 | `claude -p`：甲讀 `rules-by-file.md` → `general.md`、`csharp.md`；乙另讀 `ui-style.md`；兩者都先查規範表，路徑規則同時提示 |
+| TEST-14 | Claude Code 通過；VS 待人工 | 六種說法分別進入 `issue`、`review`（自己）、`review`（委託）兩次、`release-note`、`handoff`；「幫我看一下這次修改」進入自己 review |
+| TEST-15 | 部分通過；委託 review 待人決定模型 | 煞車情境停下並列待討論；「待討論已決定」不推定審查通過；沒有交接一節的 README 副本補在待討論之前；以 `handoff` 交接本議題 README 見 commit |
+| TEST-16 | 通過（可行） | 讀 `.cs` 後載入 probe、讀 `.md` 不載入；建立 10 份規則檔，`*.Designer.cs` 實測載入 general、csharp、ui-style 三條 |
+| TEST-17 | 通過 | 腳本 diff 只有路徑；`csc` 單獨編譯 `VirtualDisplayRun.cs` 成功；靜態檢查 34 個 Designer 檔 0 問題 |
+| TEST-18 | 通過 | 暫存副本：未修改時 PASS；四種錯誤都輸出 FAIL 與檔案、行號、規則；另驗證大小寫不符、議題資料夾失效連結、未分層的檔案 |
 
 ## 2. 實作
 

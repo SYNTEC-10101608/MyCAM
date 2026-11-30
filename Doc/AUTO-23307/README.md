@@ -5,7 +5,7 @@
 | 分支 | `AUTO-23307_f_GuidelinePainPointFix` |
 | 分支起點 | `e7e0601f`（0.49.0） |
 | 類型 | feature（分級取消，見 DEC-15.7） |
-| 狀態 | 程式實作：規劃審查通過（2026-11-30），從 STEP-1 開始施工 |
+| 狀態 | 自我 review：STEP-1～STEP-14 完成，等人工測試與委託 review |
 
 ## 文件
 
@@ -19,15 +19,15 @@
 
 ## 交接
 
-1. 目前階段：程式實作。規格審查、規劃審查都已通過（2026-11-30，人明確表示通過）；`Goal.md`、`Spec.md`（SPEC-1～SPEC-29）、`Plan.md`（TEST-1～TEST-18、STEP-1～STEP-14）定案，決策見 [Discussion.md](Discussion.md) DEC-1～DEC-38。
-2. 下一步：依 `Plan.md` 第 2 節從 STEP-1（`Tools/GuidelineCheck/` 與議題 `Check.ps1`，先跑 TEST-18）開始施工，一路做到自我 review（DEC-15.6）；每個 STEP 一個 commit，標題結尾標 `(STEP-n)`，STEP-2 只做 `git mv`。
-   1. 施工中遇到重點對象清單（DEC-22）的項目而文件沒有共識時煞車：停下受影響的 STEP，寫入待討論與本節，等人決定。
-   2. 規劃已審查的項目照做，不再詢問。
+1. 目前階段：自我 review。STEP-1～STEP-14 已提交（每個 STEP 標 `(STEP-n)`），新規範已生效；`Plan.md` 1.4 節記錄 TEST-1～TEST-18 的結果，AI 可執行的部分全部通過。
+2. 下一步：
+   1. 人工測試：TEST-12（VS Copilot 載入）、TEST-13 與 TEST-14 的 VS Copilot 部分，結果寫入 `Plan.md` 1.4 節。
+   2. 委託 review（TEST-15.3）：人決定 Copilot CLI 的模型與推理強度後，依 `review` skill 的 `delegate.md` 執行。
+   3. 待討論第 1 項（部署流程）決定後，勾完 DoD 自我 review 組，進入 final review。
 3. 注意：
-   1. 現行 `.github/` 指引與 DEC 衝突時以 DEC 為準（例如分級已取消、`SESSION.md` 改為本節）。
-   2. 已修改的指引：`team/env-ai-tools.md`（VS 18.12）、`project/env-build.md`（v143）；其餘指引尚未動。
-   3. Worktree 資料夾與 Remote Control host 名稱仍為舊分支名 `AUTO-23307_f_AICollabProcess_2nd`（DEC-1）。
-   4. 新增或修改的 `.md` 在工作目錄維持 CRLF（`.editorconfig`）。
+   1. 成員個人設定中的舊路徑由各自更新（Spec 3.1），例如使用者全域 `CLAUDE.md`「記憶」一節引用的 `.github/` 分層。
+   2. Worktree 資料夾與 Remote Control host 名稱仍為舊分支名 `AUTO-23307_f_AICollabProcess_2nd`（DEC-1）。
+   3. 新增或修改的 `.md` 在工作目錄維持 CRLF（`.editorconfig`）；Git Bash 的 `sed -i` 會去掉 CR，修改後要再轉回。
 
 ## 待討論
 
@@ -38,19 +38,19 @@
 ### 自我 review
 
 1. [ ] 檢查表中對應的必跑檢查全部通過，`Plan.md` 的每個 TEST 都有最終一次的結果且通過。
-2. [ ] 所有 production code 都記錄在 `Plan.md` 的 STEP，且內容相符。
-3. [ ] 所有測試程式都記錄在 `Plan.md` 的 TEST，且內容相符。
-4. [ ] 以上可追溯到 `Spec.md`，`Spec.md` 可追溯到 `Goal.md`。
-5. [ ] 指引、工具、第三方依賴的異動同樣可追溯。
-6. [ ] 工具有 `README.md` 說明使用方式，且內容正確。
-7. [ ] 相容性異動都有說明且完整。
-8. [ ] 後續處理分類明確，沒有本議題範圍內應處理的項目。
-9. [ ] 需要人工接手的待辦都有明確交代。
-10. [ ] 修改的檔案依規範表比對規範。
-11. [ ] 功能正確性：依測試條件的六類檢查；前提是 TEST 已通過。
-12. [ ] 設計品質：重複、架構、可維護性。
+2. [x] 所有 production code 都記錄在 `Plan.md` 的 STEP，且內容相符。
+3. [x] 所有測試程式都記錄在 `Plan.md` 的 TEST，且內容相符。
+4. [x] 以上可追溯到 `Spec.md`，`Spec.md` 可追溯到 `Goal.md`。
+5. [x] 指引、工具、第三方依賴的異動同樣可追溯。
+6. [x] 工具有 `README.md` 說明使用方式，且內容正確。
+7. [x] 相容性異動都有說明且完整。
+8. [x] 後續處理分類明確，沒有本議題範圍內應處理的項目。
+9. [x] 需要人工接手的待辦都有明確交代。
+10. [x] 修改的檔案依規範表比對規範。
+11. [x] 功能正確性：依測試條件的六類檢查；前提是 TEST 已通過。
+12. [x] 設計品質：重複、架構、可維護性。
 13. [ ] 文件狀態：沒有未決的待討論；DEC 的結論都已反映到主文件；`README.md` 的狀態與交接已更新。
-14. [ ] 提交狀態：修改都已 commit，STEP、REV 可對應到 commit；release note 草稿已寫好。
+14. [x] 提交狀態：修改都已 commit，STEP、REV 可對應到 commit；release note 草稿已寫好。
 
 ### final review
 
