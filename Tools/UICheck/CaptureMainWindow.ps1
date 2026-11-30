@@ -23,7 +23,7 @@
 # The runner works on a hidden desktop (HiddenDesktopRun.cs) so it does not take the screen; -Visible shows it.
 # On the hidden desktop the OpenGL 3D view stays empty. The environment variable MYCAM_UICHECK_UNATTENDED=1 marks a
 # machine whose screen nobody uses and does the same as -Visible, so UICheck.bat captures the 3D view too (0 marks a
-# work computer, see .github/project/tool-uicheck.md).
+# work computer, see Tools/UICheck/README.md).
 # -Screen runs on the specified screen of the product, 1920 x 1080 at 100 % scaling (VirtualDisplayRun.cs: an attached
 # screen that is one, or else a virtual screen added for the run), and -Width / -Height are ignored: Landscape keeps
 # the main window maximized there as the program shows it; Portrait sizes it 1080 x 1880 on that screen, because

@@ -4,7 +4,7 @@
 # The runtime part of UICheck.bat runtime: dialogs and CNC panels in zh-TW and zh-CN, the numeric input, and the
 # main window landscape / portrait with dialog placement (build Debug first).
 # The machine must be marked first: MYCAM_UICHECK_UNATTENDED=1 an unattended machine, 0 a work computer
-# (.github/project/tool-uicheck.md); it decides where the main window is captured and how a missing specified screen
+# (Tools/UICheck/README.md); it decides where the main window is captured and how a missing specified screen
 # is handled.
 # Overlapping runs do not disturb each other: each command takes the screen lock in VirtualDisplayRun.cs, and each
 # script names its runners after its own process (RunnerFiles.ps1).
@@ -21,7 +21,7 @@ if ($unattended -ne "0" -and $unattended -ne "1") {
 	Write-Host "[UICheck]   0 = work computer (captured on a hidden desktop; with no such screen a Parsec virtual"
 	Write-Host "[UICheck]       screen is added during the check)"
 	Write-Host "[UICheck] set it once, then open a new terminal: setx MYCAM_UICHECK_UNATTENDED 1   (or 0)"
-	Write-Host "[UICheck] details: .github/project/tool-uicheck.md, section 2"
+	Write-Host "[UICheck] details: Tools/UICheck/README.md, section 2"
 	exit 2
 }
 
