@@ -1,6 +1,6 @@
 # Coding Style：C / C++
 
-適用於 C / C++ 原始碼。另須遵守 [通用規則](coding-general.md)。
+適用於 C / C++ 原始碼。另須遵守 [通用規則](general.md)。
 
 ## 格式
 

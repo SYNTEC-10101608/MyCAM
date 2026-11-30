@@ -1,8 +1,7 @@
 # UI 風格
 
-新增或修改畫面（`*.Designer.cs`、`*.resx`、畫面的 `*.cs`）與 `CommonUI` 時讀本文件，與團隊的
-[通用規則](../team/coding-general.md)、[C#](../team/coding-csharp.md) 一起遵守。
-適用於 `MyCAM`、`CncUI`、`CommonUI` 的所有畫面（主視窗、嵌入式面板、對話框）。
+適用於 `MyCAM`、`CncUI`、`CommonUI` 的所有畫面（主視窗、嵌入式面板、對話框）與工具列圖示，與
+[通用規範](general.md)、[C#](csharp.md) 一起遵守。
 不在範圍：`MessageBox`、開檔 / 存檔對話框、授權視窗（`FALicenseChecker`）。本規範由議題 AUTO-23254（UI 風格統一）制定。
 
 本文件只寫原則與共識的特例；token 的數值、元件的用法、檢查規則的細節以程式與其註解為準。
@@ -87,7 +86,7 @@
 3. 相鄰區域相距 `SECTION_GAP`；CNC 面板的卡片就是所在區域的可見邊緣，面板自己的邊距不疊加到間距上。
 4. 嵌入式面板與對話框共用 token 與卡片規則，差別只有面板邊距與唯讀數值列的高度與間距（`ThemeMetrics`）。
    Designer 尺寸就是面板的偏好尺寸，執行時以 `ResponsiveLayout` 縮放：卡片之間與標題列不縮放，只縮放卡片內容。
-5. 選單與工具列的字型與繪製由 `MainWindowBase` 負責；圖示依 [圖示設計](coding-icon-design.md)。
+5. 選單與工具列的字型與繪製由 `MainWindowBase` 負責；圖示依第 11 節。
 
 ## 7. 多語系
 
@@ -97,7 +96,7 @@
 2. 多個控制項共用、或執行時才決定的文字：在程式中以 `TryGetString` 取得，ID 不可等於任何控制項名稱，
    並在 `ApplyLanguage` 之後設定。
 3. 共用的按鈕文字（確定、取消、重設、預覽、關閉）以 `ThemedButton.CommonText` 指定，集中在 `CommonUI` 的語系檔。
-4. Designer 上的文字寫 zh-TW；語系檔的位置與同步規則見 [coding-general.md](coding-general.md) 的「多語系」。
+4. Designer 上的文字寫 zh-TW；語系檔的位置與同步規則見[通用規範的多語系](general.md#多語系)。
 
 ## 8. 共識的特例
 
@@ -116,18 +115,78 @@
 ## 9. Designer 檔
 
 1. `.Designer.cs` 可以用 Designer 或直接改程式碼；`InitializeComponent` 只寫 Designer 讀得懂的寫法，
-   需要流程控制、lambda 等的行為寫在建構子的 `InitializeComponent()` 之後。
+   需要流程控制、lambda 等的行為寫在建構子的 `InitializeComponent()` 之後；修改後必須仍能在 Visual Studio Designer 中正常開啟。
 2. Designer 存出的格式不審查、不整理；review 時看 `Tools/UICheck/DesignerDiff.ps1` 列出的語意差異。
 3. 畫面的 `.resx` 只有設計時資訊；圖片引用專案資源檔（`Properties.Resources`），不設 `Localizable`。
 
 ## 10. 檢查（`Tools/UICheck`）
 
-指令與截圖環境見 [tool-uicheck.md](tool-uicheck.md)。
+指令與截圖環境見 [UICheck 說明](../../Tools/UICheck/README.md)；何時必須通過見[檢查表](testing.md)，修改畫面的過程中可隨時執行。
 
-1. 何時必須通過見 [process-review.md](process-review.md) 的門檻；修改畫面的過程中可隨時執行。
-2. 規則依檢查對象分四組，規則名稱與內容寫在各檔開頭：靜態（`CheckStatic.ps1`）、執行時版面（`LayoutRunner.cs`）、
+1. 規則依檢查對象分四組，規則名稱與內容寫在各檔開頭：靜態（`CheckStatic.ps1`）、執行時版面（`LayoutRunner.cs`）、
    數值框操作（`ControlRunner.cs`）、主視窗（`MainWindowRunner.cs`）。
-3. 規範改了，對應的檢查一起改；新增規則時故意做出違規，確認能檢出。
-4. 產品程式不放為了檢查而寫的程式；檢查需要的狀態以反射呼叫產品既有的方法觸發（精靈與多狀態畫面登錄在
+2. 規範改了，對應的檢查一起改；新增規則時故意做出違規，確認能檢出。
+3. 產品程式不放為了檢查而寫的程式；檢查需要的狀態以反射呼叫產品既有的方法觸發（精靈與多狀態畫面登錄在
    `LayoutRunner.cs` 的 `STATE_MAP`）。
-5. `runtime` 在規格螢幕（第 1 節第 4 項）上執行，橫式主視窗以最大化截圖、直式以高大於寬的視窗截圖，不以縮放代替。
+4. `runtime` 在規格螢幕（第 1 節第 4 項）上執行，橫式主視窗以最大化截圖、直式以高大於寬的視窗截圖，不以縮放代替。
+
+## 11. 圖示設計
+
+適用於主視窗選單與工具列的圖示（`MyCAM/Resource/IconSource`）。圖示一律是 40×40 透明背景 PNG：
+功能工具列以原尺寸顯示，選單、圖層列、視角列由 `ImageScalingSize` 縮小為 20×20。
+
+### 11.1 產生方式
+
+1. 圖示一律由腳本產生，不手繪、不另找圖檔：
+   1. `IconDefinitions.ps1`：圖示的向量定義（`$IconMap`，依族群以 `#region` 分區）。新增或修改圖示時在這裡擴充。
+   2. `RenderIcons.ps1 [-Only <名稱>]`：產生 40×40 透明背景 PNG 到 `MyCAM/Resource/`。
+2. 新的 PNG 加入 `MyCAM/Properties/Resources.resx`，在 Designer 以 `Image` 指定。
+3. 產生後在 40×40 與 20×20 下目視確認。
+
+### 11.2 格線與線條
+
+1. 在 24×24 的格線上繪製，主體留約 2 的邊距；圖形為 SVG path 語法。
+2. 線條圓頭、圓角（腳本固定）。
+3. 線寬：
+
+   | 對象 | 線寬 |
+   | --- | --- |
+   | 物件輪廓 | 1.4（細部 1.2） |
+   | 動作或結果 | 1.6～1.8 |
+   | 參考線、隱藏邊 | 1.2，虛線 |
+
+4. 筆畫要在 20×20 下仍可辨識；只在小尺寸顯示、圖形偏小的圖示，以開頭的 `zoom|<倍率>` 放大。
+
+### 11.3 色彩
+
+色票是 `RenderIcons.ps1` 的 `$Palette`，屬於圖示的繪圖色，不是 UI token。圖示只使用下列代號：
+
+| 代號 | 用途 |
+| --- | --- |
+| `k` | 物件與輪廓 |
+| `a` | 動作或結果（等於 `ThemeColors.ACCENT`） |
+| `g` | 參考線、隱藏邊 |
+| `r` | 刪除、停止（等於 `ThemeColors.ERROR`） |
+| `y` | 碰撞等警示 |
+| `t` / `f` / `w` | 填色：結果或重點面 / 暗面 / 亮面；`w` 也用於徽章上的記號 |
+| `h` / `H` | 視角立方體的高亮面 |
+
+1. 修改 `ACCENT`、`ERROR` 時，一併修改 `a`、`r` 並重新產生圖示。
+2. 立體物件以等角視角繪製，以 `t` / `f` / `w` 區分三個面。
+
+### 11.4 共用元素
+
+1. 新增類的動作在右下角加 `$BadgePlus`，移除類加 `$BadgeMinus`。
+2. 路徑使用 `$CutPath`，碰撞使用 `Burst`。
+3. 同一族群（`#region`）的圖示沿用相同的基本形，只以 `a` 色的部分表示各自的動作。
+4. 文字只在沒有更好的圖形時使用，且只用英數字（例：`G`、`NC`），字型由腳本固定。
+
+### 11.5 以 AI 產生圖示
+
+提示中指明本規範、要放的族群、功能說明與參考的既有圖示，例：
+
+```text
+依 .github/coding/ui-style.md 第 11 節，在 IconDefinitions.ps1 的 <族群> 區新增 <名稱>，
+表示「<功能說明>」，參考同族群的 <相似圖示>。以 RenderIcons.ps1 -Only <名稱> 產生，
+並提供 40×40 與 20×20 的預覽。
+```
