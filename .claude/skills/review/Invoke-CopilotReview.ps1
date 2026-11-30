@@ -1,7 +1,7 @@
-﻿# 以 GitHub Copilot CLI 執行委託 AI Tools Review（見 .github/team/tool-copilot-cli.md）
+﻿# 以 GitHub Copilot CLI 執行委託 AI Tools Review（見 .github/tools/copilot-cli.md）
 # 用法：在工作目錄（主 checkout 或 worktree）執行
-#   powershell -ExecutionPolicy Bypass -File .github\scripts\Invoke-CopilotReview.ps1 -ListModels
-#   powershell -ExecutionPolicy Bypass -File .github\scripts\Invoke-CopilotReview.ps1 -Model <模型> -Effort <推理強度>
+#   powershell -ExecutionPolicy Bypass -File .claude\skills\review\Invoke-CopilotReview.ps1 -ListModels
+#   powershell -ExecutionPolicy Bypass -File .claude\skills\review\Invoke-CopilotReview.ps1 -Model <模型> -Effort <推理強度>
 # 有失敗時 exit code 非 0
 
 param(
@@ -32,7 +32,7 @@ function Find-Copilot()
 			return $szPath
 		}
 	}
-	throw '找不到 copilot.exe，安裝方式見 .github/team/env-ai-tools.md'
+	throw '找不到 copilot.exe，安裝方式見 .github/tools/copilot-cli.md'
 }
 
 # 從 Copilot Agent（如 VS Copilot）內呼叫時，子程序會繼承 Agent 內建 CLI 的設定位置，找不到另裝 CLI 的登入資訊
