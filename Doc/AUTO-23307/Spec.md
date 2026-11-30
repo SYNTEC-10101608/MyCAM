@@ -113,7 +113,7 @@ Tools/UICheck/README.md         併入 UICheck 指引的用法與截圖環境
 1. SPEC-10 `workflow/issue.md` 的階段與分工（REQ-3.1～REQ-3.5）：DEC-15.2 的 13 個階段與 JIRA 狀態對照；三個審查點（規格審查、規劃審查、final review）；DEC-15.6 的分工；指引提升在需求與規格階段決定。刪除分級表與「重新分級」。流程規則寫在本檔、`issue` skill 只寫步驟，因為 DoD 與回溯也被 `review`、`handoff` 引用（DEC-27）。
 2. SPEC-11 回溯（REQ-3.6：沒有偏離規劃）：`workflow/issue.md` 寫回溯規則，修改最早受影響的文件，往下更新；已審查內容的修改屬重點對象，依清單停下由人決定。
 3. SPEC-12 DoD（REQ-3.7）：`workflow/issue.md` 寫兩組 DoD，自我 review 組為 DEC-18.2 的 14 項，final review 組為「再確認自我 review 組、完成人工接手的待辦、處置全部完成」；議題 README 的 DoD 一節照抄兩組並勾選。
-4. SPEC-13 `workflow/review.md`（REQ-2.3、REQ-6.2）：review 段落改為門檻（查檢查表）、追溯、功能正確性、規範（查規範表）、設計品質、文件；報告格式與處置規則沿用；涉及重點對象的發現依清單先由人決定。
+4. SPEC-13 `workflow/review.md`（REQ-2.3、REQ-6.2）：review 段落改為門檻（查檢查表）、追溯、功能正確性、規範（查規範表）、設計品質、文件；功能正確性段引用 `coding/testing.md` 的測試條件清單，不另列（DEC-30）；報告格式與處置規則沿用；涉及重點對象的發現依清單先由人決定。
 5. SPEC-14 `workflow/git.md`（REQ-10.2、REQ-10.3）：分支後綴不限定格式（DEC-17）；何時使用 worktree 留在本檔，環境準備改引用 `setup/build.md`；送 MR 與 merge 維持由人執行（DEC-19）。
 
 ### 2.6 議題文件規範
@@ -134,7 +134,7 @@ Tools/UICheck/README.md         併入 UICheck 指引的用法與截圖環境
    5. 指引與議題文件：連結有效；新增常駐內容符合載入門檻。
 3. SPEC-21 測試規則 `coding/testing.md`（REQ-6.3：怎樣算測過與怎麼寫測試，DEC-28 定案）：
    1. 測過的定義：檢查表中對應的必跑檢查全部通過，且 `Plan.md` 的每個 TEST 都有最終一次的執行結果。
-   2. 每條 SPEC 至少有一個 TEST；測試條件涵蓋邊界、錯誤處理、空值、資源釋放（DEC-18.3），不適用的寫明理由。
+   2. 每條 SPEC 至少有一個 TEST；測試條件涵蓋合理輸入、不合理輸入、邊界、空值、例外與錯誤處理、資源釋放六類，不適用的寫明理由（DEC-30：補上正常路徑與不合理輸入）。
    3. 沒有自動測試時以人工測試表示，寫步驟、預期結果、實際結果。
    4. BUG 重現測試修正前失敗、修正後通過；無法自動化時寫人工步驟與預期結果（由 `process-issue.md` 移入）。
 4. SPEC-22 Claude Code 路徑規則（REQ-6.5）：在 Plan 的測試中驗證 `.claude/rules/` 搭配 `paths` 能否在修改對應檔案時載入；可行時每份規則檔只有 `paths` 與一行引用 `coding/` 的規範檔，不可行就不建立，並在 `tools/claude-code.md` 記錄結果（DEC-29：做法經人確認）。
