@@ -2,7 +2,7 @@
 
 本文件供規劃審查：只讀本文件即可掌握怎麼驗證、怎麼施工。每項以粗體主題開頭，行尾的編號供引用；與規格的對照見第 3 節，規格見 [Spec.md](Spec.md)。
 
-本議題整體屬重點對象清單第 1 項「異動現有規範」（DEC-22.2.1），各 TEST、STEP 都需人工確認；依 DEC-26 在此統一聲明。Spec 未涵蓋的額外項目已於規劃討論經人確認（DEC-33～DEC-36），目前沒有其他個別標記。
+本議題整體屬重點對象清單第 1 項「異動現有規範」（DEC-22.2.1），各 TEST、STEP 都需人工確認；依 DEC-26 在此統一聲明。Spec 未涵蓋的額外項目已於規劃討論經人確認（DEC-33～DEC-38），目前沒有其他個別標記。
 
 ## 1. 測試
 
@@ -39,7 +39,7 @@
 #### 引用方向單向 `TEST-2`
 
 1. **方法**：同一工具依四層分類檔案：常駐（`copilot-instructions.md`、`CLAUDE.md`）→ skill（`.claude/skills/**`）→ 規範（`.github/coding/`、`docs/`、`workflow/`）→ 環境與工具（`.github/setup/`、`tools/`、`Tools/*/README.md`），檢查每個連結的方向。
-2. **通過條件**：沒有連到上層的連結；同層之間沒有循環引用（如現行 `process-docs.md` ↔ `process-issue.md` 互指）。議題文件（`Doc/`）不在檢查範圍。
+2. **通過條件**：沒有連到上層的連結；同層之間沒有循環引用（如現行 `process-docs.md` ↔ `process-issue.md` 互指），同層單向引用不限通用或具體（DEC-37）。議題文件（`Doc/`）不在檢查範圍。
 
 #### 規則只寫一處 `TEST-3`
 
@@ -88,7 +88,7 @@
 #### 議題文件規範抽查 `TEST-7`
 
 1. **方法**：通讀 `docs/issue.md`，對照 SPEC-15～SPEC-18；檢查本議題的 README 與 Discussion。
-2. **通過條件**：feature 與 bug 結構、README 範本（含交接一節）、主文件寫法、附錄索引、`Plan.md` 的兩節與測試一節的結構（長期性測試在前）都有規定；本議題 README 符合範本，`Discussion.md` 開頭有索引。
+2. **通過條件**：feature 與 bug 結構、README 範本（含交接一節）、主文件寫法、附錄索引、`Plan.md` 的兩節與測試一節的結構（長期性測試在前）、四種編號的排序依據都有規定；本議題 README 符合範本，`Discussion.md` 開頭有索引。
 
 #### 主文件寫法與範本 `TEST-8`
 
@@ -218,6 +218,7 @@ flowchart LR
 
 1. 改寫 `docs/issue.md`：feature 與 bug 結構、主文件寫法、附錄索引、`Plan.md`（測試一節先列長期性測試）、README 範本（含交接一節，取代 `SESSION.md`），刪除分級的檔案組合表；常駐的文件通則只留跨文件適用的部分，議題文件專屬的移到本檔。
 2. 在寫法規則後附 Goal、Spec、Plan 的骨架範本，示範粗體主題在前、編號在行尾、對照集中在文末（DEC-34）。
+3. 在編號與追溯一節寫明 REQ、SPEC、TEST、STEP 的排序依據，以及審查後新增接在最後、不重排（DEC-38）。
 
 #### 流程規範 `STEP-6`
 
