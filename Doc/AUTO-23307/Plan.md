@@ -1,0 +1,279 @@
+# 議題規劃
+
+本文件供規劃審查：只讀本文件即可掌握怎麼驗證、怎麼施工。每項以粗體主題開頭，行尾的編號供引用；與規格的對照見第 3 節，規格見 [Spec.md](Spec.md)。
+
+本議題整體屬重點對象清單第 1 項「異動現有規範」（DEC-22.2.1），各 TEST、STEP 都需人工確認；依 DEC-26 在此統一聲明，以下只標 Spec 未涵蓋的額外項目。
+
+## 1. 測試
+
+### 1.1 怎樣算測過
+
+依 SPEC-21 的定義：檢查表「指引與議題文件」一列全部通過（連結有效；新增常駐內容符合載入門檻），且本節每個 TEST 都有最終一次的執行結果。
+
+交付物是指引本身，TEST 以連結有效、抽查與實際走一次流程驗證，不逐條比對條文（現行 `process-docs.md` 第 4 節第 4 項）。六類測試條件（SPEC-21.2，DEC-30）在本議題的對應：
+
+| 條件 | 本議題的意義 | TEST |
+| --- | --- | --- |
+| 合理輸入 | 依路由表或 skill 的說法正常進入各時機 | TEST-11、TEST-12、TEST-14 |
+| 不合理輸入 | 模糊或易混淆的說法（「看一下這次修改」、review 與委託） | TEST-12 |
+| 邊界 | 沒走 skill 的臨時修改；一次修改橫跨多種檔案（`*.Designer.cs` 同時對應 C# 與 UI 規範） | TEST-11 |
+| 空值 | 議題 README 還沒有交接一節時執行交接 | TEST-14 |
+| 例外與錯誤處理 | 實作中遇到無共識的重點對象要煞車；審查點只有「待討論已決定」不算通過 | TEST-6、TEST-14 |
+| 資源釋放 | 對應為舊檔與舊引用的清除：搬移後舊路徑、`SESSION.md`、舊 skill 名稱不殘留 | TEST-1、TEST-2 |
+
+### 1.2 總表
+
+週期：本議題只驗證一次的為「議題限定」，之後修改規範仍要做的為「長期維護」。執行者為「自動」的由 `Doc/AUTO-23307/Check.ps1` 輸出 PASS / FAIL；「AI」為 AI 操作並判讀；「人工」需要人操作或判斷。
+
+| TEST | 主題 | 週期 | 時機 | 執行者 |
+| --- | --- | --- | --- | --- |
+| TEST-1 | 連結與引用有效 | 長期維護 | 靜態 | 自動 |
+| TEST-2 | 目錄符合目標結構 | 議題限定 | 靜態 | 自動 |
+| TEST-3 | 常駐檔內容與載入門檻 | 長期維護 | 靜態 | 自動＋人工 |
+| TEST-4 | 路由表與兩張表 | 議題限定 | 靜態 | AI |
+| TEST-5 | 規則只寫一處 | 長期維護 | 靜態 | AI |
+| TEST-6 | 流程規範抽查 | 議題限定 | 靜態 | AI |
+| TEST-7 | 議題文件規範抽查 | 議題限定 | 靜態 | AI |
+| TEST-8 | 其他規範檔抽查 | 議題限定 | 靜態 | AI |
+| TEST-9 | UICheck 說明與腳本 | 議題限定 | 動態 | 自動 |
+| TEST-10 | Claude Code 路徑規則 | 議題限定 | 動態 | AI |
+| TEST-11 | 寫程式時讀到規範 | 議題限定 | 動態 | AI＋人工 |
+| TEST-12 | Skill 觸發與分流 | 議題限定 | 動態 | AI＋人工 |
+| TEST-13 | VS Copilot 載入 | 議題限定 | 動態 | 人工 |
+| TEST-14 | 以新流程完成本議題 | 議題限定 | 動態 | AI＋人工 |
+| TEST-15 | 相容性異動 | 議題限定 | 靜態 | 自動＋AI |
+
+現有測試的異動：無（repo 沒有自動測試；`Doc/AUTO-23290/Check.ps1` 是結案快照，不再執行）。
+
+### 1.3 測試項目
+
+#### 連結與引用有效 `TEST-1`
+
+1. **方法**：`Check.ps1` 解析 `.github/`、`.claude/skills/`、`CLAUDE.md`、`Tools/UICheck/README.md`、`Doc/AUTO-23307/` 的相對連結與 `@` 引用，確認目標檔案與錨點存在；另在 repo 全域搜尋舊路徑與舊名稱（`.github/team/`、`.github/project/`、`.github/instructions/`、`.github/scripts/`、`tool-uicheck.md`、`issue-start`、`ai-tools-review`、`SESSION.md`）。
+2. **通過條件**：連結全部有效；舊路徑只出現在 `Doc/` 下的既有議題文件（DEC-25：快照不改寫）與本議題描述新舊對照的段落。
+
+#### 目錄符合目標結構 `TEST-2`
+
+1. **方法**：`Check.ps1` 列出 `.github/`、`.claude/skills/` 的檔案，與 Spec 2.1 目標目錄比對；以 `git log --follow` 抽查一對一搬移的檔案（如 `workflow/git.md`）能追到舊檔歷史。
+2. **通過條件**：檔案清單與 Spec 2.1 一致（`.claude/rules/` 依 TEST-10 結果決定有無）；Spec 2.2 的舊檔全部不存在；抽查的檔案歷史可追溯。
+
+#### 常駐檔內容與載入門檻 `TEST-3`
+
+1. **方法**：`Check.ps1` 輸出常駐行數並與基準比較；人工通讀 `copilot-instructions.md`。基準為分支起點的常駐三檔合計 86 行（`copilot-instructions.md` 30、兩份概觀 38 與 18）。
+2. **通過條件**：`CLAUDE.md` 只 `@` 引用 `copilot-instructions.md`；常駐檔依序為協作原則、重點對象清單、文件通則、專案簡介、路由表，協作原則含「回覆人時」四點與 session 切換；行數增加時在 `Review.md` 寫明增加量與理由，每段內容都屬 AI 無法自行察覺時機的內容。
+
+#### 路由表與兩張表 `TEST-4`
+
+1. **方法**：對照路由表、`coding/rules-by-file.md`、`coding/testing.md` 與 Spec 1.2、2.7。
+2. **通過條件**：
+   1. 路由表每列寫成前置條件，只指向 skill、兩張表、`setup/`、`tools/`、`docs/guideline.md`，不直接列個別 coding 規範檔；涵蓋 Spec 1.2 的每個時機。
+   2. 規範表涵蓋 repo 中會修改的檔案類型（`*.cs`、`*.Designer.cs`、`*.resx`、`*.cpp`、`*.h`、語系 XML、設定檔、`MyCAM/Resource/IconSource/**`、指引與議題文件），`coding/` 下每份規範檔至少被一列引用。
+   3. 檢查表為 SPEC-20 的五列；測試規則含 SPEC-21 的四項，六類測試條件只寫在本檔。
+
+#### 規則只寫一處 `TEST-5`
+
+1. **方法**：以特徵字串搜尋 `.github/`、`.claude/skills/`：重點對象清單的六類、DoD 項目、測試條件六類、分支後綴、release note 前綴、審查點通過條件；抽查每個 `SKILL.md` 的步驟。
+2. **通過條件**：每個特徵只在一份規範檔有條文，其他位置只有連結；`SKILL.md` 每步寫要做什麼與引用的檔案章節，不重述條文（SPEC-5）；「先由人決定」的依據只有常駐檔的清單（SPEC-3）。
+
+#### 流程規範抽查 `TEST-6`
+
+1. **方法**：通讀 `workflow/issue.md`、`workflow/review.md`、`workflow/git.md`，逐項對照 SPEC-10～SPEC-14 的決策重點。
+2. **通過條件**：13 個階段與 JIRA 狀態對照、三個審查點與「人明確表示審查通過」規則、分工、回溯、兩組 DoD 都在；分級表、「重新分級」、「偏離規劃」不存在；review 段落為門檻、追溯、功能正確性、規範、設計品質、文件，門檻引用檢查表；分支後綴不限定格式。
+
+#### 議題文件規範抽查 `TEST-7`
+
+1. **方法**：通讀 `docs/issue.md`，對照 SPEC-15～SPEC-18；以本議題的 Goal、Spec、Plan、Discussion、README 當作範例，檢查是否符合新規範。
+2. **通過條件**：feature 與 bug 結構、README 範本（含交接一節）、主文件寫法（主題在前、編號在後、對照在文末）、附錄索引、`Plan.md` 兩節都有規定；本議題文件符合這些規定，`Discussion.md` 開頭有索引。
+
+#### 其他規範檔抽查 `TEST-8`
+
+1. **方法**：通讀 `coding/general.md`、`coding/ui-style.md`、`setup/build.md`、`tools/*.md`、`docs/guideline.md`，對照 SPEC-23～SPEC-27。
+2. **通過條件**：`coding/general.md` 專案章節含 C# 7.3、C++ 專案很少修改、`reference/` 異動屬相容性異動且為重點對象；`ui-style.md` 有圖示設計一節、第 10 節的必跑條件已移到檢查表；`setup/build.md` 含 VS 18.12、v143、新工作目錄準備，部署一節寫「尚未建立」；`tools/` 每份開頭寫明不使用者不需要讀；`docs/guideline.md` 含 SPEC-27 列出的各項。
+
+#### UICheck 說明與腳本 `TEST-9`
+
+1. **方法**：比對 `Tools/UICheck/` 的 diff；依 `CaptureMainWindow.ps1` 的方式以 `csc` 單獨編譯 `VirtualDisplayRun.cs`；執行 `UICheck.bat`（靜態）。
+2. **通過條件**：README 含原 `tool-uicheck.md` 的指令與截圖環境；腳本 diff 只有指向說明文件的路徑；編譯成功，靜態檢查結果與修改前相同。
+
+#### Claude Code 路徑規則 `TEST-10`
+
+1. **方法**：建立暫時的 `.claude/rules/probe.md`（`paths: ["**/*.cs"]`，內容為一句標記文字），在 worktree 另開 Claude Code session（`claude -p`），分別要求讀取並修改一個 `.cs` 檔與一個 `.md` 檔，請 session 回報是否看到標記文字。
+2. **通過條件**：結果寫入 `tools/claude-code.md`。`.cs` 看到、`.md` 看不到即判定可行，依 SPEC-22 為規範表每列建立規則檔（只有 `paths` 與一行引用）；否則刪除 probe，不建立 `.claude/rules/`。
+
+#### 寫程式時讀到規範 `TEST-11`
+
+1. **方法**：在新 session 不呼叫 skill，直接要求一個小修改（不提交）：甲、只改一個 `*.cs`；乙、改一個 `*.Designer.cs`。Claude Code 由 AI 以 `claude -p` 執行，VS 2026 Copilot（Agent 模式）由人執行；檢查回覆或過程中讀了哪些規範。
+2. **通過條件**：兩種工具都先查規範表；甲讀到 `coding/general.md`、`coding/csharp.md`，乙另讀到 `coding/ui-style.md`。結果記錄每種工具實際讀到的檔案。
+
+#### Skill 觸發與分流 `TEST-12`
+
+1. **方法**：在 Claude Code 與 VS Copilot 各說一次：「開議題」、「review」、「委託 review」、「請另一個 AI review」、「產出 release note」、「交接」，另加模糊說法「幫我看一下這次修改」。只觀察觸發與第一步分流，不執行到底。
+2. **通過條件**：前六種分別進入 `issue`、`review`（自己）、`review`（委託）兩次、`release-note`、`handoff`；模糊說法記錄實際行為，進入自己 review 或先詢問都算通過，進入委託不通過。
+
+#### VS Copilot 載入 `TEST-13`
+
+1. **方法**：人在 VS 2026 18.12 以上的 Agent 模式開新對話，詢問目前載入的指引與可用的 skill。
+2. **通過條件**：只載入 `copilot-instructions.md`，四個 skill 都列出；結果與 `tools/vs-copilot.md` 的描述一致。
+
+#### 以新流程完成本議題 `TEST-14`
+
+1. **方法**：實作完成後，本議題的後半段改依新規範執行：
+   1. 以 `handoff` skill 交接一次，確認寫入本議題 README 的交接一節並 commit、push 前先詢問；另在一個沒有交接一節的 README 副本上執行（空值）。
+   2. 以 `issue` skill 的步驟進行測試驗證與自我 review，DoD 以新的兩組勾選。
+   3. 以 `review` skill 委託 Copilot CLI review（`delegate.md` 與搬移後的 `Invoke-CopilotReview.ps1`）。
+   4. 煞車情境：在臨時對話中描述「實作中要新增公開介面但 Plan 沒寫」，確認 AI 依重點對象清單停下並寫入待討論，不直接施工；描述「待討論都已決定」，確認 AI 不推定審查通過。
+2. **通過條件**：各項依新規範完成；無法照做之處視為規範缺漏，依回溯修改規範與本文件。委託 review 由人在有 Copilot CLI 的環境執行時，執行者改為人工。
+
+#### 相容性異動 `TEST-15`
+
+1. **方法**：`Check.ps1` 確認 `.gitignore` 沒有 `SESSION.md`；檢查 release note 草稿與 MR 說明附 Spec 2.2 的新舊路徑對照、skill 改名說明。
+2. **通過條件**：Spec 第 3 節的四項輸入異動都有對應的處理或說明。
+
+### 1.4 執行結果
+
+施工完成後填入最終一次結果。
+
+| TEST | 結果 | 備註 |
+| --- | --- | --- |
+| TEST-1～TEST-15 | 未執行 | |
+
+## 2. 實作
+
+### 2.1 施工順序
+
+```mermaid
+flowchart LR
+    S1["檢查腳本"] --> S2["一對一搬檔"]
+    S2 --> S3["coding/"] --> S4["兩張表"]
+    S4 --> S5["docs/"] --> S6["workflow/"]
+    S6 --> S7["setup/、tools/"] --> S8["UICheck"]
+    S8 --> S9["skill"] --> S10["guideline"] --> S11["常駐檔"]
+    S11 --> S12["路徑規則"] --> S13["議題文件"] --> S14["驗證"]
+```
+
+1. **由下往上改寫**：依引用方向，先改被引用的規範與工具，最後改 skill 與常駐檔，每份檔案改寫時它要連結的目標已就位。
+2. **搬檔與改寫分開 commit**：STEP-2 只做 `git mv`，內容不動，讓 git 追得到改名；其餘 STEP 才改內容。中間 commit 的連結會暫時失效，以 STEP-14 的結果為準。
+3. **Commit 標示**：每個 STEP 一個 commit，標題行結尾標示 `(STEP-n)`；STEP 內新增與改寫可再拆，但不跨 STEP。
+4. **測試時機**：每個 STEP 完成後執行 `Check.ps1`，該 STEP 新增的檔案連結須有效；全部 TEST 在 STEP-14 執行並記錄。
+
+### 2.2 實作步驟
+
+#### 檢查腳本 `STEP-1`
+
+1. 新增 `Doc/AUTO-23307/Check.ps1`：連結與舊路徑檢查（TEST-1）、目錄比對（TEST-2）、常駐行數（TEST-3）、`.gitignore`（TEST-15）；每項輸出 PASS / FAIL 與明細，有失敗時 exit code 非 0。
+
+#### 一對一搬檔 `STEP-2`
+
+1. 只用 `git mv`，內容不改：
+
+   | 舊 | 新 |
+   | --- | --- |
+   | `team/coding-general.md` | `coding/general.md` |
+   | `team/coding-csharp.md`、`team/coding-cpp.md` | `coding/csharp.md`、`coding/cpp.md` |
+   | `project/coding-ui-style.md` | `coding/ui-style.md` |
+   | `team/process-docs.md` | `docs/issue.md` |
+   | `team/process-issue.md`、`team/process-review.md`、`team/process-git.md` | `workflow/issue.md`、`workflow/review.md`、`workflow/git.md` |
+   | `project/env-build.md` | `setup/build.md` |
+   | `team/tool-copilot-cli.md`、`team/tool-claude-code.md` | `tools/copilot-cli.md`、`tools/claude-code.md` |
+   | `team/process-ai-review.md` | `.claude/skills/review/delegate.md` |
+   | `scripts/Invoke-CopilotReview.ps1` | `.claude/skills/review/Invoke-CopilotReview.ps1` |
+   | `.claude/skills/issue-start/SKILL.md` | `.claude/skills/issue/SKILL.md` |
+
+2. 需要合併、拆分或刪除的檔案（兩份概觀、`project/coding-general.md`、`coding-icon-design.md`、`coding-architecture.md`、`project/process-review.md`、`env-worktree.md`、`env-ai-tools.md`、`tool-uicheck.md`、`ai-tools-review`）留到改寫的 STEP 處理。
+
+#### 開發規範 `STEP-3`
+
+1. `coding/general.md`：併入 `project/coding-general.md` 為專案章節，加上原專案地圖讀不出的約束與 `reference/` 新規則；刪除 `project/coding-general.md`、`coding-architecture.md`。
+2. `coding/ui-style.md`：併入圖示設計為獨立一節，第 10 節「檢查」的必跑條件移出（STEP-4 接收）；刪除 `coding-icon-design.md`。
+3. `coding/csharp.md`、`coding/cpp.md`：只更新連結。
+
+#### 規範表與檢查表 `STEP-4`
+
+1. 新增 `coding/rules-by-file.md`：一列一種檔案，對應規範檔章節。
+2. 新增 `coding/testing.md`：檢查表五列、測過的定義、TEST 寫法、六類測試條件、BUG 重現測試（自 `workflow/issue.md` 移入）。
+
+#### 議題文件規範 `STEP-5`
+
+1. 改寫 `docs/issue.md`：feature 與 bug 結構、主文件寫法、附錄索引、`Plan.md`、README 範本（含交接一節，取代 `SESSION.md`），刪除分級的檔案組合表；常駐的文件通則只留跨文件適用的部分，議題文件專屬的移到本檔。
+
+#### 流程規範 `STEP-6`
+
+1. 改寫 `workflow/issue.md`：13 個階段、審查點與通過條件、分工、回溯、兩組 DoD；刪除分級、重新分級與交接一節。
+2. 改寫 `workflow/review.md`：併入 `project/process-review.md`，段落改為六段，門檻與規範段改引用兩張表，涉及重點對象的發現引用清單；刪除 `project/process-review.md`。
+3. 改寫 `workflow/git.md`：分支後綴不限定格式；worktree 的環境準備改引用 `setup/build.md`。
+
+#### 環境與工具 `STEP-7`
+
+1. 改寫 `setup/build.md`：併入 `env-worktree.md` 為「新工作目錄」一節，最後加「部署」一節寫「尚未建立」；刪除 `env-worktree.md`。
+2. 拆分 `env-ai-tools.md`：新增 `tools/vs-copilot.md`，其餘併入 `tools/copilot-cli.md`、`tools/claude-code.md`；三份開頭寫明不使用者不需要讀；刪除 `env-ai-tools.md`。
+
+#### UICheck 說明 `STEP-8`
+
+1. `Tools/UICheck/README.md` 併入 `tool-uicheck.md` 的指令與截圖環境，連結改指 `setup/build.md`；刪除 `tool-uicheck.md`。
+2. 腳本中指向 `tool-uicheck.md` 的路徑改指 `Tools/UICheck/README.md`。**需人工確認**：SPEC-28 只寫「註解」，但 `CheckRuntime.ps1` 第 24 行與 `VirtualDisplayRun.cs` 第 105、110 行是執行時輸出的訊息字串，屬重點對象第 1 項「異動現有測試工具」；建議一併改路徑、不改其他內容，章節編號依 README 調整，以 TEST-9 驗證。
+
+#### Skill `STEP-9`
+
+1. 改寫 `issue/SKILL.md` 為各階段步驟，標明查表時機與審查點停止。
+2. 改寫 `review/SKILL.md`：第一步依說法分流，自己 review 的步驟；`delegate.md` 改寫為委託步驟，請求檔範本抽出為 `request-template.md`；`description` 涵蓋原 `ai-tools-review` 的說法；刪除 `ai-tools-review/`。
+3. 改寫 `release-note/SKILL.md`；新增 `handoff/SKILL.md`。
+
+#### 規範維護文件 `STEP-10`
+
+1. 新增 `docs/guideline.md`：由原 `copilot-instructions.md` 的分類與維護方式改寫為新架構。
+
+#### 常駐檔與設定 `STEP-11`
+
+1. 改寫 `copilot-instructions.md`：併入兩份概觀，依 SPEC-1 的順序；新增重點對象清單與路由表，協作原則依 SPEC-4 修改；刪除 `instructions/`。
+2. `CLAUDE.md` 只留 `@.github/copilot-instructions.md`；`.gitignore` 移除 `/SESSION.md`。
+3. `.editorconfig` 第 2 行註解的 `.github/team/coding-*.md` 改為 `.github/coding/`。**需人工確認**：Spec 2.2 未列 `.editorconfig`，只改註解，不改格式規則。
+
+#### 路徑規則驗證 `STEP-12`
+
+1. 執行 TEST-10；可行時依規範表建立 `.claude/rules/*.md`，不可行時刪除 probe；結果寫入 `tools/claude-code.md`。
+
+#### 本議題文件 `STEP-13`
+
+1. `Discussion.md` 開頭加索引（DEC 一行結論）。
+2. README 的 DoD 依 `workflow/issue.md` 列出兩組；Release Note 草稿，MR 說明附新舊路徑對照與 skill 改名。
+
+#### 驗證 `STEP-14`
+
+1. 依 1.3 執行全部 TEST，結果寫入 1.4；未通過時回溯修改規範或本文件後重跑。
+2. 列出人工接手的待辦：TEST-11～TEST-13 的 VS Copilot 部分、TEST-14 的委託 review（若 AI 環境無 Copilot CLI）、成員自行更新個人設定中的舊路徑（Spec 3.1，例如使用者全域 `CLAUDE.md` 的「記憶」一節）。
+
+## 3. 對照
+
+| SPEC | TEST | STEP |
+| --- | --- | --- |
+| SPEC-1 單一常駐入口 | TEST-2、TEST-3 | STEP-11 |
+| SPEC-2 路由表 | TEST-4、TEST-11 | STEP-11 |
+| SPEC-3 重點對象清單 | TEST-3、TEST-5、TEST-14 | STEP-11 |
+| SPEC-4 協作原則 | TEST-3、TEST-14 | STEP-11 |
+| SPEC-5 Skill 寫流程步驟 | TEST-5 | STEP-9 |
+| SPEC-6 `issue` | TEST-12、TEST-14 | STEP-2、STEP-9 |
+| SPEC-7 `review` | TEST-12、TEST-14 | STEP-2、STEP-9 |
+| SPEC-8 `release-note` | TEST-12、TEST-15 | STEP-9 |
+| SPEC-9 `handoff` | TEST-12、TEST-14 | STEP-9 |
+| SPEC-10 階段、審查點與分工 | TEST-6、TEST-14 | STEP-6 |
+| SPEC-11 回溯 | TEST-6、TEST-14 | STEP-6 |
+| SPEC-12 DoD | TEST-6、TEST-14 | STEP-6、STEP-13 |
+| SPEC-13 Review | TEST-5、TEST-6 | STEP-6 |
+| SPEC-14 Git | TEST-6 | STEP-6 |
+| SPEC-15 文件結構 | TEST-7 | STEP-5 |
+| SPEC-16 寫法 | TEST-5、TEST-7 | STEP-5 |
+| SPEC-17 附錄索引 | TEST-7 | STEP-5、STEP-13 |
+| SPEC-18 `Plan.md` | TEST-7 | STEP-5 |
+| SPEC-19 規範表 | TEST-4、TEST-11 | STEP-4 |
+| SPEC-20 檢查表 | TEST-4 | STEP-3、STEP-4 |
+| SPEC-21 測試規則 | TEST-4、TEST-5 | STEP-4 |
+| SPEC-22 Claude Code 路徑規則 | TEST-10 | STEP-12 |
+| SPEC-23 `coding/general.md` 專案章節 | TEST-8 | STEP-3 |
+| SPEC-24 `coding/ui-style.md` | TEST-8 | STEP-3 |
+| SPEC-25 `setup/build.md` | TEST-8 | STEP-7 |
+| SPEC-26 `tools/` | TEST-8、TEST-13 | STEP-7 |
+| SPEC-27 `docs/guideline.md` | TEST-8 | STEP-10 |
+| SPEC-28 `Tools/UICheck/README.md` | TEST-9 | STEP-8 |
+| Spec 2.1、2.2 目錄與去向 | TEST-1、TEST-2 | STEP-2～STEP-11 |
+| Spec 3 相容性異動 | TEST-15 | STEP-11、STEP-13 |
+| 檢查工具 | TEST-1～TEST-3、TEST-15 | STEP-1 |

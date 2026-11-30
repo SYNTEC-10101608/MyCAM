@@ -5,7 +5,7 @@
 | 分支 | `AUTO-23307_f_GuidelinePainPointFix` |
 | 分支起點 | `e7e0601f`（0.49.0） |
 | 類型 | feature（分級取消，見 DEC-15.7） |
-| 狀態 | 測試規劃：規格審查通過（2026-11-30），撰寫 Plan.md |
+| 狀態 | 規劃審查：Plan.md 初稿完成（2026-11-30），待人審查 |
 
 ## 文件
 
@@ -13,16 +13,14 @@
 | --- | --- |
 | [Goal.md](Goal.md) | 現況盤點、目標、範圍、需求（REQ） |
 | [Spec.md](Spec.md) | 規格（SPEC）：目標目錄、檔案去向、各規範檔的決策重點、相容性異動 |
+| [Plan.md](Plan.md) | 規劃：測試（TEST）與實作（STEP） |
 | [Discussion.md](Discussion.md) | 討論決策（DEC） |
 | [FollowUp.md](FollowUp.md) | 後續處理（TODO） |
 
 ## 交接
 
-1. 目前階段：規格審查通過（2026-11-30，人明確表示通過，DEC-31）。`Goal.md`（REQ-1～REQ-11）、`Spec.md`（SPEC-1～SPEC-28）定案；決策見 [Discussion.md](Discussion.md) DEC-1～DEC-32。
-2. 下一步：撰寫 `Plan.md`（測試與實作兩節，DEC-20.8），寫法依 DEC-32（粗體主題在前、編號在行尾、對照集中在文末），完成後進入規劃審查。
-   1. 測試：依 SPEC-21 的測過定義與六類條件（DEC-28、DEC-30）規劃；指引類交付物以連結有效、抽查、實際走一次流程驗證；SPEC-22 的 Claude 路徑規則驗證列為一項 TEST。
-   2. 實作：依 Spec 2.1 目標目錄與 2.2 檔案去向拆 STEP；搬檔與改寫分開 commit，方便追溯；UICheck 腳本只改註解路徑（SPEC-28）。
-   3. Plan 中涉及重點對象（DEC-22）而 Spec 未涵蓋的，標「需人工確認」。本議題本身即為新寫法（DEC-20：主文件自足、只寫重點、引用附簡述、需人工確認標在項目旁）的第一次試跑。
+1. 目前階段：規劃審查。規格審查已通過（2026-11-30，DEC-31）；`Plan.md` 初稿完成（TEST-1～TEST-15、STEP-1～STEP-14），尚待人通讀並明確表示「審查通過」。決策見 [Discussion.md](Discussion.md) DEC-1～DEC-32。
+2. 下一步：人審查 `Plan.md`，特別是兩處「需人工確認」（STEP-8 UICheck 訊息字串、STEP-11 `.editorconfig` 註解）；通過後建議切換 session（DEC-23），從 STEP-1 開始施工。
 3. 注意：
    1. 現行 `.github/` 指引與 DEC 衝突時以 DEC 為準（例如分級已取消、`SESSION.md` 改為本節）。
    2. 已修改的指引：`team/env-ai-tools.md`（VS 18.12）、`project/env-build.md`（v143）；其餘指引尚未動。
