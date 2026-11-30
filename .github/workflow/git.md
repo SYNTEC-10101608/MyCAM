@@ -1,6 +1,6 @@
 # Git 流程
 
-開分支、commit、送 MR、產出 release note、建立 worktree 時讀本文件。
+版本、分支、commit、release note 與 merge log、worktree 的規則。
 
 ## 1. 版本與合併
 
@@ -11,8 +11,8 @@
 
 ## 2. 分支
 
-1. 命名 `<議題編號>_<類型>_<簡述>`；議題編號含前綴，格式與範例見[專案概觀](../instructions/project-overview.instructions.md)的議題編號；類型 `f` 為功能、`b` 為 bug；簡述為英文 PascalCase。
-2. 建議的後綴：同一議題合併後的後續 MR 加 `_2nd`、`_3rd`…；並存比較的另一種實作加 `_Alt2`、`_Alt3`…。
+1. 命名 `<議題編號>_<類型>_<簡述>`；議題編號含前綴，格式見常駐的專案簡介；類型 `f` 為功能、`b` 為 bug；簡述為英文 PascalCase。
+2. 同一議題需要多個分支時（合併後的後續 MR、並存比較的另一種實作等）加後綴，格式不限：分支名稱不重複、能大致看出語義即可。
 3. 新議題分支以遠端的 `master` 為基準。
 4. 開分支前先 fetch 遠端；fetch 失敗時，新分支會以本機舊的遠端分支為基準，須先確認。
 
@@ -55,4 +55,4 @@ Release note 範例：
 ## 5. Worktree
 
 1. 一個議題一個 branch。Worktree 為選用，同時處理多個議題時使用；單線開發直接在主 checkout 切分支。
-2. 新 worktree 的環境準備見 [project/env-worktree.md](../project/env-worktree.md)。
+2. 新 worktree 的環境準備見[建置的新工作目錄](../setup/build.md)。
