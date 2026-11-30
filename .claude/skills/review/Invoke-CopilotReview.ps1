@@ -138,7 +138,7 @@ function Invoke-Review( [string]$Exe )
 {
 	# 請求檔不存在或不是待 review
 	if( -not ( Test-Path -LiteralPath $REQUEST_FILE ) ) {
-		throw "工作目錄沒有 $REQUEST_FILE，範本見 .github/team/process-ai-review.md 第 4 節"
+		throw "工作目錄沒有 $REQUEST_FILE，範本見 .claude/skills/review/request-template.md"
 	}
 	$szStatus = ( Get-Content -LiteralPath $REQUEST_FILE -TotalCount 1 -Encoding UTF8 ).Trim()
 	if( $szStatus -ne $STATUS_PENDING ) {

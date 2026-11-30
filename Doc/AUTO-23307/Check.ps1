@@ -121,17 +121,18 @@ foreach( $szHit in $hitArray ) {
 }
 
 # one-to-one moves keep their history
-foreach( $pair in @(
-	@( '.github/workflow/git.md', '.github/team/process-git.md' )
-	@( '.github/coding/csharp.md', '.github/team/coding-csharp.md' )
-	@( '.github/tools/copilot-cli.md', '.github/team/tool-copilot-cli.md' )
-) ) {
-	if( -not ( Test-Path -LiteralPath $pair[ 0 ] ) ) {
+$moveMap = [ordered]@{
+	'.github/workflow/git.md'      = '.github/team/process-git.md'
+	'.github/coding/csharp.md'     = '.github/team/coding-csharp.md'
+	'.github/tools/copilot-cli.md' = '.github/team/tool-copilot-cli.md'
+}
+foreach( $szNew in $moveMap.Keys ) {
+	if( -not ( Test-Path -LiteralPath $szNew ) ) {
 		continue
 	}
-	$pathArray = @( git log --follow --name-only --format= -- $pair[ 0 ] | Where-Object { $_ -ne '' } )
-	if( $pathArray -cnotcontains $pair[ 1 ] ) {
-		$failList.Add( "history not followed: $( $pair[ 0 ] ) does not reach $( $pair[ 1 ] )" )
+	$pathArray = @( git log --follow --name-only --format= -- $szNew | Where-Object { $_ -ne '' } )
+	if( $pathArray -cnotcontains $moveMap[ $szNew ] ) {
+		$failList.Add( "history not followed: $szNew does not reach $( $moveMap[ $szNew ] )" )
 	}
 }
 Write-Result 'TEST-4' $failList $noteList
