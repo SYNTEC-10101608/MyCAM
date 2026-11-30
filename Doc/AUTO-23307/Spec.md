@@ -110,7 +110,7 @@ Tools/UICheck/README.md         併入 UICheck 指引的用法與截圖環境
 
 ### 2.5 流程規範
 
-1. SPEC-10 `workflow/issue.md` 的階段與分工（REQ-3.1～REQ-3.5）：DEC-15.2 的 13 個階段與 JIRA 狀態對照；三個審查點（規格審查、規劃審查、final review）；DEC-15.6 的分工；指引提升在需求與規格階段決定。刪除分級表與「重新分級」。**需人工確認**：流程主體放 `workflow/issue.md` 而非全寫在 `issue` skill，因為 DoD 與回溯規則也被 `review`、`handoff` 引用；這是 AI 對 DEC-9.3.2（`workflow/` 放附屬規範）的解讀。
+1. SPEC-10 `workflow/issue.md` 的階段與分工（REQ-3.1～REQ-3.5）：DEC-15.2 的 13 個階段與 JIRA 狀態對照；三個審查點（規格審查、規劃審查、final review）；DEC-15.6 的分工；指引提升在需求與規格階段決定。刪除分級表與「重新分級」。流程規則寫在本檔、`issue` skill 只寫步驟，因為 DoD 與回溯也被 `review`、`handoff` 引用（DEC-27）。
 2. SPEC-11 回溯（REQ-3.6：沒有偏離規劃）：`workflow/issue.md` 寫回溯規則，修改最早受影響的文件，往下更新；已審查內容的修改屬重點對象，依清單停下由人決定。
 3. SPEC-12 DoD（REQ-3.7）：`workflow/issue.md` 寫兩組 DoD，自我 review 組為 DEC-18.2 的 14 項，final review 組為「再確認自我 review 組、完成人工接手的待辦、處置全部完成」；議題 README 的 DoD 一節照抄兩組並勾選。
 4. SPEC-13 `workflow/review.md`（REQ-2.3、REQ-6.2）：review 段落改為門檻（查檢查表）、追溯、功能正確性、規範（查規範表）、設計品質、文件；報告格式與處置規則沿用；涉及重點對象的發現依清單先由人決定。
@@ -132,16 +132,16 @@ Tools/UICheck/README.md         併入 UICheck 指引的用法與截圖環境
    3. 畫面（`*.Designer.cs`、畫面的 `*.cs`、`*.resx`）：`UICheck.bat` 全部通過；新增畫面或改版面另跑 `runtime`。
    4. 使用者可見文字：所有語系的 XML 同步。
    5. 指引與議題文件：連結有效；新增常駐內容符合載入門檻。
-3. SPEC-21 測試規則 `coding/testing.md`（REQ-6.3）：**需人工確認**：「怎樣算測過」是新規則，DEC-14.5 留待規格階段定案；AI 建議如下：
+3. SPEC-21 測試規則 `coding/testing.md`（REQ-6.3：怎樣算測過與怎麼寫測試，DEC-28 定案）：
    1. 測過的定義：檢查表中對應的必跑檢查全部通過，且 `Plan.md` 的每個 TEST 都有最終一次的執行結果。
    2. 每條 SPEC 至少有一個 TEST；測試條件涵蓋邊界、錯誤處理、空值、資源釋放（DEC-18.3），不適用的寫明理由。
    3. 沒有自動測試時以人工測試表示，寫步驟、預期結果、實際結果。
    4. BUG 重現測試修正前失敗、修正後通過；無法自動化時寫人工步驟與預期結果（由 `process-issue.md` 移入）。
-4. SPEC-22 Claude Code 路徑規則（REQ-6.5）：在 Plan 的測試中驗證 `.claude/rules/` 搭配 `paths` 能否在修改對應檔案時載入；可行時每份規則檔只有 `paths` 與一行引用 `coding/` 的規範檔，不可行就不建立，並在 `tools/claude-code.md` 記錄結果。**需人工確認**：結果未知（DEC-22.2.6）。
+4. SPEC-22 Claude Code 路徑規則（REQ-6.5）：在 Plan 的測試中驗證 `.claude/rules/` 搭配 `paths` 能否在修改對應檔案時載入；可行時每份規則檔只有 `paths` 與一行引用 `coding/` 的規範檔，不可行就不建立，並在 `tools/claude-code.md` 記錄結果（DEC-29：做法經人確認）。
 
 ### 2.8 其他規範檔
 
-1. SPEC-23 `coding/general.md` 的專案章節（REQ-1.8、REQ-10.1）：原 `project/coding-general.md` 內容，加上原專案地圖中讀不出的約束（C# 7.3、C++ 專案很少修改）；`reference/` 改為「異動屬相容性異動，須在 SPEC 寫明，並屬重點對象」。**需人工確認**：與現行「不修改、不升級」衝突（DEC-22.2.4）。
+1. SPEC-23 `coding/general.md` 的專案章節（REQ-1.8、REQ-10.1）：原 `project/coding-general.md` 內容，加上原專案地圖中讀不出的約束（C# 7.3、C++ 專案很少修改）；`reference/` 改為「異動屬相容性異動，須在 SPEC 寫明，並屬重點對象」，取代現行的「不修改、不升級」（DEC-8；DEC-29：經人確認）。
 2. SPEC-24 `coding/ui-style.md`（REQ-1.8）：原 UI 風格加上圖示設計（原 `coding-icon-design.md` 成為獨立一節）。
 3. SPEC-25 `setup/build.md`（REQ-1.8、REQ-10.3、REQ-10.4、REQ-11）：原 `env-build.md` 全部，加上新工作目錄（clone 或 worktree）的準備；最後一節「部署」只寫「尚未建立」，部署流程於本議題後段討論後補入。
 4. SPEC-26 `tools/`（REQ-1.8）：`vs-copilot.md` 寫必要版本（18.12 以上）、Agent 模式、實際只靠常駐檔與 skill 載入；`copilot-cli.md` 寫安裝、登入、與 VS 載入方式的差異；`claude-code.md` 寫 worktree、`.worktreeinclude`、`CLAUDE.local.md` 的載入。每份開頭寫明不使用該工具的成員不需要讀。
