@@ -4,7 +4,7 @@
 
 ## 1. 必要
 
-1. Visual Studio 2026 18.5 以上的 GitHub Copilot，Chat 使用 Agent 模式：18.5 以上才會自動找 skill。
+1. Visual Studio 2026 18.12 以上的 GitHub Copilot，Chat 使用 Agent 模式：團隊流程與指引以此版本驗證。
 
 ## 2. 建議
 
