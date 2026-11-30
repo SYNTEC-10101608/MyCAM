@@ -91,6 +91,7 @@ Tools/UICheck/README.md         併入 UICheck 指引的用法與截圖環境
 | `team/tool-copilot-cli.md`、`team/tool-claude-code.md` | `tools/copilot-cli.md`、`tools/claude-code.md` |
 | `project/tool-uicheck.md` | `Tools/UICheck/README.md` |
 | `scripts/Invoke-CopilotReview.ps1` | `.claude/skills/review/` |
+| `.editorconfig` 註解中的規範路徑 | 改為 `.github/coding/`，格式規則不動（DEC-33） |
 | skill `issue-start`、`review`、`ai-tools-review`、`release-note` | `issue`、`review`（合併）、`release-note`，新增 `handoff` |
 
 ### 2.3 常駐檔
@@ -119,7 +120,7 @@ Tools/UICheck/README.md         併入 UICheck 指引的用法與截圖環境
 ### 2.6 議題文件規範
 
 1. **文件結構**：`docs/issue.md` 規定 feature 為 README、Goal、Spec、Plan，附錄 Discussion、Review，另有 FollowUp；bug 為 README 加一份主文件，章節為問題現象與重現方式、問題原因、測試規劃、修正方式、相容性異動、後續處理（DEC-16.3）。README 範本依 DEC-20.11，交接一節取代 `SESSION.md`。`SPEC-15`
-2. **寫法**：`docs/issue.md` 規定主文件自足；項目以粗體主題開頭，編號放行尾，與上游的對照集中在文末對照表（DEC-32）；引用附簡述；「需人工確認」標在項目旁，整體聲明依 DEC-26；圖表依內容選用；篇幅不設上限。常駐的文件通則只保留跨文件適用的部分。`SPEC-16`
+2. **寫法**：`docs/issue.md` 規定主文件自足；項目以粗體主題開頭，編號放行尾，與上游的對照集中在文末對照表（DEC-32）；引用附簡述；「需人工確認」標在項目旁，整體聲明依 DEC-26；圖表依內容選用；篇幅不設上限。另附 Goal、Spec、Plan 的骨架範本示範此寫法（DEC-34）。常駐的文件通則只保留跨文件適用的部分。`SPEC-16`
 3. **附錄索引**：`Discussion.md`、`Review.md` 開頭各一張索引（DEC 一行結論；回合、發現數、處置摘要），人只在被標記時讀（DEC-20.5）。`SPEC-17`
 4. **`Plan.md`**：取代 `TestPlan.md` 與 `Implementation.md`，分「測試」與「實作」兩節；TEST、STEP 的編號與追溯規則沿用（DEC-20.8）。`SPEC-18`
 
@@ -146,7 +147,7 @@ Tools/UICheck/README.md         併入 UICheck 指引的用法與截圖環境
 3. **`setup/build.md`**：原 `env-build.md` 全部，加上新工作目錄（clone 或 worktree）的準備；最後一節「部署」只寫「尚未建立」，部署流程於本議題後段討論後補入（DEC-5.9）。`SPEC-25`
 4. **`tools/`**：`vs-copilot.md` 寫必要版本（18.12 以上）、Agent 模式、實際只靠常駐檔與 skill 載入；`copilot-cli.md` 寫安裝、登入、與 VS 載入方式的差異；`claude-code.md` 寫 worktree、`.worktreeinclude`、`CLAUDE.local.md` 的載入。每份開頭寫明不使用該工具的成員不需要讀。`SPEC-26`
 5. **`docs/guideline.md`**：原 `copilot-instructions.md` 的維護方式，改寫為新架構：四種模組與引用方向、資料夾分類、常駐門檻、專案章節的寫法、新增規範時只在規範表或檢查表加一列、skill 的寫法（SPEC-5）、指引異動要在議題文件寫明理由。`SPEC-27`
-6. **`Tools/UICheck/README.md`**：併入原 `tool-uicheck.md` 的指令與截圖環境；UICheck 腳本註解中指向 `tool-uicheck.md` 的路徑改指 README。`SPEC-28`
+6. **`Tools/UICheck/README.md`**：併入原 `tool-uicheck.md` 的指令與截圖環境；UICheck 腳本註解與執行時訊息中指向 `tool-uicheck.md` 的路徑改指 README，只改路徑與章節號（DEC-33）。`SPEC-28`
 
 ## 3. 相容性異動
 

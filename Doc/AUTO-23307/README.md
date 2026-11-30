@@ -19,8 +19,8 @@
 
 ## 交接
 
-1. 目前階段：規劃審查。規格審查已通過（2026-11-30，DEC-31）；`Plan.md` 初稿完成（TEST-1～TEST-15、STEP-1～STEP-14），尚待人通讀並明確表示「審查通過」。決策見 [Discussion.md](Discussion.md) DEC-1～DEC-32。
-2. 下一步：人審查 `Plan.md`，特別是兩處「需人工確認」（STEP-8 UICheck 訊息字串、STEP-11 `.editorconfig` 註解）；通過後建議切換 session（DEC-23），從 STEP-1 開始施工。
+1. 目前階段：規劃審查。規格審查已通過（2026-11-30，DEC-31）；`Plan.md` 完成（TEST-1～TEST-16、STEP-1～STEP-14），兩處需人工確認已決定（DEC-33），並依人的要求補上主文件骨架範本與對應 TEST（DEC-34，回溯 SPEC-16）；尚待人通讀並明確表示「審查通過」。決策見 [Discussion.md](Discussion.md) DEC-1～DEC-34。
+2. 下一步：人審查 `Plan.md`；通過後建議切換 session（DEC-23），從 STEP-1 開始施工。
 3. 注意：
    1. 現行 `.github/` 指引與 DEC 衝突時以 DEC 為準（例如分級已取消、`SESSION.md` 改為本節）。
    2. 已修改的指引：`team/env-ai-tools.md`（VS 18.12）、`project/env-build.md`（v143）；其餘指引尚未動。

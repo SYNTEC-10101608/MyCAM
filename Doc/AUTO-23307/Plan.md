@@ -2,7 +2,7 @@
 
 本文件供規劃審查：只讀本文件即可掌握怎麼驗證、怎麼施工。每項以粗體主題開頭，行尾的編號供引用；與規格的對照見第 3 節，規格見 [Spec.md](Spec.md)。
 
-本議題整體屬重點對象清單第 1 項「異動現有規範」（DEC-22.2.1），各 TEST、STEP 都需人工確認；依 DEC-26 在此統一聲明，以下只標 Spec 未涵蓋的額外項目。
+本議題整體屬重點對象清單第 1 項「異動現有規範」（DEC-22.2.1），各 TEST、STEP 都需人工確認；依 DEC-26 在此統一聲明。Spec 未涵蓋的額外項目已於規劃討論經人確認（DEC-33），目前沒有其他個別標記。
 
 ## 1. 測試
 
@@ -42,6 +42,7 @@
 | TEST-13 | VS Copilot 載入 | 議題限定 | 動態 | 人工 |
 | TEST-14 | 以新流程完成本議題 | 議題限定 | 動態 | AI＋人工 |
 | TEST-15 | 相容性異動 | 議題限定 | 靜態 | 自動＋AI |
+| TEST-16 | 主文件寫法與範本 | 議題限定 | 靜態 | AI |
 
 現有測試的異動：無（repo 沒有自動測試；`Doc/AUTO-23290/Check.ps1` 是結案快照，不再執行）。
 
@@ -82,8 +83,8 @@
 
 #### 議題文件規範抽查 `TEST-7`
 
-1. **方法**：通讀 `docs/issue.md`，對照 SPEC-15～SPEC-18；以本議題的 Goal、Spec、Plan、Discussion、README 當作範例，檢查是否符合新規範。
-2. **通過條件**：feature 與 bug 結構、README 範本（含交接一節）、主文件寫法（主題在前、編號在後、對照在文末）、附錄索引、`Plan.md` 兩節都有規定；本議題文件符合這些規定，`Discussion.md` 開頭有索引。
+1. **方法**：通讀 `docs/issue.md`，對照 SPEC-15～SPEC-18；檢查本議題的 README 與 Discussion。
+2. **通過條件**：feature 與 bug 結構、README 範本（含交接一節）、主文件寫法、附錄索引、`Plan.md` 兩節都有規定；本議題 README 符合範本，`Discussion.md` 開頭有索引。主文件寫法的細部檢查見 TEST-16。
 
 #### 其他規範檔抽查 `TEST-8`
 
@@ -129,13 +130,18 @@
 1. **方法**：`Check.ps1` 確認 `.gitignore` 沒有 `SESSION.md`；檢查 release note 草稿與 MR 說明附 Spec 2.2 的新舊路徑對照、skill 改名說明。
 2. **通過條件**：Spec 第 3 節的四項輸入異動都有對應的處理或說明。
 
+#### 主文件寫法與範本 `TEST-16`
+
+1. **方法**：抽查 `docs/issue.md` 的 Goal、Spec、Plan 骨架範本，以及本議題的 `Goal.md`、`Spec.md`、`Plan.md`，逐份檢查章節標題、項目與對照表。
+2. **通過條件**：三份範本與本議題三份主文件都符合 DEC-32：項目與章節標題以粗體主題（標題為主題文字）開頭、編號在行尾；項目中不寫上游編號，與上游的對照只在文末對照表；DEC 等決策引用附在相關內容旁。範本與規則條文沒有互相矛盾之處。
+
 ### 1.4 執行結果
 
 施工完成後填入最終一次結果。
 
 | TEST | 結果 | 備註 |
 | --- | --- | --- |
-| TEST-1～TEST-15 | 未執行 | |
+| TEST-1～TEST-16 | 未執行 | |
 
 ## 2. 實作
 
@@ -195,6 +201,7 @@ flowchart LR
 #### 議題文件規範 `STEP-5`
 
 1. 改寫 `docs/issue.md`：feature 與 bug 結構、主文件寫法、附錄索引、`Plan.md`、README 範本（含交接一節，取代 `SESSION.md`），刪除分級的檔案組合表；常駐的文件通則只留跨文件適用的部分，議題文件專屬的移到本檔。
+2. 在寫法規則後附 Goal、Spec、Plan 的骨架範本，示範粗體主題在前、編號在行尾、對照集中在文末（DEC-34）。
 
 #### 流程規範 `STEP-6`
 
@@ -210,7 +217,7 @@ flowchart LR
 #### UICheck 說明 `STEP-8`
 
 1. `Tools/UICheck/README.md` 併入 `tool-uicheck.md` 的指令與截圖環境，連結改指 `setup/build.md`；刪除 `tool-uicheck.md`。
-2. 腳本中指向 `tool-uicheck.md` 的路徑改指 `Tools/UICheck/README.md`。**需人工確認**：SPEC-28 只寫「註解」，但 `CheckRuntime.ps1` 第 24 行與 `VirtualDisplayRun.cs` 第 105、110 行是執行時輸出的訊息字串，屬重點對象第 1 項「異動現有測試工具」；建議一併改路徑、不改其他內容，章節編號依 README 調整，以 TEST-9 驗證。
+2. 腳本註解與執行時訊息（`CheckRuntime.ps1` 第 24 行、`VirtualDisplayRun.cs` 第 105、110 行）中指向 `tool-uicheck.md` 的路徑改指 `Tools/UICheck/README.md`，只改路徑，章節編號依 README 調整（DEC-33：經人確認）。
 
 #### Skill `STEP-9`
 
@@ -226,7 +233,7 @@ flowchart LR
 
 1. 改寫 `copilot-instructions.md`：併入兩份概觀，依 SPEC-1 的順序；新增重點對象清單與路由表，協作原則依 SPEC-4 修改；刪除 `instructions/`。
 2. `CLAUDE.md` 只留 `@.github/copilot-instructions.md`；`.gitignore` 移除 `/SESSION.md`。
-3. `.editorconfig` 第 2 行註解的 `.github/team/coding-*.md` 改為 `.github/coding/`。**需人工確認**：Spec 2.2 未列 `.editorconfig`，只改註解，不改格式規則。
+3. `.editorconfig` 第 2 行註解的 `.github/team/coding-*.md` 改為 `.github/coding/`，不改格式規則（DEC-33：經人確認）。
 
 #### 路徑規則驗證 `STEP-12`
 
@@ -261,7 +268,7 @@ flowchart LR
 | SPEC-13 Review | TEST-5、TEST-6 | STEP-6 |
 | SPEC-14 Git | TEST-6 | STEP-6 |
 | SPEC-15 文件結構 | TEST-7 | STEP-5 |
-| SPEC-16 寫法 | TEST-5、TEST-7 | STEP-5 |
+| SPEC-16 寫法 | TEST-5、TEST-7、TEST-16 | STEP-5 |
 | SPEC-17 附錄索引 | TEST-7 | STEP-5、STEP-13 |
 | SPEC-18 `Plan.md` | TEST-7 | STEP-5 |
 | SPEC-19 規範表 | TEST-4、TEST-11 | STEP-4 |
