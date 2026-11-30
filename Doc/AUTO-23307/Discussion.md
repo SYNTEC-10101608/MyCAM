@@ -1,5 +1,48 @@
 # 討論記錄
 
+## 索引
+
+| DEC | 結論 |
+| --- | --- |
+| DEC-1 | 分支改名為 `AUTO-23307_f_GuidelinePainPointFix`，worktree 與 host 沿用舊名 |
+| DEC-2 | 共同基準為 Copilot、VS 2026 18.12 以上、.NET Framework WinForms、Git、GitLab MR |
+| DEC-3 | C++ 需另裝 v143 工具組；升級 v145 列 TODO-1 |
+| DEC-4 | 多個 remote 不列為痛點，remote 配置寫在個人指引 |
+| DEC-5 | 規範依主題分七類；交接屬協作習慣；部署預留位置 |
+| DEC-6 | 依主題一份文件，專案限定內容為獨立章節 |
+| DEC-7 | 架構不依賴依路徑自動載入 |
+| DEC-8 | `reference/` 異動改為相容性異動，不禁止修改 |
+| DEC-9 | 四種模組、引用只往下；資料夾表示分類、檔名表示主題 |
+| DEC-10 | 流程步驟寫在 skill、條文留在規範；`review` 合併委託 |
+| DEC-11 | 取消 `SESSION.md`，交接寫入議題 README 並 commit |
+| DEC-12 | 常駐路由表在寫程式時導向規範；Claude 路徑規則列為驗證項目 |
+| DEC-13 | 規範表與檢查表當作介面，放在 `coding/` |
+| DEC-14 | 測試規則在 `coding/testing.md`，文件格式在 `docs/issue.md`，工具用法在 README |
+| DEC-15 | 13 個階段、三個審查點、分工；取消 S/M/L 分級 |
+| DEC-16 | feature 與 bug 各有結構；release note 在 merge 階段寫入 MR |
+| DEC-17 | 分支後綴不限定格式 |
+| DEC-18 | DoD 分自我 review 與 final review 兩組 |
+| DEC-19 | AI 提供 MR 內容，人發 MR 與 merge；MR 規範列 TODO-3 |
+| DEC-20 | 審查重點在自足的主文件；附錄有索引；`Plan.md` 合併測試與實作 |
+| DEC-21 | 重點對象清單是「先由人決定」的唯一依據，放在常駐檔 |
+| DEC-22 | 重點對象清單六類、共識標準、三個時機的用法與煞車後處理 |
+| DEC-23 | Session 切換的主動提議時機；人可隨時要求 |
+| DEC-24 | 「回覆人時」改為四點 |
+| DEC-25 | 既有議題文件不轉換 |
+| DEC-26 | 議題整體屬同一重點對象時統一聲明一次 |
+| DEC-27 | 流程規則寫在 `workflow/issue.md`，skill 只寫步驟 |
+| DEC-28 | 測過＝檢查表通過且每個 TEST 有最終結果 |
+| DEC-29 | SPEC-22、SPEC-23 經人確認照規格執行 |
+| DEC-30 | 測試條件六類，只寫在 `coding/testing.md` |
+| DEC-31 | 審查點只在人明確表示「審查通過」後才算通過 |
+| DEC-32 | 主文件項目粗體主題在前、編號在行尾，對照集中在文末 |
+| DEC-33 | UICheck 腳本訊息與 `.editorconfig` 註解只改路徑 |
+| DEC-34 | `docs/issue.md` 附 Goal、Spec、Plan 骨架範本 |
+| DEC-35 | 測試一節先列長期性測試，議題限定先靜態後動態 |
+| DEC-36 | 長期性檢查放 `Tools/GuidelineCheck/`；常駐內容不設檢查 |
+| DEC-37 | 同層引用以「不循環」判斷 |
+| DEC-38 | `docs/issue.md` 寫明各編號的排序依據 |
+
 ## DEC-1 分支命名
 
 1. 考量：原分支 `AUTO-23307_f_AICollabProcess_2nd` 的 `_2nd` 指規範優化的第二輪，不是同一議題的後續 MR，與 `process-git.md` 第 2 節第 2 項的後綴用法衝突；「第幾輪」也看不出這一輪在做什麼。
