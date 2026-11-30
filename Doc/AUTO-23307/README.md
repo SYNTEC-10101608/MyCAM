@@ -5,7 +5,7 @@
 | 分支 | `AUTO-23307_f_GuidelinePainPointFix` |
 | 分支起點 | `e7e0601f`（0.49.0） |
 | 類型 | feature（分級取消，見 DEC-15.7） |
-| 狀態 | 規劃審查：Plan.md 初稿完成（2026-11-30），待人審查 |
+| 狀態 | 程式實作：規劃審查通過（2026-11-30），從 STEP-1 開始施工 |
 
 ## 文件
 
@@ -19,8 +19,10 @@
 
 ## 交接
 
-1. 目前階段：規劃審查。規格審查已通過（2026-11-30，DEC-31）；`Plan.md` 完成（TEST-1～TEST-18、STEP-1～STEP-14）。規劃討論已決定：UICheck 訊息與 `.editorconfig` 註解（DEC-33）、主文件骨架範本（DEC-34）、長期性測試先列與 TEST 重排（DEC-35）、長期檢查工具 `Tools/GuidelineCheck/`（DEC-36，回溯 Goal 3.1、SPEC-18、SPEC-20、SPEC-27，新增 SPEC-29）、同層引用以不循環判斷（DEC-37）、編號排序規則（DEC-38，回溯 SPEC-16）；尚待人通讀並明確表示「審查通過」。決策見 [Discussion.md](Discussion.md) DEC-1～DEC-38。
-2. 下一步：人審查 `Plan.md`；通過後建議切換 session（DEC-23），從 STEP-1 開始施工。
+1. 目前階段：程式實作。規格審查、規劃審查都已通過（2026-11-30，人明確表示通過）；`Goal.md`、`Spec.md`（SPEC-1～SPEC-29）、`Plan.md`（TEST-1～TEST-18、STEP-1～STEP-14）定案，決策見 [Discussion.md](Discussion.md) DEC-1～DEC-38。
+2. 下一步：依 `Plan.md` 第 2 節從 STEP-1（`Tools/GuidelineCheck/` 與議題 `Check.ps1`，先跑 TEST-18）開始施工，一路做到自我 review（DEC-15.6）；每個 STEP 一個 commit，標題結尾標 `(STEP-n)`，STEP-2 只做 `git mv`。
+   1. 施工中遇到重點對象清單（DEC-22）的項目而文件沒有共識時煞車：停下受影響的 STEP，寫入待討論與本節，等人決定。
+   2. 規劃已審查的項目照做，不再詢問。
 3. 注意：
    1. 現行 `.github/` 指引與 DEC 衝突時以 DEC 為準（例如分級已取消、`SESSION.md` 改為本節）。
    2. 已修改的指引：`team/env-ai-tools.md`（VS 18.12）、`project/env-build.md`（v143）；其餘指引尚未動。
