@@ -48,6 +48,7 @@
 4. `.github/scripts/Invoke-CopilotReview.ps1` 移到 `review` skill 資料夾（DEC-9.4.1）。
 5. 根目錄 `CLAUDE.md` 的 `@` 引用配合常駐檔調整。
 6. 本議題文件依新寫法撰寫，作為新流程的第一次試跑。
+7. 新增 `Tools/GuidelineCheck/`：指引的長期檢查工具（DEC-36）。
 
 ### 3.2 範圍外
 

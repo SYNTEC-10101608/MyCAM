@@ -19,7 +19,7 @@
 
 ## 交接
 
-1. 目前階段：規劃審查。規格審查已通過（2026-11-30，DEC-31）；`Plan.md` 完成（TEST-1～TEST-16、STEP-1～STEP-14），兩處需人工確認已決定（DEC-33），並依人的要求補上主文件骨架範本與對應 TEST（DEC-34，回溯 SPEC-16）；尚待人通讀並明確表示「審查通過」。決策見 [Discussion.md](Discussion.md) DEC-1～DEC-34。
+1. 目前階段：規劃審查。規格審查已通過（2026-11-30，DEC-31）；`Plan.md` 完成（TEST-1～TEST-18、STEP-1～STEP-14）。規劃討論已決定：UICheck 訊息與 `.editorconfig` 註解（DEC-33）、主文件骨架範本（DEC-34）、長期性測試先列與 TEST 重排（DEC-35）、長期檢查工具 `Tools/GuidelineCheck/`（DEC-36，回溯 Goal 3.1、SPEC-18、SPEC-20、SPEC-27，新增 SPEC-29）；尚待人通讀並明確表示「審查通過」。決策見 [Discussion.md](Discussion.md) DEC-1～DEC-36。
 2. 下一步：人審查 `Plan.md`；通過後建議切換 session（DEC-23），從 STEP-1 開始施工。
 3. 注意：
    1. 現行 `.github/` 指引與 DEC 衝突時以 DEC 為準（例如分級已取消、`SESSION.md` 改為本節）。
