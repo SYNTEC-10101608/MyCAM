@@ -110,7 +110,7 @@ Tools/UICheck/README.md         併入 UICheck 指引的用法與截圖環境
 
 ### 2.5 流程規範
 
-1. SPEC-10 `workflow/issue.md` 的階段與分工（REQ-3.1～REQ-3.5）：DEC-15.2 的 13 個階段與 JIRA 狀態對照；三個審查點（規格審查、規劃審查、final review）；DEC-15.6 的分工；指引提升在需求與規格階段決定。刪除分級表與「重新分級」。流程規則寫在本檔、`issue` skill 只寫步驟，因為 DoD 與回溯也被 `review`、`handoff` 引用（DEC-27）。
+1. SPEC-10 `workflow/issue.md` 的階段與分工（REQ-3.1～REQ-3.5）：DEC-15.2 的 13 個階段與 JIRA 狀態對照；三個審查點（規格審查、規劃審查、final review），只有人明確表示「審查通過」才算通過，待討論都已決定不等於通過（DEC-31）；DEC-15.6 的分工；指引提升在需求與規格階段決定。刪除分級表與「重新分級」。流程規則寫在本檔、`issue` skill 只寫步驟，因為 DoD 與回溯也被 `review`、`handoff` 引用（DEC-27）。
 2. SPEC-11 回溯（REQ-3.6：沒有偏離規劃）：`workflow/issue.md` 寫回溯規則，修改最早受影響的文件，往下更新；已審查內容的修改屬重點對象，依清單停下由人決定。
 3. SPEC-12 DoD（REQ-3.7）：`workflow/issue.md` 寫兩組 DoD，自我 review 組為 DEC-18.2 的 14 項，final review 組為「再確認自我 review 組、完成人工接手的待辦、處置全部完成」；議題 README 的 DoD 一節照抄兩組並勾選。
 4. SPEC-13 `workflow/review.md`（REQ-2.3、REQ-6.2）：review 段落改為門檻（查檢查表）、追溯、功能正確性、規範（查規範表）、設計品質、文件；功能正確性段引用 `coding/testing.md` 的測試條件清單，不另列（DEC-30）；報告格式與處置規則沿用；涉及重點對象的發現依清單先由人決定。
