@@ -5,6 +5,7 @@
 | 回合 | 工具與模型 | 發現數 | 處置摘要 |
 | --- | --- | --- | --- |
 | 第 1 回合 | Copilot CLI、gpt-6.2-astra、high | 11（必修 10、建議 1） | 全部已修正（DEC-43）；REV-4 回溯至 SPEC-15 |
+| 第 2 回合 | Copilot CLI、gpt-6.2-astra、high | 10（必修 7、建議 2、提問 1）；前回合 11 項複核通過 | 待處置 |
 
 ## 第 1 回合
 
@@ -58,3 +59,72 @@
 | REV-9 | 3 | 必修 | `Doc/AUTO-23307/Check.ps1:97` | TEST-4 的通過條件要求沒有 `.claude/rules/`，腳本遇到該目錄卻只加 note；若之後留下空目錄或探針檔，這項檢查仍可回報 PASS。應將存在該目錄列入失敗，並用有／無該目錄的案例確認結束碼。 | 已修正 |
 | REV-10 | 5 | 必修 | `.github/tools/claude-code.md:14` | 工具文件要求使用者改成「Git 流程的分支命名」，但名稱格式只在上層 `workflow/git.md`；從工具文件開始操作的人缺少完成步驟的規則，連結檢查也看不見這個依賴。請讓工具文件只說明預設分支與改名能力，把「何時依團隊格式改名」留在開分支的流程。 | 已修正 |
 | REV-11 | 5 | 必修 | `.claude/skills/review/SKILL.md:10` | 「依 REVIEW-REQUEST.md 做 review」不是請求再委託，依「其他說法」會落入自己 review，後續步驟要求更新索引、允許改檔及 commit；與委託範本的 reviewer 權限相反，增量回合也可能拿錯基準。請優先辨認已有請求檔且被指定為 reviewer 的情境，只依請求的提交、範圍與寫入限制執行，不走施工方的處置。 | 已修正 |
+
+## 第 2 回合
+
+| 項目 | 內容 |
+| --- | --- |
+| 議題 | AUTO-23307 規範指引的初版痛點修正 |
+| 分支 | `AUTO-23307_f_GuidelinePainPointFix` |
+| 比對基準 | 分支起點 `e7e0601f`；上回合受審 HEAD `0a788298`；本回合受審 HEAD `6c000ce0`。只審兩個受審 HEAD 之間的差異。 |
+| 工具與模型 | GitHub Copilot CLI 1.0.116、gpt-6.2-astra、推理強度 high |
+| 日期 | 2026-12-01 |
+
+### 六段結果
+
+| 段 | 結果與依據 |
+| --- | --- |
+| 1 門檻 | 依請求執行 `Tools\GuidelineCheck\GuidelineCheck.bat -Issue Doc\AUTO-23307`：PASS（35 檔、139 個引用，連結與方向均通過）；`powershell -NoProfile -ExecutionPolicy Bypass -File Doc\AUTO-23307\Check.ps1`：TEST-4、TEST-11 的自動部分均 PASS。兩項結束碼均為 0；無產品 C# 修改，不建置。人工抽查另見 REV-19，不能以自動門檻代替。 |
+| 2 追溯 | 增量為首回合報告 `cd790b5a`、修正與共用 bug 文件 `2fe95c56`（STEP-16）、skill 分工／setup 拆分／DoD 合併 `6c000ce0`（STEP-17）；均在議題範圍。新清單少了從需求往交付物查漏的方向（REV-12），工作目錄的新歸屬也未同步到所有主文件（REV-18）。 |
+| 3 功能正確性 | 以正常入口、缺前置資料、零／一標題、失效片段與無共識的回溯案例走查。舊探針的清除已有失敗條件；回溯的例外、建檔及 worktree 的入口另見 REV-14～REV-16。 |
+| 4 規範 | 依實際 diff 查規範表：兩份 PowerShell 腳本對通用規範，議題文件對文件規範，Plan 與測試對檢查與測試；skill、指引與工具 README 另對規範維護。沒有產品、建置腳本或第三方庫變更。 |
+| 5 設計品質 | 六段清單已集中，setup 四份的主要職責可區分，Claude 工具說明不再向上索取團隊命名。清單合併另改變了必修項的停點（REV-13）；環境規範與 Git 規範應由上層依動作分流，不宜互相反向引用（REV-16）。 |
+| 6 文件 | bug 與 feature 的模板、README 的分段勾選、相容性說明與 release note 草稿均存在。安裝前提、主文件、最終測試結果與對團隊的說明仍有落差（REV-17～REV-21）。依請求，VS Copilot 的人工部分及部署未決不列發現；本回合不是人工 final review 放行。 |
+
+### 前回合 11 項複核
+
+| 原發現 | 受審 HEAD 的結果 |
+| --- | --- |
+| REV-1　每個 STEP 的提交規則 | 通過。在指引與 skill 中，條文只留在 Git 流程的 Commit 一節，施工規則改為引用。 |
+| REV-2　同層引用 | 通過。Goal 的架構需求與 Spec 的架構圖說明都改為「同層不循環」，不再禁止同層單向引用。 |
+| REV-3　Claude 路徑規則 | 通過。Goal 的需求、Plan 的驗證與施工步驟都要求記錄結果並移除探針，不因實測可行就建規則。 |
+| REV-4　bug 與舊議題的檔案定位 | 通過。新 bug 的 Goal、Spec 有專用章節，沿用同一份 Plan 寫 TEST、STEP；接手舊議題時，issue skill 入口明示先依該 README 索引對應舊檔，不必轉檔。 |
+| REV-5　規劃審查對象 | 通過。第 7 階段點名 Plan；階段表明定測試與實作一起審，只沿用第 4 階段的放行條件。 |
+| REV-6　已審內容先停再改 | 原案例通過。回溯先停受影響的 STEP、由人決定，修改後再審；不同情境「尚未審查但命中另一煞車條件」另以提問列於 REV-14。 |
+| REV-7　零／一標題 | 通過。唯讀呼叫受審函式，首次與快取均一致：單標題只接受完整的「規範表」，不接受「規範」；無標題回傳空集合，不拋例外。 |
+| REV-8　行內相對路徑 | 通過。以工具文件為來源，將 `../workflow/git.md` 與 `.github/workflow/git.md` 兩種寫法送入受審解析器，均解析到同一份上層規範。 |
+| REV-9　殘留規則目錄 | 通過。實際工作樹無該目錄，TEST-4 通過；以記憶體輸入執行受審判斷及結果函式，模擬空目錄存在時回報 FAIL，失敗計數為 1，未建立目錄。 |
+| REV-10　工具層不依賴團隊分支格式 | 原問題通過。工具文件只說明預設值與改名能力，提交前改名的規則已歸 Git 流程；從「建立 worktree」能否走到該規則是另一個入口問題（REV-16）。 |
+| REV-11　受託 reviewer 分流 | 通過。本次請求先命中受託分支，使用指定增量；沒有啟動另一位 reviewer，也不走施工方的更新索引、處置或提交步驟。 |
+
+### 四項重點
+
+1. **模組化與單向引用：不通過。** 掃描到的連結沒有向上或同層循環；安裝、建置、執行環境、部署佔位也已分開。人工按步驟閱讀才會發現，建立議題所需的 DoD 來源、建立 worktree 所需的分支規則未從相應入口送達；「照抄清單」的指令則寫了兩次（REV-15、REV-16、REV-19）。
+2. **Copilot CLI 在指定時機取得規範：不通過。** 本 session 已載入常駐檔，從其路由表與實際可見的 skill 逐條追查如下。七個情境都有入口，但開 bug、全新電腦第一次建置、建立 worktree 仍有缺口；這是規範讀取驗證，未實際改產品檔、安裝、建置、建立 worktree 或再委託。
+3. **產出文件有架構：結構通過，最終共識不通過。** 文件規範以表列共同檔案，bug 的 Goal 分現象、重現與影響，Spec 分原因、預期行為與相容性，Plan 共用且要求重現測試。本議題 Goal 按痛點分組、Spec 有分層圖與 REQ 對照、Plan 有測試結果與施工對照；但單讀主文件仍會找錯工作目錄規範、誤判 DoD 的來源或重等 reviewer 選模（REV-18～REV-20）。
+4. **各階段可觸及煞車機制：清單可達，但停點不完全通過。** 常駐清單適用全程；階段 1～3、5～6 的草案與人工標記由流程分工及主文件規範承接，4、7 明定人工放行，8 明定無共識要停，9 回溯、10 review 追溯與處置也各有入口。11～13 由人放行、送 MR、合併及結案；handoff 與 release-note 都未授權逕行 push。例外在回溯把「尚未審查」當成可直接修改的條件，以及新版清單只明訂第一段失敗時停下（REV-14、REV-13）。
+
+| 指定情境 | 僅從常駐路由與 skill 追到的規範及內容 |
+| --- | --- |
+| 修改 `MyCAM\Program.cs` | `coding/rules-by-file.md` 同時命中原始碼與 C# → `coding/general.md` 的編碼、專案約束及 `coding/csharp.md` 的命名與語法；不是畫面檔。 |
+| 修改 `MyCAM\StartupForm.Designer.cs` | 命中上述兩列及畫面列 → 另讀 `coding/ui-style.md` 的 Designer 與版面規則；完成前從 `coding/testing.md` 查建置、UICheck 與何時加跑 runtime。 |
+| 「開議題」處理 bug | `issue/SKILL.md` → `workflow/issue.md` 階段表、`workflow/git.md` 分支、`docs/issue.md` 的 README 與 bug 骨架；規劃讀 `coding/testing.md`，施工先確認重現測試在修正前失敗。建立 README 當下缺 DoD 清單入口（REV-15）。 |
+| 「自我 review」 | `issue/SKILL.md` 階段 10 → `review/SKILL.md` 自己 review → `workflow/review.md` 的清單、報告與處置；清單再導向 `coding/testing.md` 與 `coding/rules-by-file.md`。草稿由 `release-note/SKILL.md` 導向 `workflow/git.md`。 |
+| 「委託 review」 | `review/SKILL.md` → `review/delegate.md`；施工方讀 `request-template.md`、`tools/copilot-cli.md`，使用同目錄的 `Invoke-CopilotReview.ps1`。受託端以請求檔指定的清單、提交及權限為準，不接手處置。 |
+| 新電腦第一次建置 | 安裝與建置兩列 → `setup/install.md` 的 VS／v143、`setup/build.md` 的方案組態與 `Build.bat`；若亦為新 clone，工作目錄列另導向 `setup/workspace.md` 的 DLL、Custom 與首次建置後的 `CopyRef.bat`。安裝文件沒有列出 C# 目標套件（REV-17）。 |
+| 建立新的 worktree | 直接命中 `setup/workspace.md`，再依連結讀 `setup/build.md`；若指定 Claude Code，其工具文件也導回 workspace。這些路徑可完成環境準備，卻不會走到 `workflow/git.md` 的 worktree 提交前改名規則（REV-16）。 |
+
+### 發現
+
+| REV | 段 | 嚴重度 | 位置 | 說明 | 處置 |
+| --- | --- | --- | --- | --- | --- |
+| REV-12 | 2 | 必修 | `.github/workflow/review.md:24` | 合併後只從已有的程式、測試往回追，不再查舊清單要求的「每個 REQ、SPEC 都有實作與測試」；整條已核准的需求若沒有 STEP 也沒有 TEST，現有項目仍可全勾。請在追溯段恢復正向覆蓋檢查，與反向的範圍檢查並列。 | 待處置 |
+| REV-13 | 5 | 必修 | `.github/workflow/review.md:9` | 原規則是前一段的必修未解決就不進入耗費人力的後段，新文只在第 1 段未通過時停止；例如第 2 段發現整條需求漏作，仍可要求人進行實機驗證。DEC-46 決定合併清單，沒有取消後續各段的停點；請保留原停點並區分可繼續的靜態檢查。 | 待處置 |
+| REV-14 | 3 | 提問 | `.github/workflow/issue.md:44` | REV-6 解決的是「已審內容先停再改」，但新括號允許尚未審查時直接改；若新增的測試草案牽涉更改既有測試工具，仍獨立命中 DEC-22 的工具異動條件。是否將這個例外限定為「未審查且不涉及其他無共識的重點對象」，避免跳過人工決定？ | 待處置 |
+| REV-15 | 3 | 必修 | `.claude/skills/issue/SKILL.md:9`、`.github/docs/issue.md:279` | 建立議題只要求讀 Git 分支及議題文件第 1、6 節，README 範本的 DoD 只有佔位文字；照指定章節建立 bug 或 feature，都無從照抄六段與 final review 項目。請由建立步驟導向議題流程第 5 節的 DoD 入口，不在範本複製清單或增加反向依賴。 | 待處置 |
+| REV-16 | 3 | 必修 | `.github/copilot-instructions.md:75`、`.github/workflow/git.md:59` | 直接說「建立新 worktree」只讀到環境準備；工具若建立預設分支，從這個入口到提交前都沒有指向新增的改名規則。請在上層區分「建立 worktree」與「準備既有工作目錄」，建立時經 issue／Git 的 Worktree 節再讀 workspace，保留工具層不向上引用的修正。 | 待處置 |
+| REV-17 | 6 | 建議 | `.github/setup/install.md:5` | 全新電腦的安裝入口只列 VS 和 v143，但 `MyCAM.csproj` 目標是 .NET Framework 4.8.1，直接參考的 `CommonData.csproj` 是 4.8；只選 C++ 元件並不能保證預設 C# 建置有兩套參考組件。建議在安裝檔列出 .NET 桌面開發與兩版 targeting pack 的確認方式，不把安裝步驟搬回建置檔。 | 待處置 |
+| REV-18 | 2 | 必修 | `Doc/AUTO-23307/Goal.md:155`、`Doc/AUTO-23307/Spec.md:122`、`Doc/AUTO-23307/Plan.md:105` | STEP-17 已把新工作目錄準備移至 workspace，REQ-10 和 SPEC-14 仍指定 build；TEST-10 的方法也只讀 build，卻要驗收四份 setup 的內容。請按 DEC-45 的四份分工同步需求、規格與抽查方法，讓只讀主文件的人能找到並驗收正確檔案。 | 待處置 |
+| REV-19 | 1 | 必修 | `Doc/AUTO-23307/Plan.md:160`、`.github/workflow/issue.md:49`、`.github/workflow/review.md:7` | TEST-3 的通過依據說 DoD 只在 issue，與同表 TEST-6 和實際的 review 清單相反；兩份流程又都指示「README 照抄並逐項勾選」。請讓 issue 只導向清單，保留單一操作指示，並用搬移後的實際來源重做及回填抽查。 | 待處置 |
+| REV-20 | 6 | 必修 | `Doc/AUTO-23307/README.md:26`、`Doc/AUTO-23307/Plan.md:172` | 本增量已提交第一回合報告及修正，交接也明列第二回合進行中，TEST-15 的最終結果卻仍是「待人決定模型」；接手人無法判斷要重新委託，還是只須驗收。請施工方依實際返回狀態、異動範圍及其餘子項回填，未驗證的部分單列，不直接改成全部通過。 | 待處置 |
+| REV-21 | 6 | 建議 | `Doc/AUTO-23307/README.md:87` | Release Note 仍告訴團隊「feature 與 bug 兩套結構」，沒有說明 DEC-42 已取消兩套檔案組合，讀者可能繼續另建 `Bug.md`。建議直接寫「共用 Goal、Spec、Plan；bug 只換 Goal、Spec 的章節」，再保留測試與實作規劃合併的說明。 | 待處置 |
