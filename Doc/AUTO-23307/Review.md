@@ -6,6 +6,7 @@
 | --- | --- | --- | --- |
 | 第 1 回合 | Copilot CLI、gpt-6.2-astra、high | 11（必修 10、建議 1） | 全部已修正（DEC-43）；REV-4 回溯至 SPEC-15 |
 | 第 2 回合 | Copilot CLI、gpt-6.2-astra、high | 10（必修 7、建議 2、提問 1）；前回合 11 項複核通過 | 全部已修正（DEC-47） |
+| 第 3 回合 | Copilot CLI、gpt-6.2-astra、high | 4（必修 1、建議 1、提問 2）；前回合 10 項複核 | 待處置 |
 
 ## 第 1 回合
 
@@ -128,3 +129,65 @@
 | REV-19 | 1 | 必修 | `Doc/AUTO-23307/Plan.md:160`、`.github/workflow/issue.md:49`、`.github/workflow/review.md:7` | TEST-3 的通過依據說 DoD 只在 issue，與同表 TEST-6 和實際的 review 清單相反；兩份流程又都指示「README 照抄並逐項勾選」。請讓 issue 只導向清單，保留單一操作指示，並用搬移後的實際來源重做及回填抽查。 | 已修正 |
 | REV-20 | 6 | 必修 | `Doc/AUTO-23307/README.md:26`、`Doc/AUTO-23307/Plan.md:172` | 本增量已提交第一回合報告及修正，交接也明列第二回合進行中，TEST-15 的最終結果卻仍是「待人決定模型」；接手人無法判斷要重新委託，還是只須驗收。請施工方依實際返回狀態、異動範圍及其餘子項回填，未驗證的部分單列，不直接改成全部通過。 | 已修正 |
 | REV-21 | 6 | 建議 | `Doc/AUTO-23307/README.md:87` | Release Note 仍告訴團隊「feature 與 bug 兩套結構」，沒有說明 DEC-42 已取消兩套檔案組合，讀者可能繼續另建 `Bug.md`。建議直接寫「共用 Goal、Spec、Plan；bug 只換 Goal、Spec 的章節」，再保留測試與實作規劃合併的說明。 | 已修正 |
+
+## 第 3 回合
+
+| 項目 | 內容 |
+| --- | --- |
+| 議題 | AUTO-23307 規範指引的初版痛點修正 |
+| 分支 | `AUTO-23307_f_GuidelinePainPointFix` |
+| 比對基準 | 分支起點 `e7e0601f`；本回合只審上回合受審 HEAD `6c000ce0` 到受審 HEAD `32a1837b` 的增量。 |
+| 工具與模型 | GitHub Copilot CLI 1.0.116、gpt-6.2-astra、推理強度 high |
+| 日期 | 2026-12-01 |
+
+### 六段結果
+
+| 段 | 結果與依據 |
+| --- | --- |
+| 1 門檻 | `Tools\GuidelineCheck\GuidelineCheck.bat -Issue Doc\AUTO-23307`：PASS（35 檔、141 個引用；連結與方向均通過）。`powershell -NoProfile -ExecutionPolicy Bypass -File Doc\AUTO-23307\Check.ps1`：TEST-4、TEST-11 的自動部分均 PASS；兩項結束碼均為 0。增量沒有產品 C# 修改，不建置；自動門檻通過不等於整份 DoD 通過。 |
+| 2 追溯 | `40233cf1` 提交第 2 回合報告，`32a1837b` 提交其處置、索引與 STEP-18。Spec 文末涵蓋 REQ-1～REQ-11，Plan 文末對 SPEC-1～SPEC-29 均列 TEST、STEP；反查本次修改可對到 DEC-47 核定的十項修正，無範圍外產品或工具變更。新安裝條件的驗收缺口見 REV-22。 |
+| 3 功能正確性 | 以七個正常入口、Designer 同時命中多列、空白 README 的 DoD 佔位、未審草案涉及既有測試工具等情境走查。新議題使用 worktree 的路徑通過；已有交接記錄時有不同分流（REV-23）。本次沒有新增檔案控制代碼、程序或暫存探針；議題以舊檔清除對應資源釋放，TEST-4 通過。 |
+| 4 規範 | 依實際 diff 查規範表：議題文件對 `docs/issue.md`，Plan 的測試另對 `coding/testing.md`；常駐檔、skill、流程與安裝指引對 `docs/guideline.md`。報告索引的 10 項與第 2 回合明細相符（必修 7、建議 2、提問 1），沒有改寫第 1 回合。 |
+| 5 設計品質 | 抽查 DoD 清單、照抄指令、分支命名及環境準備，條文各有歸屬；工具層不必回頭查上層才能理解安裝或建置指令。REV-23 是讀取時機，不是連結方向錯誤。 |
+| 6 文件 | Bug 骨架、相容性說明、release note 草稿與後續處理的分類均可定位。第 2 回合已結束，README 卻仍指向該回合；TEST-15 的整項結果也未交代剩餘子項（REV-24、REV-25）。依請求，VS Copilot 人工部分及部署未決不列發現；本回合不代替人工放行。 |
+
+### 第 2 回合修正複核
+
+| 原發現 | 受審 HEAD 的結果 |
+| --- | --- |
+| REV-12 正向覆蓋 | 通過。追溯段與本議題 README 都要求從每個 REQ、SPEC 找 STEP 與 TEST；不再只查已有交付物的來源。 |
+| REV-13 前段必修的停點 | 通過。追溯段若發現需求漏作而列必修，只能續做 AI 靜態檢查，不能要求人進行後段實機驗證。 |
+| REV-14 未審草案的例外 | 通過。即使草案尚未審查，更改既有測試工具仍命中常駐清單，不能直接修改。 |
+| REV-15 建立 README 時取得 DoD | 通過。建立步驟明指議題流程的 DoD 節；順著連結可取得六段項目與 final review 項目，不必從空白範本猜。 |
+| REV-16 建立 worktree 的入口 | 新議題案例通過。常駐路由先進 `issue`，建立步驟讀到 Git 的 worktree 節及提交前改名規則；接手既有議題是另一個入口條件（REV-23）。 |
+| REV-17 新電腦的 C# 元件 | 通過。安裝指引明列 .NET 桌面開發及兩版 targeting pack，可對上 `MyCAM.csproj` 的 4.8.1 與 `CommonData.csproj` 的 4.8。 |
+| REV-18 工作目錄文件的歸屬 | 通過。REQ-10、SPEC-14 均指向 workspace；TEST-10 的方法已涵蓋四份 setup 文件，不再只讀 build。 |
+| REV-19 DoD 單一來源 | 通過。六段與 final review 項目在 `workflow/review.md`；「README 照抄」的操作指令僅留在 `workflow/issue.md`。TEST-3 已改記這兩個來源的不同職責。 |
+| REV-20 委託測試的狀態 | 委託子項通過：Plan 已據兩回合結果記錄 HEAD、分支及異動範圍，不再等待選模。整項 TEST-15 仍為「部分通過」，剩餘驗收能否辨識見 REV-25。 |
+| REV-21 Bug 文件的團隊說明 | 通過。Release Note 已明說兩類議題共用 Goal、Spec、Plan，bug 只換前兩份的章節，與骨架一致。 |
+
+### 四項重點
+
+1. **模組化與單向引用：通過。** 安裝元件在 install、建置命令在 build、未追蹤 DLL 與 `CopyRef.bat` 的執行時機在 workspace，deploy 只佔位。從建立步驟能向下取得 Git 命名與環境準備，從 DoD 入口能讀到清單；沒有用純名稱藏起反向依賴，也沒有在 skill 或 setup 重建清單。
+2. **Copilot CLI 在指定時機取得規範：新議題的七條路徑通過；既有議題另建 worktree 的情況不通過。** 下表只從本 session 已載入的常駐路由與 skill 往下追，已核對目的檔與指定章節；未修改情境檔、建置、建立 worktree 或再委託 reviewer。這不是 VS Copilot 的驗證。
+3. **產出文件有架構：結構通過，驗收資訊不完全通過。** `docs/issue.md` 以檔案與審查點對照，bug 的 Goal 分現象、重現與影響，Spec 分原因與預期行為，沿用同一 Plan 並要求重現測試。本議題 Goal 按痛點分組，Spec 有分層圖與 REQ 對照，Plan 分測試結果、施工與 SPEC 對照；工作目錄歸屬已一致，但單讀 Plan 還不能判斷 TEST-15 哪項未驗證。
+4. **各階段可觸及煞車機制：通過。** 階段 1～3、5～6 由常駐清單、流程分工與主文件標記判斷哪些事交人決定；4、7 明定等人放行；8 遇無共識只停受影響的 STEP；9 回溯先判斷是否可改；10 的 review 要查 DEC 並保留必修停點。11～13 由人放行、送 MR、合併與結案；受託 reviewer 不處置，`handoff` 交代未決事項、`release-note` 只交付 MR 內容，兩者都不授權自行 push。
+
+| 指定情境 | 從常駐路由或 skill 實際追到的規範 |
+| --- | --- |
+| 修改 `MyCAM\Program.cs` | `coding/rules-by-file.md` 命中原始碼與 C# 兩列 → `coding/general.md` 的編碼、專案約束，以及 `coding/csharp.md` 的格式、命名與語法。 |
+| 修改 `MyCAM\StartupForm.Designer.cs` | 同上，再命中畫面列 → `coding/ui-style.md` 的 Designer 與版面規則；完成前從 `coding/testing.md` 讀到 Debug／Release、UICheck 及何時加跑 runtime。 |
+| 「開議題」處理 bug | `issue/SKILL.md` → `workflow/issue.md`、`workflow/git.md`、`docs/issue.md`；建立 README 時由流程的 DoD 節讀到 `workflow/review.md`。規劃再讀 `coding/testing.md`，重現測試須在修正前失敗。 |
+| 「自我 review」 | `issue/SKILL.md` 階段 10 → `review/SKILL.md` 自己 review → `workflow/review.md` 六段、報告與處置；清單連到檢查表與規範表。草稿另由 `release-note/SKILL.md` 讀 `workflow/git.md`。 |
+| 「委託 review」 | `review/SKILL.md` → `review/delegate.md` → 請求範本、`Invoke-CopilotReview.ps1` 及 `tools/copilot-cli.md`。受託端以請求檔限定的提交與權限執行，不走施工方的處置。 |
+| 新電腦第一次建置 | 安裝與建置路由 → `setup/install.md` 的工作負載、目標套件與 v143，`setup/build.md` 的組態與 `Build.bat`；新 clone 另讀 `setup/workspace.md`，區分建置前的 DLL 準備與建置後的 `CopyRef.bat`。 |
+| 建立新的 worktree | 常駐路由 → `issue/SKILL.md` 建立階段 → `workflow/git.md` 的分支與 worktree 兩節 → `setup/workspace.md` 的新目錄準備；已有 README 而依交接跳到施工階段時不經這一步。 |
+
+### 發現
+
+| REV | 段 | 嚴重度 | 位置 | 說明 | 處置 |
+| --- | --- | --- | --- | --- | --- |
+| REV-22 | 2 | 建議 | `Doc/AUTO-23307/Plan.md:105`、`Doc/AUTO-23307/Plan.md:106` | TEST-10 雖改為通讀四份 setup，安裝的通過條件仍只查 VS 與 v143；刪掉這次新增的 .NET 桌面工作負載或任一目標套件，照表仍可判通過。建議讓既有抽查核對 C# 專案的目標版本與安裝清單，不必另建測試。 | 待處置 |
+| REV-23 | 3 | 提問 | `.claude/skills/issue/SKILL.md:7`、`.claude/skills/issue/SKILL.md:9` | DEC-47 決定建立 worktree 要經 `issue` 讀 Git 規則，但為已有 README、交接在階段 8 的議題另建 worktree 時，入口要求從交接步驟繼續，只有階段 1 會讀 Git 的 worktree 節。是否讓「建立 worktree」先讀該節及環境準備，再回原階段，不必重新建立議題？ | 待處置 |
+| REV-24 | 6 | 必修 | `Doc/AUTO-23307/README.md:8`、`Doc/AUTO-23307/README.md:23`、`Doc/AUTO-23307/README.md:26` | 本增量已提交第 2 回合報告及 STEP-18，交接入口卻仍分別寫「等人確認後跑第 2 回合」、「STEP-1～STEP-17」與「第 2 回合增量 review 進行中」。只讀 README 的新 session 會重啟已完成的回合；請同步狀態與下一步，保留真正待人工的事項，不代填審查通過。 | 待處置 |
+| REV-25 | 6 | 提問 | `Doc/AUTO-23307/Plan.md:172` | DEC-47 要求依實際結果回填；這次已確認委託完成，但整項仍列「部分通過」，且備註沒有對應方法第 2 子項「以 issue 做測試驗證、自我 review 並勾選 DoD」的結果。該子項是未驗證、已做但受人工待辦阻擋，還是另有剩項？建議在同列點名未完成項與接手者，以免再重跑已完成的委託。 | 待處置 |
