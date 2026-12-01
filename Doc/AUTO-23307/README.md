@@ -15,6 +15,7 @@
 | [Spec.md](Spec.md) | 規格（SPEC）：目標目錄、檔案去向、各規範檔的決策重點、相容性異動 |
 | [Plan.md](Plan.md) | 規劃：測試（TEST）與實作（STEP） |
 | [Discussion.md](Discussion.md) | 討論決策（DEC） |
+| [Review.md](Review.md) | Review 回合與發現（REV） |
 | [FollowUp.md](FollowUp.md) | 後續處理（TODO） |
 
 ## 交接
