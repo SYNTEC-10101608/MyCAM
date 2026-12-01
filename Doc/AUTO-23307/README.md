@@ -80,16 +80,13 @@
 
 ## Release Note
 
-1. 修改 開發規範改依主題分資料夾（`coding/`、`docs/`、`workflow/`、`setup/`、`tools/`），只保留一份常駐指引，並新增依修改的檔案查規範的規範表與檢查表。
-2. 修改 議題流程改為 13 個階段與規格審查、規劃審查、final review 三個審查點，取消 S/M/L 分級；議題文件的 feature 與 bug 共用 Goal、Spec、Plan，bug 只換 Goal、Spec 的章節，測試與實作規劃合併為 `Plan.md`。
-3. 新增 重點對象清單，統一 AI 需先由人決定的項目。
-4. 修改 AI 協作的 skill 改為流程步驟：`issue-start` 改名為 `issue`，`ai-tools-review` 併入 `review`，新增交接用的 `handoff`；交接改寫在議題 `README.md` 並提交，取消 `SESSION.md`。
-5. 新增 指引檢查工具 `Tools/GuidelineCheck`，檢查連結有效與引用方向。
-6. 修改 UICheck 的使用說明與截圖環境併入 `Tools/UICheck/README.md`。
-7. 修改 第三方依賴 `reference/` 的異動改為須在規格寫明的相容性異動，不再禁止修改；分支後綴不限定格式。
+1. 修改 開發規範依主題重新整理，只保留一份常駐指引，並依修改的檔案指出要讀的規範與要跑的檢查。
+2. 修改 議題流程改為固定階段與三個審查點，取消分級，議題文件改為 feature 與 bug 共用的一組結構。
+3. 新增 AI 需先由人決定的項目清單。
+4. 修改 AI 協作的 skill 改為依流程步驟進行，交接改寫在議題文件。
+5. 新增 指引檢查工具。
+6. 修改 放寬第三方依賴異動與分支命名的限制。
 
 MR 說明另附：
 
-1. 指引路徑全部改變，新舊對照見 [Spec.md](Spec.md) 2.2 節；個人設定或進行中的分支引用 `.github/team/`、`.github/project/`、`.github/instructions/` 的，合併後各自更新。
-2. Skill 以名稱呼叫的改用新名稱：`issue-start` → `issue`，`ai-tools-review` → `review`（以說法觸發不受影響）。
-3. 既有的 `SESSION.md` 內容自行搬到議題 `README.md` 的交接一節；依舊流程進行中的議題維持舊結構到結案。
+1. 指引路徑與 skill 名稱改變，個人設定與進行中的分支合併後各自更新；新舊對照見 [Spec.md](Spec.md) 2.2 節。
