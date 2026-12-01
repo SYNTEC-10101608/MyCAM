@@ -92,12 +92,9 @@ foreach( $szFile in @( 'CLAUDE.md', 'Tools/UICheck/README.md' ) ) {
 	}
 }
 
-# .claude/rules/ exists only when TEST-16 found path rules usable
+# path rules are not used (DEC-40); an empty folder or a leftover probe also fails
 if( Test-Path -LiteralPath '.claude/rules' ) {
-	$noteList.Add( ".claude/rules/: $( ( Get-Files '.claude/rules' ) -join ', ' )" )
-}
-else {
-	$noteList.Add( '.claude/rules/ does not exist' )
+	$failList.Add( ".claude/rules/ exists: $( ( Get-Files '.claude/rules' ) -join ', ' )" )
 }
 
 # old paths and names may stay only in issue documents under Doc/ (DEC-25)

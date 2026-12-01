@@ -17,7 +17,7 @@ flowchart TD
     B --> D
 ```
 
-引用只往下；同層中具體規範可引用通用規範，反向不行（DEC-9.2）。
+引用只往下；同層之間不得形成循環引用（DEC-9.2、DEC-37）。
 
 ### 1.2 各時機怎麼讀到規範
 
@@ -120,7 +120,7 @@ Tools/GuidelineCheck/           指引的長期檢查：GuidelineCheck.bat、Gui
 
 ### 2.6 議題文件規範
 
-1. **文件結構**：`docs/issue.md` 規定 feature 為 README、Goal、Spec、Plan，附錄 Discussion、Review，另有 FollowUp；bug 為 README 加一份主文件，章節為問題現象與重現方式、問題原因、測試規劃、修正方式、相容性異動、後續處理（DEC-16.3）。README 範本依 DEC-20.11，交接一節取代 `SESSION.md`。bug 的主文件命名為 `Bug.md`，並寫明兩個審查點各讀哪幾節（DEC-41）。`SPEC-15`
+1. **文件結構**：`docs/issue.md` 規定 feature 與 bug 使用同一組檔案：README、Goal、Spec、Plan，附錄 Discussion、Review，另有 FollowUp；bug 只在 Goal、Spec 改用對應章節（問題現象與重現方式、影響範圍；問題原因、修正後的預期行為），骨架範本附兩種版本（DEC-42，取代 DEC-16.3 的獨立結構）。README 範本依 DEC-20.11，交接一節取代 `SESSION.md`。`SPEC-15`
 2. **寫法**：`docs/issue.md` 規定主文件自足；項目以粗體主題開頭，編號放行尾，與上游的對照集中在文末對照表（DEC-32）；引用附簡述；「需人工確認」標在項目旁，整體聲明依 DEC-26；圖表依內容選用；篇幅不設上限。另附 Goal、Spec、Plan 的骨架範本示範此寫法（DEC-34）。寫明 REQ、SPEC、TEST、STEP 的排序依據，審查後新增的項目接在最後、不重排（DEC-38）。常駐的文件通則只保留跨文件適用的部分。主文件開頭一句說明供哪個審查點；SPEC 的排序中程式依呼叫方向（DEC-41）。`SPEC-16`
 3. **附錄索引**：`Discussion.md`、`Review.md` 開頭各一張索引（DEC 一行結論；回合、發現數、處置摘要），人只在被標記時讀（DEC-20.5）。`SPEC-17`
 4. **`Plan.md`**：取代 `TestPlan.md` 與 `Implementation.md`，分「測試」與「實作」兩節；TEST、STEP 的編號與追溯規則沿用（DEC-20.8）。測試一節先列長期性測試，每項寫加入的規則、規則所在與本議題的執行方式；再列議題限定測試，先靜態後動態、同類依 Spec 順序（DEC-35）。`SPEC-18`

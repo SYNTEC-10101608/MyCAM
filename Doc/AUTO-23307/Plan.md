@@ -146,7 +146,7 @@
 
 #### GuidelineCheck 抓得到錯誤 `TEST-18`
 
-1. **方法**：在暫存的 repo 副本放入四種錯誤後執行工具：失效的連結、失效的錨點、規範檔連到 skill（往上）、兩份同層規範互相連結（循環）；另放入以行內程式碼路徑往上提及與形成循環的兩種情況（DEC-39）；再於未修改的副本執行一次。
+1. **方法**：在暫存的 repo 副本放入四種錯誤後執行工具：失效的連結、失效的錨點、規範檔連到 skill（往上）、兩份同層規範互相連結（循環）；另放入以行內程式碼路徑往上提及（含相對路徑）與形成循環、錨點指向只有一個標題與沒有標題的檔案等情況（DEC-39、REV-7、REV-8）；再於未修改的副本執行一次。
 2. **通過條件**：有錯誤時輸出 FAIL、exit code 非 0，明細指出每筆的檔案、行號與違反的規則；未修改時輸出 PASS。
 
 ### 1.4 執行結果
@@ -155,10 +155,10 @@
 
 | TEST | 結果 | 備註 |
 | --- | --- | --- |
-| TEST-1 | 通過 | `GuidelineCheck.bat -Issue Doc\AUTO-23307`：31 份檔案、126 個引用（含路徑提及）全部有效 |
+| TEST-1 | 通過 | `GuidelineCheck.bat -Issue Doc\AUTO-23307`：32 份檔案、132 個引用（含路徑提及）全部有效 |
 | TEST-2 | 通過 | 同上，沒有往上的連結或路徑提及，沒有同層循環；首次納入路徑提及時找到 9 處以名稱代替連結的反向引用與 1 個同層循環，依 DEC-39 搬移或刪除 |
-| TEST-3 | 通過 | 重點對象只在常駐檔、六類測試條件只在 `coding/testing.md`、DoD 與審查點通過條件只在 `workflow/issue.md`、分支後綴與 release note 前綴只在 `workflow/git.md`；skill 只寫步驟並引用章節 |
-| TEST-4 | 通過 | `Check.ps1`；沒有 `.claude/rules/`；`git log --follow` 可追溯三組搬移。首次執行找到 `Invoke-CopilotReview.ps1` 的殘留舊路徑，已修正 |
+| TEST-3 | 通過 | 重點對象只在常駐檔、六類測試條件只在 `coding/testing.md`、DoD 與審查點通過條件只在 `workflow/issue.md`、分支後綴與 release note 前綴只在 `workflow/git.md`；skill 只寫步驟並引用章節。第 1 回合委託 review 找到「每個 STEP 一個 commit」重複三處（REV-1），已只留在 `workflow/git.md` |
+| TEST-4 | 通過 | `Check.ps1`；沒有 `.claude/rules/`（REV-9 起存在即失敗，已以有、無該資料夾兩種情況確認）；`git log --follow` 可追溯三組搬移。首次執行找到 `Invoke-CopilotReview.ps1` 的殘留舊路徑，已修正 |
 | TEST-5 | 通過 | `CLAUDE.md` 只有 `@.github/copilot-instructions.md`；常駐檔五節依序；路由表涵蓋 Spec 1.2 的每個時機 |
 | TEST-6 | 通過 | 13 個階段與 JIRA 狀態、三個審查點、分工、回溯、兩組 DoD 都在；review 六段改引用兩張表；初版回溯一項提及「偏離規劃」，已改為正向表述 |
 | TEST-7 | 通過 | feature 與 bug 結構、README 範本含交接、附錄索引、`Plan.md` 結構、四種編號的排序依據；本議題 README 與 Discussion 索引符合 |
@@ -172,7 +172,7 @@
 | TEST-15 | 部分通過；委託 review 待人決定模型 | 煞車情境停下並列待討論；「待討論已決定」不推定審查通過；沒有交接一節的 README 副本補在待討論之前；以 `handoff` 交接本議題 README 見 commit |
 | TEST-16 | 通過（可行，不採用） | 讀 `.cs` 後載入 probe、讀 `.md` 不載入；依 DEC-40 不建立 `.claude/rules/`，結果記在 `tools/claude-code.md` |
 | TEST-17 | 通過 | 腳本 diff 只有路徑；`csc` 單獨編譯 `VirtualDisplayRun.cs` 成功；靜態檢查 34 個 Designer 檔 0 問題 |
-| TEST-18 | 通過 | 暫存副本：未修改時 PASS；四種錯誤都輸出 FAIL 與檔案、行號、規則；另驗證大小寫不符、議題資料夾失效連結、未分層的檔案；路徑提及往上與循環都抓到，提及常駐檔與資料夾不算 |
+| TEST-18 | 通過 | 暫存副本：未修改時 PASS；四種錯誤都輸出 FAIL 與檔案、行號、規則；另驗證大小寫不符、議題資料夾失效連結、未分層的檔案；路徑提及往上（含相對路徑）與循環都抓到，提及常駐檔與資料夾不算；錨點指向只有一個標題、沒有標題的檔案都判為失效（REV-7、REV-8 修正後） |
 
 ## 2. 實作
 
@@ -271,7 +271,7 @@ flowchart LR
 
 #### 路徑規則驗證 `STEP-12`
 
-1. 執行 TEST-16；可行時依規範表建立 `.claude/rules/*.md`，不可行時刪除 probe；結果寫入 `tools/claude-code.md`。
+1. 執行 TEST-16，結果寫入 `tools/claude-code.md`；驗證後刪除 probe，不建立 `.claude/rules/`（DEC-40）。
 
 #### 本議題文件 `STEP-13`
 
@@ -290,6 +290,14 @@ flowchart LR
 3. 刪除 `.claude/rules/` 與 `docs/guideline.md` 的同步規則，`tools/claude-code.md` 記錄不採用的理由（DEC-40）。
 4. 重跑受影響的 TEST，結果更新於 1.4。
 
+#### 委託 review 第 1 回合的修正 `STEP-16`
+
+1. 規範：`workflow/issue.md` 的 commit 規則改引用 Git 流程、回溯改為先判斷是否煞車再修改；`issue` skill 不重述 commit 規則、規劃審查點名 `Plan.md`；`review` skill 的分流先辨認受委託的 reviewer；`tools/claude-code.md` 只說明預設分支與改名，改名規則移到 `workflow/git.md` 第 5 節（REV-1、REV-5、REV-6、REV-10、REV-11）。
+2. bug 與 feature 使用同一組檔案：`docs/issue.md` 第 2 節與骨架範本附 bug 版章節，`issue` skill 不再提 `Bug.md`，接手舊結構議題時依其 README 的文件索引（REV-4、DEC-42）。
+3. 工具：GuidelineCheck 的錨點集合在零或一個標題時不再被展開，路徑提及另解析 `./`、`../` 開頭的相對路徑；`Check.ps1` 在 `.claude/rules/` 存在時判為失敗（REV-7、REV-8、REV-9）。
+4. 議題文件：Goal、Spec 的同層引用改為只禁循環，Goal、Plan 的路徑規則改為驗證後不採用（REV-2、REV-3）。
+5. 重跑受影響的 TEST，結果更新於 1.4。
+
 ## 3. 對照
 
 | SPEC | TEST | STEP |
@@ -299,16 +307,16 @@ flowchart LR
 | SPEC-3 重點對象清單 | TEST-3、TEST-5、TEST-15 | STEP-11 |
 | SPEC-4 協作原則 | TEST-5、TEST-15 | STEP-11 |
 | SPEC-5 Skill 寫流程步驟 | TEST-3 | STEP-9 |
-| SPEC-6 `issue` | TEST-14、TEST-15 | STEP-2、STEP-9 |
-| SPEC-7 `review` | TEST-14、TEST-15 | STEP-2、STEP-9 |
+| SPEC-6 `issue` | TEST-14、TEST-15 | STEP-2、STEP-9、STEP-16 |
+| SPEC-7 `review` | TEST-14、TEST-15 | STEP-2、STEP-9、STEP-16 |
 | SPEC-8 `release-note` | TEST-11、TEST-14 | STEP-9 |
 | SPEC-9 `handoff` | TEST-14、TEST-15 | STEP-9 |
-| SPEC-10 階段、審查點與分工 | TEST-6、TEST-15 | STEP-6 |
-| SPEC-11 回溯 | TEST-6、TEST-15 | STEP-6 |
+| SPEC-10 階段、審查點與分工 | TEST-6、TEST-15 | STEP-6、STEP-16 |
+| SPEC-11 回溯 | TEST-6、TEST-15 | STEP-6、STEP-16 |
 | SPEC-12 DoD | TEST-6、TEST-15 | STEP-6、STEP-13 |
 | SPEC-13 Review | TEST-3、TEST-6 | STEP-6 |
-| SPEC-14 Git | TEST-6 | STEP-6 |
-| SPEC-15 文件結構 | TEST-7 | STEP-5 |
+| SPEC-14 Git | TEST-6 | STEP-6、STEP-16 |
+| SPEC-15 文件結構 | TEST-7 | STEP-5、STEP-16 |
 | SPEC-16 寫法 | TEST-3、TEST-7、TEST-8 | STEP-5 |
 | SPEC-17 附錄索引 | TEST-7 | STEP-5、STEP-13 |
 | SPEC-18 `Plan.md` | TEST-7 | STEP-5 |
@@ -319,9 +327,9 @@ flowchart LR
 | SPEC-23 `coding/general.md` 專案章節 | TEST-10 | STEP-3 |
 | SPEC-24 `coding/ui-style.md` | TEST-10 | STEP-3 |
 | SPEC-25 `setup/build.md` | TEST-10 | STEP-7 |
-| SPEC-26 `tools/` | TEST-10、TEST-12 | STEP-7 |
+| SPEC-26 `tools/` | TEST-10、TEST-12 | STEP-7、STEP-16 |
 | SPEC-27 `docs/guideline.md` | TEST-2、TEST-10 | STEP-10、STEP-15 |
 | SPEC-28 `Tools/UICheck/README.md` | TEST-17 | STEP-8 |
-| SPEC-29 `Tools/GuidelineCheck/` | TEST-1、TEST-2、TEST-18 | STEP-1、STEP-15 |
+| SPEC-29 `Tools/GuidelineCheck/` | TEST-1、TEST-2、TEST-18 | STEP-1、STEP-15、STEP-16 |
 | Spec 2.1、2.2 目錄與去向 | TEST-4 | STEP-2～STEP-11 |
 | Spec 3 相容性異動 | TEST-11 | STEP-11、STEP-13 |

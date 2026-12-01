@@ -4,7 +4,7 @@
 
 | 回合 | 工具與模型 | 發現數 | 處置摘要 |
 | --- | --- | --- | --- |
-| 第 1 回合 | Copilot CLI、gpt-6.2-astra、high | 11（必修 10、建議 1） | 待處置 |
+| 第 1 回合 | Copilot CLI、gpt-6.2-astra、high | 11（必修 10、建議 1） | 全部已修正（DEC-43）；REV-4 回溯至 SPEC-15 |
 
 ## 第 1 回合
 
@@ -47,14 +47,14 @@
 
 | REV | 段 | 嚴重度 | 位置 | 說明 | 處置 |
 | --- | --- | --- | --- | --- | --- |
-| REV-1 | 1 | 必修 | `.github/workflow/issue.md:33`、`.claude/skills/issue/SKILL.md:15` | 「每個 STEP 一個 commit」已在 `.github/workflow/git.md:21` 定義，另外兩處又各寫一次；日後只改 Git 規範就會留下不同指令。保留 Git 規範為來源，施工步驟只引用它，並重做 TEST-3 的單一來源抽查。 | 待處置 |
-| REV-2 | 2 | 必修 | `Doc/AUTO-23307/Spec.md:20`、`Doc/AUTO-23307/Goal.md:71` | 兩處仍禁止同層「通用 → 具體」，但 Spec 的維護規格與 DEC-37 已定案為同層只禁循環。審查者會把工具正確放行的單向引用判錯；請同步兩處，不改既定的分層判準。 | 待處置 |
-| REV-3 | 2 | 必修 | `Doc/AUTO-23307/Plan.md:274`、`Doc/AUTO-23307/Goal.md:128` | 兩處仍指示實測可行就建立 Claude 路徑規則；實測確實可行，但 DEC-40 決定不建立，依 STEP-12 重做就會產生 STEP-15 又要刪掉的檔案。請將需求與施工步驟改成驗證後移除探針、保留結果，不重開採用與否的討論。 | 待處置 |
-| REV-4 | 3 | 必修 | `.claude/skills/issue/SKILL.md:11`、`.github/workflow/issue.md:55` | Bug 把 SPEC、TEST、STEP 寫在 `Bug.md`，但從規格審查起，skill、驗證與 DoD 又硬性要求 `Spec.md`、`Plan.md`；接手仍用 `TestPlan.md` 或 README 的舊議題也會找錯檔或被迫轉檔。請依議題類型與現有索引定位審查、執行與記錄的章節，並走一次只有 `Bug.md` 與 README 的流程。 | 待處置 |
-| REV-5 | 3 | 建議 | `.claude/skills/issue/SKILL.md:14` | 即使是 feature，規劃審查的「同第 4 步」也連同「請人審查 Spec」一起帶入，未明示這次要審測試與實作規劃。建議直接點名規劃文件的 TEST、STEP，僅將「等人明確放行」引用同一條審查點規則。 | 待處置 |
-| REV-6 | 3 | 必修 | `.github/workflow/issue.md:42` | 回溯第 1 項先要求修改文件及程式，第 2 項才判斷是否涉及已審內容；例如測試失敗需要改 API 時，照順序會在取得共識前就改動規格。應先判定是否煞車，待人決定後才更新下游並重審，讓未受影響的 STEP 照常進行。 | 待處置 |
-| REV-7 | 3 | 必修 | `Tools/GuidelineCheck/GuidelineCheck.ps1:192`、`Tools/GuidelineCheck/GuidelineCheck.ps1:342` | 用現有單標題 `rules-by-file.md` 呼叫受審函式，回傳的是字串 `規範表`，所以不存在的片段 `#規範` 也通過；無標題的 `issue/SKILL.md` 則回傳空值，無法正常列出壞錨點。請讓快取與非快取分支都保留集合型別、比對完整錨點，並涵蓋零／一標題。 | 待處置 |
-| REV-8 | 3 | 必修 | `Tools/GuidelineCheck/GuidelineCheck.ps1:207` | 在工具文件行內分別寫相對路徑 `../workflow/git.md` 與 repo 根路徑 `.github/workflow/git.md`，同指一個上層檔，受審解析器只回報後者。請相對於來源檔解析明確的相對檔案路徑，再沿用分層檢查；這是可解析的路徑，不是 DEC-39 留給人工抽查的純名稱。 | 待處置 |
-| REV-9 | 3 | 必修 | `Doc/AUTO-23307/Check.ps1:97` | TEST-4 的通過條件要求沒有 `.claude/rules/`，腳本遇到該目錄卻只加 note；若之後留下空目錄或探針檔，這項檢查仍可回報 PASS。應將存在該目錄列入失敗，並用有／無該目錄的案例確認結束碼。 | 待處置 |
-| REV-10 | 5 | 必修 | `.github/tools/claude-code.md:14` | 工具文件要求使用者改成「Git 流程的分支命名」，但名稱格式只在上層 `workflow/git.md`；從工具文件開始操作的人缺少完成步驟的規則，連結檢查也看不見這個依賴。請讓工具文件只說明預設分支與改名能力，把「何時依團隊格式改名」留在開分支的流程。 | 待處置 |
-| REV-11 | 5 | 必修 | `.claude/skills/review/SKILL.md:10` | 「依 REVIEW-REQUEST.md 做 review」不是請求再委託，依「其他說法」會落入自己 review，後續步驟要求更新索引、允許改檔及 commit；與委託範本的 reviewer 權限相反，增量回合也可能拿錯基準。請優先辨認已有請求檔且被指定為 reviewer 的情境，只依請求的提交、範圍與寫入限制執行，不走施工方的處置。 | 待處置 |
+| REV-1 | 1 | 必修 | `.github/workflow/issue.md:33`、`.claude/skills/issue/SKILL.md:15` | 「每個 STEP 一個 commit」已在 `.github/workflow/git.md:21` 定義，另外兩處又各寫一次；日後只改 Git 規範就會留下不同指令。保留 Git 規範為來源，施工步驟只引用它，並重做 TEST-3 的單一來源抽查。 | 已修正 |
+| REV-2 | 2 | 必修 | `Doc/AUTO-23307/Spec.md:20`、`Doc/AUTO-23307/Goal.md:71` | 兩處仍禁止同層「通用 → 具體」，但 Spec 的維護規格與 DEC-37 已定案為同層只禁循環。審查者會把工具正確放行的單向引用判錯；請同步兩處，不改既定的分層判準。 | 已修正 |
+| REV-3 | 2 | 必修 | `Doc/AUTO-23307/Plan.md:274`、`Doc/AUTO-23307/Goal.md:128` | 兩處仍指示實測可行就建立 Claude 路徑規則；實測確實可行，但 DEC-40 決定不建立，依 STEP-12 重做就會產生 STEP-15 又要刪掉的檔案。請將需求與施工步驟改成驗證後移除探針、保留結果，不重開採用與否的討論。 | 已修正 |
+| REV-4 | 3 | 必修 | `.claude/skills/issue/SKILL.md:11`、`.github/workflow/issue.md:55` | Bug 把 SPEC、TEST、STEP 寫在 `Bug.md`，但從規格審查起，skill、驗證與 DoD 又硬性要求 `Spec.md`、`Plan.md`；接手仍用 `TestPlan.md` 或 README 的舊議題也會找錯檔或被迫轉檔。請依議題類型與現有索引定位審查、執行與記錄的章節，並走一次只有 `Bug.md` 與 README 的流程。 | 已修正（回溯至 SPEC-15，DEC-42） |
+| REV-5 | 3 | 建議 | `.claude/skills/issue/SKILL.md:14` | 即使是 feature，規劃審查的「同第 4 步」也連同「請人審查 Spec」一起帶入，未明示這次要審測試與實作規劃。建議直接點名規劃文件的 TEST、STEP，僅將「等人明確放行」引用同一條審查點規則。 | 已修正 |
+| REV-6 | 3 | 必修 | `.github/workflow/issue.md:42` | 回溯第 1 項先要求修改文件及程式，第 2 項才判斷是否涉及已審內容；例如測試失敗需要改 API 時，照順序會在取得共識前就改動規格。應先判定是否煞車，待人決定後才更新下游並重審，讓未受影響的 STEP 照常進行。 | 已修正 |
+| REV-7 | 3 | 必修 | `Tools/GuidelineCheck/GuidelineCheck.ps1:192`、`Tools/GuidelineCheck/GuidelineCheck.ps1:342` | 用現有單標題 `rules-by-file.md` 呼叫受審函式，回傳的是字串 `規範表`，所以不存在的片段 `#規範` 也通過；無標題的 `issue/SKILL.md` 則回傳空值，無法正常列出壞錨點。請讓快取與非快取分支都保留集合型別、比對完整錨點，並涵蓋零／一標題。 | 已修正 |
+| REV-8 | 3 | 必修 | `Tools/GuidelineCheck/GuidelineCheck.ps1:207` | 在工具文件行內分別寫相對路徑 `../workflow/git.md` 與 repo 根路徑 `.github/workflow/git.md`，同指一個上層檔，受審解析器只回報後者。請相對於來源檔解析明確的相對檔案路徑，再沿用分層檢查；這是可解析的路徑，不是 DEC-39 留給人工抽查的純名稱。 | 已修正 |
+| REV-9 | 3 | 必修 | `Doc/AUTO-23307/Check.ps1:97` | TEST-4 的通過條件要求沒有 `.claude/rules/`，腳本遇到該目錄卻只加 note；若之後留下空目錄或探針檔，這項檢查仍可回報 PASS。應將存在該目錄列入失敗，並用有／無該目錄的案例確認結束碼。 | 已修正 |
+| REV-10 | 5 | 必修 | `.github/tools/claude-code.md:14` | 工具文件要求使用者改成「Git 流程的分支命名」，但名稱格式只在上層 `workflow/git.md`；從工具文件開始操作的人缺少完成步驟的規則，連結檢查也看不見這個依賴。請讓工具文件只說明預設分支與改名能力，把「何時依團隊格式改名」留在開分支的流程。 | 已修正 |
+| REV-11 | 5 | 必修 | `.claude/skills/review/SKILL.md:10` | 「依 REVIEW-REQUEST.md 做 review」不是請求再委託，依「其他說法」會落入自己 review，後續步驟要求更新索引、允許改檔及 commit；與委託範本的 reviewer 權限相反，增量回合也可能拿錯基準。請優先辨認已有請求檔且被指定為 reviewer 的情境，只依請求的提交、範圍與寫入限制執行，不走施工方的處置。 | 已修正 |

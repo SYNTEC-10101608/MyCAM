@@ -45,6 +45,8 @@
 | DEC-39 | 反向引用不以名稱代替連結：搬移內容或刪除，GuidelineCheck 也檢查路徑提及 |
 | DEC-40 | 不建立 `.claude/rules/` |
 | DEC-41 | 施工時自行加入的 12 項規則經人確認保留；執行緒併入例外與錯誤處理 |
+| DEC-42 | bug 與 feature 使用同一組檔案，只換 Goal、Spec 的章節；取代 `Bug.md` |
+| DEC-43 | 委託 review 第 1 回合的 11 項發現全部照施工方建議修正 |
 
 ## DEC-1 分支命名
 
@@ -333,9 +335,20 @@
 2. **以下保留**，並寫入 Spec 對應的 SPEC：
    1. 規範檔開頭只寫適用範圍，不寫讀取時機；新增資料夾時同步 GuidelineCheck 的分層（SPEC-27）。
    2. GuidelineCheck 檢查連結大小寫，`.github/` 下不屬於四層的檔案判為失敗（SPEC-29）。
-   3. bug 的主文件為 `Bug.md`，寫明兩個審查點各讀哪幾節（SPEC-15）；主文件開頭一句說明供哪個審查點，SPEC 的排序中程式依呼叫方向（SPEC-16）。
+   3. （bug 的主文件 `Bug.md` 由 DEC-42 撤回）主文件開頭一句說明供哪個審查點，SPEC 的排序中程式依呼叫方向（SPEC-16）。
    4. 交接只保留最新狀態，回覆時附新 session 的開場說法（SPEC-9）。
    5. 回溯修改已審查的內容後，受影響的審查點由人再確認（SPEC-11）。
    6. 「先由人決定」含送 MR（SPEC-3）。
    7. 六類測試條件各附一句說明（SPEC-21）；release note 自我 review 寫草稿、final review 定稿（SPEC-8）；review 說法無法判斷時先問人（SPEC-7）。
 3. **執行緒併入「例外與錯誤處理」**：改為引用六類測試條件後，review 原有的「執行緒」沒有對應的類別；併入既有類別，不增加第七類，避免各處的「六類」連帶修改（SPEC-21）。
+
+## DEC-42 bug 與 feature 的文件結構
+
+1. 考量：委託 review REV-4 指出 bug 的 `Bug.md` 單檔讓 skill、DoD、`coding/testing.md` 寫死的 `Spec.md`、`Plan.md` 對不上；人指出 bug 與 feature 的文件本來就能一一對應，差別只在需求與規格的描述方式，實作規劃與修正方式是同一回事。
+2. **bug 與 feature 使用同一組檔案（README、Goal、Spec、Plan、附錄、FollowUp）**：`Goal.md` 改寫問題現象與重現方式、影響範圍，`Spec.md` 改寫問題原因、修正後的預期行為；`Plan.md` 相同，測試含重現測試。`docs/issue.md` 的骨架範本附 bug 版章節（Spec SPEC-15）。
+3. 取代 DEC-16.3 的獨立結構與 DEC-41 中 `Bug.md` 的命名；流程與 DoD 因此不必區分議題類型。依舊結構建立的議題，依其 README 的文件索引找對應檔案。
+
+## DEC-43 委託 review 第 1 回合的處置
+
+1. 考量：Copilot CLI（gpt-6.2-astra）第 1 回合 11 項發現（必修 10、建議 1），施工方逐項同意並提出修法。
+2. **全部照施工方建議修正**；REV-4 依 DEC-42 處理。修正內容見 `Review.md` 第 1 回合的處置與 Plan STEP-16。

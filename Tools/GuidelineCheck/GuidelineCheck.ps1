@@ -166,8 +166,10 @@ $AnchorCache = @{}
 
 function Get-Anchors( [string]$FullPath )
 {
+	# the leading comma keeps the set as one object: PowerShell would unroll it into a string (one heading, so
+	# Contains becomes a substring match) or $null (no heading)
 	if( $AnchorCache.ContainsKey( $FullPath ) ) {
-		return $AnchorCache[ $FullPath ]
+		return , $AnchorCache[ $FullPath ]
 	}
 	$anchorSet = New-Object 'System.Collections.Generic.HashSet[string]'
 	$countMap = @{}
@@ -189,7 +191,7 @@ function Get-Anchors( [string]$FullPath )
 		}
 	}
 	$AnchorCache[ $FullPath ] = $anchorSet
-	return $anchorSet
+	return , $anchorSet
 }
 
 # Returns the references of a file: @{ Line; Target; Anchor; IsMention }.
@@ -201,15 +203,28 @@ function Get-Links( [string]$FullPath )
 	foreach( $line in ( Get-ProseLines $FullPath ) ) {
 
 		# a file path in inline code is a reference too, otherwise writing the name instead of a link would hide an
-		# upward or cyclic dependency; only existing files count, folders and placeholders only describe the layout
+		# upward or cyclic dependency; only existing files count, folders and placeholders only describe the layout.
+		# Paths from the repository root and paths relative to this file (./ or ../) are both resolved.
 		foreach( $match in [regex]::Matches( $line.Raw, '`([^`\s<>*]+)`' ) ) {
 			$szPath = $match.Groups[ 1 ].Value.Replace( '\', '/' )
-			if( $szPath -notmatch '^(\.github/|\.claude/|Tools/|CLAUDE\.md$)' ) {
+			if( $szPath -cmatch '^(\.github/|\.claude/|Tools/|CLAUDE\.md$)' ) {
+				$szMention = Join-Path $Root $szPath
+			}
+			elseif( $szPath.StartsWith( './' ) -or $szPath.StartsWith( '../' ) ) {
+				$szMention = Join-Path ( Split-Path $FullPath ) $szPath
+			}
+			else {
 				continue
 			}
-			$szMention = Join-Path $Root $szPath
-			if( ( Test-Path -LiteralPath $szMention -PathType Leaf ) -and ( Test-PathExact $szMention ) ) {
+
+			# text such as "file.md:15" is not a path
+			try {
 				$szMention = [System.IO.Path]::GetFullPath( $szMention )
+			}
+			catch {
+				continue
+			}
+			if( ( Test-Path -LiteralPath $szMention -PathType Leaf ) -and ( Test-PathExact $szMention ) ) {
 				$linkList.Add( [pscustomobject]@{ Line = $line.No; Target = $szMention; Anchor = ''; IsMention = $true } )
 			}
 		}

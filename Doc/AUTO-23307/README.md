@@ -5,7 +5,7 @@
 | 分支 | `AUTO-23307_f_GuidelinePainPointFix` |
 | 分支起點 | `e7e0601f`（0.49.0） |
 | 類型 | feature（分級取消，見 DEC-15.7） |
-| 狀態 | 自我 review：STEP-1～STEP-14 完成，等人工測試與委託 review |
+| 狀態 | final review：委託 review 第 1 回合已修正，等人確認後跑第 2 回合 |
 
 ## 文件
 
@@ -20,10 +20,10 @@
 
 ## 交接
 
-1. 目前階段：自我 review。STEP-1～STEP-15 已提交（STEP-15 為 DEC-39、DEC-40 的回溯）（每個 STEP 標 `(STEP-n)`），新規範已生效；`Plan.md` 1.4 節記錄 TEST-1～TEST-18 的結果，AI 可執行的部分全部通過。
+1. 目前階段：final review。STEP-1～STEP-16 已提交（STEP-15 為 DEC-39、DEC-40 的回溯，STEP-16 為委託 review 第 1 回合的修正）（每個 STEP 標 `(STEP-n)`），新規範已生效；`Plan.md` 1.4 節記錄 TEST-1～TEST-18 的結果，AI 可執行的部分全部通過。
 2. 下一步：
    1. 人工測試：TEST-12（VS Copilot 載入）、TEST-13 與 TEST-14 的 VS Copilot 部分，結果寫入 `Plan.md` 1.4 節。
-   2. 委託 review（TEST-15.3）：人決定 Copilot CLI 的模型與推理強度後，依 `review` skill 的 `delegate.md` 執行。
+   2. 委託 review：第 1 回合（gpt-6.2-astra）11 項已全部修正；人確認目錄表與引用關係後，跑第 2 回合增量 review。
    3. 待討論第 1 項（部署流程）決定後，勾完 DoD 自我 review 組，進入 final review。
 3. 注意：
    1. 成員個人設定中的舊路徑由各自更新（Spec 3.1），例如使用者全域 `CLAUDE.md`「記憶」一節引用的 `.github/` 分層。
