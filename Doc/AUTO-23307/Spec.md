@@ -99,29 +99,29 @@ Tools/GuidelineCheck/           指引的長期檢查：GuidelineCheck.bat、Gui
 
 1. **單一常駐入口**：`.github/copilot-instructions.md` 依序為協作原則、重點對象清單、文件通則、專案簡介（含議題編號格式）、路由表；`CLAUDE.md` 只保留 `@.github/copilot-instructions.md`。`SPEC-1`
 2. **路由表**：以「要做的事」列出入口，寫成前置條件（「修改程式碼前，先以 `coding/rules-by-file.md` 查出要讀的規範」），只指到 skill、兩張表、`setup/`、`tools/`、`docs/guideline.md`，不直接列個別 coding 規範檔；不依賴工具的自動載入（DEC-7）。`SPEC-2`
-3. **重點對象清單**：內容為 DEC-22.2 的六類；三個時機的用法與煞車後處理（DEC-22.4、DEC-22.5）寫在清單下；協作原則第 2.1 項改為引用清單，`workflow/issue.md`、`workflow/review.md` 也只引用，「先由人決定」只有這一份依據（DEC-21）。`SPEC-3`
+3. **重點對象清單**：內容為 DEC-22.2 的六類；三個時機的用法與煞車後處理（DEC-22.4、DEC-22.5）寫在清單下；協作原則第 2.1 項改為引用清單，`workflow/issue.md`、`workflow/review.md` 也只引用，「先由人決定」只有這一份依據（DEC-21）。協作原則第 2.1 項的「先由人決定」另含審查點通過、送 MR、合併、push（DEC-41）。`SPEC-3`
 4. **協作原則**：「回覆人時」改為 DEC-24 的四點；新增 session 切換一項，寫 DEC-23 的主動提議時機與「人可隨時要求」，做法引用 `handoff` skill。`SPEC-4`
 
 ### 2.4 Skill
 
 1. **Skill 寫流程步驟**：`SKILL.md` 為 `description` 加依序的步驟；每步寫要做什麼與引用的規範檔章節，不重述條文（DEC-10.2）。`SPEC-5`
 2. **`issue`**：涵蓋建立議題到 final review 前的全部階段，每個階段一步，步驟中寫明何時查規範表與檢查表、何時停在審查點。取代 `issue-start`。`SPEC-6`
-3. **`review`**：合併原 `review` 與 `ai-tools-review`，第一步依使用者說法分流；自己 review 的步驟寫在 `SKILL.md`，委託的步驟在 `delegate.md`，請求檔範本在 `request-template.md`，`Invoke-CopilotReview.ps1` 同資料夾。觸發說法涵蓋原 `ai-tools-review` 的說法（DEC-10.3）。`SPEC-7`
-4. **`release-note`**：步驟引用 `workflow/git.md`；release note 寫入議題 `README.md`，merge 階段組成 MR 說明（DEC-16.4）。`SPEC-8`
-5. **`handoff`**：把目前階段、下一步、未決事項寫入議題 `README.md` 交接一節並 commit；push 先詢問。取代 `SESSION.md`（DEC-11）。`SPEC-9`
+3. **`review`**：合併原 `review` 與 `ai-tools-review`，第一步依使用者說法分流；自己 review 的步驟寫在 `SKILL.md`，委託的步驟在 `delegate.md`，請求檔範本在 `request-template.md`，`Invoke-CopilotReview.ps1` 同資料夾。觸發說法涵蓋原 `ai-tools-review` 的說法（DEC-10.3）。說法無法判斷時先問人（DEC-41）。`SPEC-7`
+4. **`release-note`**：步驟引用 `workflow/git.md`；release note 寫入議題 `README.md`，merge 階段組成 MR 說明（DEC-16.4）。自我 review 寫草稿、final review 後定稿（DEC-41）。`SPEC-8`
+5. **`handoff`**：把目前階段、下一步、未決事項寫入議題 `README.md` 交接一節並 commit；push 先詢問。取代 `SESSION.md`（DEC-11）。交接只保留最新狀態，回覆時附新 session 的開場說法（DEC-41）。`SPEC-9`
 
 ### 2.5 流程規範
 
 1. **階段、審查點與分工**：`workflow/issue.md` 寫 DEC-15.2 的 13 個階段與 JIRA 狀態對照；三個審查點（規格審查、規劃審查、final review），只有人明確表示「審查通過」才算通過，待討論都已決定不等於通過（DEC-31）；DEC-15.6 的分工；指引提升在需求與規格階段決定。刪除分級表與「重新分級」。流程規則寫在本檔、`issue` skill 只寫步驟，因為 DoD 與回溯也被 `review`、`handoff` 引用（DEC-27）。`SPEC-10`
-2. **回溯**：`workflow/issue.md` 寫回溯規則，修改最早受影響的文件，往下更新；已審查內容的修改屬重點對象，依清單停下由人決定。沒有「偏離規劃」（DEC-20.6）。`SPEC-11`
+2. **回溯**：`workflow/issue.md` 寫回溯規則，修改最早受影響的文件，往下更新；已審查內容的修改屬重點對象，依清單停下由人決定。沒有「偏離規劃」（DEC-20.6）。人決定後，受影響的審查點由人再確認（DEC-41）。`SPEC-11`
 3. **DoD**：`workflow/issue.md` 寫兩組 DoD，自我 review 組為 DEC-18.2 的 14 項，final review 組為「再確認自我 review 組、完成人工接手的待辦、處置全部完成」；議題 README 的 DoD 一節照抄兩組並勾選。`SPEC-12`
 4. **Review**：`workflow/review.md` 的段落改為門檻（查檢查表）、追溯、功能正確性、規範（查規範表）、設計品質、文件；功能正確性段引用 `coding/testing.md` 的測試條件清單，不另列（DEC-30）；報告格式與處置規則沿用；涉及重點對象的發現依清單先由人決定。`SPEC-13`
 5. **Git**：`workflow/git.md` 的分支後綴不限定格式（DEC-17）；何時使用 worktree 留在本檔，環境準備改引用 `setup/build.md`；送 MR 與 merge 維持由人執行（DEC-19）。`SPEC-14`
 
 ### 2.6 議題文件規範
 
-1. **文件結構**：`docs/issue.md` 規定 feature 為 README、Goal、Spec、Plan，附錄 Discussion、Review，另有 FollowUp；bug 為 README 加一份主文件，章節為問題現象與重現方式、問題原因、測試規劃、修正方式、相容性異動、後續處理（DEC-16.3）。README 範本依 DEC-20.11，交接一節取代 `SESSION.md`。`SPEC-15`
-2. **寫法**：`docs/issue.md` 規定主文件自足；項目以粗體主題開頭，編號放行尾，與上游的對照集中在文末對照表（DEC-32）；引用附簡述；「需人工確認」標在項目旁，整體聲明依 DEC-26；圖表依內容選用；篇幅不設上限。另附 Goal、Spec、Plan 的骨架範本示範此寫法（DEC-34）。寫明 REQ、SPEC、TEST、STEP 的排序依據，審查後新增的項目接在最後、不重排（DEC-38）。常駐的文件通則只保留跨文件適用的部分。`SPEC-16`
+1. **文件結構**：`docs/issue.md` 規定 feature 為 README、Goal、Spec、Plan，附錄 Discussion、Review，另有 FollowUp；bug 為 README 加一份主文件，章節為問題現象與重現方式、問題原因、測試規劃、修正方式、相容性異動、後續處理（DEC-16.3）。README 範本依 DEC-20.11，交接一節取代 `SESSION.md`。bug 的主文件命名為 `Bug.md`，並寫明兩個審查點各讀哪幾節（DEC-41）。`SPEC-15`
+2. **寫法**：`docs/issue.md` 規定主文件自足；項目以粗體主題開頭，編號放行尾，與上游的對照集中在文末對照表（DEC-32）；引用附簡述；「需人工確認」標在項目旁，整體聲明依 DEC-26；圖表依內容選用；篇幅不設上限。另附 Goal、Spec、Plan 的骨架範本示範此寫法（DEC-34）。寫明 REQ、SPEC、TEST、STEP 的排序依據，審查後新增的項目接在最後、不重排（DEC-38）。常駐的文件通則只保留跨文件適用的部分。主文件開頭一句說明供哪個審查點；SPEC 的排序中程式依呼叫方向（DEC-41）。`SPEC-16`
 3. **附錄索引**：`Discussion.md`、`Review.md` 開頭各一張索引（DEC 一行結論；回合、發現數、處置摘要），人只在被標記時讀（DEC-20.5）。`SPEC-17`
 4. **`Plan.md`**：取代 `TestPlan.md` 與 `Implementation.md`，分「測試」與「實作」兩節；TEST、STEP 的編號與追溯規則沿用（DEC-20.8）。測試一節先列長期性測試，每項寫加入的規則、規則所在與本議題的執行方式；再列議題限定測試，先靜態後動態、同類依 Spec 順序（DEC-35）。`SPEC-18`
 
@@ -134,13 +134,13 @@ Tools/GuidelineCheck/           指引的長期檢查：GuidelineCheck.bat、Gui
    3. 畫面（`*.Designer.cs`、畫面的 `*.cs`、`*.resx`）：`UICheck.bat` 全部通過；新增畫面或改版面另跑 `runtime`。
    4. 使用者可見文字：所有語系的 XML 同步。
    5. 指引與議題文件：`Tools/GuidelineCheck` 通過（連結有效、引用方向單向）；同一規則只寫一處（抽查；條文在常駐的文件通則，本列只寫檢查與通過條件）。常駐內容不設檢查，取捨依 `docs/guideline.md` 的常駐門檻判斷（DEC-36）。
-3. **測試規則**：`coding/testing.md` 寫怎樣算測過與怎麼寫測試（DEC-28、DEC-30）：`SPEC-21`
+3. **測試規則**：`coding/testing.md` 寫怎樣算測過與怎麼寫測試（DEC-28、DEC-30）：六類各附一句說明，例外與錯誤處理含多執行緒（DEC-41）。`SPEC-21`
    1. 測過的定義：檢查表中對應的必跑檢查全部通過，且 `Plan.md` 的每個 TEST 都有最終一次的執行結果。
    2. 每條 SPEC 至少有一個 TEST；測試條件涵蓋合理輸入、不合理輸入、邊界、空值、例外與錯誤處理、資源釋放六類，不適用的寫明理由。
    3. 沒有自動測試時以人工測試表示，寫步驟、預期結果、實際結果。
    4. BUG 重現測試修正前失敗、修正後通過；無法自動化時寫人工步驟與預期結果（由 `process-issue.md` 移入）。
 4. **Claude Code 路徑規則**：在 Plan 的測試中驗證 `.claude/rules/` 搭配 `paths` 能否在修改對應檔案時載入；結果記錄在 `tools/claude-code.md`（DEC-29：做法經人確認）。實測可行但效果有限，且團隊不是都用 Claude Code，不建立 `.claude/rules/`（DEC-40）。`SPEC-22`
-5. **指引檢查工具**：`Tools/GuidelineCheck/` 檢查 `.github/`、`.claude/skills/`、`CLAUDE.md`、`Tools/*/README.md` 與指定議題資料夾的連結與錨點有效，以及引用方向：依常駐、skill、規範、環境與工具四層分類，不得連到上層，同層不得循環引用；行內程式碼中的檔案路徑也算引用，提及常駐檔除外（DEC-39）；輸出 PASS / FAIL 與明細，失敗時 exit code 非 0；`README.md` 寫執行方式、範圍與分層方式。檢查表第 5 列連到 README（DEC-36）。`SPEC-29`
+5. **指引檢查工具**：`Tools/GuidelineCheck/` 檢查 `.github/`、`.claude/skills/`、`CLAUDE.md`、`Tools/*/README.md` 與指定議題資料夾的連結與錨點有效，以及引用方向：依常駐、skill、規範、環境與工具四層分類，不得連到上層，同層不得循環引用；行內程式碼中的檔案路徑也算引用，提及常駐檔除外（DEC-39）；輸出 PASS / FAIL 與明細，失敗時 exit code 非 0；`README.md` 寫執行方式、範圍與分層方式。檢查表第 5 列連到 README（DEC-36）。另檢查連結大小寫與實際檔名一致，`.github/` 下不屬於四層的檔案判為失敗（DEC-41）。`SPEC-29`
 
 ### 2.8 其他規範檔
 
@@ -148,7 +148,7 @@ Tools/GuidelineCheck/           指引的長期檢查：GuidelineCheck.bat、Gui
 2. **`coding/ui-style.md`**：原 UI 風格加上圖示設計（原 `coding-icon-design.md` 成為獨立一節）。`SPEC-24`
 3. **`setup/build.md`**：原 `env-build.md` 全部，加上新工作目錄（clone 或 worktree）的準備；最後一節「部署」只寫「尚未建立」，部署流程於本議題後段討論後補入（DEC-5.9）。`SPEC-25`
 4. **`tools/`**：`vs-copilot.md` 寫必要版本（18.12 以上）、Agent 模式、實際只靠常駐檔與 skill 載入；`copilot-cli.md` 寫安裝、登入、與 VS 載入方式的差異；`claude-code.md` 寫 worktree、`.worktreeinclude`、`CLAUDE.local.md` 的載入。每份開頭寫明不使用該工具的成員不需要讀。`SPEC-26`
-5. **`docs/guideline.md`**：原 `copilot-instructions.md` 的維護方式，改寫為新架構：四種模組與引用方向（往下、同層不循環，DEC-37；由 `Tools/GuidelineCheck/` 檢查；只有常駐內容可以名稱提及，需要反向引用時把內容搬到被引用的一方或刪除，DEC-39）、資料夾分類、常駐門檻、專案章節的寫法、新增規範時只在規範表或檢查表加一列、skill 的寫法（SPEC-5）、指引異動要在議題文件寫明理由。`SPEC-27`
+5. **`docs/guideline.md`**：原 `copilot-instructions.md` 的維護方式，改寫為新架構：四種模組與引用方向（往下、同層不循環，DEC-37；由 `Tools/GuidelineCheck/` 檢查；只有常駐內容可以名稱提及，需要反向引用時把內容搬到被引用的一方或刪除，DEC-39）、資料夾分類、常駐門檻、專案章節的寫法、新增規範時只在規範表或檢查表加一列、skill 的寫法（SPEC-5）、指引異動要在議題文件寫明理由。規範檔開頭只寫適用範圍、不寫讀取時機；新增資料夾時同步 GuidelineCheck 的分層（DEC-41）。`SPEC-27`
 6. **`Tools/UICheck/README.md`**：併入原 `tool-uicheck.md` 的指令與截圖環境；UICheck 腳本註解與執行時訊息中指向 `tool-uicheck.md` 的路徑改指 README，只改路徑與章節號（DEC-33）。`SPEC-28`
 
 ## 3. 相容性異動

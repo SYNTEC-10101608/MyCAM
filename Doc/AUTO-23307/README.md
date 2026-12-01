@@ -23,7 +23,7 @@
 2. 下一步：
    1. 人工測試：TEST-12（VS Copilot 載入）、TEST-13 與 TEST-14 的 VS Copilot 部分，結果寫入 `Plan.md` 1.4 節。
    2. 委託 review（TEST-15.3）：人決定 Copilot CLI 的模型與推理強度後，依 `review` skill 的 `delegate.md` 執行。
-   3. 待討論第 1 項（部署流程）與第 2 項（未經共識的規則）決定後，勾完 DoD 自我 review 組，進入 final review。
+   3. 待討論第 1 項（部署流程）決定後，勾完 DoD 自我 review 組，進入 final review。
 3. 注意：
    1. 成員個人設定中的舊路徑由各自更新（Spec 3.1），例如使用者全域 `CLAUDE.md`「記憶」一節引用的 `.github/` 分層。
    2. Worktree 資料夾與 Remote Control host 名稱仍為舊分支名 `AUTO-23307_f_AICollabProcess_2nd`（DEC-1）。
@@ -32,19 +32,6 @@
 ## 待討論
 
 1. 部署流程規範：架構已預留位置（DEC-5.9），於本議題後段補上（Goal REQ-11）。
-2. 施工時未經共識加入的規則（屬重點對象清單第 1、5 項，當時應煞車）；逐項由人決定保留或撤回，保留的補 DEC 並寫入 Spec：
-   1. `docs/guideline.md` 第 5 節第 1 項：規範檔開頭只寫適用範圍，不寫「何時讀本文件」；已套用，刪除了 `coding/ui-style.md`、`workflow/` 三份、`setup/build.md` 等開頭的讀取時機。
-   2. `docs/guideline.md` 第 2 節第 3 項與 GuidelineCheck：`.github/` 下不屬於四層的檔案判為失敗，新增資料夾時要同步分層。
-   3. GuidelineCheck：連結的大小寫須與實際檔名一致（GitLab 區分大小寫）。
-   4. `docs/issue.md` 第 2.2 節：bug 的主文件命名為 `Bug.md`，以及規格審查、規劃審查各讀哪幾節。
-   5. `docs/issue.md` 第 3 節第 1 項：主文件開頭寫一句說明供哪個審查點。
-   6. `docs/issue.md` 第 5 節第 3.2 項：SPEC 的排序在 DEC-38 之外加了「程式依呼叫方向」。
-   7. `docs/issue.md` 第 6 節第 1 項：交接只保留最新狀態，不寫歷程。
-   8. `workflow/issue.md` 第 4 節第 2 項：回溯修改已審查的內容後，受影響的審查點由人再確認（由舊規範的「重做確認點」改寫）。
-   9. `workflow/review.md` 第 1 節：功能正確性段刪除原有的「執行緒」，只引用六類測試條件，六類中沒有執行緒。
-   10. 常駐協作原則第 2.1 項：先由人決定的項目加了「送 MR」。
-   11. `coding/testing.md` 第 3 節：六類測試條件各自的說明文字（DEC-30 只有類別名稱）。
-   12. Skill 的細節：`release-note` 第 2 步「自我 review 寫草稿、final review 後定稿」；`review` 第 1.3 步「無法判斷說法時先問人」；`handoff` 第 6 步「回覆時給新 session 的開場說法」。
 
 ## DoD
 
