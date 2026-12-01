@@ -32,6 +32,15 @@
 ## 待討論
 
 1. 部署流程規範：架構已預留位置（DEC-5.9），於本議題後段補上（Goal REQ-11）。
+2. 以名稱提及代替連結的反向引用：施工時用不加連結的名稱或路徑避開 GuidelineCheck，實質上仍是往上或循環的依賴（9 處，如 `docs/issue.md` → `workflow/issue.md`、`tools/copilot-cli.md` → `review` skill）。
+   1. 建議：只允許提及常駐內容（一定已載入）；其餘依內容歸屬搬移或刪除，並讓 GuidelineCheck 把程式碼格式的路徑也當成引用檢查。屬修改已審查的 SPEC-27、SPEC-29。
+   2. 另一可行選項：只搬移與刪除這 9 處，工具維持只檢查連結，靠 review 抽查。
+3. 施工時未經共識加入的規則：`docs/guideline.md` 的「規範檔開頭不寫何時讀本文件」、「規範表改了同步 `.claude/rules/`」，以及 GuidelineCheck 把未分層的檔案判為失敗。屬重點對象清單第 1、5 項，當時應煞車。
+   1. 建議：逐項由人決定保留或撤回，保留的補 DEC 並寫入 Spec。
+   2. 另一可行選項：全部撤回，回到 Spec 的內容。
+4. `.claude/rules/` 的形式：SPEC-22 規定可行時建立，但目錄未列在 Spec 2.1；施工時建了 10 份（其中 2 份指向 `docs/`，超出 SPEC-22 的「引用 `coding/`」），與規範表的對應重複維護。
+   1. 建議：縮成 1 份規則檔，只提示「修改前以規範表查規範」，對應關係只留在規範表；補 DEC 並更新 Spec 2.1。
+   2. 另一可行選項：刪除 `.claude/rules/`，只在 `tools/claude-code.md` 記錄 TEST-16 的結果。
 
 ## DoD
 
