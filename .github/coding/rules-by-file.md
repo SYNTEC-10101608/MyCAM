@@ -13,4 +13,3 @@
 | `reference/**` | [通用規範的技術約束](general.md#技術約束) |
 | 測試程式、議題 `Plan.md` 的測試 | [檢查與測試](testing.md) |
 | 議題文件：`Doc/**` | [議題文件](../docs/issue.md) |
-| 指引：`.github/**`、`.claude/skills/**`、`CLAUDE.md`、`Tools/*/README.md` | [規範維護](../docs/guideline.md) |

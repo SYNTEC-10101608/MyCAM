@@ -46,7 +46,7 @@
 
 ## 新工作目錄
 
-新的 clone 或 worktree 第一次建置前的準備；何時使用 worktree 見 Git 流程。
+新的 clone 或 worktree 第一次建置前的準備。
 
 1. 未追蹤的檔案不會出現在新工作目錄，需要由既有的工作目錄複製：`MyCAM/bin/<組態>/` 下的 `FCLTool.dll`、`PostTool.dll` 與 `Custom/`。這些檔案列在 repo 根目錄的 `.worktreeinclude`，Claude Code 建立 worktree 時會自動複製；其他情況手動複製。
 2. 第一次建置後執行 `CopyRef.bat`（見執行期檔案一節）。

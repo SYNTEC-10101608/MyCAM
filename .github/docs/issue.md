@@ -1,6 +1,6 @@
 # 議題文件
 
-議題文件的結構與寫法；各階段何時產出哪份文件、DoD 與審查點見流程規範 `.github/workflow/issue.md`。跨文件適用的寫作規則見常駐的文件通則。
+議題文件的結構與寫法。跨文件適用的寫作規則見常駐的文件通則。
 
 ## 1. 存放
 
@@ -184,12 +184,12 @@
 1. 取代舊結構的 `TestPlan.md` 與 `Implementation.md`，分「測試」與「實作」兩節。
 2. 測試一節先列長期性測試，每項寫加入的規則、規則所在與本議題的執行方式；再列議題限定測試，標明時機（靜態 / 動態）與執行者（自動 / AI / 人工）。TEST 的寫法與測試條件見[檢查與測試](../coding/testing.md)。
 3. 執行結果寫最終一次的結果。
-4. STEP 包含程式、測試、研發文件與指引規範；不列適用規範（寫程式時由規範表查出），不記 commit hash（commit 標示見 Git 規範 `.github/workflow/git.md`）。
+4. STEP 包含程式、測試、研發文件與指引規範；不列適用規範，不記 commit hash。
 
 ## 4. 附錄
 
 1. `Discussion.md`：開頭一張索引（DEC 與一行結論），其後每個 DEC 一節，寫考量與最終決策（粗體）。
-2. `Review.md`：開頭一張索引（回合、發現數、處置摘要），其後每回合一節，格式依 review 規範 `.github/workflow/review.md`。
+2. `Review.md`：開頭一張索引（回合、發現數、處置摘要），其後每回合一節。
 3. 附錄主要供 AI 查詢與事後追蹤；人只在主文件或 AI 標記需人工複查時讀。
 
 ## 5. 編號與追溯
@@ -243,7 +243,7 @@
 
 ## DoD
 
-<照抄 `.github/workflow/issue.md` 的兩組 DoD，逐項勾選>
+<自我 review 與 final review 兩組 DoD，逐項勾選>
 
 ## Release Note
 ```

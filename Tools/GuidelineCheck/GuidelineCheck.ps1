@@ -192,12 +192,28 @@ function Get-Anchors( [string]$FullPath )
 	return $anchorSet
 }
 
-# Returns the references of a file: @{ Line; Target; Anchor }; Target is empty for an anchor in the same file.
+# Returns the references of a file: @{ Line; Target; Anchor; IsMention }.
+# Target is relative to the file, empty for an anchor in the same file; for a mention it is the full path.
 function Get-Links( [string]$FullPath )
 {
 	$linkList = New-Object System.Collections.Generic.List[object]
 	$isClaude = ( Split-Path $FullPath -Leaf ) -ceq 'CLAUDE.md'
 	foreach( $line in ( Get-ProseLines $FullPath ) ) {
+
+		# a file path in inline code is a reference too, otherwise writing the name instead of a link would hide an
+		# upward or cyclic dependency; only existing files count, folders and placeholders only describe the layout
+		foreach( $match in [regex]::Matches( $line.Raw, '`([^`\s<>*]+)`' ) ) {
+			$szPath = $match.Groups[ 1 ].Value.Replace( '\', '/' )
+			if( $szPath -notmatch '^(\.github/|\.claude/|Tools/|CLAUDE\.md$)' ) {
+				continue
+			}
+			$szMention = Join-Path $Root $szPath
+			if( ( Test-Path -LiteralPath $szMention -PathType Leaf ) -and ( Test-PathExact $szMention ) ) {
+				$szMention = [System.IO.Path]::GetFullPath( $szMention )
+				$linkList.Add( [pscustomobject]@{ Line = $line.No; Target = $szMention; Anchor = ''; IsMention = $true } )
+			}
+		}
+
 		foreach( $match in [regex]::Matches( $line.Text, '!?\[[^\]]*\]\(\s*<?([^)\s>]+)>?(?:\s+"[^"]*")?\s*\)' ) ) {
 			$szUrl = $match.Groups[ 1 ].Value
 
@@ -212,12 +228,12 @@ function Get-Links( [string]$FullPath )
 				$szUrl = $szUrl.Substring( 0, $nHash )
 			}
 			$szTarget = [Uri]::UnescapeDataString( $szUrl )
-			$linkList.Add( [pscustomobject]@{ Line = $line.No; Target = $szTarget; Anchor = $szAnchor } )
+			$linkList.Add( [pscustomobject]@{ Line = $line.No; Target = $szTarget; Anchor = $szAnchor; IsMention = $false } )
 		}
 
 		# Claude Code loads the "@path" lines of CLAUDE.md; paths under the home folder are personal and not checked
 		if( $isClaude -and $line.Text -match '^\s*@([^~\s]\S*)\s*$' ) {
-			$linkList.Add( [pscustomobject]@{ Line = $line.No; Target = $Matches[ 1 ]; Anchor = '' } )
+			$linkList.Add( [pscustomobject]@{ Line = $line.No; Target = $Matches[ 1 ]; Anchor = ''; IsMention = $false } )
 		}
 	}
 	return $linkList
@@ -306,7 +322,10 @@ foreach( $szFile in $fileArray ) {
 	foreach( $link in ( Get-Links $szFile ) ) {
 		$nLinkCount++
 		$szWhere = "$szRel`:$( $link.Line )"
-		if( $link.Target -eq '' ) {
+		if( $link.IsMention ) {
+			$szTarget = $link.Target
+		}
+		elseif( $link.Target -eq '' ) {
 			$szTarget = $szFile
 		}
 		else {
@@ -314,7 +333,7 @@ foreach( $szFile in $fileArray ) {
 			$szTarget = [System.IO.Path]::GetFullPath( $szJoined ).TrimEnd( '\' )
 		}
 
-		# link validity
+		# link validity; a mention is only emitted for an existing file
 		if( -not ( Test-PathExact $szTarget ) ) {
 			$linkFailList.Add( "$szWhere  broken link: $( $link.Target )" )
 			continue
@@ -333,9 +352,18 @@ foreach( $szFile in $fileArray ) {
 		if( $nTargetLayer -eq 0 ) {
 			continue
 		}
+
+		# the resident files are always loaded, so naming them is not a dependency
+		if( $link.IsMention -and $nTargetLayer -eq 1 ) {
+			continue
+		}
+		$szKind = 'reference'
+		if( $link.IsMention ) {
+			$szKind = 'path mention'
+		}
 		if( $nTargetLayer -lt $nLayer ) {
 			$szLayers = "$( $LayerName[ $nLayer ] ) -> $( $LayerName[ $nTargetLayer ] )"
-			$dirFailList.Add( "$szWhere  upward reference: $szLayers $szTargetRel" )
+			$dirFailList.Add( "$szWhere  upward $szKind`: $szLayers $szTargetRel" )
 		}
 		elseif( $nTargetLayer -eq $nLayer -and -not $graphMap[ $nLayer ][ $szRel ].ContainsKey( $szTargetRel ) ) {
 			$graphMap[ $nLayer ][ $szRel ][ $szTargetRel ] = $link.Line

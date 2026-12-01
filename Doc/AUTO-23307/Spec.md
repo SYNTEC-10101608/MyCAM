@@ -139,8 +139,8 @@ Tools/GuidelineCheck/           指引的長期檢查：GuidelineCheck.bat、Gui
    2. 每條 SPEC 至少有一個 TEST；測試條件涵蓋合理輸入、不合理輸入、邊界、空值、例外與錯誤處理、資源釋放六類，不適用的寫明理由。
    3. 沒有自動測試時以人工測試表示，寫步驟、預期結果、實際結果。
    4. BUG 重現測試修正前失敗、修正後通過；無法自動化時寫人工步驟與預期結果（由 `process-issue.md` 移入）。
-4. **Claude Code 路徑規則**：在 Plan 的測試中驗證 `.claude/rules/` 搭配 `paths` 能否在修改對應檔案時載入；可行時每份規則檔只有 `paths` 與一行引用 `coding/` 的規範檔，不可行就不建立，並在 `tools/claude-code.md` 記錄結果（DEC-29：做法經人確認）。`SPEC-22`
-5. **指引檢查工具**：`Tools/GuidelineCheck/` 檢查 `.github/`、`.claude/skills/`、`CLAUDE.md`、`Tools/*/README.md` 與指定議題資料夾的連結與錨點有效，以及引用方向：依常駐、skill、規範、環境與工具四層分類，不得連到上層，同層不得循環引用；輸出 PASS / FAIL 與明細，失敗時 exit code 非 0；`README.md` 寫執行方式、範圍與分層方式。檢查表第 5 列連到 README（DEC-36）。`SPEC-29`
+4. **Claude Code 路徑規則**：在 Plan 的測試中驗證 `.claude/rules/` 搭配 `paths` 能否在修改對應檔案時載入；結果記錄在 `tools/claude-code.md`（DEC-29：做法經人確認）。實測可行但效果有限，且團隊不是都用 Claude Code，不建立 `.claude/rules/`（DEC-40）。`SPEC-22`
+5. **指引檢查工具**：`Tools/GuidelineCheck/` 檢查 `.github/`、`.claude/skills/`、`CLAUDE.md`、`Tools/*/README.md` 與指定議題資料夾的連結與錨點有效，以及引用方向：依常駐、skill、規範、環境與工具四層分類，不得連到上層，同層不得循環引用；行內程式碼中的檔案路徑也算引用，提及常駐檔除外（DEC-39）；輸出 PASS / FAIL 與明細，失敗時 exit code 非 0；`README.md` 寫執行方式、範圍與分層方式。檢查表第 5 列連到 README（DEC-36）。`SPEC-29`
 
 ### 2.8 其他規範檔
 
@@ -148,7 +148,7 @@ Tools/GuidelineCheck/           指引的長期檢查：GuidelineCheck.bat、Gui
 2. **`coding/ui-style.md`**：原 UI 風格加上圖示設計（原 `coding-icon-design.md` 成為獨立一節）。`SPEC-24`
 3. **`setup/build.md`**：原 `env-build.md` 全部，加上新工作目錄（clone 或 worktree）的準備；最後一節「部署」只寫「尚未建立」，部署流程於本議題後段討論後補入（DEC-5.9）。`SPEC-25`
 4. **`tools/`**：`vs-copilot.md` 寫必要版本（18.12 以上）、Agent 模式、實際只靠常駐檔與 skill 載入；`copilot-cli.md` 寫安裝、登入、與 VS 載入方式的差異；`claude-code.md` 寫 worktree、`.worktreeinclude`、`CLAUDE.local.md` 的載入。每份開頭寫明不使用該工具的成員不需要讀。`SPEC-26`
-5. **`docs/guideline.md`**：原 `copilot-instructions.md` 的維護方式，改寫為新架構：四種模組與引用方向（往下、同層不循環，DEC-37；由 `Tools/GuidelineCheck/` 檢查）、資料夾分類、常駐門檻、專案章節的寫法、新增規範時只在規範表或檢查表加一列、skill 的寫法（SPEC-5）、指引異動要在議題文件寫明理由。`SPEC-27`
+5. **`docs/guideline.md`**：原 `copilot-instructions.md` 的維護方式，改寫為新架構：四種模組與引用方向（往下、同層不循環，DEC-37；由 `Tools/GuidelineCheck/` 檢查；只有常駐內容可以名稱提及，需要反向引用時把內容搬到被引用的一方或刪除，DEC-39）、資料夾分類、常駐門檻、專案章節的寫法、新增規範時只在規範表或檢查表加一列、skill 的寫法（SPEC-5）、指引異動要在議題文件寫明理由。`SPEC-27`
 6. **`Tools/UICheck/README.md`**：併入原 `tool-uicheck.md` 的指令與截圖環境；UICheck 腳本註解與執行時訊息中指向 `tool-uicheck.md` 的路徑改指 README，只改路徑與章節號（DEC-33）。`SPEC-28`
 
 ## 3. 相容性異動

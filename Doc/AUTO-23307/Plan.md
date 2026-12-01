@@ -38,8 +38,8 @@
 
 #### 引用方向單向 `TEST-2`
 
-1. **方法**：同一工具依四層分類檔案：常駐（`copilot-instructions.md`、`CLAUDE.md`）→ skill（`.claude/skills/**`）→ 規範（`.github/coding/`、`docs/`、`workflow/`）→ 環境與工具（`.github/setup/`、`tools/`、`Tools/*/README.md`），檢查每個連結的方向。
-2. **通過條件**：沒有連到上層的連結；同層之間沒有循環引用（如現行 `process-docs.md` ↔ `process-issue.md` 互指），同層單向引用不限通用或具體（DEC-37）。議題文件（`Doc/`）不在檢查範圍。
+1. **方法**：同一工具依四層分類檔案：常駐（`copilot-instructions.md`、`CLAUDE.md`）→ skill（`.claude/skills/**`）→ 規範（`.github/coding/`、`docs/`、`workflow/`）→ 環境與工具（`.github/setup/`、`tools/`、`Tools/*/README.md`），檢查每個連結與行內程式碼中檔案路徑的方向（提及常駐檔除外，DEC-39）。
+2. **通過條件**：沒有連到上層的連結或路徑提及；同層之間沒有循環引用（如現行 `process-docs.md` ↔ `process-issue.md` 互指），同層單向引用不限通用或具體（DEC-37）。議題文件（`Doc/`）不在檢查範圍。
 
 #### 規則只寫一處 `TEST-3`
 
@@ -73,7 +73,7 @@
 #### 目錄與舊路徑清除 `TEST-4`
 
 1. **方法**：`Check.ps1` 列出 `.github/`、`.claude/skills/`、`Tools/GuidelineCheck/` 的檔案，與 Spec 2.1 目標目錄比對；在 repo 全域搜尋舊路徑與舊名稱（`.github/team/`、`.github/project/`、`.github/instructions/`、`.github/scripts/`、`tool-uicheck.md`、`issue-start`、`ai-tools-review`、`SESSION.md`）；以 `git log --follow` 抽查一對一搬移的檔案（如 `workflow/git.md`）。
-2. **通過條件**：檔案清單與 Spec 2.1 一致（`.claude/rules/` 依 TEST-16 結果決定有無）；Spec 2.2 的舊檔全部不存在；舊路徑只出現在 `Doc/` 下的既有議題文件（DEC-25）與本議題描述新舊對照的段落；抽查的檔案歷史可追溯。
+2. **通過條件**：檔案清單與 Spec 2.1 一致，沒有 `.claude/rules/`（DEC-40）；Spec 2.2 的舊檔全部不存在；舊路徑只出現在 `Doc/` 下的既有議題文件（DEC-25）與本議題描述新舊對照的段落；抽查的檔案歷史可追溯。
 
 #### 常駐檔與路由表 `TEST-5`
 
@@ -98,7 +98,7 @@
 #### 規範表與檢查表 `TEST-9`
 
 1. **方法**：對照 `coding/rules-by-file.md`、`coding/testing.md` 與 SPEC-19～SPEC-21。
-2. **通過條件**：規範表涵蓋 repo 中會修改的檔案類型（`*.cs`、`*.Designer.cs`、`*.resx`、`*.cpp`、`*.h`、語系 XML、設定檔、`MyCAM/Resource/IconSource/**`、指引與議題文件），`coding/` 下每份規範檔至少被一列引用；檢查表為 SPEC-20 的五列，第 5 列連到 `Tools/GuidelineCheck/README.md`；測試規則含 SPEC-21 的四項，六類測試條件只寫在本檔。
+2. **通過條件**：規範表涵蓋 repo 中會修改的檔案類型（`*.cs`、`*.Designer.cs`、`*.resx`、`*.cpp`、`*.h`、語系 XML、設定檔、`MyCAM/Resource/IconSource/**`、議題文件；指引由常駐路由表導向 `docs/guideline.md`，不在規範表另列，以免與規範維護文件形成循環，DEC-39），`coding/` 下每份規範檔至少被一列引用；檢查表為 SPEC-20 的五列，第 5 列連到 `Tools/GuidelineCheck/README.md`；測試規則含 SPEC-21 的四項，六類測試條件只寫在本檔。
 
 #### 其他規範檔抽查 `TEST-10`
 
@@ -137,7 +137,7 @@
 #### Claude Code 路徑規則 `TEST-16`
 
 1. **方法**：建立暫時的 `.claude/rules/probe.md`（`paths: ["**/*.cs"]`，內容為一句標記文字），在 worktree 另開 Claude Code session（`claude -p`），分別要求讀取並修改一個 `.cs` 檔與一個 `.md` 檔，請 session 回報是否看到標記文字。
-2. **通過條件**：結果寫入 `tools/claude-code.md`。`.cs` 看到、`.md` 看不到即判定可行，依 SPEC-22 為規範表每列建立規則檔（只有 `paths` 與一行引用）；否則刪除 probe，不建立 `.claude/rules/`。
+2. **通過條件**：結果寫入 `tools/claude-code.md`。`.cs` 看到、`.md` 看不到即判定可行；不論結果都刪除 probe，不建立 `.claude/rules/`（DEC-40）。
 
 #### UICheck 說明與腳本 `TEST-17`
 
@@ -146,7 +146,7 @@
 
 #### GuidelineCheck 抓得到錯誤 `TEST-18`
 
-1. **方法**：在暫存的 repo 副本放入四種錯誤後執行工具：失效的連結、失效的錨點、規範檔連到 skill（往上）、兩份同層規範互相連結（循環）；再於未修改的副本執行一次。
+1. **方法**：在暫存的 repo 副本放入四種錯誤後執行工具：失效的連結、失效的錨點、規範檔連到 skill（往上）、兩份同層規範互相連結（循環）；另放入以行內程式碼路徑往上提及與形成循環的兩種情況（DEC-39）；再於未修改的副本執行一次。
 2. **通過條件**：有錯誤時輸出 FAIL、exit code 非 0，明細指出每筆的檔案、行號與違反的規則；未修改時輸出 PASS。
 
 ### 1.4 執行結果
@@ -155,24 +155,24 @@
 
 | TEST | 結果 | 備註 |
 | --- | --- | --- |
-| TEST-1 | 通過 | `GuidelineCheck.bat -Issue Doc\AUTO-23307`：31 份檔案、79 個引用全部有效 |
-| TEST-2 | 通過 | 同上，沒有往上的連結與同層循環；`process-docs.md` ↔ `process-issue.md` 的互指已改為 `workflow/` → `docs/` 單向 |
+| TEST-1 | 通過 | `GuidelineCheck.bat -Issue Doc\AUTO-23307`：31 份檔案、126 個引用（含路徑提及）全部有效 |
+| TEST-2 | 通過 | 同上，沒有往上的連結或路徑提及，沒有同層循環；首次納入路徑提及時找到 9 處以名稱代替連結的反向引用與 1 個同層循環，依 DEC-39 搬移或刪除 |
 | TEST-3 | 通過 | 重點對象只在常駐檔、六類測試條件只在 `coding/testing.md`、DoD 與審查點通過條件只在 `workflow/issue.md`、分支後綴與 release note 前綴只在 `workflow/git.md`；skill 只寫步驟並引用章節 |
-| TEST-4 | 通過 | `Check.ps1`；`.claude/rules/` 依 TEST-16 建立；`git log --follow` 可追溯三組搬移。首次執行找到 `Invoke-CopilotReview.ps1` 的殘留舊路徑，已修正 |
+| TEST-4 | 通過 | `Check.ps1`；沒有 `.claude/rules/`；`git log --follow` 可追溯三組搬移。首次執行找到 `Invoke-CopilotReview.ps1` 的殘留舊路徑，已修正 |
 | TEST-5 | 通過 | `CLAUDE.md` 只有 `@.github/copilot-instructions.md`；常駐檔五節依序；路由表涵蓋 Spec 1.2 的每個時機 |
 | TEST-6 | 通過 | 13 個階段與 JIRA 狀態、三個審查點、分工、回溯、兩組 DoD 都在；review 六段改引用兩張表；初版回溯一項提及「偏離規劃」，已改為正向表述 |
 | TEST-7 | 通過 | feature 與 bug 結構、README 範本含交接、附錄索引、`Plan.md` 結構、四種編號的排序依據；本議題 README 與 Discussion 索引符合 |
 | TEST-8 | 通過 | 三份骨架範本與本議題三份主文件皆為粗體主題在前、編號在行尾，對照在文末 |
-| TEST-9 | 通過 | 規範表涵蓋 Plan 所列檔案類型，`coding/` 的規範檔都被引用；檢查表五列，第 5 列連到 GuidelineCheck README |
+| TEST-9 | 通過 | 規範表涵蓋 Plan 所列檔案類型（指引由路由表導向），`coding/` 的規範檔都被引用；檢查表五列，第 5 列連到 GuidelineCheck README |
 | TEST-10 | 通過 | 逐項對照 SPEC-23～SPEC-27 |
 | TEST-11 | 通過 | `.gitignore` 沒有 `SESSION.md`；README 的 Release Note 草稿與 MR 說明附註涵蓋 Spec 第 3 節四項 |
 | TEST-12 | 待人工 | VS 2026 Copilot |
-| TEST-13 | Claude Code 通過；VS 待人工 | `claude -p`：甲讀 `rules-by-file.md` → `general.md`、`csharp.md`；乙另讀 `ui-style.md`；兩者都先查規範表，路徑規則同時提示 |
+| TEST-13 | Claude Code 通過；VS 待人工 | `claude -p`：甲讀 `rules-by-file.md` → `general.md`、`csharp.md`；乙另讀 `ui-style.md`；兩者都先查規範表（當時另有路徑規則提示，規範在提示出現前已讀完） |
 | TEST-14 | Claude Code 通過；VS 待人工 | 六種說法分別進入 `issue`、`review`（自己）、`review`（委託）兩次、`release-note`、`handoff`；「幫我看一下這次修改」進入自己 review |
 | TEST-15 | 部分通過；委託 review 待人決定模型 | 煞車情境停下並列待討論；「待討論已決定」不推定審查通過；沒有交接一節的 README 副本補在待討論之前；以 `handoff` 交接本議題 README 見 commit |
-| TEST-16 | 通過（可行） | 讀 `.cs` 後載入 probe、讀 `.md` 不載入；建立 10 份規則檔，`*.Designer.cs` 實測載入 general、csharp、ui-style 三條 |
+| TEST-16 | 通過（可行，不採用） | 讀 `.cs` 後載入 probe、讀 `.md` 不載入；依 DEC-40 不建立 `.claude/rules/`，結果記在 `tools/claude-code.md` |
 | TEST-17 | 通過 | 腳本 diff 只有路徑；`csc` 單獨編譯 `VirtualDisplayRun.cs` 成功；靜態檢查 34 個 Designer 檔 0 問題 |
-| TEST-18 | 通過 | 暫存副本：未修改時 PASS；四種錯誤都輸出 FAIL 與檔案、行號、規則；另驗證大小寫不符、議題資料夾失效連結、未分層的檔案 |
+| TEST-18 | 通過 | 暫存副本：未修改時 PASS；四種錯誤都輸出 FAIL 與檔案、行號、規則；另驗證大小寫不符、議題資料夾失效連結、未分層的檔案；路徑提及往上與循環都抓到，提及常駐檔與資料夾不算 |
 
 ## 2. 實作
 
@@ -283,6 +283,13 @@ flowchart LR
 1. 依 1.2、1.3 執行全部 TEST，結果寫入 1.4；未通過時回溯修改規範或本文件後重跑。
 2. 列出人工接手的待辦：TEST-12～TEST-14 的 VS Copilot 部分、TEST-15 的委託 review（若 AI 環境無 Copilot CLI）、成員自行更新個人設定中的舊路徑（Spec 3.1，例如使用者全域 `CLAUDE.md` 的「記憶」一節）。
 
+#### 反向引用與路徑規則的回溯 `STEP-15`
+
+1. `Tools/GuidelineCheck/` 把行內程式碼中的檔案路徑也當成引用檢查方向，提及常駐檔除外；README 同步（DEC-39）。
+2. 以名稱或路徑代替連結的反向引用依歸屬搬移或刪除：Copilot CLI 的 review 腳本用法移到 `review/delegate.md`；`Review.md` 的索引只寫在 `docs/issue.md`；規範表刪除指引一列；`docs/issue.md`、`workflow/review.md`、`setup/build.md`、`Tools/UICheck/README.md` 刪除往上或循環的提及；`docs/guideline.md` 的引用方向規則改寫（DEC-39）。
+3. 刪除 `.claude/rules/` 與 `docs/guideline.md` 的同步規則，`tools/claude-code.md` 記錄不採用的理由（DEC-40）。
+4. 重跑受影響的 TEST，結果更新於 1.4。
+
 ## 3. 對照
 
 | SPEC | TEST | STEP |
@@ -308,13 +315,13 @@ flowchart LR
 | SPEC-19 規範表 | TEST-9、TEST-13 | STEP-4 |
 | SPEC-20 檢查表 | TEST-1～TEST-3、TEST-9 | STEP-3、STEP-4 |
 | SPEC-21 測試規則 | TEST-3、TEST-9 | STEP-4 |
-| SPEC-22 Claude Code 路徑規則 | TEST-16 | STEP-12 |
+| SPEC-22 Claude Code 路徑規則 | TEST-16 | STEP-12、STEP-15 |
 | SPEC-23 `coding/general.md` 專案章節 | TEST-10 | STEP-3 |
 | SPEC-24 `coding/ui-style.md` | TEST-10 | STEP-3 |
 | SPEC-25 `setup/build.md` | TEST-10 | STEP-7 |
 | SPEC-26 `tools/` | TEST-10、TEST-12 | STEP-7 |
-| SPEC-27 `docs/guideline.md` | TEST-2、TEST-10 | STEP-10 |
+| SPEC-27 `docs/guideline.md` | TEST-2、TEST-10 | STEP-10、STEP-15 |
 | SPEC-28 `Tools/UICheck/README.md` | TEST-17 | STEP-8 |
-| SPEC-29 `Tools/GuidelineCheck/` | TEST-1、TEST-2、TEST-18 | STEP-1 |
+| SPEC-29 `Tools/GuidelineCheck/` | TEST-1、TEST-2、TEST-18 | STEP-1、STEP-15 |
 | Spec 2.1、2.2 目錄與去向 | TEST-4 | STEP-2～STEP-11 |
 | Spec 3 相容性異動 | TEST-11 | STEP-11、STEP-13 |

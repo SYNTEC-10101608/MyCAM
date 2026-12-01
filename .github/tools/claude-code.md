@@ -7,7 +7,7 @@
 1. 根目錄的 `CLAUDE.md` 以 `@` 引用 `.github/copilot-instructions.md`，與 Copilot 讀同一份常駐檔。
 2. `.claude/skills/` 下的 skill 依使用者的說法觸發，與 Copilot 共用。
 3. 個人偏好寫在 `CLAUDE.local.md`（不進版控）或使用者全域的 `~/.claude/CLAUDE.md`，不改變團隊規範的要求。
-4. 路徑規則：`.claude/rules/*.md` 以 `paths` 指定檔案，Claude Code 讀到符合的檔案後才載入該規則，對話開始時不載入；實測讀 `.cs` 後載入、讀 `.md` 時不載入（2026-11-30，Claude Code 2.1.332）。每份規則檔對應規範表的一列，只有 `paths` 與一行引用規範檔，內容不重寫；這是 Claude 端的輔助，Copilot 仍靠常駐的路由表。
+4. 不使用路徑規則（`.claude/rules/` 搭配 `paths`）：實測可行，讀到符合的檔案後才載入（2026-11-30，Claude Code 2.1.332），但依路由表已會先讀到規範，效果有限；團隊不是都用 Claude Code，規範表以外再維護一份對應也違反只寫一處。
 
 ## 2. Worktree
 

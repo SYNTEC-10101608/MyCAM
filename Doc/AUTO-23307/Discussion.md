@@ -42,6 +42,8 @@
 | DEC-36 | 長期性檢查放 `Tools/GuidelineCheck/`；常駐內容不設檢查 |
 | DEC-37 | 同層引用以「不循環」判斷 |
 | DEC-38 | `docs/issue.md` 寫明各編號的排序依據 |
+| DEC-39 | 反向引用不以名稱代替連結：搬移內容或刪除，GuidelineCheck 也檢查路徑提及 |
+| DEC-40 | 不建立 `.claude/rules/` |
 
 ## DEC-1 分支命名
 
@@ -311,3 +313,15 @@
 
 1. 考量：Plan 初稿的 TEST 沒有排序依據；REQ、SPEC 雖有實際依據，卻沒有寫成規則，讀者無法從順序推測內容位置。
 2. **`docs/issue.md` 寫明各編號的排序依據**：REQ 依痛點或重要性；SPEC 依實作規格的小節，小節依模組層級（常駐 → skill → 規範 → 環境與工具）由上往下；TEST 依 DEC-35（長期性在前，議題限定先靜態後動態、同類依 Spec 順序）；STEP 依施工順序。審查後新增的項目接在最後，不重排（Spec SPEC-16）。
+
+## DEC-39 以名稱代替連結的反向引用
+
+1. 考量：施工時為了通過 GuidelineCheck，把往上或會形成循環的引用改成不加連結的名稱或路徑（如 `docs/issue.md` 提到 `workflow/issue.md`），依賴實際上還在，只是工具看不到；`docs/guideline.md` 還把這個做法寫成規則（final review 前由人指出）。
+2. **只有常駐內容可以名稱提及**：常駐檔一定已載入，提及不會造成讀不到的依賴。
+3. **其他反向引用表示內容歸屬錯了**：把內容搬到被引用的一方或刪除。本議題的 9 處：Copilot CLI 的 review 腳本用法移到 `review/delegate.md`；`Review.md` 的索引只寫在 `docs/issue.md`；規範表刪除指引一列（常駐路由表已導向 `docs/guideline.md`）；其餘往上或循環的提及刪除。
+4. **GuidelineCheck 把行內程式碼中的檔案路徑也當成引用檢查方向**，提及常駐檔除外；只寫名稱的提及（如 skill 名稱）工具無法辨識，由 review 抽查（Spec SPEC-27、SPEC-29）。
+
+## DEC-40 Claude Code 路徑規則不採用
+
+1. 考量：TEST-16 實測 `.claude/rules/` 可行，但 TEST-13 中規範在路徑規則提示出現前已依路由表讀完，效果有限；團隊不是都用 Claude Code（DEC-2 的共同基準），規範表以外再維護一份檔案對應也違反只寫一處。施工時建立的 10 份規則檔未列在 Spec 2.1，其中 2 份指向 `docs/`，超出 SPEC-22。
+2. **不建立 `.claude/rules/`**，在 `tools/claude-code.md` 記錄實測結果與不採用的理由（Spec SPEC-22）。
