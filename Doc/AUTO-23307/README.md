@@ -44,12 +44,13 @@
 
 ### 2 追溯
 
-1. [x] 所有 production code 都記錄在 `Plan.md` 的 STEP，且內容相符。
-2. [x] 所有測試程式都記錄在 `Plan.md` 的 TEST，且內容相符。
-3. [x] 以上可追溯到 `Spec.md`，`Spec.md` 可追溯到 `Goal.md`；沒有範圍外的修改。
-4. [x] 指引、工具、第三方依賴的異動同樣可追溯。
-5. [x] 常駐重點對象清單的項目都能追溯到 DEC 與文件。
-6. [x] 修改都已 commit，STEP、REV 可對應到 commit。
+1. [x] 每個 REQ、SPEC 都有對應的實作（STEP）與測試（TEST）。
+2. [x] 所有 production code 都記錄在 `Plan.md` 的 STEP，且內容相符。
+3. [x] 所有測試程式都記錄在 `Plan.md` 的 TEST，且內容相符。
+4. [x] 以上可追溯到 `Spec.md`，`Spec.md` 可追溯到 `Goal.md`；沒有範圍外的修改。
+5. [x] 指引、工具、第三方依賴的異動同樣可追溯。
+6. [x] 常駐重點對象清單的項目都能追溯到 DEC 與文件。
+7. [x] 修改都已 commit，STEP、REV 可對應到 commit。
 
 ### 3 功能正確性
 
@@ -84,7 +85,7 @@
 草稿：
 
 1. 修改 開發規範改依主題分資料夾（`coding/`、`docs/`、`workflow/`、`setup/`、`tools/`），只保留一份常駐指引，並新增依修改的檔案查規範的規範表與檢查表。
-2. 修改 議題流程改為 13 個階段與規格審查、規劃審查、final review 三個審查點，取消 S/M/L 分級；議題文件改為 feature 與 bug 兩套結構，測試與實作規劃合併為 `Plan.md`。
+2. 修改 議題流程改為 13 個階段與規格審查、規劃審查、final review 三個審查點，取消 S/M/L 分級；議題文件的 feature 與 bug 共用 Goal、Spec、Plan，bug 只換 Goal、Spec 的章節，測試與實作規劃合併為 `Plan.md`。
 3. 新增 重點對象清單，統一 AI 需先由人決定的項目。
 4. 修改 AI 協作的 skill 改為流程步驟：`issue-start` 改名為 `issue`，`ai-tools-review` 併入 `review`，新增交接用的 `handoff`；交接改寫在議題 `README.md` 並提交，取消 `SESSION.md`。
 5. 新增 指引檢查工具 `Tools/GuidelineCheck`，檢查連結有效與引用方向。

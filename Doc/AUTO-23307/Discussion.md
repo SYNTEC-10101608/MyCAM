@@ -50,6 +50,7 @@
 | DEC-44 | workflow 寫規則與定義，skill 每步只寫做第幾階段、讀哪一節、在哪裡停 |
 | DEC-45 | `setup/` 依用途拆成 install、build、workspace、deploy 四份 |
 | DEC-46 | DoD 依六段分組，與 review 檢查清單合為一份，只寫在 `workflow/review.md` |
+| DEC-47 | 委託 review 第 2 回合的 10 項發現全部照施工方建議修正 |
 
 ## DEC-1 分支命名
 
@@ -370,3 +371,8 @@
 
 1. 考量：「自我 review 要檢查什麼」寫在兩處：`workflow/review.md` 的六段與 `workflow/issue.md` 的 DoD 14 項，內容幾乎相同、形式不同，違反只寫一處。六段的分類與補上的檢查（重點對象追溯、指引異動理由、常駐門檻）由人確認保留。
 2. **合為一份檢查清單，只寫在 `workflow/review.md`**：依六段分組，每段列出 DoD 的勾選項目（DEC-18.2 的 14 項依類型歸段）；自我 review 由 AI 逐段完成，final review 由委託或人工再確認一次並完成人工接手的待辦；`workflow/issue.md` 的 DoD 一節只引用，議題 README 照抄清單並勾選（Spec SPEC-12、SPEC-13）。
+
+## DEC-47 委託 review 第 2 回合的處置
+
+1. 考量：Copilot CLI（gpt-6.2-astra）第 2 回合複核第 1 回合 11 項都通過，另有 10 項新發現（必修 7、建議 2、提問 1），施工方逐項同意並提出修法。
+2. **全部照施工方建議修正**：檢查清單補回 REQ、SPEC 的正向覆蓋與前段必修未解決時的停點；回溯的「尚未審查可直接修改」限定為不涉及其他重點對象；建立議題與 worktree 的入口改經 `issue` skill，導向 DoD 與 Git 流程的 worktree 一節；`install.md` 補 .NET 桌面開發與兩版目標套件；主文件、TEST 結果與 release note 同步最後共識。修正內容見 Plan STEP-18。

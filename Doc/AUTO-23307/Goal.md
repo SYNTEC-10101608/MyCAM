@@ -152,7 +152,7 @@
 
 1. 異動 `reference/` 改為相容性異動、須在 SPEC 寫明，不禁止修改（DEC-8）。**需人工確認**：與現行規範衝突（DEC-22.2.4）。
 2. 分支後綴不限定格式，不重複且能看出語義即可（DEC-17.2）。
-3. 新工作目錄（clone 或 worktree）的準備併入 `setup/build.md`；何時使用 worktree 寫在 `workflow/git.md`（DEC-9.5）。
+3. 新工作目錄（clone 或 worktree）的準備放在 `setup/workspace.md`；何時使用 worktree 寫在 `workflow/git.md`（DEC-9.5、DEC-45）。
 4. VS 版本下限 18.12、C++ 需另裝 v143 工具組（DEC-2.3、DEC-3.2），已修改 `team/env-ai-tools.md`、`project/env-build.md`，重組時隨檔案搬移。
 
 ### 部署規範的位置 `REQ-11`

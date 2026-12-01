@@ -119,7 +119,7 @@ Tools/GuidelineCheck/           指引的長期檢查：GuidelineCheck.bat、Gui
 2. **回溯**：`workflow/issue.md` 寫回溯規則，修改最早受影響的文件，往下更新；已審查內容的修改屬重點對象，依清單停下由人決定。沒有「偏離規劃」（DEC-20.6）。人決定後，受影響的審查點由人再確認（DEC-41）。`SPEC-11`
 3. **DoD**：自我 review 與 final review 的完成條件為 `workflow/review.md` 的檢查清單；清單依 review 的六段分組，內容為 DEC-18.2 的 14 項，final review 為「再確認一次、完成人工接手的待辦、處置全部完成」；`workflow/issue.md` 只引用，議題 README 的 DoD 一節照抄清單並勾選（DEC-46）。`SPEC-12`
 4. **Review**：`workflow/review.md` 的檢查清單分為門檻（查檢查表）、追溯、功能正確性、規範（查規範表）、設計品質、文件六段，每段列出 DoD 的勾選項目，同一份清單供自我 review 與 final review 使用（DEC-46）；功能正確性段引用 `coding/testing.md` 的測試條件清單，不另列（DEC-30）；報告格式與處置規則沿用；涉及重點對象的發現依清單先由人決定。`SPEC-13`
-5. **Git**：`workflow/git.md` 的分支後綴不限定格式（DEC-17）；何時使用 worktree 留在本檔，環境準備改引用 `setup/build.md`；送 MR 與 merge 維持由人執行（DEC-19）。`SPEC-14`
+5. **Git**：`workflow/git.md` 的分支後綴不限定格式（DEC-17）；何時使用 worktree 留在本檔，環境準備改引用 `setup/workspace.md`（DEC-45）；送 MR 與 merge 維持由人執行（DEC-19）。`SPEC-14`
 
 ### 2.6 議題文件規範
 

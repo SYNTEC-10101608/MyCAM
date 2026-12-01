@@ -5,7 +5,7 @@
 | 回合 | 工具與模型 | 發現數 | 處置摘要 |
 | --- | --- | --- | --- |
 | 第 1 回合 | Copilot CLI、gpt-6.2-astra、high | 11（必修 10、建議 1） | 全部已修正（DEC-43）；REV-4 回溯至 SPEC-15 |
-| 第 2 回合 | Copilot CLI、gpt-6.2-astra、high | 10（必修 7、建議 2、提問 1）；前回合 11 項複核通過 | 待處置 |
+| 第 2 回合 | Copilot CLI、gpt-6.2-astra、high | 10（必修 7、建議 2、提問 1）；前回合 11 項複核通過 | 全部已修正（DEC-47） |
 
 ## 第 1 回合
 
@@ -118,13 +118,13 @@
 
 | REV | 段 | 嚴重度 | 位置 | 說明 | 處置 |
 | --- | --- | --- | --- | --- | --- |
-| REV-12 | 2 | 必修 | `.github/workflow/review.md:24` | 合併後只從已有的程式、測試往回追，不再查舊清單要求的「每個 REQ、SPEC 都有實作與測試」；整條已核准的需求若沒有 STEP 也沒有 TEST，現有項目仍可全勾。請在追溯段恢復正向覆蓋檢查，與反向的範圍檢查並列。 | 待處置 |
-| REV-13 | 5 | 必修 | `.github/workflow/review.md:9` | 原規則是前一段的必修未解決就不進入耗費人力的後段，新文只在第 1 段未通過時停止；例如第 2 段發現整條需求漏作，仍可要求人進行實機驗證。DEC-46 決定合併清單，沒有取消後續各段的停點；請保留原停點並區分可繼續的靜態檢查。 | 待處置 |
-| REV-14 | 3 | 提問 | `.github/workflow/issue.md:44` | REV-6 解決的是「已審內容先停再改」，但新括號允許尚未審查時直接改；若新增的測試草案牽涉更改既有測試工具，仍獨立命中 DEC-22 的工具異動條件。是否將這個例外限定為「未審查且不涉及其他無共識的重點對象」，避免跳過人工決定？ | 待處置 |
-| REV-15 | 3 | 必修 | `.claude/skills/issue/SKILL.md:9`、`.github/docs/issue.md:279` | 建立議題只要求讀 Git 分支及議題文件第 1、6 節，README 範本的 DoD 只有佔位文字；照指定章節建立 bug 或 feature，都無從照抄六段與 final review 項目。請由建立步驟導向議題流程第 5 節的 DoD 入口，不在範本複製清單或增加反向依賴。 | 待處置 |
-| REV-16 | 3 | 必修 | `.github/copilot-instructions.md:75`、`.github/workflow/git.md:59` | 直接說「建立新 worktree」只讀到環境準備；工具若建立預設分支，從這個入口到提交前都沒有指向新增的改名規則。請在上層區分「建立 worktree」與「準備既有工作目錄」，建立時經 issue／Git 的 Worktree 節再讀 workspace，保留工具層不向上引用的修正。 | 待處置 |
-| REV-17 | 6 | 建議 | `.github/setup/install.md:5` | 全新電腦的安裝入口只列 VS 和 v143，但 `MyCAM.csproj` 目標是 .NET Framework 4.8.1，直接參考的 `CommonData.csproj` 是 4.8；只選 C++ 元件並不能保證預設 C# 建置有兩套參考組件。建議在安裝檔列出 .NET 桌面開發與兩版 targeting pack 的確認方式，不把安裝步驟搬回建置檔。 | 待處置 |
-| REV-18 | 2 | 必修 | `Doc/AUTO-23307/Goal.md:155`、`Doc/AUTO-23307/Spec.md:122`、`Doc/AUTO-23307/Plan.md:105` | STEP-17 已把新工作目錄準備移至 workspace，REQ-10 和 SPEC-14 仍指定 build；TEST-10 的方法也只讀 build，卻要驗收四份 setup 的內容。請按 DEC-45 的四份分工同步需求、規格與抽查方法，讓只讀主文件的人能找到並驗收正確檔案。 | 待處置 |
-| REV-19 | 1 | 必修 | `Doc/AUTO-23307/Plan.md:160`、`.github/workflow/issue.md:49`、`.github/workflow/review.md:7` | TEST-3 的通過依據說 DoD 只在 issue，與同表 TEST-6 和實際的 review 清單相反；兩份流程又都指示「README 照抄並逐項勾選」。請讓 issue 只導向清單，保留單一操作指示，並用搬移後的實際來源重做及回填抽查。 | 待處置 |
-| REV-20 | 6 | 必修 | `Doc/AUTO-23307/README.md:26`、`Doc/AUTO-23307/Plan.md:172` | 本增量已提交第一回合報告及修正，交接也明列第二回合進行中，TEST-15 的最終結果卻仍是「待人決定模型」；接手人無法判斷要重新委託，還是只須驗收。請施工方依實際返回狀態、異動範圍及其餘子項回填，未驗證的部分單列，不直接改成全部通過。 | 待處置 |
-| REV-21 | 6 | 建議 | `Doc/AUTO-23307/README.md:87` | Release Note 仍告訴團隊「feature 與 bug 兩套結構」，沒有說明 DEC-42 已取消兩套檔案組合，讀者可能繼續另建 `Bug.md`。建議直接寫「共用 Goal、Spec、Plan；bug 只換 Goal、Spec 的章節」，再保留測試與實作規劃合併的說明。 | 待處置 |
+| REV-12 | 2 | 必修 | `.github/workflow/review.md:24` | 合併後只從已有的程式、測試往回追，不再查舊清單要求的「每個 REQ、SPEC 都有實作與測試」；整條已核准的需求若沒有 STEP 也沒有 TEST，現有項目仍可全勾。請在追溯段恢復正向覆蓋檢查，與反向的範圍檢查並列。 | 已修正 |
+| REV-13 | 5 | 必修 | `.github/workflow/review.md:9` | 原規則是前一段的必修未解決就不進入耗費人力的後段，新文只在第 1 段未通過時停止；例如第 2 段發現整條需求漏作，仍可要求人進行實機驗證。DEC-46 決定合併清單，沒有取消後續各段的停點；請保留原停點並區分可繼續的靜態檢查。 | 已修正 |
+| REV-14 | 3 | 提問 | `.github/workflow/issue.md:44` | REV-6 解決的是「已審內容先停再改」，但新括號允許尚未審查時直接改；若新增的測試草案牽涉更改既有測試工具，仍獨立命中 DEC-22 的工具異動條件。是否將這個例外限定為「未審查且不涉及其他無共識的重點對象」，避免跳過人工決定？ | 已修正 |
+| REV-15 | 3 | 必修 | `.claude/skills/issue/SKILL.md:9`、`.github/docs/issue.md:279` | 建立議題只要求讀 Git 分支及議題文件第 1、6 節，README 範本的 DoD 只有佔位文字；照指定章節建立 bug 或 feature，都無從照抄六段與 final review 項目。請由建立步驟導向議題流程第 5 節的 DoD 入口，不在範本複製清單或增加反向依賴。 | 已修正 |
+| REV-16 | 3 | 必修 | `.github/copilot-instructions.md:75`、`.github/workflow/git.md:59` | 直接說「建立新 worktree」只讀到環境準備；工具若建立預設分支，從這個入口到提交前都沒有指向新增的改名規則。請在上層區分「建立 worktree」與「準備既有工作目錄」，建立時經 issue／Git 的 Worktree 節再讀 workspace，保留工具層不向上引用的修正。 | 已修正 |
+| REV-17 | 6 | 建議 | `.github/setup/install.md:5` | 全新電腦的安裝入口只列 VS 和 v143，但 `MyCAM.csproj` 目標是 .NET Framework 4.8.1，直接參考的 `CommonData.csproj` 是 4.8；只選 C++ 元件並不能保證預設 C# 建置有兩套參考組件。建議在安裝檔列出 .NET 桌面開發與兩版 targeting pack 的確認方式，不把安裝步驟搬回建置檔。 | 已修正 |
+| REV-18 | 2 | 必修 | `Doc/AUTO-23307/Goal.md:155`、`Doc/AUTO-23307/Spec.md:122`、`Doc/AUTO-23307/Plan.md:105` | STEP-17 已把新工作目錄準備移至 workspace，REQ-10 和 SPEC-14 仍指定 build；TEST-10 的方法也只讀 build，卻要驗收四份 setup 的內容。請按 DEC-45 的四份分工同步需求、規格與抽查方法，讓只讀主文件的人能找到並驗收正確檔案。 | 已修正 |
+| REV-19 | 1 | 必修 | `Doc/AUTO-23307/Plan.md:160`、`.github/workflow/issue.md:49`、`.github/workflow/review.md:7` | TEST-3 的通過依據說 DoD 只在 issue，與同表 TEST-6 和實際的 review 清單相反；兩份流程又都指示「README 照抄並逐項勾選」。請讓 issue 只導向清單，保留單一操作指示，並用搬移後的實際來源重做及回填抽查。 | 已修正 |
+| REV-20 | 6 | 必修 | `Doc/AUTO-23307/README.md:26`、`Doc/AUTO-23307/Plan.md:172` | 本增量已提交第一回合報告及修正，交接也明列第二回合進行中，TEST-15 的最終結果卻仍是「待人決定模型」；接手人無法判斷要重新委託，還是只須驗收。請施工方依實際返回狀態、異動範圍及其餘子項回填，未驗證的部分單列，不直接改成全部通過。 | 已修正 |
+| REV-21 | 6 | 建議 | `Doc/AUTO-23307/README.md:87` | Release Note 仍告訴團隊「feature 與 bug 兩套結構」，沒有說明 DEC-42 已取消兩套檔案組合，讀者可能繼續另建 `Bug.md`。建議直接寫「共用 Goal、Spec、Plan；bug 只換 Goal、Spec 的章節」，再保留測試與實作規劃合併的說明。 | 已修正 |
