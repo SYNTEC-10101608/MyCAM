@@ -51,6 +51,8 @@
 | DEC-45 | `setup/` 依用途拆成 install、build、workspace、deploy 四份 |
 | DEC-46 | DoD 依六段分組，與 review 檢查清單合為一份，只寫在 `workflow/review.md` |
 | DEC-47 | 委託 review 第 2 回合的 10 項發現全部照施工方建議修正 |
+| DEC-48 | VS Copilot 的人工測試本議題不執行，改在後續實際議題評估（TODO-4） |
+| DEC-49 | 委託 review 第 3 回合 4 項照施工方建議修正，不再跑第 4 回合 |
 
 ## DEC-1 分支命名
 
@@ -376,3 +378,13 @@
 
 1. 考量：Copilot CLI（gpt-6.2-astra）第 2 回合複核第 1 回合 11 項都通過，另有 10 項新發現（必修 7、建議 2、提問 1），施工方逐項同意並提出修法。
 2. **全部照施工方建議修正**：檢查清單補回 REQ、SPEC 的正向覆蓋與前段必修未解決時的停點；回溯的「尚未審查可直接修改」限定為不涉及其他重點對象；建立議題與 worktree 的入口改經 `issue` skill，導向 DoD 與 Git 流程的 worktree 一節；`install.md` 補 .NET 桌面開發與兩版目標套件；主文件、TEST 結果與 release note 同步最後共識。修正內容見 Plan STEP-18。
+
+## DEC-48 VS Copilot 的人工測試
+
+1. 考量：TEST-12 與 TEST-13、TEST-14 的 VS Copilot 部分需要人操作，屬純演示性質；真正的效果要在實際議題中才看得出來。
+2. **本議題不執行，改在後續實際議題執行時評估**，列 FollowUp TODO-4；Plan 的結果記為「不執行（DEC-48）」。
+
+## DEC-49 委託 review 第 3 回合的處置
+
+1. 考量：第 3 回合複核第 2 回合 10 項通過，新發現 4 項（必修 1、建議 1、提問 2），都是文件狀態與小補充，沒有改到規範規則的必修。
+2. **全部照施工方建議修正，不再跑第 4 回合，交給人 final review**：TEST-10 的安裝抽查核對目標套件；`issue` skill 任何階段建立 worktree 時先讀 Git 流程第 5 節與工作目錄；README 狀態與交接同步；TEST-15 依子項寫明結果。

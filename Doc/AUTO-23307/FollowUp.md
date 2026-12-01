@@ -26,3 +26,12 @@
 2. 完成條件：`workflow/git.md` 寫明 MR 的標題、說明、目標版本與發送方式；以一個實際議題驗證 AI 發 MR。
 3. 延後原因：MR 規範尚未定案，不在本議題範圍（DEC-19）。
 4. 建議做法：與 AUTO-23290 的 TODO-3（GitLab MR 建立自動化）一併處理。
+
+## AI 工具
+
+### TODO-4 VS Copilot 在實際議題中的評估
+
+1. 目標：確認 VS 2026 Copilot（Agent 模式）在實際議題中只載入常駐檔、列出全部 skill，寫程式前會查規範表，各種說法能觸發正確的 skill（原 Plan TEST-12，以及 TEST-13、TEST-14 的 VS 部分）。
+2. 完成條件：在後續一個實際議題中以 VS Copilot 執行至少一次開議題、修改 `*.cs` 與 `*.Designer.cs`、自我 review、委託 review、交接，記錄實際讀到的規範與觸發的 skill；不符時依規範維護修正規範或 `tools/vs-copilot.md`。
+3. 延後原因：本議題不做純演示性質的測試，改在實際議題執行時評估（DEC-48）。
+4. 建議做法：在下一個以 VS Copilot 施工的議題 Plan 中列一個長期性以外的議題限定測試，結果回寫 `tools/vs-copilot.md` 的確認方式。

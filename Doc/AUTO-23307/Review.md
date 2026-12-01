@@ -6,7 +6,7 @@
 | --- | --- | --- | --- |
 | 第 1 回合 | Copilot CLI、gpt-6.2-astra、high | 11（必修 10、建議 1） | 全部已修正（DEC-43）；REV-4 回溯至 SPEC-15 |
 | 第 2 回合 | Copilot CLI、gpt-6.2-astra、high | 10（必修 7、建議 2、提問 1）；前回合 11 項複核通過 | 全部已修正（DEC-47） |
-| 第 3 回合 | Copilot CLI、gpt-6.2-astra、high | 4（必修 1、建議 1、提問 2）；前回合 10 項複核 | 待處置 |
+| 第 3 回合 | Copilot CLI、gpt-6.2-astra、high | 4（必修 1、建議 1、提問 2）；前回合 10 項複核 | 全部已修正（DEC-49）；不再跑第 4 回合 |
 
 ## 第 1 回合
 
@@ -187,7 +187,7 @@
 
 | REV | 段 | 嚴重度 | 位置 | 說明 | 處置 |
 | --- | --- | --- | --- | --- | --- |
-| REV-22 | 2 | 建議 | `Doc/AUTO-23307/Plan.md:105`、`Doc/AUTO-23307/Plan.md:106` | TEST-10 雖改為通讀四份 setup，安裝的通過條件仍只查 VS 與 v143；刪掉這次新增的 .NET 桌面工作負載或任一目標套件，照表仍可判通過。建議讓既有抽查核對 C# 專案的目標版本與安裝清單，不必另建測試。 | 待處置 |
-| REV-23 | 3 | 提問 | `.claude/skills/issue/SKILL.md:7`、`.claude/skills/issue/SKILL.md:9` | DEC-47 決定建立 worktree 要經 `issue` 讀 Git 規則，但為已有 README、交接在階段 8 的議題另建 worktree 時，入口要求從交接步驟繼續，只有階段 1 會讀 Git 的 worktree 節。是否讓「建立 worktree」先讀該節及環境準備，再回原階段，不必重新建立議題？ | 待處置 |
-| REV-24 | 6 | 必修 | `Doc/AUTO-23307/README.md:8`、`Doc/AUTO-23307/README.md:23`、`Doc/AUTO-23307/README.md:26` | 本增量已提交第 2 回合報告及 STEP-18，交接入口卻仍分別寫「等人確認後跑第 2 回合」、「STEP-1～STEP-17」與「第 2 回合增量 review 進行中」。只讀 README 的新 session 會重啟已完成的回合；請同步狀態與下一步，保留真正待人工的事項，不代填審查通過。 | 待處置 |
-| REV-25 | 6 | 提問 | `Doc/AUTO-23307/Plan.md:172` | DEC-47 要求依實際結果回填；這次已確認委託完成，但整項仍列「部分通過」，且備註沒有對應方法第 2 子項「以 issue 做測試驗證、自我 review 並勾選 DoD」的結果。該子項是未驗證、已做但受人工待辦阻擋，還是另有剩項？建議在同列點名未完成項與接手者，以免再重跑已完成的委託。 | 待處置 |
+| REV-22 | 2 | 建議 | `Doc/AUTO-23307/Plan.md:105`、`Doc/AUTO-23307/Plan.md:106` | TEST-10 雖改為通讀四份 setup，安裝的通過條件仍只查 VS 與 v143；刪掉這次新增的 .NET 桌面工作負載或任一目標套件，照表仍可判通過。建議讓既有抽查核對 C# 專案的目標版本與安裝清單，不必另建測試。 | 已修正 |
+| REV-23 | 3 | 提問 | `.claude/skills/issue/SKILL.md:7`、`.claude/skills/issue/SKILL.md:9` | DEC-47 決定建立 worktree 要經 `issue` 讀 Git 規則，但為已有 README、交接在階段 8 的議題另建 worktree 時，入口要求從交接步驟繼續，只有階段 1 會讀 Git 的 worktree 節。是否讓「建立 worktree」先讀該節及環境準備，再回原階段，不必重新建立議題？ | 已修正 |
+| REV-24 | 6 | 必修 | `Doc/AUTO-23307/README.md:8`、`Doc/AUTO-23307/README.md:23`、`Doc/AUTO-23307/README.md:26` | 本增量已提交第 2 回合報告及 STEP-18，交接入口卻仍分別寫「等人確認後跑第 2 回合」、「STEP-1～STEP-17」與「第 2 回合增量 review 進行中」。只讀 README 的新 session 會重啟已完成的回合；請同步狀態與下一步，保留真正待人工的事項，不代填審查通過。 | 已修正 |
+| REV-25 | 6 | 提問 | `Doc/AUTO-23307/Plan.md:172` | DEC-47 要求依實際結果回填；這次已確認委託完成，但整項仍列「部分通過」，且備註沒有對應方法第 2 子項「以 issue 做測試驗證、自我 review 並勾選 DoD」的結果。該子項是未驗證、已做但受人工待辦阻擋，還是另有剩項？建議在同列點名未完成項與接手者，以免再重跑已完成的委託。 | 已修正 |

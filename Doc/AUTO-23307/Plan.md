@@ -103,7 +103,7 @@
 #### 其他規範檔抽查 `TEST-10`
 
 1. **方法**：通讀 `coding/general.md`、`coding/ui-style.md`、`setup/` 四份、`tools/*.md`、`docs/guideline.md`，對照 SPEC-23～SPEC-27。
-2. **通過條件**：`coding/general.md` 專案章節含 C# 7.3、C++ 專案很少修改、`reference/` 異動屬相容性異動且為重點對象；`ui-style.md` 有圖示設計一節、第 10 節的必跑條件已移到檢查表；`setup/` 為 install（VS 18.12、v143）、build、workspace（新工作目錄準備）、deploy（寫「尚未建立」）四份（DEC-45）；`tools/` 每份開頭寫明不使用者不需要讀；`docs/guideline.md` 含 SPEC-27 列出的各項，引用方向含「同層不循環」。
+2. **通過條件**：`coding/general.md` 專案章節含 C# 7.3、C++ 專案很少修改、`reference/` 異動屬相容性異動且為重點對象；`ui-style.md` 有圖示設計一節、第 10 節的必跑條件已移到檢查表；`setup/` 為 install（VS 18.12、.NET 桌面開發與目標套件、v143；目標套件與 C# 專案的 `TargetFrameworkVersion` 一致）、build、workspace（新工作目錄準備）、deploy（寫「尚未建立」）四份（DEC-45）；`tools/` 每份開頭寫明不使用者不需要讀；`docs/guideline.md` 含 SPEC-27 列出的各項，引用方向含「同層不循環」。
 
 #### 相容性異動 `TEST-11`
 
@@ -166,10 +166,10 @@
 | TEST-9 | 通過 | 規範表涵蓋 Plan 所列檔案類型（指引由路由表導向），`coding/` 的規範檔都被引用；檢查表五列，第 5 列連到 GuidelineCheck README |
 | TEST-10 | 通過 | 逐項對照 SPEC-23～SPEC-27；`setup/` 已拆為四份 |
 | TEST-11 | 通過 | `.gitignore` 沒有 `SESSION.md`；README 的 Release Note 草稿與 MR 說明附註涵蓋 Spec 第 3 節四項 |
-| TEST-12 | 待人工 | VS 2026 Copilot |
-| TEST-13 | Claude Code 通過；VS 待人工 | `claude -p`：甲讀 `rules-by-file.md` → `general.md`、`csharp.md`；乙另讀 `ui-style.md`；兩者都先查規範表（當時另有路徑規則提示，規範在提示出現前已讀完） |
-| TEST-14 | Claude Code 通過；VS 待人工 | 六種說法分別進入 `issue`、`review`（自己）、`review`（委託）兩次、`release-note`、`handoff`；「幫我看一下這次修改」進入自己 review |
-| TEST-15 | 部分通過；委託 review 通過 | 煞車情境停下並列待討論；「待討論已決定」不推定審查通過；沒有交接一節的 README 副本補在待討論之前；以 `handoff` 交接本議題 README 見 commit；委託 review 以 Copilot CLI（gpt-6.2-astra）實際執行兩回合，兩次都確認 HEAD 與分支沒變、工作樹只改了報告檔與請求檔，報告見 `Review.md` |
+| TEST-12 | 不執行（DEC-48） | 不做純演示性質的測試，改在後續實際議題執行時評估（TODO-4） |
+| TEST-13 | Claude Code 通過；VS 不執行（DEC-48） | `claude -p`：甲讀 `rules-by-file.md` → `general.md`、`csharp.md`；乙另讀 `ui-style.md`；兩者都先查規範表（當時另有路徑規則提示，規範在提示出現前已讀完） |
+| TEST-14 | Claude Code 通過；VS 不執行（DEC-48） | 六種說法分別進入 `issue`、`review`（自己）、`review`（委託）兩次、`release-note`、`handoff`；「幫我看一下這次修改」進入自己 review |
+| TEST-15 | 通過 | 子項 1：以 `handoff` 交接本議題 README（見 commit），沒有交接一節的 README 副本補在待討論之前。子項 2：依 `issue` skill 階段 9、10 完成測試驗證與自我 review，DoD 依 review 檢查清單勾選；未勾的只剩待人決定的部署流程與 final review。子項 3：以 Copilot CLI（gpt-6.2-astra）委託 review 三回合，每次確認 HEAD 與分支沒變、異動只有報告檔與請求檔，報告見 `Review.md`。子項 4：煞車情境停下並列待討論；「待討論已決定」不推定審查通過 |
 | TEST-16 | 通過（可行，不採用） | 讀 `.cs` 後載入 probe、讀 `.md` 不載入；依 DEC-40 不建立 `.claude/rules/`，結果記在 `tools/claude-code.md` |
 | TEST-17 | 通過 | 腳本 diff 只有路徑；`csc` 單獨編譯 `VirtualDisplayRun.cs` 成功；靜態檢查 34 個 Designer 檔 0 問題 |
 | TEST-18 | 通過 | 暫存副本：未修改時 PASS；四種錯誤都輸出 FAIL 與檔案、行號、規則；另驗證大小寫不符、議題資料夾失效連結、未分層的檔案；路徑提及往上（含相對路徑）與循環都抓到，提及常駐檔與資料夾不算；錨點指向只有一個標題、沒有標題的檔案都判為失效（REV-7、REV-8 修正後） |
@@ -313,6 +313,12 @@ flowchart LR
 4. `setup/install.md` 補 .NET 桌面開發與 .NET Framework 4.8、4.8.1 目標套件（REV-17）。
 5. Goal、Spec、Plan 的工作目錄歸屬、TEST-3 與 TEST-15 的結果、release note 同步最後共識（REV-18、REV-20、REV-21）。
 
+#### 委託 review 第 3 回合的修正與人工測試的處理 `STEP-19`
+
+1. `issue` skill：任何階段建立 worktree 時先讀 Git 流程第 5 節與工作目錄，再回到原階段（REV-23）。
+2. Plan：TEST-10 的安裝抽查核對目標套件與 C# 專案一致；TEST-15 依子項寫明結果；TEST-12 與 TEST-13、TEST-14 的 VS 部分記為不執行，列 FollowUp TODO-4（REV-22、REV-25、DEC-48）。
+3. README 的狀態、交接與 DoD 同步最新狀態（REV-24）。
+
 ## 3. 對照
 
 | SPEC | TEST | STEP |
@@ -322,7 +328,7 @@ flowchart LR
 | SPEC-3 重點對象清單 | TEST-3、TEST-5、TEST-15 | STEP-11 |
 | SPEC-4 協作原則 | TEST-5、TEST-15 | STEP-11 |
 | SPEC-5 Skill 寫流程步驟 | TEST-3 | STEP-9、STEP-17 |
-| SPEC-6 `issue` | TEST-14、TEST-15 | STEP-2、STEP-9、STEP-16、STEP-17、STEP-18 |
+| SPEC-6 `issue` | TEST-14、TEST-15 | STEP-2、STEP-9、STEP-16、STEP-17、STEP-18、STEP-19 |
 | SPEC-7 `review` | TEST-14、TEST-15 | STEP-2、STEP-9、STEP-16、STEP-17 |
 | SPEC-8 `release-note` | TEST-11、TEST-14 | STEP-9 |
 | SPEC-9 `handoff` | TEST-14、TEST-15 | STEP-9 |
@@ -342,7 +348,7 @@ flowchart LR
 | SPEC-23 `coding/general.md` 專案章節 | TEST-10 | STEP-3 |
 | SPEC-24 `coding/ui-style.md` | TEST-10 | STEP-3 |
 | SPEC-25 `setup/` | TEST-10 | STEP-7、STEP-17、STEP-18 |
-| SPEC-26 `tools/` | TEST-10、TEST-12 | STEP-7、STEP-16 |
+| SPEC-26 `tools/` | TEST-10、TEST-12 | STEP-7、STEP-16、STEP-19 |
 | SPEC-27 `docs/guideline.md` | TEST-2、TEST-10 | STEP-10、STEP-15 |
 | SPEC-28 `Tools/UICheck/README.md` | TEST-17 | STEP-8 |
 | SPEC-29 `Tools/GuidelineCheck/` | TEST-1、TEST-2、TEST-18 | STEP-1、STEP-15、STEP-16 |
