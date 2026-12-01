@@ -70,6 +70,9 @@ MyCAM 是雷射五軸切割的 CAD/CAM 桌面軟體：匯入 3D 模型、產生�
 | 自己 review 或委託另一個 AI 工具 review | 使用 [review](../.claude/skills/review/SKILL.md) skill |
 | 產出 release note、MR 描述 | 使用 [release-note](../.claude/skills/release-note/SKILL.md) skill |
 | 切換 session、對話、電腦或工具 | 使用 [handoff](../.claude/skills/handoff/SKILL.md) skill |
-| 建置、準備執行環境或新工作目錄（clone、worktree） | 讀[建置](setup/build.md) |
+| 新電腦安裝開發環境 | 讀[安裝](setup/install.md) |
+| 建置方案或單一專案 | 讀[建置](setup/build.md) |
+| 準備執行期檔案或新工作目錄（clone、worktree） | 讀[工作目錄](setup/workspace.md) |
+| 部署 | 讀[部署](setup/deploy.md) |
 | 使用特定 AI 工具的功能或設定（VS Copilot、Copilot CLI、Claude Code） | 讀 `tools/` 下該工具的文件：[VS Copilot](tools/vs-copilot.md)、[Copilot CLI](tools/copilot-cli.md)、[Claude Code](tools/claude-code.md) |
 | 修改規範本身（`.github/`、`.claude/skills/`、`CLAUDE.md`、`Tools/*/README.md`） | 讀[規範維護](docs/guideline.md) |

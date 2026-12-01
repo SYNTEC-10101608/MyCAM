@@ -47,6 +47,9 @@
 | DEC-41 | 施工時自行加入的 12 項規則經人確認保留；執行緒併入例外與錯誤處理 |
 | DEC-42 | bug 與 feature 使用同一組檔案，只換 Goal、Spec 的章節；取代 `Bug.md` |
 | DEC-43 | 委託 review 第 1 回合的 11 項發現全部照施工方建議修正 |
+| DEC-44 | workflow 寫規則與定義，skill 每步只寫做第幾階段、讀哪一節、在哪裡停 |
+| DEC-45 | `setup/` 依用途拆成 install、build、workspace、deploy 四份 |
+| DEC-46 | DoD 依六段分組，與 review 檢查清單合為一份，只寫在 `workflow/review.md` |
 
 ## DEC-1 分支命名
 
@@ -352,3 +355,18 @@
 
 1. 考量：Copilot CLI（gpt-6.2-astra）第 1 回合 11 項發現（必修 10、建議 1），施工方逐項同意並提出修法。
 2. **全部照施工方建議修正**；REV-4 依 DEC-42 處理。修正內容見 `Review.md` 第 1 回合的處置與 Plan STEP-16。
+
+## DEC-44 skill 與 workflow 的分工
+
+1. 考量：`workflow/issue.md` 的 13 個階段表與 `issue` skill 的步驟幾乎一一對應，各寫了一次每個階段要做什麼；`review` skill 也重述了六段的查表方式，人看不出兩者權責的差別。
+2. **維持兩層，劃清界線**：`workflow/` 寫規則與定義（階段名稱與產出、審查點條件、回溯、檢查清單），供人、任何 AI 工具與多個 skill 引用；skill 每一步只寫做第幾階段、要讀哪份規範的哪一節、在哪裡停，不描述階段內容（Spec SPEC-5）。
+
+## DEC-45 `setup/` 的拆分
+
+1. 考量：`setup/build.md` 混了每台電腦一次的安裝、建置、讓工作目錄能執行的準備，以及預留的部署。
+2. **依用途拆成四份**：`install.md`（安裝元件）、`build.md`（方案組態、FCLTool、命令列建置）、`workspace.md`（執行期檔案、新工作目錄）、`deploy.md`（預留，尚未建立）；常駐路由表依要做的事分別指向（Spec SPEC-25、Spec 2.1）。
+
+## DEC-46 DoD 與 review 檢查清單
+
+1. 考量：「自我 review 要檢查什麼」寫在兩處：`workflow/review.md` 的六段與 `workflow/issue.md` 的 DoD 14 項，內容幾乎相同、形式不同，違反只寫一處。六段的分類與補上的檢查（重點對象追溯、指引異動理由、常駐門檻）由人確認保留。
+2. **合為一份檢查清單，只寫在 `workflow/review.md`**：依六段分組，每段列出 DoD 的勾選項目（DEC-18.2 的 14 項依類型歸段）；自我 review 由 AI 逐段完成，final review 由委託或人工再確認一次並完成人工接手的待辦；`workflow/issue.md` 的 DoD 一節只引用，議題 README 照抄清單並勾選（Spec SPEC-12、SPEC-13）。

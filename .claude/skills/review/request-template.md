@@ -7,7 +7,7 @@
 
 # Review 請求：第 <n> 回合
 
-你是本議題的 reviewer。請依 `.github/workflow/review.md` 的六段執行 review（門檻段以 diff 查檢查表，規範段以 diff 查規範表），結果寫入下表的報告檔。
+你是本議題的 reviewer。請依 `.github/workflow/review.md` 第 1 節的檢查清單逐段執行 review，結果寫入下表的報告檔。
 
 | 項目 | 內容 |
 | --- | --- |

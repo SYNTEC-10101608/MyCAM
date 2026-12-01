@@ -9,7 +9,7 @@ UI 風格的檢查工具；規則名稱與內容寫在各檢查腳本開頭。
 | 指令 | 用途 |
 | --- | --- |
 | `.\Tools\UICheck\UICheck.bat` | 靜態檢查，只讀原始碼，不需建置。 |
-| `.\Tools\UICheck\UICheck.bat runtime [截圖資料夾]` | 先跑靜態，再以 Debug 建置結果開啟所有畫面，在 zh-TW、zh-CN 下檢查執行時版面、數值框操作與主視窗。先依[建置](../../.github/setup/build.md)備妥 Debug 建置與執行期依賴，並需要截圖環境（第 2 節）。 |
+| `.\Tools\UICheck\UICheck.bat runtime [截圖資料夾]` | 先跑靜態，再以 Debug 建置結果開啟所有畫面，在 zh-TW、zh-CN 下檢查執行時版面、數值框操作與主視窗。先依[建置](../../.github/setup/build.md)與[工作目錄](../../.github/setup/workspace.md)備妥 Debug 建置與執行期檔案，並需要截圖環境（第 2 節）。 |
 | `.\Tools\UICheck\DesignerDiff.ps1 -Base HEAD` | 列出工作樹相對於 HEAD 的 Designer 語意差異，不改檔；加 `-Head <版本>` 可比對兩個版本；review 時使用。 |
 | `.\Tools\UICheck\FixTabOrder.ps1 -Only PatternSettingDlg` | 按版面重排指定畫面的 `TabIndex`，**會寫回 Designer 檔**；省略 `-Only` 會處理所有受支援的畫面。執行後以 `git diff` 檢查異動。 |
 

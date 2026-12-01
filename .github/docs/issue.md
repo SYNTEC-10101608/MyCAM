@@ -276,7 +276,7 @@ bug 版的章節（`Plan.md` 與 feature 相同，測試須含重現測試）：
 
 ## DoD
 
-<自我 review 與 final review 兩組 DoD，逐項勾選>
+<DoD 項目，依段分組，逐項勾選>
 
 ## Release Note
 ```
