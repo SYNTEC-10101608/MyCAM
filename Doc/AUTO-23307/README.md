@@ -5,7 +5,7 @@
 | 分支 | `AUTO-23307_f_GuidelinePainPointFix` |
 | 分支起點 | `e7e0601f`（0.49.0） |
 | 類型 | feature（分級取消，見 DEC-15.7） |
-| 狀態 | final review：自我 review 與三回合委託 review 完成，等人審查 |
+| 狀態 | final review 通過，待送 MR（目標版本 0.50.0） |
 
 ## 文件
 
@@ -20,10 +20,9 @@
 
 ## 交接
 
-1. 目前階段：自我 review 完成，等人 final review。STEP-1～STEP-19 已提交（每個 STEP 標 `(STEP-n)`）；委託 review 以 Copilot CLI（gpt-6.2-astra）跑了三回合，25 項發現全部已修正（DEC-43、DEC-47、DEC-49），不再跑第 4 回合。`Plan.md` 1.4 節：AI 可執行的 TEST 全部通過，VS Copilot 的人工測試不執行（DEC-48，列 TODO-4）。部署流程不在本議題補上，列 TODO-5（DEC-50，STEP-20）。
+1. 目前階段：final review 通過，已 push 到 `origin` 與 `gitlab`，待人送 MR。STEP-1～STEP-21 已提交（每個 STEP 標 `(STEP-n)`）；委託 review 以 Copilot CLI（gpt-6.2-astra）跑了三回合，25 項發現全部已修正（DEC-43、DEC-47、DEC-49），不再跑第 4 回合。`Plan.md` 1.4 節：AI 可執行的 TEST 全部通過，VS Copilot 的人工測試不執行（DEC-48，列 TODO-4）。部署流程不在本議題補上，列 TODO-5（DEC-50，STEP-20）。
 2. 下一步：
-   1. 人進行 final review（`workflow/review.md` 第 1.7 節），確認後勾選 DoD 的 final review 組。
-   2. 產出 merge log 並由人送 MR。
+   1. 人以對話中產出的 merge log 送 MR，目標版本 `0.50.0`。
 3. 注意：
    1. 成員個人設定中的舊路徑由各自更新（Spec 3.1），例如使用者全域 `CLAUDE.md`「記憶」一節引用的 `.github/` 分層。
    2. Worktree 資料夾與 Remote Control host 名稱仍為舊分支名 `AUTO-23307_f_AICollabProcess_2nd`（DEC-1）。
@@ -75,13 +74,11 @@
 
 ### final review
 
-1. [ ] 委託或人工 review 把第 1～6 段再確認一次。
-2. [ ] 第 6 段第 4 項交代的人工待辦都已完成。
-3. [ ] Review 的每項發現都已處置完成。
+1. [x] 委託或人工 review 把第 1～6 段再確認一次。
+2. [x] 第 6 段第 4 項交代的人工待辦都已完成。
+3. [x] Review 的每項發現都已處置完成。
 
 ## Release Note
-
-草稿：
 
 1. 修改 開發規範改依主題分資料夾（`coding/`、`docs/`、`workflow/`、`setup/`、`tools/`），只保留一份常駐指引，並新增依修改的檔案查規範的規範表與檢查表。
 2. 修改 議題流程改為 13 個階段與規格審查、規劃審查、final review 三個審查點，取消 S/M/L 分級；議題文件的 feature 與 bug 共用 Goal、Spec、Plan，bug 只換 Goal、Spec 的章節，測試與實作規劃合併為 `Plan.md`。

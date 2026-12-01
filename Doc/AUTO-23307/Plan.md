@@ -323,6 +323,10 @@ flowchart LR
 
 1. Goal REQ-11 與範圍外、Spec SPEC-25 改為部署流程列 FollowUp TODO-5；README 待討論清空，狀態、交接與 DoD 同步（DEC-50）。
 
+#### final review 簽收 `STEP-21`
+
+1. FollowUp TODO-1 的完成條件改指向現行的 `setup/install.md`；README 勾選 final review、release note 定稿、狀態與交接改為待送 MR。
+
 ## 3. 對照
 
 | SPEC | TEST | STEP |

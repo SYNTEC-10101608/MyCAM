@@ -5,7 +5,7 @@
 ### TODO-1 C++ 專案升級到 v145 工具組
 
 1. 目標：`PostTool`、`FCLTool` 改用 VS 2026 預設的 v145 工具組，新成員不必另裝 v143。
-2. 完成條件：兩個 `vcxproj` 的 `PlatformToolset` 改為 v145，Debug / Release 建置通過，五軸逆解與碰撞檢查行為不變；`project/env-build.md` 刪除另裝 v143 的要求。
+2. 完成條件：兩個 `vcxproj` 的 `PlatformToolset` 改為 v145，Debug / Release 建置通過，五軸逆解與碰撞檢查行為不變；`setup/install.md` 刪除另裝 v143 的要求。
 3. 延後原因：屬程式與建置異動，不在本議題的協作流程範圍（DEC-3）。
 4. 建議做法：先升級 `PostTool`（較小）驗證編譯與計算結果，再升級 `FCLTool`；注意 `FCLTool` 的 `FakeDebug` 組態與第三方函式庫是否需要以 v145 重新編譯。
 
