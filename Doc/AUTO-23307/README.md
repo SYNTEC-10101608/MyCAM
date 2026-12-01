@@ -1,0 +1,92 @@
+# AUTO-23307 規範指引的初版痛點修正
+
+| 項目 | 內容 |
+| --- | --- |
+| 分支 | `AUTO-23307_f_GuidelinePainPointFix` |
+| 分支起點 | `e7e0601f`（0.49.0） |
+| 類型 | feature（分級取消，見 DEC-15.7） |
+| 狀態 | final review 通過，待送 MR（目標版本 0.50.0） |
+
+## 文件
+
+| 文件 | 內容 |
+| --- | --- |
+| [Goal.md](Goal.md) | 現況盤點、目標、範圍、需求（REQ） |
+| [Spec.md](Spec.md) | 規格（SPEC）：目標目錄、檔案去向、各規範檔的決策重點、相容性異動 |
+| [Plan.md](Plan.md) | 規劃：測試（TEST）與實作（STEP） |
+| [Discussion.md](Discussion.md) | 討論決策（DEC） |
+| [Review.md](Review.md) | Review 回合與發現（REV） |
+| [FollowUp.md](FollowUp.md) | 後續處理（TODO） |
+
+## 交接
+
+1. 目前階段：final review 通過，已 push 到 `origin` 與 `gitlab`，待人送 MR。STEP-1～STEP-21 已提交（每個 STEP 標 `(STEP-n)`）；委託 review 以 Copilot CLI（gpt-6.2-astra）跑了三回合，25 項發現全部已修正（DEC-43、DEC-47、DEC-49），不再跑第 4 回合。`Plan.md` 1.4 節：AI 可執行的 TEST 全部通過，VS Copilot 的人工測試不執行（DEC-48，列 TODO-4）。部署流程不在本議題補上，列 TODO-5（DEC-50，STEP-20）。
+2. 下一步：
+   1. 人以對話中產出的 merge log 送 MR，目標版本 `0.50.0`。
+3. 注意：
+   1. 成員個人設定中的舊路徑由各自更新（Spec 3.1），例如使用者全域 `CLAUDE.md`「記憶」一節引用的 `.github/` 分層。
+   2. Worktree 資料夾與 Remote Control host 名稱仍為舊分支名 `AUTO-23307_f_AICollabProcess_2nd`（DEC-1）。
+   3. 新增或修改的 `.md` 在工作目錄維持 CRLF（`.editorconfig`）；Git Bash 的 `sed -i` 會去掉 CR，修改後要再轉回。
+
+## 待討論
+
+無。
+
+## DoD
+
+照抄 `workflow/review.md` 第 1 節的檢查清單。
+
+### 1 門檻
+
+1. [x] 符合怎樣算測過：以 diff 查出的必跑檢查（含建置）與 `Plan.md` 的每個 TEST 都通過。（TEST-12 與 TEST-13、TEST-14 的 VS 部分依 DEC-48 不執行）
+
+### 2 追溯
+
+1. [x] 每個 REQ、SPEC 都有對應的實作（STEP）與測試（TEST）。
+2. [x] 所有 production code 都記錄在 `Plan.md` 的 STEP，且內容相符。
+3. [x] 所有測試程式都記錄在 `Plan.md` 的 TEST，且內容相符。
+4. [x] 以上可追溯到 `Spec.md`，`Spec.md` 可追溯到 `Goal.md`；沒有範圍外的修改。
+5. [x] 指引、工具、第三方依賴的異動同樣可追溯。
+6. [x] 常駐重點對象清單的項目都能追溯到 DEC 與文件。
+7. [x] 修改都已 commit，STEP、REV 可對應到 commit。
+
+### 3 功能正確性
+
+1. [x] 依測試條件的六類檢查。
+
+### 4 規範
+
+1. [x] 以 diff 查規範表，修改的檔案符合查出的規範。
+
+### 5 設計品質
+
+1. [x] 沒有不必要的重複；架構、效率、可維護性合理。
+
+### 6 文件
+
+1. [x] 工具有 `README.md` 說明使用方式，且內容正確。
+2. [x] 相容性異動都有說明且完整。
+3. [x] 後續處理分類明確，沒有本議題範圍內應處理的項目。
+4. [x] 需要人工接手的待辦都有明確交代。
+5. [x] 沒有未決的待討論；DEC 的結論都已反映到主文件；`README.md` 的狀態與交接已更新。
+6. [x] 修改的指引在議題文件寫明異動與理由，並符合常駐文件通則；新增的常駐內容符合常駐門檻。
+7. [x] Release note 草稿已寫好。
+
+### final review
+
+1. [x] 委託或人工 review 把第 1～6 段再確認一次。
+2. [x] 第 6 段第 4 項交代的人工待辦都已完成。
+3. [x] Review 的每項發現都已處置完成。
+
+## Release Note
+
+1. 修改 開發規範依主題重新整理，只保留一份常駐指引，並依修改的檔案指出要讀的規範與要跑的檢查。
+2. 修改 議題流程改為固定階段與三個審查點，取消分級，議題文件改為 feature 與 bug 共用的一組結構。
+3. 新增 AI 需先由人決定的項目清單。
+4. 修改 AI 協作的 skill 改為依流程步驟進行，交接改寫在議題文件。
+5. 新增 指引檢查工具。
+6. 修改 放寬第三方依賴異動與分支命名的限制。
+
+MR 說明另附：
+
+1. 指引路徑與 skill 名稱改變，個人設定與進行中的分支合併後各自更新；新舊對照見 [Spec.md](Spec.md) 2.2 節。

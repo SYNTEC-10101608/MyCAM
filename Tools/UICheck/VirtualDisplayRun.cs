@@ -102,12 +102,12 @@ namespace UICheck
 			if( szUnattended == "1" ) {
 				Console.Error.WriteLine( "[display] no screen is " + nWidth + "x" + nHeight + " at 96 DPI; an " +
 					"unattended machine (" + UNATTENDED_VARIABLE + "=1) uses a resident virtual screen as the " +
-					"primary screen, see .github/project/tool-uicheck.md" );
+					"primary screen, see Tools/UICheck/README.md" );
 				return 2;
 			}
 			if( szUnattended != "0" ) {
 				Console.Error.WriteLine( "[display] " + UNATTENDED_VARIABLE + " is not set to 0 or 1, see " +
-					".github/project/tool-uicheck.md" );
+					"Tools/UICheck/README.md" );
 				return 2;
 			}
 			return RunOnVirtualScreen( commandArray, nWidth, nHeight, originalList );
