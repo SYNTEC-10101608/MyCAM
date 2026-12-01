@@ -149,7 +149,7 @@ Tools/GuidelineCheck/           指引的長期檢查：GuidelineCheck.bat、Gui
 
 1. **`coding/general.md` 的專案章節**：原 `project/coding-general.md` 內容，加上原專案地圖中讀不出的約束（C# 7.3、C++ 專案很少修改）；`reference/` 改為「異動屬相容性異動，須在 SPEC 寫明，並屬重點對象」，取代現行的「不修改、不升級」（DEC-8；DEC-29：經人確認）。`SPEC-23`
 2. **`coding/ui-style.md`**：原 UI 風格加上圖示設計（原 `coding-icon-design.md` 成為獨立一節）。`SPEC-24`
-3. **`setup/`**：依用途分四份（DEC-45）：`install.md` 為每台電腦一次的安裝；`build.md` 為方案組態、FCLTool、命令列建置；`workspace.md` 為執行期檔案與新工作目錄（clone 或 worktree）的準備；`deploy.md` 只寫「尚未建立」，部署流程於本議題後段討論後補入（DEC-5.9）。`SPEC-25`
+3. **`setup/`**：依用途分四份（DEC-45）：`install.md` 為每台電腦一次的安裝；`build.md` 為方案組態、FCLTool、命令列建置；`workspace.md` 為執行期檔案與新工作目錄（clone 或 worktree）的準備；`deploy.md` 只寫「尚未建立」，部署流程列後續處理 TODO-5（DEC-5.9、DEC-50）。`SPEC-25`
 4. **`tools/`**：`vs-copilot.md` 寫必要版本（18.12 以上）、Agent 模式、實際只靠常駐檔與 skill 載入；`copilot-cli.md` 寫安裝、登入、與 VS 載入方式的差異；`claude-code.md` 寫 worktree、`.worktreeinclude`、`CLAUDE.local.md` 的載入。每份開頭寫明不使用該工具的成員不需要讀。`SPEC-26`
 5. **`docs/guideline.md`**：原 `copilot-instructions.md` 的維護方式，改寫為新架構：四種模組與引用方向（往下、同層不循環，DEC-37；由 `Tools/GuidelineCheck/` 檢查；只有常駐內容可以名稱提及，需要反向引用時把內容搬到被引用的一方或刪除，DEC-39）、資料夾分類、常駐門檻、專案章節的寫法、新增規範時只在規範表或檢查表加一列、skill 的寫法（SPEC-5）、指引異動要在議題文件寫明理由。規範檔開頭只寫適用範圍、不寫讀取時機；新增資料夾時同步 GuidelineCheck 的分層（DEC-41）。`SPEC-27`
 6. **`Tools/UICheck/README.md`**：併入原 `tool-uicheck.md` 的指令與截圖環境；UICheck 腳本註解與執行時訊息中指向 `tool-uicheck.md` 的路徑改指 README，只改路徑與章節號（DEC-33）。`SPEC-28`

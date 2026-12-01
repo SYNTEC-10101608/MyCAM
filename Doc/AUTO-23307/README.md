@@ -5,7 +5,7 @@
 | 分支 | `AUTO-23307_f_GuidelinePainPointFix` |
 | 分支起點 | `e7e0601f`（0.49.0） |
 | 類型 | feature（分級取消，見 DEC-15.7） |
-| 狀態 | final review：自我 review 與三回合委託 review 完成，等人決定部署流程並審查 |
+| 狀態 | final review：自我 review 與三回合委託 review 完成，等人審查 |
 
 ## 文件
 
@@ -20,11 +20,10 @@
 
 ## 交接
 
-1. 目前階段：自我 review 完成，等人 final review。STEP-1～STEP-19 已提交（每個 STEP 標 `(STEP-n)`）；委託 review 以 Copilot CLI（gpt-6.2-astra）跑了三回合，25 項發現全部已修正（DEC-43、DEC-47、DEC-49），不再跑第 4 回合。`Plan.md` 1.4 節：AI 可執行的 TEST 全部通過，VS Copilot 的人工測試不執行（DEC-48，列 TODO-4）。
+1. 目前階段：自我 review 完成，等人 final review。STEP-1～STEP-19 已提交（每個 STEP 標 `(STEP-n)`）；委託 review 以 Copilot CLI（gpt-6.2-astra）跑了三回合，25 項發現全部已修正（DEC-43、DEC-47、DEC-49），不再跑第 4 回合。`Plan.md` 1.4 節：AI 可執行的 TEST 全部通過，VS Copilot 的人工測試不執行（DEC-48，列 TODO-4）。部署流程不在本議題補上，列 TODO-5（DEC-50，STEP-20）。
 2. 下一步：
-   1. 人決定待討論第 1 項（部署流程）：本議題補上，或轉為 TODO。
-   2. 人進行 final review（`workflow/review.md` 第 1.7 節），確認後勾選 DoD 的 final review 組。
-   3. 產出 merge log 並由人送 MR。
+   1. 人進行 final review（`workflow/review.md` 第 1.7 節），確認後勾選 DoD 的 final review 組。
+   2. 產出 merge log 並由人送 MR。
 3. 注意：
    1. 成員個人設定中的舊路徑由各自更新（Spec 3.1），例如使用者全域 `CLAUDE.md`「記憶」一節引用的 `.github/` 分層。
    2. Worktree 資料夾與 Remote Control host 名稱仍為舊分支名 `AUTO-23307_f_AICollabProcess_2nd`（DEC-1）。
@@ -32,7 +31,7 @@
 
 ## 待討論
 
-1. 部署流程規範：架構已預留位置（DEC-5.9），於本議題後段補上（Goal REQ-11）。
+無。
 
 ## DoD
 
@@ -70,7 +69,7 @@
 2. [x] 相容性異動都有說明且完整。
 3. [x] 後續處理分類明確，沒有本議題範圍內應處理的項目。
 4. [x] 需要人工接手的待辦都有明確交代。
-5. [ ] 沒有未決的待討論；DEC 的結論都已反映到主文件；`README.md` 的狀態與交接已更新。（待討論第 1 項部署流程未決）
+5. [x] 沒有未決的待討論；DEC 的結論都已反映到主文件；`README.md` 的狀態與交接已更新。
 6. [x] 修改的指引在議題文件寫明異動與理由，並符合常駐文件通則；新增的常駐內容符合常駐門檻。
 7. [x] Release note 草稿已寫好。
 

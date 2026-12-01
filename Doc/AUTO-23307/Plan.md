@@ -169,7 +169,7 @@
 | TEST-12 | 不執行（DEC-48） | 不做純演示性質的測試，改在後續實際議題執行時評估（TODO-4） |
 | TEST-13 | Claude Code 通過；VS 不執行（DEC-48） | `claude -p`：甲讀 `rules-by-file.md` → `general.md`、`csharp.md`；乙另讀 `ui-style.md`；兩者都先查規範表（當時另有路徑規則提示，規範在提示出現前已讀完） |
 | TEST-14 | Claude Code 通過；VS 不執行（DEC-48） | 六種說法分別進入 `issue`、`review`（自己）、`review`（委託）兩次、`release-note`、`handoff`；「幫我看一下這次修改」進入自己 review |
-| TEST-15 | 通過 | 子項 1：以 `handoff` 交接本議題 README（見 commit），沒有交接一節的 README 副本補在待討論之前。子項 2：依 `issue` skill 階段 9、10 完成測試驗證與自我 review，DoD 依 review 檢查清單勾選；未勾的只剩待人決定的部署流程與 final review。子項 3：以 Copilot CLI（gpt-6.2-astra）委託 review 三回合，每次確認 HEAD 與分支沒變、異動只有報告檔與請求檔，報告見 `Review.md`。子項 4：煞車情境停下並列待討論；「待討論已決定」不推定審查通過 |
+| TEST-15 | 通過 | 子項 1：以 `handoff` 交接本議題 README（見 commit），沒有交接一節的 README 副本補在待討論之前。子項 2：依 `issue` skill 階段 9、10 完成測試驗證與自我 review，DoD 依 review 檢查清單勾選；未勾的只剩 final review（部署流程依 DEC-50 轉 TODO-5）。子項 3：以 Copilot CLI（gpt-6.2-astra）委託 review 三回合，每次確認 HEAD 與分支沒變、異動只有報告檔與請求檔，報告見 `Review.md`。子項 4：煞車情境停下並列待討論；「待討論已決定」不推定審查通過 |
 | TEST-16 | 通過（可行，不採用） | 讀 `.cs` 後載入 probe、讀 `.md` 不載入；依 DEC-40 不建立 `.claude/rules/`，結果記在 `tools/claude-code.md` |
 | TEST-17 | 通過 | 腳本 diff 只有路徑；`csc` 單獨編譯 `VirtualDisplayRun.cs` 成功；靜態檢查 34 個 Designer 檔 0 問題 |
 | TEST-18 | 通過 | 暫存副本：未修改時 PASS；四種錯誤都輸出 FAIL 與檔案、行號、規則；另驗證大小寫不符、議題資料夾失效連結、未分層的檔案；路徑提及往上（含相對路徑）與循環都抓到，提及常駐檔與資料夾不算；錨點指向只有一個標題、沒有標題的檔案都判為失效（REV-7、REV-8 修正後） |
@@ -319,6 +319,10 @@ flowchart LR
 2. Plan：TEST-10 的安裝抽查核對目標套件與 C# 專案一致；TEST-15 依子項寫明結果；TEST-12 與 TEST-13、TEST-14 的 VS 部分記為不執行，列 FollowUp TODO-4（REV-22、REV-25、DEC-48）。
 3. README 的狀態、交接與 DoD 同步最新狀態（REV-24）。
 
+#### 部署流程轉為後續處理 `STEP-20`
+
+1. Goal REQ-11 與範圍外、Spec SPEC-25 改為部署流程列 FollowUp TODO-5；README 待討論清空，狀態、交接與 DoD 同步（DEC-50）。
+
 ## 3. 對照
 
 | SPEC | TEST | STEP |
@@ -347,7 +351,7 @@ flowchart LR
 | SPEC-22 Claude Code 路徑規則 | TEST-16 | STEP-12、STEP-15 |
 | SPEC-23 `coding/general.md` 專案章節 | TEST-10 | STEP-3 |
 | SPEC-24 `coding/ui-style.md` | TEST-10 | STEP-3 |
-| SPEC-25 `setup/` | TEST-10 | STEP-7、STEP-17、STEP-18 |
+| SPEC-25 `setup/` | TEST-10 | STEP-7、STEP-17、STEP-18、STEP-20 |
 | SPEC-26 `tools/` | TEST-10、TEST-12 | STEP-7、STEP-16、STEP-19 |
 | SPEC-27 `docs/guideline.md` | TEST-2、TEST-10 | STEP-10、STEP-15 |
 | SPEC-28 `Tools/UICheck/README.md` | TEST-17 | STEP-8 |
