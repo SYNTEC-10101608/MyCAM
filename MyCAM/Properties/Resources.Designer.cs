@@ -353,6 +353,16 @@ namespace MyCAM.Properties {
         /// <summary>
         ///   查詢類型 System.Drawing.Bitmap 的當地語系化資源。
         /// </summary>
+        internal static System.Drawing.Bitmap CAM_SplitPath {
+            get {
+                object obj = ResourceManager.GetObject("CAM_SplitPath", resourceCulture);
+                return ((System.Drawing.Bitmap)(obj));
+            }
+        }
+        
+        /// <summary>
+        ///   查詢類型 System.Drawing.Bitmap 的當地語系化資源。
+        /// </summary>
         internal static System.Drawing.Bitmap CAM_MachinePath {
             get {
                 object obj = ResourceManager.GetObject("CAM_MachinePath", resourceCulture);

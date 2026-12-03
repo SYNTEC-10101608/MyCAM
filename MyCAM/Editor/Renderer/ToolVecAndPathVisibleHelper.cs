@@ -53,7 +53,7 @@ namespace MyCAM.Editor.Renderer
 
 			BRepBuilderAPI_MakePolygon polygonMaker = new BRepBuilderAPI_MakePolygon();
 
-			if( pointList.Count > 2 ) {
+			if( pointList.Count > 1 ) {
 
 				gp_Pnt firstPoint = pointList[ 0 ];
 				gp_Pnt lastPoint = pointList[ pointList.Count - 1 ];

@@ -577,6 +577,12 @@ namespace MyCAM
 			m_CAMEditor.StartAddPath();
 		}
 
+		// split path
+		private void m_tsbSplitPath_Click( object sender, EventArgs e )
+		{
+			m_CAMEditor.StartSplitPath();
+		}
+
 		void m_tsbDesignSupportBracket_Click( object sender, EventArgs e )
 		{
 			m_CADEditor.StartDesignSupportBracket();
@@ -911,6 +917,9 @@ namespace MyCAM
 					case EditActionType.AddPath:
 						m_tsbAddPath.BackColor = DEFAULT_BtnColor;
 						break;
+					case EditActionType.SplitPath:
+						m_tsbSplitPath.BackColor = DEFAULT_BtnColor;
+						break;
 					case EditActionType.StartPoint:
 						m_tsbStartPoint.BackColor = DEFAULT_BtnColor;
 						break;
@@ -969,6 +978,9 @@ namespace MyCAM
 			switch( action ) {
 				case EditActionType.AddPath:
 					m_tsbAddPath.BackColor = ON_ButtonColor;
+					break;
+				case EditActionType.SplitPath:
+					m_tsbSplitPath.BackColor = ON_ButtonColor;
 					break;
 				case EditActionType.StartPoint:
 					m_tsbStartPoint.BackColor = ON_ButtonColor;

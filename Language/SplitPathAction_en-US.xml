@@ -1,0 +1,7 @@
+﻿<?xml version="1.0" encoding="utf-8"?>
+<ResMap>
+	<Message ID="CannotGetPathGeomInfo" Content="Cannot obtain toolpath {0} geometry information" />
+	<Message ID="NotContourPath" Content="Toolpath {0} is not a contour path and cannot be edited" />
+	<Message ID="EndpointNotAllowed" Content="Path length cannot be 0" />
+	<Message ID="SplitFailed" Content="Unable to split the toolpath: {0}" />
+</ResMap>

@@ -1,0 +1,7 @@
+﻿<?xml version="1.0" encoding="utf-8"?>
+<ResMap>
+	<Message ID="CannotGetPathGeomInfo" Content="无法获取路径 {0} 的几何资讯" />
+	<Message ID="NotContourPath" Content="路径 {0} 不是轮廓路径，无法编辑" />
+	<Message ID="EndpointNotAllowed" Content="路径长度不能为 0" />
+	<Message ID="SplitFailed" Content="无法分割路径：{0}" />
+</ResMap>

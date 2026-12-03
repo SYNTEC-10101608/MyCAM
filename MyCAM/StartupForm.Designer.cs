@@ -55,6 +55,7 @@
 			this.m_tsmiLanguage = new System.Windows.Forms.ToolStripMenuItem();
 			this.m_tsCAMFunction = new System.Windows.Forms.ToolStrip();
 			this.m_tsbAddPath = new System.Windows.Forms.ToolStripButton();
+			this.m_tsbSplitPath = new System.Windows.Forms.ToolStripButton();
 			this.m_tsbDeletePath = new System.Windows.Forms.ToolStripButton();
 			this.m_tsbAutoOrder = new System.Windows.Forms.ToolStripButton();
 			this.m_tsbManualOrder = new System.Windows.Forms.ToolStripButton();
@@ -256,7 +257,8 @@
 			this.m_tsCAMFunction.ImageScalingSize = new System.Drawing.Size(40, 40);
 			this.m_tsCAMFunction.Items.AddRange(new System.Windows.Forms.ToolStripItem[] {
             this.m_tsbAddPath,
-            this.m_tsbDeletePath,
+			this.m_tsbSplitPath,
+			this.m_tsbDeletePath,
             this.m_tsbAutoOrder,
             this.m_tsbManualOrder,
             this.m_tsbStartPoint,
@@ -293,6 +295,16 @@
 			this.m_tsbAddPath.TextImageRelation = System.Windows.Forms.TextImageRelation.ImageAboveText;
 			this.m_tsbAddPath.ToolTipText = "選擇新增路徑的方式";
 			this.m_tsbAddPath.Click += new System.EventHandler(this.m_tsbAddPath_Click);
+			//
+			// m_tsbSplitPath
+			//
+			this.m_tsbSplitPath.Image = global::MyCAM.Properties.Resources.CAM_SplitPath;
+			this.m_tsbSplitPath.Name = "m_tsbSplitPath";
+			this.m_tsbSplitPath.Size = new System.Drawing.Size( 59, 47 );
+			this.m_tsbSplitPath.Text = "分割路徑";
+			this.m_tsbSplitPath.TextImageRelation = System.Windows.Forms.TextImageRelation.ImageAboveText;
+			this.m_tsbSplitPath.ToolTipText = "選擇輪廓路徑及分割點，產生多條路徑";
+			this.m_tsbSplitPath.Click += new System.EventHandler( this.m_tsbSplitPath_Click );
 			// 
 			// m_tsbDeletePath
 			// 
@@ -1365,6 +1377,7 @@
 		private System.Windows.Forms.ToolStripButton m_tsbSetOffset;
 		private System.Windows.Forms.ToolStripButton m_tsbProcessSettings;
 		private System.Windows.Forms.ToolStripButton m_tsbAddPath;
+		private System.Windows.Forms.ToolStripButton m_tsbSplitPath;
 		private System.Windows.Forms.ToolStripButton m_tsbDeletePath;
 		private System.Windows.Forms.ToolStripButton m_tsbStartPoint;
 		private System.Windows.Forms.ToolStripButton m_tsbReverse;

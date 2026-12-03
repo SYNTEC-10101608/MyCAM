@@ -1,0 +1,6 @@
+﻿<?xml version="1.0" encoding="utf-8"?>
+<ResMap>
+	<Message ID="SplitPathDlg" Content="分割路徑" />
+	<Message ID="m_btnSplit" Content="分割" />
+	<Message ID="m_lblPathCount" Content="預計路徑數：" />
+</ResMap>

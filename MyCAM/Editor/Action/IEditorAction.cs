@@ -48,6 +48,7 @@ namespace MyCAM.Editor
 		MicroJoint,
 		ExtendedGCode,
 		RCorner,
+		SplitPath,
 		ManualOrder,
 		AutoSortPath,
 		SpecialToolVecEdit,
