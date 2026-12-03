@@ -52,9 +52,12 @@ namespace MyCAM.Editor
 				return;
 			}
 
-			SaveProjectFile( projectFilePath );
-
-			End();
+			try {
+				SaveProjectFile( projectFilePath );
+			}
+			finally {
+				End();
+			}
 		}
 
 		private void SaveProjectFile( string projectFilePath )
@@ -81,18 +84,25 @@ namespace MyCAM.Editor
 				return;
 			}
 
+			string backupPath = null;
+			string retainedTempPath = null;
+			bool tempCleanupFailed = false;
 			try {
 				Exception saveError;
-				string backupPath;
-				string retainedTempPath;
 				SaveProjectFileHelper.SaveResult saveResult = SaveProjectFileHelper.Save(
 					projectFilePath, dataManagerDTO, serializer, serializerNameSpace,
 					step => m_LoadingBarManager?.Report( step ), out saveError, out backupPath,
-					out retainedTempPath );
+					out retainedTempPath, out tempCleanupFailed );
 
 				if( saveResult != SaveProjectFileHelper.SaveResult.Success ) {
 					szErrorMessage = GetSaveErrorMessage( saveResult, saveError, backupPath, retainedTempPath );
 					MyApp.Logger.ShowOnLogPanel( szErrorMessage, MyApp.NoticeType.Error );
+					if( tempCleanupFailed ) {
+						string szWarningMessage = string.Format(
+							m_LanguageManager.TryGetString( "CleanupProjectTempFailed", CLEANUP_PROJECT_TEMP_FAILED ),
+							retainedTempPath );
+						MyApp.Logger.ShowOnLogPanel( szWarningMessage, MyApp.NoticeType.Warning );
+					}
 					return;
 				}
 
@@ -105,6 +115,23 @@ namespace MyCAM.Editor
 				IsSaveSuccess = false;
 				SavedFileName = string.Empty;
 				MyApp.Logger.ShowOnLogPanel( szErrorMessage, MyApp.NoticeType.Error );
+				if( tempCleanupFailed ) {
+					string szWarningMessage = string.Format(
+						m_LanguageManager.TryGetString( "CleanupProjectTempFailed", CLEANUP_PROJECT_TEMP_FAILED ),
+						retainedTempPath );
+					MyApp.Logger.ShowOnLogPanel( szWarningMessage, MyApp.NoticeType.Warning );
+				}
+				return;
+			}
+
+			string szSuccessMessage = string.Format(
+				m_LanguageManager.TryGetString( "SaveProjectSuccess", SAVE_PROJECT_SUCCESS ), projectFilePath );
+			MyApp.Logger.ShowOnLogPanel( szSuccessMessage, MyApp.NoticeType.Hint );
+			if( !string.IsNullOrEmpty( backupPath ) ) {
+				string szWarningMessage = string.Format(
+					m_LanguageManager.TryGetString( "CleanupProjectBackupFailed", CLEANUP_PROJECT_BACKUP_FAILED ),
+					backupPath );
+				MyApp.Logger.ShowOnLogPanel( szWarningMessage, MyApp.NoticeType.Warning );
 			}
 		}
 
@@ -141,6 +168,9 @@ namespace MyCAM.Editor
 				case SaveProjectFileHelper.SaveResult.PrepareProjectDataFailed:
 					szMessage = m_LanguageManager.TryGetString( "PrepareProjectDataFailed", PREPARE_PROJECT_DATA_FAILED );
 					break;
+				case SaveProjectFileHelper.SaveResult.PathLengthExceeded:
+					szMessage = m_LanguageManager.TryGetString( "PathLengthExceeded", PATH_LENGTH_EXCEEDED );
+					break;
 				case SaveProjectFileHelper.SaveResult.WriteTempFileFailed:
 					szMessage = m_LanguageManager.TryGetString( "WriteTempFileFailed", WRITE_TEMP_FILE_FAILED );
 					break;
@@ -168,6 +198,7 @@ namespace MyCAM.Editor
 			}
 
 			bool needCheckFile = saveResult == SaveProjectFileHelper.SaveResult.UpdateProjectFileFailed
+				|| saveResult == SaveProjectFileHelper.SaveResult.PathLengthExceeded
 				|| saveResult == SaveProjectFileHelper.SaveResult.VerifyProjectXmlFailed
 				|| saveResult == SaveProjectFileHelper.SaveResult.VerifyProjectHashFailed;
 
@@ -184,6 +215,7 @@ namespace MyCAM.Editor
 		const string SAVE_PROJECT_TITLE = "儲存專案";
 		const string SAVE_FILE_ERROR = "儲存檔案時發生錯誤：\n{0}";
 		const string PREPARE_PROJECT_DATA_FAILED = "準備專案資料失敗";
+		const string PATH_LENGTH_EXCEEDED = "檔案路徑超出系統支援的長度限制";
 		const string WRITE_TEMP_FILE_FAILED = "寫入暫存檔失敗";
 		const string VERIFY_TEMP_XML_FAILED = "檢查暫存檔 XML 失敗";
 		const string VERIFY_TEMP_HASH_FAILED = "檢查暫存檔 SHA-256 失敗";
@@ -191,6 +223,9 @@ namespace MyCAM.Editor
 		const string VERIFY_PROJECT_XML_FAILED = "檢查正式檔 XML 失敗";
 		const string VERIFY_PROJECT_HASH_FAILED = "檢查正式檔 SHA-256 失敗";
 		const string PROJECT_FILE_RECOVERY_INFO = "請確認備份檔（{0}）及暫存檔（{1}）是否存在。";
+		const string SAVE_PROJECT_SUCCESS = "專案已儲存：{0}";
+		const string CLEANUP_PROJECT_BACKUP_FAILED = "無法清除備份檔，請確認：{0}";
+		const string CLEANUP_PROJECT_TEMP_FAILED = "無法清除暫存檔，請確認：{0}";
 		LoadingBarManager m_LoadingBarManager = null;
 		readonly LanguageManager.LanguageManager m_LanguageManager = new LanguageManager.LanguageManager( "SaveProjectFileAction" );
 	}

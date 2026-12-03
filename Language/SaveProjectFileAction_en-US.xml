@@ -4,6 +4,7 @@
 	<Message ID="SaveFileError" Content="Error occurred while saving file:&#xA;{0}" />
 	<Message ID="SaveProjectTitle" Content="Save Project" />
 	<Message ID="PrepareProjectDataFailed" Content="Failed to prepare project data" />
+	<Message ID="PathLengthExceeded" Content="The file path exceeds the supported length limit" />
 	<Message ID="WriteTempFileFailed" Content="Failed to write the temporary file" />
 	<Message ID="VerifyTempXmlFailed" Content="Failed to validate temporary file XML" />
 	<Message ID="VerifyTempHashFailed" Content="Failed to validate temporary file SHA-256" />
@@ -11,4 +12,7 @@
 	<Message ID="VerifyProjectXmlFailed" Content="Failed to validate project file XML" />
 	<Message ID="VerifyProjectHashFailed" Content="Failed to validate project file SHA-256" />
 	<Message ID="ProjectFileRecoveryInfo" Content="Check whether backup {0} and temporary file {1} exist." />
+	<Message ID="SaveProjectSuccess" Content="Project saved: {0}" />
+	<Message ID="CleanupProjectBackupFailed" Content="Could not remove the backup file. Please check: {0}" />
+	<Message ID="CleanupProjectTempFailed" Content="Could not remove the temporary file. Please check: {0}" />
 </ResMap>

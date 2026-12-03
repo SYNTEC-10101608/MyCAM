@@ -1,7 +1,6 @@
 ﻿using System;
 using System.IO;
 using System.Security.Cryptography;
-using System.Text;
 using System.Xml;
 using System.Xml.Serialization;
 using MyCAM.Data;
@@ -15,6 +14,7 @@ namespace MyCAM.Helper
 		{
 			Success,
 			PrepareProjectDataFailed,
+			PathLengthExceeded,
 			WriteTempFileFailed,
 			VerifyTempXmlFailed,
 			VerifyTempHashFailed,
@@ -25,16 +25,25 @@ namespace MyCAM.Helper
 
 		internal static SaveResult Save( string targetPath, DataManagerDTO dataManagerDTO, XmlSerializer serializer,
 			XmlSerializerNamespaces serializerNamespaces, Action<LoadingStep> reportProgress, out Exception error, out string backupPath,
-			out string retainedTempPath )
+			out string retainedTempPath, out bool tempCleanupFailed )
 		{
 			error = null;
 			backupPath = null;
 			retainedTempPath = null;
+			tempCleanupFailed = false;
 			if( dataManagerDTO == null || serializer == null || serializerNamespaces == null ) {
 				throw new ArgumentNullException();
 			}
 
-			string tempPath = CreateSiblingPath( targetPath, TEMP_FILE_EXTENSION );
+			string tempPath;
+			try {
+				tempPath = CreateSiblingPath( targetPath, TEMP_FILE_EXTENSION );
+			}
+			catch( PathTooLongException ex ) {
+				error = ex;
+				return SaveResult.PathLengthExceeded;
+			}
+
 			string szBackupPath = null;
 			bool bTempFileCreated = false;
 			try {
@@ -42,6 +51,9 @@ namespace MyCAM.Helper
 				byte[] expectedHash;
 				if( !WriteTempFile( tempPath, dataManagerDTO, serializer, serializerNamespaces, reportProgress,
 					out expectedHash, out error, out bTempFileCreated ) ) {
+					if( error is PathTooLongException ) {
+						return SaveResult.PathLengthExceeded;
+					}
 					return SaveResult.WriteTempFileFailed;
 				}
 
@@ -62,6 +74,9 @@ namespace MyCAM.Helper
 				if( !UpdateProjectFile( tempPath, targetPath, out szBackupPath, out error ) ) {
 					backupPath = szBackupPath;
 					retainedTempPath = tempPath;
+					if( error is PathTooLongException ) {
+						return SaveResult.PathLengthExceeded;
+					}
 					return SaveResult.UpdateProjectFileFailed;
 				}
 				backupPath = szBackupPath;
@@ -83,8 +98,9 @@ namespace MyCAM.Helper
 				return SaveResult.Success;
 			}
 			finally {
-				if( bTempFileCreated ) {
-					CleanupFile( tempPath );
+				if( bTempFileCreated && !CleanupFile( tempPath ) ) {
+					retainedTempPath = tempPath;
+					tempCleanupFailed = true;
 				}
 			}
 		}
@@ -103,7 +119,7 @@ namespace MyCAM.Helper
 					tempPath, FileMode.CreateNew, FileAccess.Write, FileShare.None ) ) {
 					bTempFileCreated = true;
 					using( CryptoStream cryptoStream = new CryptoStream( fileStream, sha256, CryptoStreamMode.Write, true ) ) {
-						WriteXml( cryptoStream, dataManagerDTO, serializer, serializerNamespaces );
+						serializer.Serialize( cryptoStream, dataManagerDTO, serializerNamespaces );
 						bReportingProgress = true;
 						reportProgress?.Invoke( LoadingStep.SyncProjectTemp );
 						bReportingProgress = false;
@@ -121,20 +137,6 @@ namespace MyCAM.Helper
 				return false;
 			}
 			return true;
-		}
-
-		private static void WriteXml( CryptoStream stream, DataManagerDTO dataManagerDTO, XmlSerializer serializer,
-			XmlSerializerNamespaces serializerNamespaces )
-		{
-			XmlWriterSettings settings = new XmlWriterSettings()
-			{
-				CloseOutput = false,
-				Encoding = new UTF8Encoding( false )
-			};
-			using( XmlWriter xmlWriter = XmlWriter.Create( stream, settings ) ) {
-				serializer.Serialize( xmlWriter, dataManagerDTO, serializerNamespaces );
-				xmlWriter.Flush();
-			}
 		}
 
 		private static bool ValidateXml( string filePath, out Exception error )
@@ -220,8 +222,13 @@ namespace MyCAM.Helper
 
 		private static string CreateSiblingPath( string targetPath, string szExtension )
 		{
-			string szDirectory = Path.GetDirectoryName( Path.GetFullPath( targetPath ) );
-			return Path.Combine( szDirectory, Guid.NewGuid().ToString( "N" ) + szExtension );
+			string szFullPath = Path.GetFullPath( targetPath );
+			string szDirectory = Path.GetDirectoryName( szFullPath );
+			string szFileName = Path.GetFileName( szFullPath ) + "." + Guid.NewGuid().ToString( "N" ) + szExtension;
+			if( szFileName.Length > MAX_FILE_NAME_LENGTH ) {
+				throw new PathTooLongException( "The generated file name exceeds the supported component length." );
+			}
+			return Path.Combine( szDirectory, szFileName );
 		}
 
 		private static bool HashesEqual( byte[] left, byte[] right )
@@ -238,5 +245,6 @@ namespace MyCAM.Helper
 
 		const string TEMP_FILE_EXTENSION = ".tmp";
 		const string BACKUP_FILE_EXTENSION = ".bak";
+		const int MAX_FILE_NAME_LENGTH = 255;
 	}
 }
