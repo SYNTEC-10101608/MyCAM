@@ -1,0 +1,7 @@
+﻿<?xml version="1.0" encoding="utf-8"?>
+<ResMap>
+	<Message ID="CannotGetPathGeomInfo" Content="Не удалось получить геометрическую информацию о пути {0}" />
+	<Message ID="NotContourPath" Content="Путь {0} не является контурным путём и не может быть отредактирован" />
+	<Message ID="EndpointNotAllowed" Content="Длина траектории не может быть равна 0" />
+	<Message ID="SplitFailed" Content="Не удалось разделить траекторию: {0}" />
+</ResMap>

@@ -60,6 +60,8 @@
 	<!-- CAM工具列 -->
 	<Message ID="m_tsbAddPath" Content="新增路径" />
 	<Message ID="m_tsbAddPath_ToolTip" Content="选择新增路径的方式" />
+	<Message ID="m_tsbSplitPath" Content="分割路径" />
+	<Message ID="m_tsbSplitPath_ToolTip" Content="选择轮廓路径及分割点，生成多条路径" />
 	<Message ID="m_tsbDeletePath" Content="删除路径" />
 	<Message ID="m_tsbDeletePath_ToolTip" Content="删除选取的路径" />
 	<Message ID="m_tsbStartPoint" Content="起点" />

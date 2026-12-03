@@ -552,6 +552,32 @@ namespace MyCAM.Data
 			}
 		}
 
+		public string AddPath( ContourGeomData geomData, bool shouldNotify = true )
+		{
+			if( geomData == null ) {
+				return null;
+			}
+
+			string szID;
+			do {
+				szID = PATH_NAME_PREFIX + ++m_PathID;
+			} while( ObjectMap.ContainsKey( szID ) );
+
+			// construct the cache before registering the path
+			ContourPathObject path = new ContourPathObject( szID, null, geomData, new CraftData() );
+			InitializeStartPoint( path, geomData.IsClosed );
+
+			ObjectMap.Add( szID, path );
+			m_PathIDList.Add( szID );
+
+			if( shouldNotify ) {
+				NeedOptimizedIK?.Invoke();
+				PathAdded?.Invoke( new List<string>() { szID } );
+			}
+
+			return szID;
+		}
+
 		// intialize start point to lognest edge mid
 		void InitializeStartPoint( ContourPathObject contourPathObject, bool isClosed )
 		{

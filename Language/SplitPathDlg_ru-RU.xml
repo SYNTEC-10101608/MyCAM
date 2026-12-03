@@ -1,0 +1,6 @@
+﻿<?xml version="1.0" encoding="utf-8"?>
+<ResMap>
+	<Message ID="SplitPathDlg" Content="Разделение траектории" />
+	<Message ID="m_btnSplit" Content="Разделить" />
+	<Message ID="m_lblPathCount" Content="Число траекторий:" />
+</ResMap>

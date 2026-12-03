@@ -739,6 +739,33 @@ namespace MyCAM.Editor
 
 		#endregion
 
+		// split the contour path
+		public void StartSplitPath()
+		{
+			if( IsSameAction( EditActionType.SplitPath ) ) {
+				m_CurrentAction.End();
+				return;
+			}
+			if( !ValidateBeforeActionEdit( out List<string> pathIDList, false, true ) ) {
+				return;
+			}
+			EndActionIfNotDefault();
+			SplitPathAction action = new SplitPathAction(
+				m_DataManager, m_Viewer, m_TreeView, m_ViewManager,
+				pathIDList.FirstOrDefault(), m_DefaultAction as SelectPathAction );
+			action.SplitCompleted += ( string szOldPathID ) =>
+			{
+				List<string> oldPathIDList = new List<string>() { szOldPathID };
+				m_DefaultAction.ClearSelection();
+				RemovePathCAMData( oldPathIDList, false );
+				m_ViewManager.RemovePath( szOldPathID );
+				ShowAllCAMData();
+				OptimizeIKContinuityData();
+			};
+
+			StartEditAction( action );
+		}
+
 		// sort API
 		public void SetManualOrder()
 		{
@@ -1201,6 +1228,7 @@ namespace MyCAM.Editor
 				|| action.ActionType == EditActionType.MicroJoint
 				|| action.ActionType == EditActionType.ExtendedGCode
 				|| action.ActionType == EditActionType.RCorner
+				|| action.ActionType == EditActionType.SplitPath
 				|| action.ActionType == EditActionType.ContourEdit ) {
 
 				// lock main form
@@ -1237,6 +1265,7 @@ namespace MyCAM.Editor
 				|| action.ActionType == EditActionType.MicroJoint
 				|| action.ActionType == EditActionType.ExtendedGCode
 				|| action.ActionType == EditActionType.RCorner
+				|| action.ActionType == EditActionType.SplitPath
 				|| action.ActionType == EditActionType.ContourEdit ) {
 
 				// unlock main form

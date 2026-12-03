@@ -105,6 +105,7 @@
     <Compile Include="Editor\Action\CAM\PathCompensationAction.cs" />
     <Compile Include="Editor\Action\CAM\PathEditAction.cs" />
     <Compile Include="Editor\Action\CAM\RCornerAction.cs" />
+    <Compile Include="Editor\Action\CAM\SplitPathAction.cs" />
     <Compile Include="Editor\Action\CAM\CNCThreePointAction.cs" />
     <Compile Include="Editor\Action\MeasureAction.cs" />
     <Compile Include="Editor\Dialog\AddPathDlg.cs">
@@ -191,6 +192,12 @@
     </Compile>
     <Compile Include="Editor\Dialog\RCornerDlg.Designer.cs">
       <DependentUpon>RCornerDlg.cs</DependentUpon>
+    </Compile>
+    <Compile Include="Editor\Dialog\SplitPathDlg.cs">
+      <SubType>Form</SubType>
+    </Compile>
+    <Compile Include="Editor\Dialog\SplitPathDlg.Designer.cs">
+      <DependentUpon>SplitPathDlg.cs</DependentUpon>
     </Compile>
     <Compile Include="Editor\Dialog\StartPointDlg.cs">
       <SubType>Form</SubType>
@@ -495,6 +502,9 @@
     <EmbeddedResource Include="Editor\Dialog\RCornerDlg.resx">
       <DependentUpon>RCornerDlg.cs</DependentUpon>
       <SubType>Designer</SubType>
+    </EmbeddedResource>
+    <EmbeddedResource Include="Editor\Dialog\SplitPathDlg.resx">
+      <DependentUpon>SplitPathDlg.cs</DependentUpon>
     </EmbeddedResource>
     <EmbeddedResource Include="Editor\Dialog\SewPartDlg.resx">
       <DependentUpon>SewPartDlg.cs</DependentUpon>

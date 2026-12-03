@@ -192,6 +192,12 @@ $IconMap = [ordered]@{
 
 	DeletePath = $CutPath + $BadgeMinus
 
+	SplitPath = $CutPath + @(
+		"a|-|1.8|-|M10.2 9.2 L13.8 15.8",
+		"a|w|1.2|-|$(C 10.1 9.1 1.2)",
+		"a|w|1.2|-|$(C 13.9 15.9 1.2)"
+	)
+
 	AutoOrder = @(
 		"k|-|1.8|-|M10.5 6 H20 M10.5 12 H20 M10.5 18 H17",
 		"a|a|0.8|-|M5 2 L5.7 3.8 L7.5 4.5 L5.7 5.2 L5 7 L4.3 5.2 L2.5 4.5 L4.3 3.8 Z",
