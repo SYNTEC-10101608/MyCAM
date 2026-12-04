@@ -5,12 +5,12 @@ using System.IO;
 using System.Threading.Tasks;
 using System.Windows.Forms;
 using System.Xml.Linq;
+using CncManager;
+using CncUI;
 using CommonUI.Controls;
 using CommonUI.Forms;
 using CommonUI.Layout;
 using CommonUI.Theme;
-using CncManager;
-using CncUI;
 using MyCAM.App;
 using MyCAM.Data;
 using MyCAM.Editor;
@@ -352,8 +352,8 @@ namespace MyCAM
 		readonly Color DEFAULT_BtnColor = Color.Empty;
 		readonly Color ON_ButtonColor = ThemeColors.ACCENT_TINT_STRONG;
 
-		const string SOFTWARE_Version = "0.49.0";
-		const string SOFTWARE_Name = "飛切特別版 " + SOFTWARE_Version;
+		const string SOFTWARE_Version = "0.50.0";
+		const string SOFTWARE_Name = "新代雷射五軸切割 " + SOFTWARE_Version;
 
 		string m_currentImportedFileName = string.Empty;
 
