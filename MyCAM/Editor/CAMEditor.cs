@@ -610,6 +610,14 @@ namespace MyCAM.Editor
 			if( !ValidateBeforeActionEdit( out List<string> szPathIDList, true ) ) {
 				return;
 			}
+			List<string> editablePathIDList = m_DataManager.GetEditablePathIDList( szPathIDList );
+			if( editablePathIDList.Count == 0 || editablePathIDList.Any( szPathID =>
+				!DataGettingHelper.GetGeomDataByID( szPathID, out IGeomData geomData ) || !geomData.IsClosed ) ) {
+				MyApp.Logger.ShowOnLogPanel(
+					m_LanguageManager.TryGetString( "OnlyClosedPathsSupported", ONLY_CLOSED_PATHS_SUPPORTED ),
+					MyApp.NoticeType.Warning );
+				return;
+			}
 			PathCompensationAction action = new PathCompensationAction( m_DataManager, szPathIDList );
 			action.PropertyChanged += ShowCAMData;
 			StartEditAction( action );
@@ -930,6 +938,8 @@ namespace MyCAM.Editor
 			}
 			List<string> szPathIDList = GetSelectedIDList();
 			EditableInfo editableInfo = new EditableInfo();
+			editableInfo.IsPathCompensateEditable = !m_DataManager.GetEditablePathIDList( szPathIDList ).Any( szPathID =>
+				!DataGettingHelper.GetGeomDataByID( szPathID, out IGeomData geomData ) || !geomData.IsClosed );
 			if( szPathIDList.Any( id => DataGettingHelper.GetPathType( id, out PathType type ) && type == PathType.FlyCutGroup ) ) {
 				editableInfo.IsStartPointEditable = false;
 				editableInfo.IsPathReverseEditable = false;
@@ -1224,6 +1234,7 @@ namespace MyCAM.Editor
 				|| action.ActionType == EditActionType.SetTraverse
 				|| action.ActionType == EditActionType.SetPattern
 				|| action.ActionType == EditActionType.PathEdit
+				|| action.ActionType == EditActionType.PathCompensation
 				|| action.ActionType == EditActionType.ToolVec
 				|| action.ActionType == EditActionType.MicroJoint
 				|| action.ActionType == EditActionType.ExtendedGCode
@@ -1239,7 +1250,8 @@ namespace MyCAM.Editor
 				|| action.ActionType == EditActionType.SetLead
 				|| action.ActionType == EditActionType.SetTraverse
 				|| action.ActionType == EditActionType.SetPattern
-				|| action.ActionType == EditActionType.PathEdit ) {
+				|| action.ActionType == EditActionType.PathEdit
+				|| action.ActionType == EditActionType.PathCompensation ) {
 
 				// for the dlg edit which not support chaging path so far
 				m_TreeView.Enabled = false;
@@ -1261,6 +1273,7 @@ namespace MyCAM.Editor
 				|| action.ActionType == EditActionType.SetTraverse
 				|| action.ActionType == EditActionType.SetPattern
 				|| action.ActionType == EditActionType.PathEdit
+				|| action.ActionType == EditActionType.PathCompensation
 				|| action.ActionType == EditActionType.ToolVec
 				|| action.ActionType == EditActionType.MicroJoint
 				|| action.ActionType == EditActionType.ExtendedGCode
@@ -1276,7 +1289,8 @@ namespace MyCAM.Editor
 				|| action.ActionType == EditActionType.SetLead
 				|| action.ActionType == EditActionType.SetTraverse
 				|| action.ActionType == EditActionType.SetPattern
-				|| action.ActionType == EditActionType.PathEdit ) {
+				|| action.ActionType == EditActionType.PathEdit
+				|| action.ActionType == EditActionType.PathCompensation ) {
 
 				// for the dlg edit which not support chaging path so far
 				m_TreeView.Enabled = true;
@@ -1290,6 +1304,7 @@ namespace MyCAM.Editor
 		const string PLEASE_SELECT_PATH = "[操作提醒]請先選擇路徑";
 		const string ONLY_SINGLE_PATH_EDIT = "[操作提醒]只能選擇一個路徑進行編輯";
 		const string ONLY_CONTOUR_PATH_SUPPORTED = "[操作提醒]此功能僅支援輪廓路徑";
+		const string ONLY_CLOSED_PATHS_SUPPORTED = "[操作提醒]此操作僅支援封閉路徑";
 		const string NC_EXPORT_FAILED_AND_TRANSFER_FAILED = "[NC轉出狀態]轉出NC失敗: {0}\n[檔案傳輸狀態]傳輸NC檔案失敗";
 		const string NC_EXPORT_SUCCESS_NO_CONTROLLER = "[NC轉出狀態]成功轉出NC\n[檔案傳輸狀態]未與控制器進行連線，檔案無法傳輸";
 		const string NC_EXPORT_AND_TRANSFER_SUCCESS = "[NC轉出狀態]成功轉出NC\n[檔案傳輸狀態]傳輸NC檔案成功";

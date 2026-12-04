@@ -1,4 +1,5 @@
 ﻿<?xml version="1.0" encoding="utf-8"?>
 <ResMap>
 	<Message ID="CompensationExceedsLimit" Content="路徑超出補償範圍，請調整補償數值" />
+	<Message ID="CompensationGeometryUnavailable" Content="路徑 {0} 的幾何資料不存在或不支援補償" />
 </ResMap>

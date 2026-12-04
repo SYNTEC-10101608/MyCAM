@@ -257,6 +257,7 @@ namespace MyCAM.Data
 			m_SpecialToolVecData = source.SpecialToolVecData.Clone();
 			m_CumulativeTrsfMatrix = source.CumulativeTrsfMatrix.Multiplied( new gp_Trsf() );
 			m_CompensatedDistance = source.m_CompensatedDistance;
+			m_NormalCompensatedDistance = source.m_NormalCompensatedDistance;
 			m_InitMaster_rad = source.m_InitMaster_rad;
 			m_InitSlave_rad = source.m_InitSlave_rad;
 			m_MicroJointStartIdxMap = new Dictionary<int, double>( source.MicroJointStartIdxMap );
@@ -480,6 +481,24 @@ namespace MyCAM.Data
 			{
 				if( m_CompensatedDistance != value ) {
 					m_CompensatedDistance = value;
+					CADFactorChanged?.Invoke();
+				}
+			}
+		}
+
+		/// <summary>
+		/// Gets or sets the compensation distance along the first normal.
+		/// </summary>
+		public double NormalCompensatedDistance
+		{
+			get
+			{
+				return m_NormalCompensatedDistance;
+			}
+			set
+			{
+				if( m_NormalCompensatedDistance != value ) {
+					m_NormalCompensatedDistance = value;
 					CADFactorChanged?.Invoke();
 				}
 			}
@@ -992,6 +1011,7 @@ namespace MyCAM.Data
 		bool m_IsSpecialToolVecMode;
 		gp_Trsf m_CumulativeTrsfMatrix = new gp_Trsf();
 		double m_CompensatedDistance = 0;
+		double m_NormalCompensatedDistance = 0;
 		double m_InitMaster_rad = 0;
 		double m_InitSlave_rad = 0;
 	}

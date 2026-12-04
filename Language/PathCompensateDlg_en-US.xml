@@ -1,7 +1,11 @@
-<?xml version="1.0" encoding="utf-8"?>
+﻿<?xml version="1.0" encoding="utf-8"?>
 <ResMap>
 	<Message ID="PathCompensateDlg" Content="Toolpath Compensation" />
 	<Message ID="m_lblCompensate" Content="Compensation Distance" />
+	<Message ID="m_pnlCompemsate" Content="Size compensation" />
+	<Message ID="m_pnlNormalCompensate" Content="Tool length compensation" />
+	<Message ID="m_lblNormalCompensate" Content="Compensation Distance" />
+	<Message ID="m_lblTotalNormalCompensate" Content="Total Compensation" />
 	<Message ID="m_btnClear" Content="Clear" />
 	<Message ID="m_lblTotalCompensate" Content="Total Compensation" />
 	<Message ID="IsMixData" Content="Inconsistent Compensation" />

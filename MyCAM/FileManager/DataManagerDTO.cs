@@ -1230,6 +1230,12 @@ namespace MyCAM.FileManager
 			set;
 		}
 
+		public double? NormalCompensatedDistance
+		{
+			get;
+			set;
+		}
+
 		public TraverseDataDTO TraverseData
 		{
 			get;
@@ -1342,6 +1348,7 @@ namespace MyCAM.FileManager
 									? new gp_TrsfDTO( craftData.CumulativeTrsfMatrix )
 									: new gp_TrsfDTO();
 			CompensatedDistance = craftData.CompensatedDistance;
+			NormalCompensatedDistance = craftData.NormalCompensatedDistance;
 			LeadData = craftData.LeadData != null
 						? new LeadDataDTO( craftData.LeadData )
 						: new LeadDataDTO();
@@ -1432,6 +1439,7 @@ namespace MyCAM.FileManager
 			}
 			craftData.CumulativeTrsfMatrix = CumulativeTrsfMatrix.ToTrsf();
 			craftData.CompensatedDistance = CompensatedDistance.Value;
+			craftData.NormalCompensatedDistance = NormalCompensatedDistance ?? 0.0;
 			craftData.InitMaster_rad = InitMaster_rad ?? 0.0;
 			craftData.InitSlave_rad = InitSlave_rad ?? 0.0;
 

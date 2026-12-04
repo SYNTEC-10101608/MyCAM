@@ -1,4 +1,5 @@
-<?xml version="1.0" encoding="utf-8"?>
+﻿<?xml version="1.0" encoding="utf-8"?>
 <ResMap>
 	<Message ID="CompensationExceedsLimit" Content="Toolpath exceeds compensation range, please adjust compensation value" />
+	<Message ID="CompensationGeometryUnavailable" Content="Geometry for path {0} is unavailable or does not support compensation" />
 </ResMap>

@@ -26,6 +26,7 @@ namespace MyCAM.PathCache
 			SetCenterDir();
 			m_RefCoord = StdPatternHelper.GetPatternRefCoord( m_ComputeRefCenterDir, m_RunwayGeomData.IsCoordinateReversed );
 			SetRefCoordSelfRotated( m_RunwayGeomData.RotatedAngle_deg );
+			ApplyNormalCompensationToRefCoord();
 
 			// Create compensated geom data for calculation
 			// Compensated distance: negative = shrink inward, positive = expand outward

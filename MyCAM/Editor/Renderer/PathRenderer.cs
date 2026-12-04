@@ -157,7 +157,8 @@ namespace MyCAM.Editor
 			}
 
 			if( pathType == PathType.Contour ) {
-				if( craftData.CompensatedDistance == 0 && IsIdentityTransform( craftData.CumulativeTrsfMatrix ) ) {
+				if( craftData.CompensatedDistance == 0 && craftData.NormalCompensatedDistance == 0
+					&& IsIdentityTransform( craftData.CumulativeTrsfMatrix ) ) {
 					return;
 				}
 			}
