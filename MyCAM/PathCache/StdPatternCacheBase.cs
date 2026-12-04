@@ -302,6 +302,12 @@ namespace MyCAM.PathCache
 			}
 		}
 
+		protected void ApplyNormalCompensationToRefCoord()
+		{
+			gp_Vec displacement = new gp_Vec( m_RefCoord.Direction() ).Multiplied( m_CraftData.NormalCompensatedDistance );
+			m_RefCoord.SetLocation( m_RefCoord.Location().Translated( displacement ) );
+		}
+
 		protected abstract void SetCenterDir();
 
 		#endregion

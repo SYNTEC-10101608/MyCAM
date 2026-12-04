@@ -28,6 +28,7 @@ namespace MyCAM.PathCache
 			SetCenterDir();
 			m_RefCoord = StdPatternHelper.GetPatternRefCoord( m_ComputeRefCenterDir, m_CircleGeomData.IsCoordinateReversed );
 			SetRefCoordSelfRotated( m_CircleGeomData.RotatedAngle_deg );
+			ApplyNormalCompensationToRefCoord();
 			m_RefPoint = new CAMPoint( new CADPoint( m_RefCoord.Location(), m_RefCoord.Direction(), m_RefCoord.XDirection(), m_RefCoord.YDirection() ), m_RefCoord.Direction() );
 
 			m_ComputeGeomData = CreateCompensatedGeomData();

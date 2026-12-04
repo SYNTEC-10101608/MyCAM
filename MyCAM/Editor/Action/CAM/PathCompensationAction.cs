@@ -4,6 +4,7 @@ using System.Linq;
 using MyCAM.App;
 using MyCAM.Data;
 using MyCAM.Editor.Dialog;
+using MyCAM.Helper;
 using MyCAM.PathCache;
 
 namespace MyCAM.Editor
@@ -15,7 +16,6 @@ namespace MyCAM.Editor
 		{
 			m_SelectedPathIDList = new List<string>( pathIDList );
 			BackupCompensatedDist();
-			BackupGeomData();
 		}
 
 		public override EditActionType ActionType
@@ -33,22 +33,7 @@ namespace MyCAM.Editor
 					throw new ArgumentNullException( "PathEditAction constructing argument craftDataList contains null craftData" );
 				}
 				m_BackupCompensatedDistList.Add( craftData.CompensatedDistance );
-			}
-		}
-
-		void BackupGeomData()
-		{
-			m_BackupGeomDataList.Clear();
-			foreach( var pathID in m_PathIDList ) {
-				if( !DataGettingHelper.GetPathCacheByID( pathID, out IPathCache pathCache ) ) {
-					continue;
-				}
-				if( pathCache is IStdPatternCache stdPatternCache ) {
-					m_BackupGeomDataList.Add( stdPatternCache.ComputeGeomData );
-				}
-				else {
-					continue;
-				}
+				m_BackupNormalCompensatedDistList.Add( craftData.NormalCompensatedDistance );
 			}
 		}
 
@@ -59,7 +44,6 @@ namespace MyCAM.Editor
 			m_Dlg.Preview = PreviewCompensatedDist;
 			m_Dlg.Confirm = ConfirmCompensatedDist;
 			m_Dlg.Cancel += CancelCompensatedDist;
-			m_Dlg.Reset = RestoreCompensatedDist;
 			m_Dlg.IsGeomConstraintExceedsLimit = IsGeomConstraintExceedsLimit;
 			m_Dlg.Show( MyApp.MainForm );
 			PropertyChanged?.Invoke( m_SelectedPathIDList );
@@ -76,7 +60,6 @@ namespace MyCAM.Editor
 				m_Dlg.Preview = null;
 				m_Dlg.Confirm = null;
 				m_Dlg.Cancel = null;
-				m_Dlg.Reset = null;
 				m_Dlg.IsGeomConstraintExceedsLimit = null;
 				m_Dlg.Close();
 				m_Dlg = null;
@@ -84,31 +67,28 @@ namespace MyCAM.Editor
 			base.End();
 		}
 
-		void PreviewCompensatedDist( double compensatedDist )
+		void PreviewCompensatedDist( PathCompensateDlg.CompensationData data )
 		{
-			for( int i = 0; i < m_CraftDataList.Count; i++ ) {
-				m_CraftDataList[ i ].CompensatedDistance = isResetClicked ? 0 : m_BackupCompensatedDistList[ i ];
-			}
-			for( int i = 0; i < m_CraftDataList.Count; i++ ) {
-				m_CraftDataList[ i ].CompensatedDistance += compensatedDist;
-			}
-			PropertyChanged?.Invoke( m_SelectedPathIDList );
-			isResetClicked = false;
-
+			ApplyCompensatedDist( data );
 			UpdateDialog();
 		}
 
-		void ConfirmCompensatedDist( double compensatedDist )
+		void ConfirmCompensatedDist( PathCompensateDlg.CompensationData data )
 		{
-			for( int i = 0; i < m_CraftDataList.Count; i++ ) {
-				m_CraftDataList[ i ].CompensatedDistance = isResetClicked ? 0 : m_BackupCompensatedDistList[ i ];
-			}
-			for( int i = 0; i < m_CraftDataList.Count; i++ ) {
-				m_CraftDataList[ i ].CompensatedDistance += compensatedDist;
-			}
-			PropertyChanged?.Invoke( m_SelectedPathIDList );
+			ApplyCompensatedDist( data );
 			m_IsConfirmed = true;
 			End();
+		}
+
+		void ApplyCompensatedDist( PathCompensateDlg.CompensationData data )
+		{
+			for( int i = 0; i < m_CraftDataList.Count; i++ ) {
+				m_CraftDataList[ i ].CompensatedDistance =
+					( data.ResetSize ? 0 : m_BackupCompensatedDistList[ i ] ) + data.SizeIncrement;
+				m_CraftDataList[ i ].NormalCompensatedDistance =
+					( data.ResetNormal ? 0 : m_BackupNormalCompensatedDistList[ i ] ) + data.NormalIncrement;
+			}
+			PropertyChanged?.Invoke( m_SelectedPathIDList );
 		}
 
 		void CancelCompensatedDist()
@@ -120,74 +100,104 @@ namespace MyCAM.Editor
 		{
 			for( int i = 0; i < m_CraftDataList.Count; i++ ) {
 				m_CraftDataList[ i ].CompensatedDistance = m_BackupCompensatedDistList[ i ];
+				m_CraftDataList[ i ].NormalCompensatedDistance = m_BackupNormalCompensatedDistList[ i ];
 			}
 			PropertyChanged?.Invoke( m_SelectedPathIDList );
 
 			UpdateDialog();
 		}
 
-		void RestoreCompensatedDist( double compensatedDist )
+		bool IsGeomConstraintExceedsLimit( PathCompensateDlg.CompensationData data )
 		{
-			for( int i = 0; i < m_CraftDataList.Count; i++ ) {
-				m_CraftDataList[ i ].CompensatedDistance = 0;
-			}
-			PropertyChanged?.Invoke( m_SelectedPathIDList );
-			isResetClicked = true;
-
-			UpdateDialog();
-		}
-
-		bool IsGeomConstraintExceedsLimit( double compensatedDist )
-		{
-			if( isResetClicked ) {
-				return false;
-			}
-			for( int i = 0; i < m_BackupGeomDataList.Count; i++ ) {
-				double constraint = GetGeomDataMinCompensation( m_BackupGeomDataList[ i ] );
-				if( constraint > compensatedDist ) {
-					MyApp.Logger.ShowOnLogPanel( m_LanguageManager.TryGetString( "CompensationExceedsLimit", COMPENSATION_EXCEEDS_LIMIT ), MyApp.NoticeType.Warning, false );
+			for( int i = 0; i < m_PathIDList.Count; i++ ) {
+				double dSize = ( data.ResetSize ? 0 : m_BackupCompensatedDistList[ i ] ) + data.SizeIncrement;
+				double dNormal = ( data.ResetNormal ? 0 : m_BackupNormalCompensatedDistList[ i ] ) + data.NormalIncrement;
+				if( !DataGettingHelper.GetGeomDataByID( m_PathIDList[ i ], out IGeomData geomData ) ) {
+					ShowGeometryUnavailable( m_PathIDList[ i ] );
+					return true;
+				}
+				bool isInvalid = double.IsNaN( dSize ) || double.IsInfinity( dSize )
+					|| double.IsNaN( dNormal ) || double.IsInfinity( dNormal );
+				if( geomData is ContourGeomData contour ) {
+					if( !contour.IsClosed || contour.CADPointList.Count == 0 ) {
+						ShowGeometryUnavailable( m_PathIDList[ i ] );
+						return true;
+					}
+					isInvalid = isInvalid || ContourOffsetHelper.ApplyOffset(
+						contour.CADPointList, contour.ConnectPointMap, dSize, dNormal, contour.IsClosed, out _ ) == null;
+				}
+				else if( geomData is IStdPatternGeomData stdPattern ) {
+					if( !TryGetGeomDataMinCompensation( stdPattern, out double dMinimum ) ) {
+						ShowGeometryUnavailable( m_PathIDList[ i ] );
+						return true;
+					}
+					isInvalid = isInvalid || dSize <= dMinimum;
+				}
+				else {
+					ShowGeometryUnavailable( m_PathIDList[ i ] );
+					return true;
+				}
+				if( isInvalid ) {
+					MyApp.Logger.ShowOnLogPanel(
+						m_LanguageManager.TryGetString( "CompensationExceedsLimit", COMPENSATION_EXCEEDS_LIMIT ),
+						MyApp.NoticeType.Warning, false );
 					return true;
 				}
 			}
 			return false;
 		}
 
+		void ShowGeometryUnavailable( string szPathID )
+		{
+			MyApp.Logger.ShowOnLogPanel(
+				string.Format( m_LanguageManager.TryGetString( "CompensationGeometryUnavailable",
+					COMPENSATION_GEOMETRY_UNAVAILABLE ), szPathID ),
+				MyApp.NoticeType.Warning );
+		}
+
 		void UpdateDialog()
 		{
 			double reference = m_CraftDataList.First().CompensatedDistance;
 			bool isAllSame = m_CraftDataList.All( craftData => Math.Abs( craftData.CompensatedDistance - reference ) <= GEOMETRY_TOLERANCE );
-			m_Dlg.SetTotalCompsensation( isAllSame ? m_CraftDataList.First().CompensatedDistance : (double?)null );
+			double dNormalReference = m_CraftDataList.First().NormalCompensatedDistance;
+			bool isNormalAllSame = m_CraftDataList.All(
+				craftData => Math.Abs( craftData.NormalCompensatedDistance - dNormalReference ) <= GEOMETRY_TOLERANCE );
+			m_Dlg.SetTotalCompsensation( isAllSame ? reference : (double?)null,
+				isNormalAllSame ? dNormalReference : (double?)null );
 		}
 
-		double GetGeomDataMinCompensation( IStdPatternGeomData geomData )
+		bool TryGetGeomDataMinCompensation( IStdPatternGeomData geomData, out double dMinimum )
 		{
 			if( geomData is CircleGeomData circleGeomData ) {
-				return -circleGeomData.Diameter / 2.0;
+				dMinimum = -circleGeomData.Diameter / 2.0;
 			}
 			else if( geomData is RectangleGeomData rectangleGeomData ) {
 				double minDimension = Math.Min( rectangleGeomData.Width, rectangleGeomData.Length );
-				return -minDimension / 2.0;
+				dMinimum = -minDimension / 2.0;
 			}
 			else if( geomData is PolygonGeomData polygonGeomData ) {
 				double angle = Math.PI / polygonGeomData.Sides;
 				double apothem = polygonGeomData.SideLength / ( 2.0 * Math.Tan( angle ) );
-				return -apothem;
+				dMinimum = -apothem;
 			}
 			else if( geomData is RunwayGeomData runwayGeomData ) {
 				double minDimension = Math.Min( runwayGeomData.Length, runwayGeomData.Width );
-				return -minDimension / 2.0;
+				dMinimum = -minDimension / 2.0;
 			}
-
-			return 0;
+			else {
+				dMinimum = 0;
+				return false;
+			}
+			return true;
 		}
 
 		List<string> m_SelectedPathIDList;
 		List<double> m_BackupCompensatedDistList = new List<double>();
-		List<IStdPatternGeomData> m_BackupGeomDataList = new List<IStdPatternGeomData>();
-		bool isResetClicked = false;
+		List<double> m_BackupNormalCompensatedDistList = new List<double>();
 		bool m_IsConfirmed = false;
 		PathCompensateDlg m_Dlg;
 		const string COMPENSATION_EXCEEDS_LIMIT = "路徑超出補償範圍，請調整補償數值";
+		const string COMPENSATION_GEOMETRY_UNAVAILABLE = "路徑 {0} 的幾何資料不存在或不支援補償";
 		readonly LanguageManager.LanguageManager m_LanguageManager = new LanguageManager.LanguageManager( "PathCompensationAction" );
 
 		const double GEOMETRY_TOLERANCE = 1e-3;

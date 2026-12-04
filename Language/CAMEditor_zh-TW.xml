@@ -4,6 +4,7 @@
 	<Message ID="PleaseSelectFace" Content="[操作提醒]請先選擇面" />
 	<Message ID="NoClosedBoundaryFound" Content="[操作提醒]找不到封閉邊界" />
 	<Message ID="OnlyContourPathSupported" Content="[操作提醒]此功能僅支援輪廓路徑" />
+	<Message ID="OnlyClosedPathsSupported" Content="[操作提醒]此操作僅支援封閉路徑" />
 	<Message ID="PleaseSelectPath" Content="[操作提醒]請先選擇路徑" />
 	<Message ID="OnlySinglePathEdit" Content="[操作提醒]只能選擇一個路徑進行編輯" />
 	<Message ID="AutoOptimizeIKDone" Content="[操作完成]已完成起點旋轉軸自動優化" />

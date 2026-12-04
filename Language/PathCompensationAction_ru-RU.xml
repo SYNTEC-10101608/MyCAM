@@ -1,4 +1,5 @@
-<?xml version='1.0' encoding='utf-8'?>
+﻿<?xml version='1.0' encoding='utf-8'?>
 <ResMap>
 	<Message ID="CompensationExceedsLimit" Content="Путь выходит за пределы диапазона компенсации, пожалуйста, отрегулируйте значение компенсации" />
+	<Message ID="CompensationGeometryUnavailable" Content="Геометрия траектории {0} недоступна или не поддерживает компенсацию" />
 </ResMap>

@@ -47,7 +47,10 @@ namespace MyCAM.PathCache
 		{
 			get
 			{
-				if( m_IsCAMFactorDirty ) {
+				if( m_IsCADFactorDirty ) {
+					BuildCADCAMPointList();
+				}
+				else if( m_IsCAMFactorDirty ) {
 					BuildCAMPointList();
 				}
 				return m_LeadInCAMPointList;
@@ -58,7 +61,10 @@ namespace MyCAM.PathCache
 		{
 			get
 			{
-				if( m_IsCAMFactorDirty ) {
+				if( m_IsCADFactorDirty ) {
+					BuildCADCAMPointList();
+				}
+				else if( m_IsCAMFactorDirty ) {
 					BuildCAMPointList();
 				}
 				return m_LeadOutCAMPointList;
@@ -69,7 +75,10 @@ namespace MyCAM.PathCache
 		{
 			get
 			{
-				if( m_IsCAMFactorDirty ) {
+				if( m_IsCADFactorDirty ) {
+					BuildCADCAMPointList();
+				}
+				else if( m_IsCAMFactorDirty ) {
 					BuildCAMPointList();
 				}
 				return m_OverCutPointList;
@@ -80,7 +89,10 @@ namespace MyCAM.PathCache
 		{
 			get
 			{
-				if( m_IsCAMFactorDirty ) {
+				if( m_IsCADFactorDirty ) {
+					BuildCADCAMPointList();
+				}
+				else if( m_IsCAMFactorDirty ) {
 					BuildCAMPointList();
 				}
 				return m_CADToCAMIndexMap;
@@ -395,16 +407,13 @@ namespace MyCAM.PathCache
 
 		void BuildCADCAMPointList()
 		{
-			m_IsCADFactorDirty = false;
 			SetCenterDir();
 
 			// Step 1: apply offset on raw geometry (before transform)
 			List<CADPoint> offsetResult = ContourOffsetHelper.ApplyOffset(
-				m_ContourGeomData.CADPointList,
-				m_ContourGeomData.ConnectPointMap,
-				m_CraftData.CompensatedDistance,
-				m_IsClose,
-				out List<int> originalIndexMap );
+					m_ContourGeomData.CADPointList, m_ContourGeomData.ConnectPointMap,
+					m_CraftData.CompensatedDistance, m_CraftData.NormalCompensatedDistance,
+					m_IsClose, out List<int> originalIndexMap );
 
 			// fallback: if offset returns null (degenerate), use raw geometry without offset
 			if( offsetResult == null ) {
@@ -426,6 +435,7 @@ namespace MyCAM.PathCache
 			m_CADPointList = ContourEditHelper.ApplyContourEdit( offsetResult, remappedEditMap, m_IsClose );
 
 			m_RefCoord = StdPatternHelper.GetPatternRefCoord( m_ComputeRefCenterDir, false );
+			m_IsCADFactorDirty = false;
 			BuildCAMPointList();
 		}
 

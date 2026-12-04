@@ -2,8 +2,16 @@
 
 namespace MyCAM.Editor.Dialog
 {
-	public partial class PathCompensateDlg : EditDialogBase<double>
+	public partial class PathCompensateDlg : EditDialogBase<PathCompensateDlg.CompensationData>
 	{
+		public struct CompensationData
+		{
+			public double SizeIncrement;
+			public double NormalIncrement;
+			public bool ResetSize;
+			public bool ResetNormal;
+		}
+
 		public PathCompensateDlg()
 		{
 			InitializeComponent();
@@ -12,7 +20,7 @@ namespace MyCAM.Editor.Dialog
 			Initialization();
 		}
 
-		public Func<double, bool> IsGeomConstraintExceedsLimit;
+		public Func<CompensationData, bool> IsGeomConstraintExceedsLimit;
 
 		void Initialization()
 		{
@@ -21,61 +29,95 @@ namespace MyCAM.Editor.Dialog
 			m_numCompensate.Minimum = decimal.MinValue;
 			m_numCompensate.DecimalPlaces = 3;
 			m_numCompensate.Increment = 0.25m;
+			m_numNormalCompensate.Maximum = decimal.MaxValue;
+			m_numNormalCompensate.Minimum = decimal.MinValue;
+			m_numNormalCompensate.DecimalPlaces = 3;
+			m_numNormalCompensate.Increment = 0.25m;
 		}
 
 		void m_numCompensate_DebouncedValueChanged( object sender, System.EventArgs e )
 		{
-			SetCompensateValue();
+			PreviewValues();
 		}
 
-		public void SetTotalCompsensation( double? totalCompsensation )
+		void m_numNormalCompensate_DebouncedValueChanged( object sender, EventArgs e )
 		{
-			if( totalCompsensation == null ) {
-				m_lblTotalCompensateValue.Text = m_LanguageManager.TryGetString( "IsMixData", IS_MIX_DATA );
-			}
-			else {
-				m_lblTotalCompensateValue.Text = totalCompsensation.Value.ToString( "F3" );
-			}
-
+			PreviewValues();
 		}
 
-		void SetCompensateValue()
+		public void SetTotalCompsensation( double? totalCompsensation, double? totalNormalCompensation )
 		{
-			bool isExceedsLimit = IsGeomConstraintExceedsLimit?.Invoke( (double)m_numCompensate.Value ) ?? false;
-			if( isExceedsLimit ) {
-				m_numCompensate.SilentSetValue = (decimal)m_CompensateData;
-				return;
+			string szMixed = m_LanguageManager.TryGetString( "IsMixData", IS_MIX_DATA );
+			m_lblTotalCompensateValue.Text = totalCompsensation?.ToString( "F3" ) ?? szMixed;
+			m_lblTotalNormalCompensateValue.Text = totalNormalCompensation?.ToString( "F3" ) ?? szMixed;
+		}
+
+		bool TryAccept( CompensationData candidate )
+		{
+			if( IsGeomConstraintExceedsLimit( candidate ) ) {
+				m_numCompensate.SilentSetValue = (decimal)m_CompensateData.SizeIncrement;
+				m_numNormalCompensate.SilentSetValue = (decimal)m_CompensateData.NormalIncrement;
+				return false;
 			}
-			m_CompensateData = (double)m_numCompensate.Value;
-			RaisePreview( m_CompensateData );
+			m_CompensateData = candidate;
+			return true;
+		}
+
+		void PreviewValues()
+		{
+			CompensationData candidate = m_CompensateData;
+			candidate.SizeIncrement = (double)m_numCompensate.Value;
+			candidate.NormalIncrement = (double)m_numNormalCompensate.Value;
+			if( TryAccept( candidate ) ) {
+				RaisePreview( m_CompensateData );
+			}
 		}
 
 		void m_btnReset_Click( object sender, System.EventArgs e )
 		{
-			m_CompensateData = 0;
-			m_numCompensate.SilentSetValue = 0;
-			RaiseReset( m_CompensateData );
+			CompensationData candidate = m_CompensateData;
+			candidate.SizeIncrement = 0;
+			candidate.ResetSize = true;
+			if( TryAccept( candidate ) ) {
+				m_numCompensate.SilentSetValue = 0;
+				RaisePreview( m_CompensateData );
+			}
+		}
+
+		void m_btnResetNormal_Click( object sender, EventArgs e )
+		{
+			CompensationData candidate = m_CompensateData;
+			candidate.NormalIncrement = 0;
+			candidate.ResetNormal = true;
+			if( TryAccept( candidate ) ) {
+				m_numNormalCompensate.SilentSetValue = 0;
+				RaisePreview( m_CompensateData );
+			}
 		}
 
 		void m_btnClear_Click( object sender, System.EventArgs e )
 		{
-			m_CompensateData = 0.0;
-			m_numCompensate.SilentSetValue = 0;
-			RaisePreview( m_CompensateData );
+			CompensationData candidate = m_CompensateData;
+			candidate.SizeIncrement = 0;
+			candidate.NormalIncrement = 0;
+			if( TryAccept( candidate ) ) {
+				m_numCompensate.SilentSetValue = 0;
+				m_numNormalCompensate.SilentSetValue = 0;
+				RaisePreview( m_CompensateData );
+			}
 		}
 
 		void m_btnConfirm_Click( object sender, System.EventArgs e )
 		{
-			bool isExceedsLimit = IsGeomConstraintExceedsLimit?.Invoke( (double)m_numCompensate.Value ) ?? false;
-			if( isExceedsLimit ) {
-				m_numCompensate.SilentSetValue = (decimal)m_CompensateData;
-				return;
+			CompensationData candidate = m_CompensateData;
+			candidate.SizeIncrement = (double)m_numCompensate.Value;
+			candidate.NormalIncrement = (double)m_numNormalCompensate.Value;
+			if( TryAccept( candidate ) ) {
+				RaiseConfirm( m_CompensateData );
 			}
-			m_CompensateData = (double)m_numCompensate.Value;
-			RaiseConfirm( m_CompensateData );
 		}
 
-		double m_CompensateData = 0.0;
+		CompensationData m_CompensateData;
 		readonly LanguageManager.LanguageManager m_LanguageManager;
 
 		const string IS_MIX_DATA = "補償不一致";

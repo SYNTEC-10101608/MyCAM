@@ -9,14 +9,76 @@ namespace MyCAM.Helper
 {
 	public static class ContourOffsetHelper
 	{
+		/// <summary>
+		/// Applies size compensation followed by compensation along the first normal.
+		/// </summary>
+		/// <returns>Null when the input is invalid or normal compensation cannot be produced.</returns>
 		public static List<CADPoint> ApplyOffset(
 			List<CADPoint> cadPointList,
 			Dictionary<CADPoint, CADPoint> connectPointMap,
-			double offsetDistance,
+			double sizeDistance,
+			double normalDistance,
 			bool isClosed,
 			out List<int> originalIndexMap )
 		{
 			originalIndexMap = null;
+			if( cadPointList == null || cadPointList.Count == 0 || !isClosed
+				|| cadPointList.Any( point => point == null )
+				|| double.IsNaN( sizeDistance ) || double.IsInfinity( sizeDistance )
+				|| double.IsNaN( normalDistance ) || double.IsInfinity( normalDistance ) ) {
+				return null;
+			}
+
+			bool hasNormalOffset = Math.Abs( normalDistance ) >= GEOM_TOLERANCE;
+			bool hasSizeOffset = Math.Abs( sizeDistance ) >= GEOM_TOLERANCE;
+			List<CADPoint> normalInputList = cadPointList;
+			Dictionary<CADPoint, CADPoint> normalConnectPointMap = connectPointMap;
+			List<int> sizeIndexMap = null;
+			Dictionary<int, CornerSides> sizeCornerMap = null;
+			bool isSizeOffsetApplied = false;
+
+			if( hasSizeOffset ) {
+				List<CADPoint> sizeResult = ApplyOffsetCore(
+					cadPointList, connectPointMap, sizeDistance, isClosed, false, false,
+					out sizeIndexMap, out sizeCornerMap, hasNormalOffset );
+				if( sizeResult != null ) {
+					normalInputList = sizeResult;
+					isSizeOffsetApplied = true;
+					originalIndexMap = sizeIndexMap;
+					if( !hasNormalOffset ) {
+						return sizeResult;
+					}
+					normalConnectPointMap = BuildSizeConnectPointMap( sizeResult, sizeCornerMap );
+				}
+			}
+
+			List<CADPoint> normalResult = ApplyOffsetCore(
+				normalInputList, normalConnectPointMap, normalDistance, isClosed, true, true,
+				out List<int> normalIndexMap, out _ );
+			if( normalResult == null ) {
+				originalIndexMap = null;
+				return null;
+			}
+
+			originalIndexMap = isSizeOffsetApplied
+				? normalIndexMap.Select( nIndex => nIndex < 0 ? nIndex : sizeIndexMap[ nIndex ] ).ToList()
+				: normalIndexMap;
+			return normalResult;
+		}
+
+		static List<CADPoint> ApplyOffsetCore(
+			List<CADPoint> cadPointList,
+			Dictionary<CADPoint, CADPoint> connectPointMap,
+			double offsetDistance,
+			bool isClosed,
+			bool isNormalOffset,
+			bool rejectFullyCollapsed,
+			out List<int> originalIndexMap,
+			out Dictionary<int, CornerSides> joinedCornerMap,
+			bool trackJoinedCorners = false )
+		{
+			originalIndexMap = null;
+			joinedCornerMap = null;
 
 			// invalid input
 			if( cadPointList == null || cadPointList.Count == 0 ) {
@@ -42,18 +104,18 @@ namespace MyCAM.Helper
 			FilterFalseCorners( cadPointList, cornerConnectMap );
 
 			// Step C: offset all points, expanding corners into 2 points
-			List<OffsetPoint> offsetPoints = BuildOffsetPointList( cadPointList, cornerConnectMap, offsetDistance );
+			List<OffsetPoint> offsetPoints = BuildOffsetPointList( cadPointList, cornerConnectMap, offsetDistance, isNormalOffset );
 			if( offsetPoints.Count < MIN_VALID_POINT_COUNT ) {
 				return null;
 			}
 
 			// Step D: detect collapsed arc regions and mark as corner pairs
-			if( !DetectCollapsedArcs( ref offsetPoints ) ) {
+			if( !DetectCollapsedArcs( ref offsetPoints, rejectFullyCollapsed ) ) {
 				return null;
 			}
 
 			// Step E: resolve corner intersections
-			if( !ResolveCornerIntersections( ref offsetPoints ) ) {
+			if( !ResolveCornerIntersections( ref offsetPoints, trackJoinedCorners ) ) {
 				return null;
 			}
 
@@ -65,8 +127,12 @@ namespace MyCAM.Helper
 			// Step G: collect surviving points and their original index mapping
 			List<CADPoint> result = new List<CADPoint>();
 			List<int> indexMap = new List<int>();
+			Dictionary<int, CornerSides> cornerMap = trackJoinedCorners ? new Dictionary<int, CornerSides>() : null;
 			for( int i = 0; i < offsetPoints.Count; i++ ) {
 				if( !offsetPoints[ i ].IsRemoved ) {
+					if( trackJoinedCorners && offsetPoints[ i ].JoinedSides != null ) {
+						cornerMap.Add( result.Count, offsetPoints[ i ].JoinedSides );
+					}
 					result.Add( offsetPoints[ i ].Point );
 					indexMap.Add( offsetPoints[ i ].OriginalIndex );
 				}
@@ -77,7 +143,27 @@ namespace MyCAM.Helper
 				return null;
 			}
 			originalIndexMap = indexMap;
+			joinedCornerMap = cornerMap;
 			return result;
+		}
+
+		private static Dictionary<CADPoint, CADPoint> BuildSizeConnectPointMap(
+			List<CADPoint> sizePointList, Dictionary<int, CornerSides> sizeCornerMap )
+		{
+			Dictionary<CADPoint, CADPoint> connectPointMap = new Dictionary<CADPoint, CADPoint>();
+			foreach( KeyValuePair<int, CornerSides> entry in sizeCornerMap ) {
+				int nIndex = entry.Key;
+				gp_Pnt position = sizePointList[ nIndex ].Point;
+				CADPoint outgoing = CopyDirectionsAt( entry.Value.Outgoing, position );
+				sizePointList[ nIndex ] = outgoing;
+				connectPointMap.Add( outgoing, CopyDirectionsAt( entry.Value.Incoming, position ) );
+			}
+			return connectPointMap;
+		}
+
+		private static CADPoint CopyDirectionsAt( CADPoint point, gp_Pnt position )
+		{
+			return new CADPoint( position, point.NormalVec_1st, point.NormalVec_2nd, point.TangentVec );
 		}
 
 		#region Step A: Build corner index map
@@ -130,7 +216,8 @@ namespace MyCAM.Helper
 		static List<OffsetPoint> BuildOffsetPointList(
 			List<CADPoint> cadPointList,
 			Dictionary<int, CADPoint> cornerConnectMap,
-			double offsetDistance )
+			double offsetDistance,
+			bool isNormalOffset )
 		{
 			// to record all data needed for offset process
 			List<OffsetPoint> result = new List<OffsetPoint>();
@@ -145,29 +232,45 @@ namespace MyCAM.Helper
 					CADPoint incomingPoint = cornerConnectMap[ i ];
 					CADPoint outgoingPoint = cadPointList[ i ];
 
+					// Equal normal displacements retain the original corner without creating a coincident pair.
+					if( isNormalOffset && HasSameNormal( incomingPoint, outgoingPoint ) ) {
+						CADPoint offsetPoint = OffsetSinglePoint( outgoingPoint, offsetDistance, true );
+						result.Add( new OffsetPoint( offsetPoint, i, false, false, INVALID_CORNER_INDEX ) );
+						continue;
+					}
+
 					// add offset incoming point first (corner, incoming)
-					CADPoint offsetIncoming = OffsetSinglePoint( incomingPoint, offsetDistance );
+					CADPoint offsetIncoming = OffsetSinglePoint( incomingPoint, offsetDistance, isNormalOffset );
 					result.Add( new OffsetPoint( offsetIncoming, SpecialPointIndex.OFFSET_GENERATED_POINT_INDEX, true, false, i ) );
 
 					// add offset outgoing point second (corner, outgoing)
-					CADPoint offsetOutgoing = OffsetSinglePoint( outgoingPoint, offsetDistance );
+					CADPoint offsetOutgoing = OffsetSinglePoint( outgoingPoint, offsetDistance, isNormalOffset );
 					result.Add( new OffsetPoint( offsetOutgoing, SpecialPointIndex.OFFSET_GENERATED_POINT_INDEX, true, true, i ) );
 				}
 
 				// the point is not a corner, just offset normally
 				else {
-					CADPoint offsetPoint = OffsetSinglePoint( cadPointList[ i ], offsetDistance );
+					CADPoint offsetPoint = OffsetSinglePoint( cadPointList[ i ], offsetDistance, isNormalOffset );
 					result.Add( new OffsetPoint( offsetPoint, i, false, false, INVALID_CORNER_INDEX ) );
 				}
 			}
 			return result;
 		}
 
-		static CADPoint OffsetSinglePoint( CADPoint point, double distance )
+		static bool HasSameNormal( CADPoint first, CADPoint second )
+		{
+			gp_Dir firstNormal = first.NormalVec_1st;
+			gp_Dir secondNormal = second.NormalVec_1st;
+			return Math.Abs( firstNormal.X() - secondNormal.X() ) < NORMAL_DIRECTION_TOLERANCE
+				&& Math.Abs( firstNormal.Y() - secondNormal.Y() ) < NORMAL_DIRECTION_TOLERANCE
+				&& Math.Abs( firstNormal.Z() - secondNormal.Z() ) < NORMAL_DIRECTION_TOLERANCE;
+		}
+
+		static CADPoint OffsetSinglePoint( CADPoint point, double distance, bool isNormalOffset )
 		{
 			gp_Vec tangent = new gp_Vec( point.TangentVec );
 			gp_Vec normal = new gp_Vec( point.NormalVec_1st );
-			gp_Vec offsetDir = tangent.Crossed( normal );
+			gp_Vec offsetDir = isNormalOffset ? normal : tangent.Crossed( normal );
 
 			double mag = offsetDir.Magnitude();
 			if( mag < GEOM_TOLERANCE ) {
@@ -185,7 +288,7 @@ namespace MyCAM.Helper
 
 		#region Step D: Detect collapsed arc regions
 
-		static bool DetectCollapsedArcs( ref List<OffsetPoint> points )
+		static bool DetectCollapsedArcs( ref List<OffsetPoint> points, bool rejectFullyCollapsed )
 		{
 			int count = points.Count;
 			if( count < MIN_VALID_POINT_COUNT ) {
@@ -194,6 +297,7 @@ namespace MyCAM.Helper
 
 			// compute "leaving direction flipped" flag for each alive point
 			bool[] isFlipped = new bool[ count ];
+			int nFlippedPointCount = 0;
 			for( int i = 0; i < count; i++ ) {
 
 				// should not happened in current design, just a safety check
@@ -214,6 +318,13 @@ namespace MyCAM.Helper
 				gp_Vec storedTangent = new gp_Vec( points[ i ].Point.TangentVec );
 				double dot = actualDir.Dot( storedTangent );
 				isFlipped[ i ] = dot < 0;
+				if( isFlipped[ i ] ) {
+					nFlippedPointCount++;
+				}
+			}
+
+			if( rejectFullyCollapsed && nFlippedPointCount == count ) {
+				return false;
 			}
 
 			// find collapsed regions based on flipped flags (Pin is the first flipped point, Pout is the first non-flipped point)
@@ -335,7 +446,7 @@ namespace MyCAM.Helper
 
 		#region Step E: Resolve corner intersections
 
-		static bool ResolveCornerIntersections( ref List<OffsetPoint> points )
+		static bool ResolveCornerIntersections( ref List<OffsetPoint> points, bool trackJoinedCorners )
 		{
 			int maxIterations = points.Count * MAX_ITERATION_FACTOR;
 			int iteration = 0;
@@ -382,9 +493,17 @@ namespace MyCAM.Helper
 					gp_Pnt intersection = GeometryTool.FindIntersectPoint(
 						p1, p2, p4, p3,
 						out IntersectType typeL1, out IntersectType typeL2 );
+					OffsetPoint incoming = points[ incomingIdx ];
+					OffsetPoint outgoing = points[ i ];
+					CornerTrim trim = incoming.Trim == outgoing.Trim ? incoming.Trim : null;
 
 					// basicly should not happened, just a safety check
 					if( typeL1 == IntersectType.NoIntersect ) {
+						// Deduplication keeps the incoming point if these two ends coincide.
+						double dCornerGap = p2.Distance( p3 );
+						if( trackJoinedCorners && dCornerGap < DUPLICATE_POINT_TOLERANCE ) {
+							incoming.JoinedSides = new CornerSides( incoming.Point, outgoing.Point );
+						}
 						points[ incomingIdx ].IsCorner = false;
 						points[ i ].IsCorner = false;
 						foundUnresolved = true;
@@ -408,6 +527,11 @@ namespace MyCAM.Helper
 						int inheritedIdx = points[ i ].InheritedCornerIndex;
 						OffsetPoint insertedPoint = new OffsetPoint( interpPoint, inheritedIdx, false, false, inheritedIdx );
 
+						// Only a single replacement for both trimmed ends carries both directions forward.
+						if( trim != null && trim.IncomingTrimmed && trim.OutgoingTrimmed ) {
+							insertedPoint.JoinedSides = new CornerSides( incoming.Point, outgoing.Point );
+						}
+
 						// mark corner pair as resolved, keep them alive
 						points[ incomingIdx ].IsCorner = false;
 						points[ i ].IsCorner = false;
@@ -420,9 +544,18 @@ namespace MyCAM.Helper
 
 					// the concave corner
 					else {
+						bool trimIncoming = typeL1 == IntersectType.Inbetween || typeL1 == IntersectType.ReverseExtend;
+						bool trimOutgoing = typeL2 == IntersectType.Inbetween || typeL2 == IntersectType.ReverseExtend;
+						if( trackJoinedCorners && ( trimIncoming || trimOutgoing ) ) {
+							trim = trim ?? new CornerTrim();
+							trim.IncomingTrimmed |= trimIncoming;
+							trim.OutgoingTrimmed |= trimOutgoing;
+							points[ trimIncoming ? prevOfIncoming : incomingIdx ].Trim = trim;
+							points[ trimOutgoing ? nextOfOutgoing : i ].Trim = trim;
+						}
 
 						// L1 self-intersection: remove incoming, promote prevOfIncoming as new corner incoming
-						if( typeL1 == IntersectType.Inbetween || typeL1 == IntersectType.ReverseExtend ) {
+						if( trimIncoming ) {
 							points[ incomingIdx ].IsRemoved = true;
 							points[ prevOfIncoming ].IsCorner = true;
 							points[ prevOfIncoming ].IsOutgoing = false;
@@ -430,7 +563,7 @@ namespace MyCAM.Helper
 						}
 
 						// L2 self-intersection: remove outgoing, promote nextOfOutgoing as new corner outgoing
-						if( typeL2 == IntersectType.Inbetween || typeL2 == IntersectType.ReverseExtend ) {
+						if( trimOutgoing ) {
 							points[ i ].IsRemoved = true;
 							points[ nextOfOutgoing ].IsCorner = true;
 							points[ nextOfOutgoing ].IsOutgoing = true;
@@ -500,6 +633,14 @@ namespace MyCAM.Helper
 					}
 					double dist = points[ i ].Point.Point.Distance( points[ nextIdx ].Point.Point );
 					if( dist < DUPLICATE_POINT_TOLERANCE ) {
+						// Keep the outer directions when deduplication merges joined corners.
+						CornerSides retainedSides = points[ i ].JoinedSides;
+						CornerSides duplicateSides = points[ nextIdx ].JoinedSides;
+						if( duplicateSides != null ) {
+							points[ i ].JoinedSides = retainedSides == null
+								? duplicateSides
+								: new CornerSides( retainedSides.Incoming, duplicateSides.Outgoing );
+						}
 						points[ nextIdx ].IsRemoved = true;
 					}
 					else {
@@ -547,6 +688,24 @@ namespace MyCAM.Helper
 
 		#region Internal types
 
+		private sealed class CornerSides
+		{
+			public CornerSides( CADPoint incoming, CADPoint outgoing )
+			{
+				Incoming = incoming;
+				Outgoing = outgoing;
+			}
+
+			public readonly CADPoint Incoming;
+			public readonly CADPoint Outgoing;
+		}
+
+		private sealed class CornerTrim
+		{
+			public bool IncomingTrimmed;
+			public bool OutgoingTrimmed;
+		}
+
 		class OffsetPoint
 		{
 			public OffsetPoint( CADPoint point, int originalIndex, bool isCorner, bool isOutgoing, int inheritedCornerIndex )
@@ -565,6 +724,8 @@ namespace MyCAM.Helper
 			public bool IsCorner;
 			public bool IsOutgoing;
 			public bool IsRemoved;
+			public CornerTrim Trim;
+			public CornerSides JoinedSides;
 		}
 
 		#endregion
@@ -576,6 +737,7 @@ namespace MyCAM.Helper
 		const double GEOM_TOLERANCE = 1e-3;
 		const double DUPLICATE_POINT_TOLERANCE = 1e-3;
 		const double CORNER_ANGLE_THRESHOLD_DEG = 5.0;
+		const double NORMAL_DIRECTION_TOLERANCE = 1e-12;
 		const double CORNER_INTERPOLATION_PARAM = 0.5;
 		const int MIN_VALID_POINT_COUNT = 3;
 		const int MAX_ITERATION_FACTOR = 100;

@@ -1,9 +1,10 @@
-<?xml version="1.0" encoding="utf-8"?>
+﻿<?xml version="1.0" encoding="utf-8"?>
 <ResMap>
 	<Message ID="PleaseAddWorkpiece" Content="[Action Reminder] Please add a workpiece first" />
 	<Message ID="PleaseSelectFace" Content="[Action Reminder] Please select a face first" />
 	<Message ID="NoClosedBoundaryFound" Content="[Action Reminder] No closed boundary found" />
 	<Message ID="OnlyContourPathSupported" Content="[Action Reminder] This function only supports contour toolpaths" />
+	<Message ID="OnlyClosedPathsSupported" Content="[Action Reminder] This operation requires closed paths" />
 	<Message ID="PleaseSelectPath" Content="[Action Reminder] Please select a toolpath first" />
 	<Message ID="OnlySinglePathEdit" Content="[Action Reminder] Only one toolpath can be selected for editing" />
 	<Message ID="AutoOptimizeIKDone" Content="[Operation Complete] Completed automatic optimization of starting point rotation axis" />

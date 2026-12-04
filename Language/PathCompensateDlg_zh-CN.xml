@@ -2,6 +2,10 @@
 <ResMap>
 	<Message ID="PathCompensateDlg" Content="路径补偿" />
 	<Message ID="m_lblCompensate" Content="补偿距离" />
+	<Message ID="m_pnlCompemsate" Content="尺寸补偿" />
+	<Message ID="m_pnlNormalCompensate" Content="刀长补偿" />
+	<Message ID="m_lblNormalCompensate" Content="补偿距离" />
+	<Message ID="m_lblTotalNormalCompensate" Content="总补偿" />
 	<Message ID="m_btnClear" Content="清除" />
 	<Message ID="m_lblTotalCompensate" Content="总补偿" />
 	<Message ID="IsMixData" Content="补偿不一致" />
