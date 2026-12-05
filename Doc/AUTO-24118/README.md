@@ -19,8 +19,8 @@
 
 ## 交接
 
-1. 目前階段：階段 8 施工中，STEP-1～STEP-6 已完成（2026-12-05 規劃審查通過）。施工中新增 DEC-47（測試工具以 `InternalsVisibleTo` 存取 MyCAM 內部型別）、DEC-48（路徑選取沿用現況不支援空白鍵切換顯示），已反映到 `Spec.md`、`Plan.md`。`EditorActionCheck` 51 個案例、`ContourCompensationCheck`（25 個案例）、Debug/Release 建置全數通過（UICheck 靜態檢查於 STEP-4 通過，STEP-5、STEP-6 未改畫面）。
-2. 下一步：以 issue skill 從 STEP-7（以選中路徑為對象的 Action）接續，依 STEP 順序施工到自我 review；已審查的項目照做，重點對象清單的項目文件沒有共識時煞車。
+1. 目前階段：階段 8 施工中，STEP-1～STEP-6 已完成（2026-12-05 規劃審查通過）。施工中新增 DEC-47（測試工具以 `InternalsVisibleTo` 存取 MyCAM 內部型別）、DEC-48（路徑選取沿用現況不支援空白鍵切換顯示）、DEC-49（現況沒有重建飛切操作，取代規則以異動範圍驗證），已反映到 `Spec.md`、`Plan.md`。`EditorActionCheck` 51 個案例、`ContourCompensationCheck`（25 個案例）、Debug/Release 建置全數通過（UICheck 靜態檢查於 STEP-4 通過，STEP-5、STEP-6 未改畫面）。
+2. 下一步：換 session（2026-12-05）後以 issue skill 從 STEP-7（以選中路徑為對象的 Action）接續；STEP-7 範圍大（新基底加 8 個 Action 與 dialog），可依 Action 分批 commit。依 STEP 順序施工到自我 review；已審查的項目照做，重點對象清單的項目文件沒有共識時煞車。
 3. 注意：
    1. 本議題整體屬於重點對象清單第 3 類（實作架構異動），`Spec.md` 第 2 節開頭統一聲明需人工確認。
    2. **盤點異動必停（DEC-37）**：任何階段發現 `Goal.md` 的現況盤點或 `Spec.md` 依據的現況有誤或有新補充，停下受影響的工作，在對話提出並寫入待討論，決定後記錄到主文件與 `Discussion.md`。
