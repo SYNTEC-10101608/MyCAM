@@ -32,6 +32,7 @@
 13. **其他**：`CalibrationREFAction` 沒有任何入口；手動排序與自動排序仍是兩個 Action。
 14. **程式回填會觸發參數事件**：只有數值框有 `SilentSetValue`；勾選框、下拉、單選鈕沒有共用的靜默機制，只有 `LockMSAxisDlg`、`AxisTransformDlg` 自訂旗標。`TraverseDlg`、`StartPointDlg`、`PatternSettingDlg` 等約 15 個 dialog 以 `.Value =`、`.Checked =`、`.SelectedIndex =` 回填時會發出事件；數值框以 `.Value =` 設定也會在防抖延遲後發出。現況因「確認才生效」而被掩蓋，改為隨改隨生效後會把回填值寫入資料（DEC-40）。
 15. **Action 行為沒有自動測試**：Editor 層沒有自動測試，Action 的結束、插斷、入口與選取規則只能人工驗證（DEC-38）。
+16. **路徑清單異動的通知不完整**：`DataManager.PathRemoved` 從未發出，刪除、分割、飛切解除由呼叫端自行同步；飛行切割從外部代發 `PathAdded`；`AddPath` 的安靜版參數與 `AddPartAndPathsSilently` 把「不要驚動畫面」的考量放進資料層；`NeedOptimizedIK` 這種反應策略也由 `DataManager` 發出。Editor 因此無法依單一來源調整選取，逐處盤點見第 1.9 節（DEC-43）。
 
 ### 1.3 功能與 Action 對照
 
@@ -136,6 +137,24 @@
 1. **`ContourCompensationCheck`**：22 個案例中 21 個測補償演算法、序列化相容、標準圖元、`ContourCache` 與 NC 輸出；`TestCompensationActionRejectsInvalidBatch` 以舊建構子 `( DataManager, List<string> )` 反射建立 `PathCompensationAction` 並呼叫 `IsGeomConstraintExceedsLimit`，基底重整後會失敗（DEC-39）。
 2. **UICheck**：`CheckStatic.ps1` 以基底名稱 `DialogBase|FormBase|EditDialogBase<.+>` 判定 dialog；`LayoutRunner` 的略過清單只有 `FormBase`；改用 `ActionDialogBase` 後兩者會誤報（DEC-39）。
 
+### 1.9 路徑清單異動盤點
+
+`DataManager` 是 `internal`，只在 MyCAM 內使用；事件 `PathAdded`、`PathRemoved`、`NeedOptimizedIK` 由 `CAMEditor` 在建構子訂閱，所以 CAD 模式下新增路徑也會觸發 CAM 的重繪，安靜版參數因此存在（DEC-43）。
+
+| 位置 | 操作 | 現況的通知 |
+| --- | --- | --- |
+| `AddPathAction`、`SelectWireAction` | 新增 | `AddPath` 發出 `PathAdded` 與 `NeedOptimizedIK` |
+| `PlaceRingShapeAction`、`GlassDXFImportAction`（CAD） | 新增（含零件） | 安靜版，不發；CAM 在 `EditStart` 全量同步 |
+| `ReadProjectFileAction`（CAD） | 整份替換（`ResetDataManger`） | 不發；靠 `PartChanged` 與切到 CAM 時全量同步 |
+| `CAMEditor.RemovePath`（含 Delete 鍵） | 刪除多條 | 呼叫端逐條清渲染、同步 tree |
+| `FlyCutAction` 建立 | `AddFlyCutGroup`：成員移出清單、群組插入 | 從外部代發 `PathAdded` |
+| `FlyCutAction` 解除、建立失敗回滾 | `RemovePath( 群組 )`：群組移除、成員放回；回滾另以 `SetSortedPathIDList` 還原順序 | 呼叫端自行處理 |
+| `SplitPathAction` | 安靜版加入分段、`SetSortedPathIDList`、`RemovePath` 原路徑 | 以 `SplitCompleted` 回呼 `CAMEditor` 收尾 |
+| `ManualOrderAction` | `PathRemoveAt` 加 `PathInsert` | 呼叫端刷新 |
+| `CAMEditor` 自動排序 | `SetSortedPathIDList` | 呼叫端刷新並清選取 |
+
+零件的事件（`PartChanged`、`PartRemoved`、`FeatureAdded`）未盤點，列後續處理（DEC-46，TODO-6）。
+
 ## 2. 目標
 
 1. **單一生命週期**：每個 Action 只有一種自主中斷方式（有 dialog 關閉視窗、無 dialog 按 Esc），插斷一律走目前 Action 的結束流程再進入下一個 Action。
@@ -143,6 +162,7 @@
 3. **入口條件單一來源**：每個功能的對象條件只定義一處，入口使能、選取封鎖由同一份條件推得。
 4. **選取單一控制層**：選取只經由 tree 與 view，`SelectObjectAction` 是唯一控制層；Action 只封鎖不合理對象，不改變選取，結束時還原所有改過的狀態。
 5. **Action 與主視窗解耦合**：Action 不知道主視窗；主視窗只透過 Editor 的少量狀態事件更新外觀。
+6. **資料只回報事實，反應由 Editor 決定**：路徑清單的任何異動都由 `DataManager` 以單一事件回報，Editor 依事件同步畫面、調整選取與優化。
 
 ## 3. 範圍
 
@@ -157,15 +177,17 @@
 7. 以單一 MR 完成（DEC-6）。
 8. dialog 程式回填的事件阻擋與回填時機（DEC-40），以及「完成」共用按鈕文字（DEC-41）。
 9. Action 行為的長期性自動測試工具，與現有測試工具的配合異動（DEC-38、DEC-39）。
+10. `DataManager` 的路徑清單異動事件與 `NeedOptimizedIK` 的移轉（DEC-43、DEC-45）。
 
 ### 3.2 範圍外
 
 1. CNC 面板（設定偏置、工藝設置）。
-2. 檔案匯入、存檔、環形件匯入等 one shot 檔案 Action（DEC-3）。
+2. 檔案匯入、存檔、環形件匯入等 one shot 檔案 Action（DEC-3）；例外是配合路徑清單異動事件，修改這些 Action 呼叫 `DataManager` 的地方（DEC-44）。
 3. 模擬（`SimuEditor`）的 tree 禁用（DEC-15）。
 4. 後段演算法與應用層規格不一致的調整（DEC-8，見 `FollowUp.md`）。
 5. Undo/Redo 機制。
 6. AUTO-22189 擴充的可拖拉清單元件本身。
+7. 零件事件（`PartChanged`、`PartRemoved`、`FeatureAdded`）的整理（DEC-46，TODO-6）。
 
 ## 4. 需求
 
@@ -240,3 +262,9 @@
 
 1. Action 的結束方式、資料生效、入口使能、選取、tree 與回填規則有可重複執行的自動測試，修改 Editor 時執行（DEC-38）。
 2. 現有測試工具配合本議題的介面異動，保留原有的檢查範圍（DEC-39）。
+
+### 路徑清單異動的通知 `REQ-14`
+
+1. 路徑清單的任何異動（新增、刪除、取代、重排、整份替換）都由 `DataManager` 以單一事件回報，含「被移除的路徑由誰取代」；組合操作只發一次淨變化（DEC-43）。
+2. 資料層不承擔畫面反應：移除安靜版參數與呼叫端代發事件，同步畫面、調整選取、IK 優化由 Editor 依事件決定（DEC-43、DEC-45）。
+3. 「資料只回報事實、反應由 Editor 決定」屬架構認知的重大異動，須在議題文件與規範中特別說明（DEC-43）。

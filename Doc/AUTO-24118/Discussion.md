@@ -44,6 +44,10 @@
 | DEC-40 | dialog 程式回填雙層保護（回填範圍＋控制項靜默設定），回填時機只有三種 |
 | DEC-41 | 「完成」按鈕列為共用按鈕文字 |
 | DEC-42 | 新增路徑整個 Action 期間禁用 tree |
+| DEC-43 | 路徑清單異動由 `DataManager` 以單一事件回報事實（含取代關係、異動範圍合併），反應由 Editor 決定；屬架構認知重大異動 |
+| DEC-44 | 檔案 Action 只修改呼叫 `DataManager` 的地方，為 DEC-3 的有限例外 |
+| DEC-45 | `DataManager.NeedOptimizedIK` 移除，IK 優化由 Editor 依路徑清單事件決定 |
+| DEC-46 | 零件事件的整理列後續處理 |
 
 ## DEC-1 分割路徑的操作規格
 
@@ -226,3 +230,23 @@ AI 盤點一版合併規格，其中多選移動、置底、旗標插入按鈕�
 ## DEC-42 新增路徑的 tree
 
 盤點補充（DEC-37）：SPEC-8 把新增路徑歸 `FeaturePickActionBase`（整個 Action 期間禁用 tree），`Spec.md` 第 1.3 節第 1 項卻寫「選面與選線步驟」；現況只在 `SelectFaceAction`、`SelectWireAction` 執行時禁用。**照 AI 建議：比照三點校正（DEC-32），整個 Action 期間禁用 tree；新增路徑的對象是零件，期間選路徑沒有作用。**
+
+## DEC-43 路徑清單異動的通知
+
+盤點補充（DEC-37）：SPEC-23 原以「`DataManager` 的路徑異動事件」帶出取代關係，查證後 `PathRemoved` 從未發出，刪除、分割、飛切解除由呼叫端自行同步，飛行切割從外部代發 `PathAdded`，`AddPath` 的安靜版參數把「不要驚動畫面」的考量放進資料層；新增路徑也會發生在 CAD 的檔案 Action（`Goal.md` 第 1.9 節）。
+
+人說明事件最初放在 `DataManager`，是因為它是唯一真正知道事情發生的人，並問這是否屬於資料管理者的權責。AI 的看法：回報「清單發生了什麼變化」（含取代關係，屬資料語意）是資料擁有者的權責；變化之後畫面怎麼同步、選取怎麼調整、要不要做 IK 優化不是。現況的問題是該報的沒報、不是它的人代報、畫面考量滲進資料層。
+
+**照 AI 建議：`DataManager` 以單一事件 `PathListChanged` 回報新增、移除、取代、重排與整份替換；以異動範圍合併組合操作，只發一次淨變化（取代關係串接、互相抵銷者不發）；取代關係只由 `DataManager` 的組合操作記錄（飛切建立與解除、新增的 `ReplacePath`），重排只經 `SetSortedPathIDList` 與新增的 `MovePath`；移除安靜版參數與呼叫端代發事件；Editor 只在運作期間訂閱，未運作期間的異動由 `EditStart` 全量同步補上。解除飛切時群組由成員取代，多選功能選全部成員、單選功能選最前一條。**人要求此為架構認知的重大異動，須在文件上特別記錄：`Spec.md` 以 SPEC-45 獨立說明，Action 架構規範獨立一節（SPEC-36）。
+
+## DEC-44 檔案 Action 的有限例外
+
+`ReadProjectFileAction`、`PlaceRingShapeAction`、`GlassDXFImportAction` 屬範圍外（DEC-3），但使用安靜版參數。**照 AI 建議：只修改這些 Action 呼叫 `DataManager` 的地方，流程不變，作為 DEC-3 的有限例外。**
+
+## DEC-45 IK 優化的觸發
+
+`DataManager.NeedOptimizedIK` 在新增路徑時發出，要不要優化是 Editor 的反應策略，與 DEC-43 同類。**照 AI 建議：刪除 `DataManager.NeedOptimizedIK`，由 `CAMEditor` 在路徑清單事件含新增或取代時執行；`LockABAction`、`ToolVectorAction` 自己的 `NeedOptimizedIK` 不變。**
+
+## DEC-46 零件事件
+
+`PartChanged`、`PartRemoved`、`FeatureAdded` 可能有同類問題，但本議題未盤點，且與選取無關。**照 AI 建議：列後續處理（TODO-6），日後依 DEC-43 的模式整理。**

@@ -34,7 +34,7 @@
 | TEST-3 | 有無明確結束點決定資料生效 | 同上 | 自動 |
 | TEST-4 | 多選寫入的四種類別 | 同上 | 自動 |
 | TEST-5 | 入口使能與對象條件單一來源 | 同上 | 自動 |
-| TEST-6 | 選取只由 tree 與畫布改變；清單異動的選取規則 | 同上 | 自動 |
+| TEST-6 | 選取只由 tree 與畫布改變；路徑清單異動只由 `DataManager` 以單一事件回報淨變化，Editor 依事件調整選取 | 同上 | 自動 |
 | TEST-7 | tree 禁用與共用選取的啟停 | 同上 | 自動 |
 | TEST-8 | dialog 程式回填不發事件 | 同上 | 自動 |
 | TEST-9 | 路徑排序的操作規格 | `EditorActionCheck` | 自動 |
@@ -100,18 +100,21 @@
    3. 進入後不合理路徑在 tree 與畫布都選不到，選中路徑不因套用限制而改變；結束後可再選取。
    4. 模型縫補需選中零件，其餘 CAD 入口有零件即可用。
 
-#### 選取規則 `TEST-6`
+#### 選取規則與路徑清單異動 `TEST-6`
 
 1. **方法**：
    1. 以選中路徑為對象的 Action 中改變選取、清空選取、再選回。
    2. 路徑點 Action（微連、R 角、輪廓編輯、飛邊姿態、分割路徑、起點手動、G 碼控制點）選中路徑後檢查路徑點選取元件與畫布可點性。
    3. 起點、G 碼：選一條時切到多選再切回；選兩條時嘗試切回單選。
-   4. 清單異動：刪除選中路徑；把兩條選中路徑設為飛切群組；分割選中路徑；新增路徑；排序。
+   4. 清單異動：刪除一條與多條選中路徑；把兩條選中路徑設為飛切群組；解除飛切（多選與單選功能各一次）；重建飛切；讓飛切建立失敗而回滾；分割選中路徑；新增路徑；排序（`MovePath`、`SetSortedPathIDList`）；讀專案檔（`ResetDataManger`）。每次記錄 `PathListChanged` 的次數與內容。
+   5. CAD 模式下以環形件或 DXF 匯入新增路徑、刪除選中路徑以外的資料後切回 CAM。
 2. **通過條件**：
    1. 換選取後 Action 以新選取為對象且資料不變；清空時 Action 不結束、參數停用並提示、路徑點收起；選回後恢復編輯並顯示代表值。
    2. 正在編輯點位的路徑在畫布點不到，但在 tree 與選取集合中仍選中；換路徑或清空時舊的路徑點選取元件已銷毀。
    3. 一條時可來回切換；兩條時切回單選失敗、選取不變、選項停用。
-   4. 刪除：被刪路徑移出選取；飛切：選取改為群組；分割：選取改為含原起點的那一段；新增：選取不變；排序：選取不變。
+   4. 每個操作只發一次事件，內容等於淨變化：刪除為 `Removed`；飛切為成員 → 群組；解除為群組 → 成員；重建為舊群組 → 新群組；回滾不發事件；分割為原路徑 → 分段且含原起點者最前；新增為 `Added`；排序只有 `IsReordered`；讀專案檔為 `IsReset`。
+   5. 選取依 Spec 第 1.3 節第 5 項：刪除移出；飛切改選群組；解除時多選功能選全部成員、單選功能選最前一條；重建改選新群組；回滾、新增、排序不變；分割選含原起點的一段；讀專案檔清空。tree 與畫面和資料一致，被移除路徑的渲染資料已清除；含新增或取代時執行一次 IK 優化。
+   6. CAM 未運作期間不處理事件；切回 CAM 後 tree 與畫面和資料一致，選取中已不存在的路徑被剔除。
 
 #### tree 與共用選取 `TEST-7`
 
@@ -170,8 +173,8 @@
 
 #### 舊機制移除 `TEST-14`
 
-1. **方法**：在 `MyCAM/` 搜尋 `EditDialogBase`、`RaiseWithDlgActionStatusChange`、`OnCAMDlgActionStatusChange`、`EndActionIfNotDefault`、`IsSameAction`、`m_DefaultAction`、`m_IsConfirmed`、`CreateLockList`、`AddLockedPaths`、`ExcludeFromSelection`、`EnterSingleSelectMode`、`EditableInfo`、`PathPropertyChanged`、`PathShapeTypeChanged`、`CalibrationREF`、`ManualOrderAction`、`AutoSortPathAction`、`OrderDialog`、`AutoSortPathDlg`、`m_tsbManualTransPlane_Click`、`ApplyManualTransform`、`KeyMouseActionBase`；檢查 `StartThreePointCalibration` 的簽名與 `TreeView.Enabled` 的設定位置。
-2. **通過條件**：上列名稱都不存在；`StartThreePointCalibration` 不接收控制項；`TreeView.Enabled` 只在 `EditorBase` 與 `SimuEditor` 設定。
+1. **方法**：在 `MyCAM/` 搜尋 `EditDialogBase`、`RaiseWithDlgActionStatusChange`、`OnCAMDlgActionStatusChange`、`EndActionIfNotDefault`、`IsSameAction`、`m_DefaultAction`、`m_IsConfirmed`、`CreateLockList`、`AddLockedPaths`、`ExcludeFromSelection`、`EnterSingleSelectMode`、`EditableInfo`、`PathPropertyChanged`、`PathShapeTypeChanged`、`CalibrationREF`、`ManualOrderAction`、`AutoSortPathAction`、`OrderDialog`、`AutoSortPathDlg`、`m_tsbManualTransPlane_Click`、`ApplyManualTransform`、`KeyMouseActionBase`、`PathAdded`、`PathRemoved`、`shouldTriggerEvent`、`shouldNotify`、`AddPartAndPathsSilently`、`SplitCompleted`；檢查 `StartThreePointCalibration` 的簽名、`TreeView.Enabled` 的設定位置、`NeedOptimizedIK` 與 `PathListChanged` 的宣告與發出位置、`PathInsert`、`PathRemoveAt` 的存取層級。
+2. **通過條件**：上列名稱都不存在；`StartThreePointCalibration` 不接收控制項；`TreeView.Enabled` 只在 `EditorBase` 與 `SimuEditor` 設定；`NeedOptimizedIK` 只在 `LockABAction`、`ToolVectorAction`；`PathListChanged` 只由 `DataManager` 發出；`PathInsert`、`PathRemoveAt` 為私有。
 
 #### 重複程式整合與輸入掛接 `TEST-15`
 
@@ -217,6 +220,7 @@
    | 路徑排序 | 在 tree 與畫布雙擊、按 Enter；自動排序後檢視順序號 | 旗標圖示正確移動；只顯示路徑與順序號，結束後恢復顯示 | |
    | 非封閉尺寸補償 | 對非封閉路徑做正負尺寸補償 | 路徑往預期側偏移，端點不延伸 | |
    | 主視窗 | 各 Action 執行中操作功能列與模式選單 | 不被禁用，按下即插斷 | |
+   | CAD 匯入後切回 CAM | 開啟既有專案檔、匯入環形件、匯入 DXF 後各切到 CAM | 路徑與 tree 完整顯示，沒有殘留或重複的路徑 | |
 
 2. **通過條件**：每列實際結果與預期相符。
 
@@ -264,10 +268,12 @@
 3. `StartThreePointCalibration` 不再接收控制項；刪除第二層功能條殘留與 `ApplyManualTransform`。
 4. 補 TEST-5、TEST-10 的案例。
 
-#### 清單異動的選取 `STEP-5`
+#### 路徑清單異動與選取 `STEP-5`
 
-1. `DataManager` 的路徑異動事件帶出「被移除的路徑 → 取代者」；`EditorBase` 依 Spec 第 1.3 節第 5 項調整選取。
-2. 補 TEST-6 的清單異動案例。
+1. `DataManager`：新增 `PathListChanged`、`PathListChange`、`BeginPathListChange`（淨變化合併、取代串接與抵銷）、`ReplacePath`、`MovePath`；`AddFlyCutGroup`、`RemovePath( 群組 )` 記錄取代關係；刪除 `PathAdded`、`PathRemoved`、`NeedOptimizedIK` 與安靜版參數，`AddPartAndPathsSilently` 改名；`PathInsert`、`PathRemoveAt` 改為私有。
+2. 呼叫端：`CAMEditor.RemovePath`、`FlyCutAction`（建立、解除、重建、回滾包在範圍內，刪除代發 `PathAdded`）、`SplitPathAction`（改用 `ReplacePath`，刪除 `SplitCompleted`）、`ManualOrderAction`（改用 `MovePath`，STEP-11 隨該 Action 刪除）、自動排序；檔案 Action 只改呼叫 `DataManager` 的地方（DEC-44）。
+3. `CAMEditor`：`EditStart` 訂閱、`EditEnd` 解除並在 `EditStart` 剔除選取中不存在的路徑；依事件同步 tree 與畫面、清渲染資料、依 SPEC-23 調整選取、含新增或取代時做 IK 優化。
+4. 補 TEST-6 的清單異動案例；`ContourCompensationCheck` 若用到被改名或刪除的成員一併調整。
 
 #### 非封閉尺寸補償 `STEP-6`
 
@@ -306,7 +312,7 @@
 
 #### 規範與工具說明 `STEP-12`
 
-1. 新增 `.github/coding/editor-action.md`，規範表加 `MyCAM/Editor/**` 一列。
+1. 新增 `.github/coding/editor-action.md`（含 SPEC-36 列的兩項認知異動與一項特例各自獨立一節），規範表加 `MyCAM/Editor/**` 一列。
 2. `ui-style.md` 第 3 節第 2 項與共用按鈕文字清單；`testing.md` 檢查表加 `EditorActionCheck` 一列。
 3. `Tools/EditorActionCheck/README.md`。
 
@@ -355,3 +361,7 @@
 | SPEC-39 測試工具 | TEST-11、TEST-12、TEST-13、TEST-18、TEST-19 | STEP-1、STEP-2、STEP-6、STEP-7、STEP-12 |
 | SPEC-40 程式回填 | TEST-8 | STEP-2、STEP-7、STEP-8、STEP-9 |
 | SPEC-41 檢查表 | TEST-16 | STEP-12 |
+| SPEC-42 單一事件 | TEST-6、TEST-14 | STEP-5 |
+| SPEC-43 異動範圍與組合操作 | TEST-6、TEST-14 | STEP-5 |
+| SPEC-44 Editor 的反應 | TEST-6、TEST-14、TEST-21 | STEP-5 |
+| SPEC-45 資料只回報事實 | TEST-6、TEST-16 | STEP-5、STEP-12 |

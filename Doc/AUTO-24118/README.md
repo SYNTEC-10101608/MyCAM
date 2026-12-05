@@ -19,7 +19,7 @@
 
 ## 交接
 
-1. 目前階段：規格審查已通過（2026-12-05，含 DEC-38～DEC-41 的修訂再審）；`Plan.md` 草案（TEST-1～TEST-21、STEP-1～STEP-12）已完成，停在階段 7 規劃審查，尚未通過；規劃審查中補正 DEC-32 的漏記並新增 DEC-42（三點校正、新增路徑整個 Action 期間禁用 tree），屬已審查規格的修改，由人在規劃審查一併確認。
+1. 目前階段：規格審查已通過（2026-12-05，含 DEC-38～DEC-41 的修訂再審）；`Plan.md` 草案（TEST-1～TEST-21、STEP-1～STEP-12）已完成，停在階段 7 規劃審查，尚未通過；規劃審查中補正 DEC-32 的漏記並新增 DEC-42（三點校正、新增路徑整個 Action 期間禁用 tree），並新增 DEC-43～DEC-46（路徑清單異動改由 `DataManager` 單一事件回報，`Goal.md` REQ-14 與第 1.9 節、`Spec.md` 第 2.14 節與 SPEC-45 認知異動、SPEC-23 改寫），都屬已審查規格的修改，由人在規劃審查一併確認。
 2. 下一步：等人審查 `Plan.md`；人明確表示「審查通過」後提議以 handoff 交接，再從 STEP-1（`EditorActionCheck` 可行性，DEC-38）開始施工。
 3. 注意：
    1. 本議題整體屬於重點對象清單第 3 類（實作架構異動），`Spec.md` 第 2 節開頭統一聲明需人工確認。
@@ -32,10 +32,7 @@
 
 ## 待討論
 
-1. **路徑清單異動的通知方式（盤點補充，DEC-37）**
-   1. 問題：SPEC-23 以「`DataManager` 的路徑異動事件」帶出取代關係，但現況 `DataManager.PathRemoved` 有宣告、有 `CAMEditor` 訂閱，卻沒有任何地方發出；刪除、飛行切割、分割路徑都由呼叫端自己同步 tree、清渲染資料，飛行切割還從外部呼叫 `PathAdded`。`DataManager` 是 `internal`，只在 MyCAM 內使用（另有 `ContourCompensationCheck` 以反射建立）。影響 STEP-5、TEST-6。
-   2. 建議：照 SPEC-23 的方向，由 `DataManager` 在異動方法內發出一個帶「新增清單」與「被移除 → 取代者」的清單異動事件，刪除死掉的 `PathRemoved`、外部呼叫 `PathAdded` 的寫法；刪除、飛行切割、分割路徑的同步 tree 與渲染統一由 Editor 處理。理由是任何路徑異動都經過同一個出口，Editor 不會漏調選取。
-   3. 另一可行選項：`DataManager` 不動，改由 Editor 提供「取代路徑」的方法，Action 經 `EditorContext` 呼叫後由 Editor 調整選取；取捨是異動面小，但刪除以外的異動仍要靠呼叫端記得通知，並需修訂 SPEC-23 的措辭。
+無。
 
 ## DoD
 

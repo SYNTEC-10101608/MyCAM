@@ -2,7 +2,7 @@
 
 本文件供規格審查：只讀本文件即可掌握完成後的樣子；與需求的對照見第 4 節。
 
-本議題整體屬於常駐重點對象清單第 3 類（實作架構異動：Editor、Action、Dialog 基底的公開介面、權責與資料流都會改變），第 2 節所有 SPEC 均**需人工確認**；個別項目另有理由時再標記。
+本議題整體屬於常駐重點對象清單第 3 類（實作架構異動：Editor、Action、Dialog 基底與 `DataManager` 路徑清單事件的公開介面、權責與資料流都會改變），第 2 節所有 SPEC 均**需人工確認**；個別項目另有理由時再標記。
 
 ## 1. 操作規格
 
@@ -46,8 +46,11 @@
    2. 取代（原路徑被移除，並由新路徑承接其加工內容）：原路徑在選取中時，由取代者接續選取；取代者多於選取模式允許的數量時，只選清單順序最前的一條。
       1. 飛行切割：成員被群組取代，選取改為該群組。
       2. 分割路徑：原路徑被分段取代，選取改為含原起點的那一段，可繼續分割。
+      3. 解除飛切：群組被成員取代，多選功能改選全部成員，單選功能只選最前一條（DEC-43）。
    3. 單純新增（如新增路徑）：不自動選取新路徑。
    4. 重排（如路徑排序）：選取不變。
+   5. 整份替換（讀專案檔）：清空選取。
+   6. 一次操作中先後的新增與刪除合併為一次淨變化：重建飛切時選舊群組者改選新群組；建立失敗回滾的淨變化為空，選取不變（DEC-43）。
 
 ### 1.4 多選參數
 
@@ -136,6 +139,7 @@ ActionDialogBase         dialog 行為基底，疊在 FormBase → DialogBase �
 
 1. **主軸依操作對象繼承，dialog 與輸入以組合處理**：有沒有 dialog、要不要收畫布輸入會跨主軸出現，因此不放進繼承鏈；有無明確結束點由 Action 自己決定何時寫入資料，不進基底。`SPEC-1`
 2. **架構認知的重大異動：選取從「執行中的 Action」變成「基底元件」**。現況選路徑、選零件是 Editor 閒置時執行的預設 Action，選路徑點、選面、選線也以 Action 的形式被宿主啟停；重整後它們都是不實作 `IEditorAction` 的選取元件，只由 Editor 或宿主 Action 啟停，「Action」一詞只指使用者看得到的功能。Editor 閒置時沒有目前 Action，畫布與 tree 的選取由 Editor 持有的選取元件提供（SPEC-16、SPEC-21，DEC-26、DEC-28）。`SPEC-38`
+3. **架構認知的重大異動：資料只回報事實，反應由 Editor 決定**。現況路徑清單異動的通知散在各處：`DataManager` 有的發、有的不發，呼叫端以安靜版參數告訴資料層「不要驚動畫面」，飛行切割從外部代發事件，IK 優化也由資料層要求。重整後 `DataManager` 是路徑清單異動唯一的通知來源，以單一事件回報新增、移除、取代、重排與整份替換，不再知道誰在聽、聽了要做什麼；同步 tree 與畫面、調整選取、IK 優化都由 Editor 依事件決定，Action 不代發、不壓制事件（SPEC-23、SPEC-42～SPEC-44，DEC-43）。`SPEC-45`
 
 ### 2.2 Action 基底
 
@@ -203,7 +207,7 @@ ActionDialogBase         dialog 行為基底，疊在 FormBase → DialogBase �
    3. 選取元件的鍵盤操作（Delete 刪除路徑、空白鍵切換顯示、Ctrl+A、Ctrl+R）在運作期間都有效；Delete 屬 one shot 入口，依 `RunOneShot` 先結束目前 Action（SPEC-10）。
    `EditActionType.SelectObject` 隨之刪除。`SPEC-21`
 2. **選取限制**：`SelectPathComponent.ApplyConstraint( SelectionConstraint )` 回傳 `IDisposable`，限制含 `IsSelectable`、單選旗標、畫布不可點的路徑；`Dispose` 完整還原，同時只允許一個限制，兩者都不改變選中路徑。取代 `AddLockedPaths`、`ExcludeFromSelection`、`RestoreFromExclusion`、`EnterSingleSelectMode`、`ExitSingleSelectMode`。`SPEC-22`
-3. **清單異動時的選取**：`DataManager` 的路徑異動事件帶出「被移除的路徑 → 取代者」，Editor 依第 1.3 節第 5 項調整選取（DEC-18）；Action 不呼叫 `ClearSelection`、`SelectPathByID`。`SPEC-23`
+3. **清單異動時的選取**：Editor 依 `PathListChanged`（SPEC-42）的移除、取代與整份替換，按第 1.3 節第 5 項調整選取，取代者依事件中的清單順序取最前（DEC-18、DEC-43）；Action 不呼叫 `ClearSelection`、`SelectPathByID`。`SPEC-23`
 4. **tree 禁用**：只由 Editor 依 `UsesPathSelection` 設定；刪除 `CAMEditor.OnEditActionStart`/`OnEditActionEnd` 與各 Action 內的 `TreeView.Enabled` 設定（三點校正由點選中暫時禁用改為整個 Action 期間禁用，DEC-32）。`SimuEditor` 維持現狀（DEC-15）。`SPEC-24`
 
 ### 2.8 主視窗交握
@@ -248,7 +252,7 @@ ActionDialogBase         dialog 行為基底，疊在 FormBase → DialogBase �
 
 ### 2.12 規範
 
-1. **Action 架構規範**：新增 `.github/coding/editor-action.md`，只寫不易從程式碼看出的原則：基底分類依操作對象與組合部件的分工、**選取是由 Editor 或宿主 Action 啟停的元件而不是 Action（獨立一節說明這項認知異動）**、Action 結束方式與插斷、明確結束點與資料生效、dialog 事件交握、共用選取由 Editor 擁有與 `SelectionConstraint` 的還原責任、入口條件單一來源與入口的兩種表現、可禁用 tree 的條件、空選取與清單異動時的選取規則、多選寫入的四種類別與歸類原則、dialog 程式回填的雙層保護與三種時機（註記日後 undo 可視為以備份參數做一次初始化回填再寫入資料），以及**飛邊姿態與孔姿態互斥的特例**（獨立一節標明為特例與其原因）；在規範表加一列 `MyCAM/Editor/**`（DEC-7）。**需人工確認**：新增規範（重點對象清單第 1 類）。`SPEC-36`
+1. **Action 架構規範**：新增 `.github/coding/editor-action.md`，只寫不易從程式碼看出的原則：基底分類依操作對象與組合部件的分工、**選取是由 Editor 或宿主 Action 啟停的元件而不是 Action（獨立一節說明這項認知異動）**、Action 結束方式與插斷、明確結束點與資料生效、dialog 事件交握、共用選取由 Editor 擁有與 `SelectionConstraint` 的還原責任、入口條件單一來源與入口的兩種表現、可禁用 tree 的條件、空選取與清單異動時的選取規則、多選寫入的四種類別與歸類原則、dialog 程式回填的雙層保護與三種時機（註記日後 undo 可視為以備份參數做一次初始化回填再寫入資料），**資料只回報事實、反應由 Editor 決定（獨立一節說明這項認知異動，含異動範圍與組合操作只發一次淨變化）**，以及**飛邊姿態與孔姿態互斥的特例**（獨立一節標明為特例與其原因）；在規範表加一列 `MyCAM/Editor/**`（DEC-7）。**需人工確認**：新增規範（重點對象清單第 1 類）。`SPEC-36`
 2. **UI 風格規範**：`ui-style.md` 第 3 節第 2 項的行為基底由 `FormBase`、`EditDialogBase<T>` 改為 `FormBase`、`ActionDialogBase`；共用按鈕文字清單加入「完成」（DEC-41）。**需人工確認**：異動現有規範（重點對象清單第 1 類）。`SPEC-37`
 3. **檢查表**：`coding/testing.md` 第 1 節檢查表新增一列：修改 `MyCAM/Editor/**` 時執行 `Tools\EditorActionCheck`，全部通過（DEC-38）。**需人工確認**：異動現有規範（重點對象清單第 1 類）。`SPEC-41`
 
@@ -259,6 +263,24 @@ ActionDialogBase         dialog 行為基底，疊在 FormBase → DialogBase �
 3. **UICheck**：`CheckStatic.ps1` 的 dialog 基底判定改為 `DialogBase|FormBase|ActionDialogBase`；`LayoutRunner` 的略過清單加入 `ActionDialogBase`（DEC-39）。
 
 **需人工確認**：新增測試工具、異動現有測試工具（重點對象清單第 1 類）。`SPEC-39`
+
+### 2.14 路徑清單異動
+
+本節的認知異動見 SPEC-45。
+
+1. **單一事件**：`DataManager.PathListChanged( PathListChange )` 取代 `PathAdded`、`PathRemoved`；`PathListChange` 含 `Added`、`Removed`、`Replacement`（被移除的路徑 → 取代者，一對多，依清單順序）、`IsReordered`、`IsReset`。`DataManager` 每個改變路徑清單的公開方法都經由它通知，沒有安靜版：刪除 `AddPath` 的 `shouldTriggerEvent`、`shouldNotify` 參數，`AddPartAndPathsSilently` 改名為 `AddPartAndPaths` 並照常通知（DEC-43）。`SPEC-42`
+2. **異動範圍與組合操作**：
+   1. `BeginPathListChange()` 回傳 `IDisposable`，範圍內的異動累積，最外層結束時只發一次合併後的淨變化；範圍可巢狀；先新增後移除同一路徑互相抵銷，取代關係串接（甲 → 乙、乙 → 丙合併為甲 → 丙，甲 → 乙、乙 → 甲抵銷），淨變化為空時不發事件。範圍外的單一操作自成一個範圍。
+   2. 取代關係只由 `DataManager` 的組合操作記錄：`AddFlyCutGroup`（成員 → 群組）、`RemovePath( 群組 )`（群組 → 成員）、新增 `ReplacePath( 原路徑, 分段幾何 )`（原路徑 → 分段，含原起點的分段排最前；取代 `SplitPathAction.ReplacePath`）。
+   3. 重排只經由 `SetSortedPathIDList` 與新增的 `MovePath( 路徑, 位置 )`；`PathInsert`、`PathRemoveAt` 改為私有。
+   4. 呼叫端不得代發事件：刪除 `FlyCutAction` 外部呼叫 `PathAdded` 的寫法；飛切的解除、重建、失敗回滾與多條刪除各包在一個範圍內。
+   `SPEC-43`
+3. **Editor 的反應**：
+   1. `CAMEditor` 在 `EditStart` 訂閱、`EditEnd` 解除；未運作期間的異動（如 CAD 模式下的檔案匯入）由 `EditStart` 的全量同步補上，並把選取中已不存在的路徑剔除。
+   2. 依事件同步 tree 與畫面、清除被移除路徑的渲染資料、依 SPEC-23 調整選取；刪除 `SplitCompleted` 回呼與 `CAMEditor.RemovePath` 中自行同步的程式。
+   3. 刪除 `DataManager.NeedOptimizedIK`，`CAMEditor` 在事件含新增或取代時執行 IK 連續性優化；`LockABAction`、`ToolVectorAction` 自己的 `NeedOptimizedIK` 不變（DEC-45）。
+   4. 範圍外的檔案 Action（讀專案檔、環形件、DXF 匯入）只修改呼叫 `DataManager` 的地方，流程不變（DEC-44）。
+   `SPEC-44`
 
 ## 3. 相容性異動
 
@@ -285,3 +307,4 @@ ActionDialogBase         dialog 行為基底，疊在 FormBase → DialogBase �
 | REQ-11 基底整合與重複程式整合 | SPEC-1～SPEC-8、SPEC-13、SPEC-16、SPEC-17、SPEC-28、SPEC-38 |
 | REQ-12 Dialog 程式回填 | SPEC-15、SPEC-36、SPEC-40 |
 | REQ-13 Action 行為的自動測試 | SPEC-39、SPEC-41 |
+| REQ-14 路徑清單異動的通知 | SPEC-23、SPEC-36、SPEC-42、SPEC-43、SPEC-44、SPEC-45 |
