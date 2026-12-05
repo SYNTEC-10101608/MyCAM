@@ -204,7 +204,7 @@ ActionDialogBase         dialog 行為基底，疊在 FormBase → DialogBase �
 1. **共用選取由 Editor 擁有**：`EditorBase` 以 `m_SelectionComponent`（CAD 為 `SelectPartComponent`，CAM 與模擬為 `SelectPathComponent`）取代 `m_DefaultAction`；`m_CurrentAction` 只放使用者功能 Action，閒置時為 `null`。選取元件的啟停只由 Editor 依下列規則決定，維持「沒有 Action 執行時畫布與 tree 都可選取」的規格（DEC-28）：
    1. `EditStart` 啟動、`EditEnd` 停止。
    2. 閒置時運作；`UsesPathSelection` 為真的 Action 執行期間持續運作；為假的 Action 執行期間停止，結束後恢復。
-   3. 選取元件的鍵盤操作（Delete 刪除路徑、空白鍵切換顯示、Ctrl+A、Ctrl+R）在運作期間都有效；Delete 屬 one shot 入口，依 `RunOneShot` 先結束目前 Action（SPEC-10）。
+   3. 選取元件的鍵盤操作（Delete 刪除路徑、Ctrl+A、Ctrl+R；零件選取另有空白鍵切換顯示，路徑選取沒有，DEC-48）在運作期間都有效；Delete 屬 one shot 入口，依 `RunOneShot` 先結束目前 Action（SPEC-10）。
    `EditActionType.SelectObject` 隨之刪除。`SPEC-21`
 2. **選取限制**：`SelectPathComponent.ApplyConstraint( SelectionConstraint )` 回傳 `IDisposable`，限制含 `IsSelectable`、單選旗標、畫布不可點的路徑；`Dispose` 完整還原，同時只允許一個限制，兩者都不改變選中路徑。取代 `AddLockedPaths`、`ExcludeFromSelection`、`RestoreFromExclusion`、`EnterSingleSelectMode`、`ExitSingleSelectMode`。`SPEC-22`
 3. **清單異動時的選取**：Editor 依 `PathListChanged`（SPEC-42）的移除、取代與整份替換，按第 1.3 節第 5 項調整選取，取代者依取代關係中的接續順序取第一條（DEC-18、DEC-43）；Action 不呼叫 `ClearSelection`、`SelectPathByID`。`SPEC-23`

@@ -49,6 +49,7 @@
 | DEC-45 | `DataManager.NeedOptimizedIK` 移除，IK 優化由 Editor 依路徑清單事件決定 |
 | DEC-46 | 零件事件的整理列後續處理 |
 | DEC-47 | 測試工具以 `InternalsVisibleTo` 直接存取 MyCAM 內部型別，本議題改到的測試工具一起調整 |
+| DEC-48 | 路徑選取沿用現況不支援空白鍵切換顯示，只有零件選取支援 |
 
 ## DEC-1 分割路徑的操作規格
 
@@ -259,3 +260,7 @@ AI 對照現況補正（明顯錯誤，人確認）：現況刪除路徑、建�
 ## DEC-47 測試工具存取 MyCAM 內部型別
 
 施工 STEP-1 時 AI 提出：Editor、Action、`DataManager` 都是 `internal`，可行性驗證以反射存取；後續案例數量大，且本議題會大量改名與刪除這些成員，反射寫法要執行才發現對不上。人確認 `InternalsVisibleTo` 是 .NET 測試專案存取內部型別的標準做法。**照 AI 建議並擴大：`MyCAM` 以 `InternalsVisibleTo` 開放給 `EditorActionCheck` 與 `ContourCompensationCheck`，本議題改到的這兩個測試工具都改以型別直接存取 `internal` 成員，只有 `private` 成員維持反射；UICheck 不存取內部成員，不適用。**
+
+## DEC-48 路徑選取的空白鍵
+
+施工 STEP-3 時盤點補充（DEC-37）：SPEC-21 寫共用選取的鍵盤操作含空白鍵切換顯示；現況只有 CAD 的零件選取有效，CAM 與模擬的路徑選取（原 `SelectPathAction`）只處理 Delete。**照 AI 建議：沿用現況，修正 SPEC-21 與 TEST-7；路徑能否隱藏是新功能，不在本議題範圍。**

@@ -118,7 +118,7 @@
 
 #### tree 與共用選取 `TEST-7`
 
-1. **方法**：閒置時、各 Action 執行中、結束後，檢查 `TreeView.Enabled`、共用選取元件是否運作（以 tree 與畫布 API 選取），以及 Delete、空白鍵、Ctrl+A、Ctrl+R。
+1. **方法**：閒置時、各 Action 執行中、結束後，檢查 `TreeView.Enabled`、共用選取元件是否運作（以 tree 與畫布 API 選取），以及 Delete、Ctrl+A、Ctrl+R（路徑選取沒有空白鍵切換顯示，DEC-48）。
 2. **通過條件**：
    1. 閒置與 `UsesPathSelection` 為真的 Action 執行中：tree 可用，選取可操作，鍵盤操作有效，Delete 先結束目前 Action 再刪除。
    2. `UsesPathSelection` 為假的 Action 執行中：tree 停用、共用選取停止；結束後兩者恢復，選取集合與進入前相同。

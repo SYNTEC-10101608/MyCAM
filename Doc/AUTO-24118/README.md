@@ -20,7 +20,7 @@
 ## 交接
 
 1. 目前階段：階段 8 施工中。規劃審查已通過（2026-12-05），含審查中對已審查規格的修改：DEC-32 補正、DEC-42（三點校正、新增路徑整個 Action 期間禁用 tree）、DEC-43～DEC-46（路徑清單異動改由 `DataManager` 單一事件回報，`Goal.md` REQ-14 與第 1.9 節、`Spec.md` 第 2.14 節與 SPEC-45 認知異動、SPEC-23 改寫）。STEP-1 完成：`Tools/EditorActionCheck` 的三件事都可行，隱藏桌面與可見桌面都通過，TEST-1～TEST-11 維持自動測試。施工中新增 DEC-47（測試工具以 `InternalsVisibleTo` 存取 MyCAM 內部型別，`Spec.md` SPEC-39 第 4 項、`Plan.md` STEP-2 第 5 項）。
-2. 下一步：STEP-1～STEP-4 已完成，`EditorActionCheck` 44 個案例全數通過；接續 STEP-5，依 STEP 順序施工。規劃審查通過後已審查的項目照做，重點對象清單的項目文件沒有共識時煞車。待討論第 1 項只影響 TEST-7 的空白鍵檢查與路徑選取的鍵盤處理，其餘 STEP 不受影響。
+2. 下一步：STEP-1～STEP-4 已完成，`EditorActionCheck` 44 個案例全數通過；接續 STEP-5，依 STEP 順序施工。規劃審查通過後已審查的項目照做，重點對象清單的項目文件沒有共識時煞車。施工中新增 DEC-48（路徑選取不支援空白鍵切換顯示，SPEC-21、TEST-7 已修正）。
    1. 過渡期：尚未遷移的 Action（以舊建構子建立，`EditActionBase.IsLegacy`）由 Editor 沿用舊流程：進入前停止共用選取、不設定 tree，由 Action 自己啟停選取；TEST-2、TEST-7 的「選取不變」只檢查已遷移的 Action（舊起點、分割路徑進入時會清空選取）。STEP-11 刪除舊機制時一併移除。
    2. TEST-2 直接呼叫 Editor 的入口方法，不按按鈕。
    3. 尚未遷移的 Action 不能空選取進入，入口以 `ValidateEntry( type, false, … )` 要求選取（RCorner、分割路徑、孔姿態沿用現況允許空選取）；遷移到 `PathTargetActionBase` 時改為 `true`。尺寸補償入口的「只支援封閉路徑」檢查保留到 STEP-7。
@@ -37,10 +37,7 @@
 
 ## 待討論
 
-1. **路徑選取的空白鍵（DEC-37 盤點補充）**
-   1. 問題：`Spec.md` 第 2.7 節第 1 項（SPEC-21）寫共用選取的鍵盤操作含「空白鍵切換顯示」且運作期間都有效。施工時查證現況：只有 CAD 的零件選取有效；CAM 與模擬的路徑選取（原 `SelectPathAction`）覆寫鍵盤處理只處理 Delete，空白鍵沒有作用。TEST-7 的空白鍵檢查因此先拿掉，其餘不受影響。
-   2. 建議：沿用現況，修正 `Spec.md` SPEC-21 與 `Plan.md` TEST-7 為「空白鍵切換顯示只在零件選取有效」；路徑能不能隱藏是新功能，不在本議題範圍。
-   3. 另一可行選項：讓路徑選取也支援空白鍵切換顯示（`SelectPathComponent` 補上基底的處理）；屬操作規格新增，需另確認隱藏的路徑與渲染器、tree 顏色的互動。
+無。
 
 ## DoD
 
