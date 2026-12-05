@@ -261,6 +261,7 @@ ActionDialogBase         dialog 行為基底，疊在 FormBase → DialogBase �
 1. **新增 `EditorActionCheck`**：長期性自動測試工具，在隱藏桌面建立主視窗，以程式放入各類路徑，驅動入口、選取與 dialog，檢查目前 Action、dialog、tree、選取、入口使能與資料；附 `README.md`。需要真實滑鼠或目視的操作不在工具內，以人工測試補足。可行性在施工第一步驗證，不可行時停下回報（DEC-38）。
 2. **`ContourCompensationCheck`**：保留；`TestCompensationActionRejectsInvalidBatch` 移到 `EditorActionCheck`，改從 Action 入口驗證缺幾何時整批拒絕並寫 log；新增非封閉尺寸補償的演算法測試（SPEC-35，DEC-13）；`README.md` 同步（DEC-39）。
 3. **UICheck**：`CheckStatic.ps1` 的 dialog 基底判定改為 `DialogBase|FormBase|ActionDialogBase`；`LayoutRunner` 的略過清單加入 `ActionDialogBase`（DEC-39）。
+4. **存取 MyCAM 內部型別**：`MyCAM` 以 `InternalsVisibleTo` 開放給 `EditorActionCheck` 與 `ContourCompensationCheck`；兩個工具以型別直接存取 `internal` 成員，只有 `private` 成員用反射（DEC-47）。UICheck 只在執行期以型別名稱辨識 dialog，不存取內部成員，不適用。
 
 **需人工確認**：新增測試工具、異動現有測試工具（重點對象清單第 1 類）。`SPEC-39`
 

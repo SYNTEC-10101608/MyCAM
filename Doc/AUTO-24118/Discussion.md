@@ -48,6 +48,7 @@
 | DEC-44 | 檔案 Action 只修改呼叫 `DataManager` 的地方，為 DEC-3 的有限例外 |
 | DEC-45 | `DataManager.NeedOptimizedIK` 移除，IK 優化由 Editor 依路徑清單事件決定 |
 | DEC-46 | 零件事件的整理列後續處理 |
+| DEC-47 | 測試工具以 `InternalsVisibleTo` 直接存取 MyCAM 內部型別，本議題改到的測試工具一起調整 |
 
 ## DEC-1 分割路徑的操作規格
 
@@ -254,3 +255,7 @@ AI 對照現況補正（明顯錯誤，人確認）：現況刪除路徑、建�
 ## DEC-46 零件事件
 
 `PartChanged`、`PartRemoved`、`FeatureAdded` 可能有同類問題，但本議題未盤點，且與選取無關。**照 AI 建議：列後續處理（TODO-6），日後依 DEC-43 的模式整理。**
+
+## DEC-47 測試工具存取 MyCAM 內部型別
+
+施工 STEP-1 時 AI 提出：Editor、Action、`DataManager` 都是 `internal`，可行性驗證以反射存取；後續案例數量大，且本議題會大量改名與刪除這些成員，反射寫法要執行才發現對不上。人確認 `InternalsVisibleTo` 是 .NET 測試專案存取內部型別的標準做法。**照 AI 建議並擴大：`MyCAM` 以 `InternalsVisibleTo` 開放給 `EditorActionCheck` 與 `ContourCompensationCheck`，本議題改到的這兩個測試工具都改以型別直接存取 `internal` 成員，只有 `private` 成員維持反射；UICheck 不存取內部成員，不適用。**

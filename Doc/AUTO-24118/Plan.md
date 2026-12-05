@@ -252,7 +252,8 @@
 2. `CommonButtonText` 新增「完成」，`CommonUI` 語系檔四種語系同步。
 3. UICheck 的 `CheckStatic.ps1`、`LayoutRunner.cs` 改認 `ActionDialogBase`。
 4. 舊的 `EditDialogBase<T>`、`KeyMouseActionBase` 暫留，供尚未遷移的 Action 使用。
-5. 補 TEST-1 的工具骨架與案例（遷移完成前只檢查已遷移的類別）。
+5. `MyCAM` 加 `InternalsVisibleTo`（`EditorActionCheck`、`ContourCompensationCheck`）；兩個工具改以型別直接存取 `internal` 成員，只有 `private` 成員用反射（DEC-47）。
+6. 補 TEST-1 的工具骨架與案例（遷移完成前只檢查已遷移的類別）。
 
 #### 選取元件與 Editor 流程 `STEP-3`
 
