@@ -163,7 +163,7 @@
 | TEST-17 | 語系與相容性 | 靜態 | AI |
 | TEST-18 | 測試工具說明 | 靜態 | AI |
 | TEST-19 | EditorActionCheck 抓得到錯誤 | 動態 | AI |
-| TEST-20 | 既有專案的 NC 輸出不變 | 動態 | AI |
+| TEST-20 | 既有專案的 NC 輸出不變 | 動態 | 人工 |
 | TEST-21 | 真實滑鼠與目視操作 | 動態 | 人工 |
 
 現有測試的異動：`ContourCompensationCheck` 的 `TestCompensationActionRejectsInvalidBatch` 移到 `EditorActionCheck`（TEST-11），新增非封閉案例（TEST-12）；UICheck 的 dialog 基底判定與略過清單加入 `ActionDialogBase`（TEST-13）。
@@ -200,7 +200,7 @@
 
 #### 既有專案的 NC 輸出不變 `TEST-20`
 
-1. **方法**：以 `master` 與本分支各開啟同一組既有專案檔（含引線、過切、微連、飛切、標準圖元、G 碼），不編輯直接轉出 NC，比對輸出；另各以相同參數在一條路徑上編輯引線與空移後轉出比對。
+1. **方法**：人以 `master` 與本分支各開啟同一組自備的專案檔（含引線、過切、微連、飛切、標準圖元、G 碼），不編輯直接轉出 NC，比對輸出；另各以相同參數在一條路徑上編輯引線與空移後轉出比對。repo 目前沒有測試用專案檔，準備方式見 TODO-5。
 2. **通過條件**：兩版 NC 相同。
 
 #### 真實滑鼠與目視操作 `TEST-21`

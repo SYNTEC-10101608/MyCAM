@@ -28,11 +28,14 @@
    4. 本議題先行，AUTO-22189 之後再 rebase 到本議題的成果上（DEC-14 修訂）；路徑排序規格見 `Spec.md` 第 1.6 節。
    5. 這台電腦的 `python` 是 Windows Store 空殼，不能用來改檔；Git Bash 的 `sed -i` 與 heredoc 會產生 LF，改完 `.md` 後執行 `unix2dos` 轉回 CRLF。
    6. 尚未 push；push 前先問人 remote 與分支。
-   7. repo 沒有 `.sfa` 範例專案，TEST-20 的專案檔需由人提供。
+   7. TEST-20 為人工測試，專案檔由人自備；正式的測試專案檔列 TODO-5。
 
 ## 待討論
 
-無。
+1. **路徑清單異動的通知方式（盤點補充，DEC-37）**
+   1. 問題：SPEC-23 以「`DataManager` 的路徑異動事件」帶出取代關係，但現況 `DataManager.PathRemoved` 有宣告、有 `CAMEditor` 訂閱，卻沒有任何地方發出；刪除、飛行切割、分割路徑都由呼叫端自己同步 tree、清渲染資料，飛行切割還從外部呼叫 `PathAdded`。`DataManager` 是 `internal`，只在 MyCAM 內使用（另有 `ContourCompensationCheck` 以反射建立）。影響 STEP-5、TEST-6。
+   2. 建議：照 SPEC-23 的方向，由 `DataManager` 在異動方法內發出一個帶「新增清單」與「被移除 → 取代者」的清單異動事件，刪除死掉的 `PathRemoved`、外部呼叫 `PathAdded` 的寫法；刪除、飛行切割、分割路徑的同步 tree 與渲染統一由 Editor 處理。理由是任何路徑異動都經過同一個出口，Editor 不會漏調選取。
+   3. 另一可行選項：`DataManager` 不動，改由 Editor 提供「取代路徑」的方法，Action 經 `EditorContext` 呼叫後由 Editor 調整選取；取捨是異動面小，但刪除以外的異動仍要靠呼叫端記得通知，並需修訂 SPEC-23 的措辭。
 
 ## DoD
 
