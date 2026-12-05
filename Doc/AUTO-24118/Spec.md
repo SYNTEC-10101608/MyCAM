@@ -1,0 +1,266 @@
+# 議題規格
+
+本文件供規格審查：只讀本文件即可掌握完成後的樣子；與需求的對照見第 4 節。
+
+本議題整體屬於常駐重點對象清單第 3 類（實作架構異動：Editor、Action、Dialog 基底的公開介面、權責與資料流都會改變），第 2 節所有 SPEC 均**需人工確認**；個別項目另有理由時再標記。
+
+## 1. 操作規格
+
+### 1.1 Action 的結束方式
+
+| 情境 | 有 dialog 的 Action | 沒有 dialog 的 Action |
+| --- | --- | --- |
+| 自主中斷 | 關閉 dialog（標題列 X 或 dialog 內的「關閉」） | 在畫布按 Esc |
+| 有明確結束點的流程走完 | 自動結束並關閉 dialog | 自動結束 |
+| 再按同一入口 | dialog 帶到前景，不結束 | 無動作 |
+| 按其他 Action 入口（插斷） | 目前 Action 結束並關閉 dialog，再進入新 Action | 目前 Action 結束，再進入新 Action |
+| 按 one shot 入口（方向、姿態反向、刪除路徑等） | 目前 Action 結束，再執行 one shot | 同左 |
+
+1. 有 dialog 的 Action 在畫布按 Esc 不結束 Action；三點校正點選中的 Esc 只取消點選這個子步驟。
+2. 插斷規則沒有例外：任何 Action 執行中按工藝圖層、加工/不加工，都先結束該 Action 再套用到選中路徑（沿用現況；DEC-14 修訂）。
+3. 主視窗在任何 Action 執行中都不禁用功能列與模式選單。
+
+### 1.2 中斷時的資料結果
+
+| 類別 | 功能 | 被中斷或關閉時 |
+| --- | --- | --- |
+| 有明確結束點 | 模型縫補、特徵點、兩點連線、建特徵點、夾具設計、三點轉換、新增路徑、三點校正 | 不更新資料（流程走完才生效） |
+| 無明確結束點 | 軸向轉換、工件對齊、分割路徑、標準圖元、路徑排序、飛行切割、起點、孔姿態、飛邊姿態、空移、進入/退出、引線、過切、微連、R 角、G 碼、尺寸補償、位置補償、輪廓編輯、量測 | 保留最後狀態（每次編輯即生效） |
+
+1. 無明確結束點的 dialog 移除「確認」與「取消」按鈕，改為「完成」按鈕，行為與關閉視窗相同（結束 Action、保留最後狀態）（DEC-35）；需要使用者觸發的計算（例如起點自動模式的「套用」、工件對齊的「套用」）保留為一般編輯操作，按下即生效且不結束 Action。
+2. 軸向轉換：位移、旋轉以畫面快取即時預覽；Action 以任何方式結束（關閉、插斷）時，把累積的轉換寫入資料。「重設」把累積的轉換歸零。
+3. 工件對齊：按「套用」即依選定的約束轉換資料，Action 不結束，可繼續選特徵與套用。
+4. 飛邊姿態結束或換路徑時，沒有任何控制點的路徑恢復進入前的孔姿態資料：這是兩種姿態互斥的資料規則，不是取消還原，保留（DEC-10，整合見 TODO-2）。
+
+### 1.3 選取
+
+1. 路徑在 tree 與畫布的選取，任何 Action 執行中都可操作（第 1.5 節的封鎖除外）；只有在 part 上選特徵或操作操縱器的 Action 禁用 tree：特徵點、兩點連線、建特徵點、三點轉換、工件對齊、量測、新增路徑的選面與選線步驟、三點校正的點選中、軸向轉換（DEC-5）。
+2. 選取改變時，以選中路徑為對象的 Action 改以新選取為對象，dialog 重新顯示代表值（第 1.4 節）。
+3. 選取變成空集合時（在畫布點空白處或在 tree 取消選取），所有以選中路徑為對象的 Action 一律同一套規則，無例外（DEC-22）：
+   1. Action 不結束，dialog 的參數停用並提示「請選擇路徑」；路徑點 Action 收起路徑點，不再編輯原路徑。
+   2. 不保留原對象、不切換為其他類型（例如 G 碼不退回「路徑頭」、孔姿態不另等待挑選）。
+   3. 重新選取後，以新選取為對象恢復編輯，dialog 依第 1.4 節顯示代表值。
+4. 編輯路徑點的 Action，正在編輯點位的路徑在畫布上不可被再次點選（以免點不到路徑點），但仍維持選中狀態，tree 上也維持選中。
+5. Action 不主動新增、修改、刪除選中路徑；只有清單異動時由 Editor 依下列規則調整選取（DEC-18）：
+   1. 刪除：被刪除的路徑移出選取。
+   2. 取代（原路徑被移除，並由新路徑承接其加工內容）：原路徑在選取中時，由取代者接續選取；取代者多於選取模式允許的數量時，只選清單順序最前的一條。
+      1. 飛行切割：成員被群組取代，選取改為該群組。
+      2. 分割路徑：原路徑被分段取代，選取改為含原起點的那一段，可繼續分割。
+   3. 單純新增（如新增路徑）：不自動選取新路徑。
+   4. 重排（如路徑排序）：選取不變。
+
+### 1.4 多選參數
+
+多選時參數寫入所有選中路徑的方式分四類（DEC-36）；新增或修改支援多選的功能時，先歸入其中一類，無法歸類時提出討論，不另創寫法。
+
+| 類別 | 功能 | dialog 顯示 | 寫入方式 |
+| --- | --- | --- | --- |
+| 整組覆寫 | 引線、過切、空移、標準圖元（手動指定） | 各路徑一致時顯示該值，不一致時顯示該欄位的預設值（無預設值者為 0），此值只是代表 | 第一次修改任一參數時，以 dialog 上的整組參數寫入所有選中路徑，之後每次修改都即時寫入（DEC-30） |
+| 增量 | 尺寸補償、位置補償 | 增量欄位一律從 0 開始 | 每條路徑以「基準值 + 增量」寫入（選「歸零」時基準為 0）；基準是進入 Action 或選取改變時各路徑當下的值，之後每次修改都以同一基準重新計算 |
+| 逐欄位 | 孔姿態 | 沿用現況 | 修改哪個欄位就只把該欄位寫入所有選中路徑，其他欄位不動（沿用現況，參數間的耦合未盤點，本議題不改，DEC-36） |
+| 操作型 | 飛行切割、起點（自動模式）、G 碼（非控制點）、標準圖元（自動辨識） | 依各功能 | 按下操作即對每條選中路徑各自計算並寫入，不以參數覆寫 |
+
+### 1.5 功能的對象條件
+
+選取模式：單＝只可選一條；多＝可選一條或多條；無＝不依選中路徑。進入後不合理的路徑在 tree 與畫布上都無法選取，退出後還原。入口依選取狀態分三種表現（DEC-21、DEC-31）：
+
+1. **選中路徑含不合理對象**：入口按鈕停用。
+2. **沒有選取**：入口可按且直接進入 Action，dialog 的參數停用並提示「請選擇路徑」，與 Action 中選取變空的規則相同（第 1.3 節第 3 項）；選取路徑後開始編輯。初始狀態沒有選取時，入口列因此不會整排停用。one shot 入口沒有 dialog，沒有選取時提示「請先選擇路徑」且不執行。
+3. **單選功能選了多條**：入口可按，按下時提示「只能選擇一個路徑進行編輯」且不進入 Action。
+
+| 功能 | 選取模式 | 不合理對象 |
+| --- | --- | --- |
+| 刪除路徑、工藝圖層、加工/不加工 | 多 | 無 |
+| 方向 | 多 | 標準圖元、飛切 |
+| 姿態反向 | 多 | 標準圖元 |
+| 起點 | 自動模式多、手動模式單 | 非封閉、飛切 |
+| 引線、過切 | 多 | 非封閉、飛切（引出線另對標準圖元停用） |
+| 標準圖元 | 多 | 非封閉、飛切 |
+| 飛行切割 | 多 | 非封閉、標準圖元 |
+| 孔姿態 | 多 | 非封閉、標準圖元 |
+| 飛邊姿態 | 單 | 標準圖元、飛切、已設孔姿態的路徑 |
+| 微連、R 角、輪廓編輯、分割路徑 | 單 | 標準圖元、飛切 |
+| G 碼 | 控制點模式單、非控制點模式多 | 標準圖元、飛切 |
+| 空移、位置補償、尺寸補償 | 多 | 無（尺寸補償支援非封閉，DEC-13） |
+| 進入/退出、優化軸向、轉出 NC | 無 | — |
+| 路徑排序 | 進入不需選取，進入後單選（第 1.6 節） | 無 |
+
+1. 兩種模式的 Action（起點、G 碼）：單選模式下可切到多選模式；多選模式下，選中超過一條路徑時切換到單選模式的選項停用，直到使用者把選取調整為一條。
+2. **規則特例：飛邊姿態與孔姿態互斥**。兩者寫入同一條路徑的姿態資料，實際上互斥但尚未整合到同一個 Action，因此：
+   1. 飛邊姿態把「已設孔姿態的路徑」列為不合理對象。
+   2. 飛邊姿態結束或換路徑時，沒有任何控制點的路徑恢復進入前的孔姿態資料（第 1.2 節第 4 項）。
+   3. 這是目前對象條件與資料生效規則中唯一的特例，同樣寫入 Action 架構規範（SPEC-36）；整合後移除（TODO-2）。
+
+### 1.6 路徑排序
+
+現況是兩個 Action：手動排序（`ManualOrderAction` + `OrderDialog`，「依次排序」與「路徑置換」兩種模式）與自動排序（`AutoSortPathAction` + `AutoSortPathDlg`，按「確定」排完即結束）。本議題合併為一個「路徑排序」Action，不以 AUTO-22189 分支為前提（DEC-14 修訂）；手動排序的操作規格沿用現況，多選移動、置底等新操作留給 AUTO-22189（DEC-33）。
+
+1. **分類**：無明確結束點；每次排序操作立即改變路徑順序，關閉或被插斷都保留最後的順序。
+2. **選取**：進入不需選取；進入後選取限制為單選（手動排序只針對一條路徑），多選時依 REQ-5 不改變選取，相關按鈕停用並提示「只能選擇一個路徑」。排序只改變順序、不改變選取（第 1.3 節第 5 項「重排」）；現況手動排序後重選被移動的路徑、自動排序後改選第一條路徑，兩者都移除。
+3. **dialog 組成**：一個 dialog 分「手動」與「自動」兩區，同時可用，不再有模式切換。
+4. **手動排序**（操作對象為選中的單一路徑，沿用現況）：
+   1. **上移、下移**：選中路徑在順序中前移或後移一位；已在最前或最後時無動作。
+   2. **置頂**：選中路徑移到最前。
+   3. **旗標插入**（原「依次排序」）：旗標標示一條路徑，在 tree 以旗標圖示顯示，進入 Action 時在第一條路徑；在 tree 或畫布雙擊路徑即把旗標移到該路徑；在 tree、畫布或 dialog 上按 Enter，把選中路徑移到旗標路徑之後，旗標隨之移到被插入的路徑，方便連續插入；自動排序重排後，旗標仍標在同一條路徑上。沒有插入按鈕。現況「路徑置換」模式下旗標不顯示、雙擊與 Enter 無作用；合併後旗標一直有效。
+   4. 沒有選取時，上移、下移、置頂停用並提示「請選擇路徑」，Enter 無作用並提示。
+5. **自動排序**（操作對象為全部路徑）：
+   1. **方法**：最短路徑、圓筒直排、圓筒橫排；圓筒類可設軸向（X/Y/Z）、旋轉與擠出方向的遞增/遞減、分組頻寬（擠出 mm、旋轉 deg），預設值沿用現況。
+   2. **最短路徑的起點**：以旗標路徑為起點，不需選取（DEC-34）。旗標不是目前選中的路徑時，起點仍是旗標路徑。現況以選中路徑為起點、沒有選取時要求選取。
+   3. **套用**：按「套用」立即依設定重排全部路徑，Action 不結束，可再手動微調（現況按「確定」後結束）。路徑少於 2 條時「套用」停用。
+6. **顯示**：排序中暫停刀向、空移、工藝、方向與標記的顯示，只顯示路徑與順序號，結束後恢復（沿用現況）。
+7. **軸向優化**：結束時若順序有改變，執行一次 IK 連續性優化（現況手動排序結束時與自動排序每次排完都執行）。
+8. **工藝圖層、加工/不加工**：不放進排序 dialog；排序中按主視窗的這兩個入口，與其他 Action 執行中相同，先結束排序再執行（沿用現況，第 1.1 節）。
+
+## 2. 實作規格
+
+### 2.1 架構總覽
+
+```text
+Action（使用者功能，實作 IEditorAction）
+EditActionBase(EditorContext)                 生命週期、防重入、Activate
+├─ PathTargetActionBase                       以選中路徑為對象
+│  └─ PointEditActionBase                     單一路徑＋路徑點
+├─ FeaturePickActionBase                      在 part 上選特徵或操縱器，佔用畫布
+└─ （直接繼承）                               不依選取：模型縫補、進入/退出、路徑排序
+
+選取元件（不實作 IEditorAction，由 Editor 或宿主 Action 啟停）
+SelectionComponentBase
+├─ SelectObjectComponent → SelectPathComponent、SelectPartComponent
+├─ IndexSelectComponentBase → IndexSelectComponent、CAMIndexSelectComponent
+└─ SelectFaceComponent、SelectWireComponent
+
+共用部件（組合）
+ViewerInputHook          畫布與 tree 事件的掛接與解除（FeaturePickActionBase 與選取元件共用）
+ActionDialogBase         dialog 行為基底，疊在 FormBase → DialogBase 之上
+```
+
+1. **主軸依操作對象繼承，dialog 與輸入以組合處理**：有沒有 dialog、要不要收畫布輸入會跨主軸出現，因此不放進繼承鏈；有無明確結束點由 Action 自己決定何時寫入資料，不進基底。`SPEC-1`
+2. **架構認知的重大異動：選取從「執行中的 Action」變成「基底元件」**。現況選路徑、選零件是 Editor 閒置時執行的預設 Action，選路徑點、選面、選線也以 Action 的形式被宿主啟停；重整後它們都是不實作 `IEditorAction` 的選取元件，只由 Editor 或宿主 Action 啟停，「Action」一詞只指使用者看得到的功能。Editor 閒置時沒有目前 Action，畫布與 tree 的選取由 Editor 持有的選取元件提供（SPEC-16、SPEC-21，DEC-26、DEC-28）。`SPEC-38`
+
+### 2.2 Action 基底
+
+1. **`IEditorAction`**：`ActionType`、`Start`、`End`、`Activate`（再按同一入口時呼叫）、`UsesPathSelection`（為假時 Editor 停止共用選取並禁用 tree），以及 `StartAction`、`EndAction` 回呼。`SPEC-2`
+2. **`EditActionBase`**：建構子只收 `EditorContext`；`End` 只執行一次（統一防重入）；持有至多一個 `ActionDialogBase`，`Activate` 預設把它帶到前景，`End` 時以 `CloseByAction()` 關閉。`SPEC-3`
+3. **`EditorContext`**：打包 `DataManager`、`Viewer`、`TreeView`、`ViewManager`、dialog owner（`IWin32Window`）與 Editor 的共用選取元件；所有 Action 建構子統一為 `( EditorContext context, <該 Action 專屬參數> )`，Action 不再引用 `MyApp.MainForm`（DEC-25，取代 DEC-19）。`SPEC-4`
+4. **`PathTargetActionBase`**：
+   1. 以 `CAMActionRule` 取得自己的選取模式與 `IsSupported`，`Start` 時向共用選取套用限制（`SelectionConstraint`），`End` 時還原。
+   2. 對象一律取自目前選取，建構子不再帶路徑；訂閱選取改變後只呼叫兩個掛點：選取為空時 `OnTargetsCleared()`，否則 `OnTargetsChanged( IReadOnlyList<string> )`（DEC-22）。
+   3. 提供單選/多選切換 `TrySwitchToSingle()`、`SwitchToMulti()`，前者在選取超過一條時回傳失敗（REQ-5）。
+   4. 提供多選代表值的「尚未修改」狀態與 `PathDataChanged( IReadOnlyList<string> )` 事件，Editor 啟動 Action 時統一訂閱並重繪；取代各 Action 自宣告的 `PropertyChanged`。
+   `SPEC-5`
+5. **`PointEditActionBase`**：在對象為單一路徑時建立路徑點選取元件、對象改變時重建、清空或結束時銷毀，並讓正在編輯的路徑在畫布上點不到；可由子類在執行中開啟或關閉路徑點模式（起點、G 碼）。子類只實作 `OnPointSelected( int index )`。`SPEC-6`
+6. **`FeaturePickActionBase`**：`UsesPathSelection` 為假；以 `ViewerInputHook` 收畫布輸入；沒有 dialog 時在畫布按 Esc 結束；tree 的禁用與還原由 Editor 依 `UsesPathSelection` 處理，Action 不自己設定 `TreeView.Enabled`。`SPEC-7`
+7. **歸屬**：
+
+   | 基底 | Action |
+   | --- | --- |
+   | `PathTargetActionBase` | 引線、過切、空移、尺寸補償、位置補償、標準圖元、飛行切割、孔姿態 |
+   | `PointEditActionBase` | 微連、R 角、輪廓編輯、飛邊姿態、分割路徑、起點、G 碼 |
+   | `FeaturePickActionBase` | 特徵點、兩點連線、建特徵點、三點轉換、軸向轉換、工件對齊、量測、新增路徑、夾具設計、三點校正 |
+   | `EditActionBase` | 模型縫補、進入/退出、路徑排序 |
+
+   `SPEC-8`
+
+### 2.3 Editor 流程
+
+1. **進入 Action 的單一流程**：`EditorBase.StartEditAction( action )`：目前為同類 Action 時呼叫 `Activate()` 並返回；否則結束目前的非預設 Action，依 `UsesPathSelection` 啟停共用選取與禁用 tree，再啟動新 Action。各入口不再呼叫 `EndActionIfNotDefault`、不再以 `IsSameAction` 結束 Action；`m_IsNextAction` 收進 `EditorBase` 內部（DEC-16）。`SPEC-9`
+2. **one shot 入口**：`EditorBase.RunOneShot( Action )` 先結束目前 Action 再執行，沒有例外。`SPEC-10`
+3. **移除禁用主視窗**：刪除 `CAMEditor.RaiseWithDlgActionStatusChange`、`StartupForm.OnCAMDlgActionStatusChange` 與 `OnCAMActionStatusChange` 中對它的呼叫。`SPEC-11`
+
+### 2.4 Dialog 基底與交握
+
+1. **事件交握**：dialog → Action 只發事件，事件參數用各 dialog 自己的型別（如 `ParamChanged( LeadParam )`、`ModeChanged`、`ApplyRequested`、`CompleteRequested`、`CloseRequested`）；Action → dialog 只呼叫方法（設定參數、停用編輯並提示、`CloseByAction()`）。dialog 不改資料、不自己關閉、不知道結束點（DEC-23）。`SPEC-12`
+2. **`ActionDialogBase`**：取代 `EditDialogBase<T>`，繼承 `FormBase`；使用者關閉（標題列 X 或「關閉」按鈕）時取消關閉並發出 `CloseRequested`，`CloseByAction()` 關閉時不發事件；提供 `SetEditEnabled( bool, string hint )` 統一「停用編輯並提示」。刪除 `EditDialogBase<T>` 與其 `Preview`、`Confirm`、`Cancel`、`Reset`、`m_ConfirmCheck`。`SPEC-13`
+3. **置中顯示**：保留 `DialogBase` 首次載入置中與 `FormBase.Show` 每次顯示置中（DEC-24）；新增路徑、三點校正的 dialog 由直接繼承 `DialogBase` 改為繼承 `ActionDialogBase`，軸向轉換、路徑排序的 dialog 由 `FormBase` 改為 `ActionDialogBase`。`SPEC-14`
+4. **按鈕**：無明確結束點的 dialog 刪除「確認」「取消」，新增「完成」，按下發出 `CloseRequested`，與關閉視窗相同（DEC-35）；有明確結束點的 dialog 以「完成」發出 `CompleteRequested`（DEC-9）。**需人工確認**：UI 操作規格變更。`SPEC-15`
+
+### 2.5 選取元件與輸入
+
+1. **選取元件與 Action 分開**：`SelectObjectAction`、`SelectPathAction`、`SelectPartAction`、`IndexSelectActionBase` 與其子類、`SelectFaceAction`、`SelectWireAction` 改名為 `…Component`，不實作 `IEditorAction`、不使用 `EditActionType`；由 Editor（共用選取）或宿主 Action（路徑點、選面、選線）呼叫 `Start`/`End`（DEC-26）。`SPEC-16`
+2. **共用的啟停與輸入掛接**：`KeyMouseActionBase` 拆成 `ViewerInputHook`（掛接與解除畫布滑鼠、鍵盤及 tree 事件，對外以虛擬處理函式回呼）；`SelectionComponentBase` 與 `FeaturePickActionBase` 各持有一個 hook，`Start`/`End` 時掛接與解除，現有各類別的事件掛接重複碼全部移除。`SPEC-17`
+
+### 2.6 入口條件
+
+1. **對象條件單一來源**：新增 `CAMActionRule`，以 `EditActionType` 為鍵定義選取模式與 `IsSupported( pathID )`，內容即第 1.5 節的表；`PathTargetActionBase` 的選取限制、入口使能、入口驗證都由它推得，各 Action 的 `CreateLockList` 刪除。`SPEC-18`
+2. **入口使能**：Editor 在選取改變、Action 開始/結束、路徑資料改變時，依 `IsSupported` 計算各入口（只看是否都合理，不看數量），以 `EntryEnableChanged( IReadOnlyDictionary<EditActionType, bool> )` 通知主視窗；取代 `EditableInfo`、`PathPropertyChanged`、`PathShapeTypeChanged`，並修正 `OnPathSelectionChange` 遇非封閉即 `break` 的錯誤。入口方法驗證數量：沒有選取時直接進入並由 `PathTargetActionBase` 以空選取處理（DEC-31）；單選功能選了多條時提示並不進入（DEC-21）。`SPEC-19`
+3. **CAD 入口**：模型縫補需選中零件，其餘 CAD Action 以「有零件」為條件，同樣以 `EntryEnableChanged` 通知。`SPEC-20`
+
+### 2.7 選取控制層
+
+1. **共用選取由 Editor 擁有**：`EditorBase` 以 `m_SelectionComponent`（CAD 為 `SelectPartComponent`，CAM 與模擬為 `SelectPathComponent`）取代 `m_DefaultAction`；`m_CurrentAction` 只放使用者功能 Action，閒置時為 `null`。選取元件的啟停只由 Editor 依下列規則決定，維持「沒有 Action 執行時畫布與 tree 都可選取」的規格（DEC-28）：
+   1. `EditStart` 啟動、`EditEnd` 停止。
+   2. 閒置時運作；`UsesPathSelection` 為真的 Action 執行期間持續運作；為假的 Action 執行期間停止，結束後恢復。
+   3. 選取元件的鍵盤操作（Delete 刪除路徑、空白鍵切換顯示、Ctrl+A、Ctrl+R）在運作期間都有效；Delete 屬 one shot 入口，依 `RunOneShot` 先結束目前 Action（SPEC-10）。
+   `EditActionType.SelectObject` 隨之刪除。`SPEC-21`
+2. **選取限制**：`SelectPathComponent.ApplyConstraint( SelectionConstraint )` 回傳 `IDisposable`，限制含 `IsSelectable`、單選旗標、畫布不可點的路徑；`Dispose` 完整還原，同時只允許一個限制，兩者都不改變選中路徑。取代 `AddLockedPaths`、`ExcludeFromSelection`、`RestoreFromExclusion`、`EnterSingleSelectMode`、`ExitSingleSelectMode`。`SPEC-22`
+3. **清單異動時的選取**：`DataManager` 的路徑異動事件帶出「被移除的路徑 → 取代者」，Editor 依第 1.3 節第 5 項調整選取（DEC-18）；Action 不呼叫 `ClearSelection`、`SelectPathByID`。`SPEC-23`
+4. **tree 禁用**：只由 Editor 依 `UsesPathSelection` 設定；刪除 `CAMEditor.OnEditActionStart`/`OnEditActionEnd` 與各 Action 內的 `TreeView.Enabled` 設定（三點校正點選中的暫時禁用改由同一機制處理）。`SimuEditor` 維持現狀（DEC-15）。`SPEC-24`
+
+### 2.8 主視窗交握
+
+1. **Editor 對主視窗的事件**：只保留 `ActionStatusChanged( EditActionType, EActionStatus )`、`EntryEnableChanged` 與既有的檔案匯入事件；`RaiseCADActionStatusChange`、`RaiseCAMActionStatusChange` 合併到 `EditorBase`。主視窗以 `EditActionType` 對應按鈕的對照表取代 `switch`，Action 開始/結束不再重排工具列。`SPEC-25`
+2. **三點校正**：`StartThreePointCalibration` 不再接收主視窗控制項，刪除點選中禁用工具列的處理。`SPEC-26`
+3. **第二層功能條殘留**：刪除 `StartupForm` 的 `m_tsbManualTransPlane_Click` 等 5 個處理函式與 `CADEditor.ApplyManualTransform`。`SPEC-27`
+
+### 2.9 重複程式整合
+
+行為完全相同的重複碼整合到單一位置（DEC-27）；只整合下表已討論的項目，行為有差異者保留在各 Action，不為整合而改變行為。渲染的暫停與恢復等其他整理另立議題（DEC-29，TODO-4）。
+
+| 重複內容 | 現況 | 整合到 |
+| --- | --- | --- |
+| dialog 建立、顯示、解除事件、關閉、防重入 | 25 個 Action 各寫一份 | `EditActionBase` + `ActionDialogBase` |
+| 換路徑：載入 geom/craft/cache、驗證 | 8 個 Action 的 `TryChangePath`、`SetupPath` | `PathTargetActionBase` |
+| 封鎖清單 | 9 個 Action 的 `CreateLockList` | `CAMActionRule` |
+| 路徑點選取的建立、重建、銷毀與排除路徑 | 7 個 Action | `PointEditActionBase` |
+| `PropertyChanged` 宣告與 Editor 端逐一訂閱 | 6 個 Action、`CAMEditor` 十餘處 | `PathTargetActionBase.PathDataChanged` |
+| 取消還原（`m_IsConfirmed` 與備份） | 7 個 Action | 刪除（DEC-9） |
+| tree 禁用/解禁成對設定 | 12 個 Action | Editor 依 `UsesPathSelection` |
+| 畫布 Esc 結束 | 4 個 Action | `FeaturePickActionBase` |
+| 事件掛接與解除 | `KeyMouseActionBase` 與各選取元件 | `ViewerInputHook` |
+| 選取同步（tree ↔ 畫布 ↔ 集合） | `SelectObjectAction` 與 `SelectPathAction` 各一份幾乎相同的 `SyncSelectionFromSet`、`SyncSelectionFromTree` | `SelectObjectComponent`，子類只覆寫差異（排除根節點、可選判斷） |
+| 「不可選取」提示 | 飛邊姿態、孔姿態各一份 `SelectPathAlert` | `PathTargetActionBase` |
+| 入口驗證 | `CAMEditor` 的 `ValidateBeforeActionEdit`、`ValidateBeforeOneShotEdit`，`CADEditor` 的 `ValidateBeforeEdit` | `EditorBase` 依 `CAMActionRule` |
+
+`SPEC-28`
+
+### 2.10 Action 調整
+
+1. **移除 CalibrationREFAction**：刪除 `CalibrationREFAction`、`CalibrationREFDlg`、`CAMEditor.SetCalibrationREF` 與對應語系檔（DEC-4）。`SPEC-29`
+2. **路徑排序**：刪除 `ManualOrderAction`、`AutoSortPathAction`、`OrderDialog`、`AutoSortPathDlg` 與其語系檔，新增 `PathOrderAction`（繼承 `EditActionBase`，`UsesPathSelection` 為真）與 `PathOrderDlg`，行為依第 1.6 節；入口合併為一個「路徑排序」按鈕，`EditActionType.ManualOrder`、`AutoSortPath` 合併為 `PathOrder`。排序演算法沿用 `PathSortHelper`。**需人工確認**：UI 操作規格變更（兩個入口合併）（DEC-14 修訂）。`SPEC-30`
+3. **無明確結束點的資料生效**：引線、過切、空移、位置補償、尺寸補償、標準圖元、進入/退出在 `ParamChanged` 即寫入資料；多選時依第 1.4 節各類別的寫入方式（DEC-9、DEC-36）。`SPEC-31`
+4. **快取預覽的 Action 結束時套用**：軸向轉換維持以 `SetLocalTransformation` 預覽（效能考量），`End` 不論原因都以 `TransformHelper` 把累積轉換寫入資料，累積轉換為單位矩陣時略過；工件對齊的「確認」改為「套用」，套用即寫入且不結束 Action。`SPEC-32`
+5. **有明確結束點的 Action**：模型縫補、特徵點、兩點連線、建特徵點、夾具設計、三點轉換、新增路徑、三點校正維持流程走完才寫入；被中斷時清除預覽、不寫入。`SPEC-33`
+6. **飛邊姿態特例**：保留擋已設孔姿態路徑與結束或換路徑時恢復孔姿態資料（第 1.5 節第 2 項，DEC-10）。`SPEC-34`
+
+### 2.11 尺寸補償的非封閉支援
+
+1. **演算法**：`ContourOffsetHelper.ApplyOffset` 支援非封閉輪廓：沿法向等距偏移，首尾端點沿端點切線的法向偏移、不延伸、不補角（DEC-20）；法向補償同封閉路徑。`PathCompensationAction` 與入口刪除非封閉檢查（DEC-13）。`SPEC-35`
+
+### 2.12 規範
+
+1. **Action 架構規範**：新增 `.github/coding/editor-action.md`，只寫不易從程式碼看出的原則：基底分類依操作對象與組合部件的分工、**選取是由 Editor 或宿主 Action 啟停的元件而不是 Action（獨立一節說明這項認知異動）**、Action 結束方式與插斷、明確結束點與資料生效、dialog 事件交握、共用選取由 Editor 擁有與 `SelectionConstraint` 的還原責任、入口條件單一來源與入口的兩種表現、可禁用 tree 的條件、空選取與清單異動時的選取規則、多選寫入的四種類別與歸類原則，以及**飛邊姿態與孔姿態互斥的特例**（獨立一節標明為特例與其原因）；在規範表加一列 `MyCAM/Editor/**`（DEC-7）。**需人工確認**：新增規範（重點對象清單第 1 類）。`SPEC-36`
+2. **UI 風格規範**：`ui-style.md` 第 3 節第 2 項的行為基底由 `FormBase`、`EditDialogBase<T>` 改為 `FormBase`、`ActionDialogBase`。**需人工確認**：異動現有規範（重點對象清單第 1 類）。`SPEC-37`
+
+## 3. 相容性異動
+
+輸入：無。專案檔、機構檔、`AppSetting.xml` 不變。
+
+輸出：
+
+1. **語系檔**：刪除 `CalibrationREFAction`、`CalibrationREFDlg`、`ManualOrderAction`、`AutoSortPathAction`、`OrderDialog`、`AutoSortPathDlg` 的語系檔，新增 `PathOrderAction`、`PathOrderDlg`；主視窗兩個排序按鈕的字串合併為一個；各 dialog 刪除「確認」「取消」字串、新增「完成」字串（四種語系同步）；舊字串不再使用，客製語系檔中的舊鍵無作用、不影響執行。
+
+## 4. REQ 對照
+
+| REQ | SPEC |
+| --- | --- |
+| REQ-1 自主中斷統一 | SPEC-2、SPEC-3、SPEC-7、SPEC-9、SPEC-12、SPEC-13 |
+| REQ-2 插斷統一 | SPEC-9、SPEC-10、SPEC-11、SPEC-30 |
+| REQ-3 中斷時的資料行為 | SPEC-15、SPEC-31、SPEC-32、SPEC-33、SPEC-34 |
+| REQ-4 入口使能與對象封鎖 | SPEC-5、SPEC-18、SPEC-19、SPEC-20、SPEC-22 |
+| REQ-5 單選/多選切換 | SPEC-5、SPEC-18、SPEC-22 |
+| REQ-6 選取控制層 | SPEC-5、SPEC-6、SPEC-16、SPEC-17、SPEC-21、SPEC-22、SPEC-23、SPEC-24 |
+| REQ-7 多選參數代表值 | SPEC-5、SPEC-31 |
+| REQ-8 Action 與主視窗解耦合 | SPEC-4、SPEC-11、SPEC-25、SPEC-26、SPEC-27、SPEC-29 |
+| REQ-9 功能操作規格 | SPEC-8、SPEC-18、SPEC-34、SPEC-35 |
+| REQ-10 Action 架構規範 | SPEC-36、SPEC-37 |
+| REQ-11 基底整合與重複程式整合 | SPEC-1～SPEC-8、SPEC-13、SPEC-16、SPEC-17、SPEC-28、SPEC-38 |
