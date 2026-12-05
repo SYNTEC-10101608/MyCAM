@@ -43,7 +43,7 @@
 4. 編輯路徑點的 Action，正在編輯點位的路徑在畫布上不可被再次點選（以免點不到路徑點），但仍維持選中狀態，tree 上也維持選中。
 5. Action 不主動新增、修改、刪除選中路徑；只有清單異動時由 Editor 依下列規則調整選取（DEC-18）：
    1. 刪除：被刪除的路徑移出選取。
-   2. 取代（原路徑被移除，並由新路徑承接其加工內容）：原路徑在選取中時，由取代者接續選取；取代者多於選取模式允許的數量時，只選清單順序最前的一條。
+   2. 取代（原路徑被移除，並由新路徑承接其加工內容）：原路徑在選取中時，由取代者接續選取；取代者多於選取模式允許的數量時，依取代關係中的接續順序只選第一條（未另指定時同清單順序，DEC-43）。
       1. 飛行切割：成員被群組取代，選取改為該群組。
       2. 分割路徑：原路徑被分段取代，選取改為含原起點的那一段，可繼續分割。
       3. 解除飛切：群組被成員取代，多選功能改選全部成員，單選功能只選最前一條（DEC-43）。
@@ -207,7 +207,7 @@ ActionDialogBase         dialog 行為基底，疊在 FormBase → DialogBase �
    3. 選取元件的鍵盤操作（Delete 刪除路徑、空白鍵切換顯示、Ctrl+A、Ctrl+R）在運作期間都有效；Delete 屬 one shot 入口，依 `RunOneShot` 先結束目前 Action（SPEC-10）。
    `EditActionType.SelectObject` 隨之刪除。`SPEC-21`
 2. **選取限制**：`SelectPathComponent.ApplyConstraint( SelectionConstraint )` 回傳 `IDisposable`，限制含 `IsSelectable`、單選旗標、畫布不可點的路徑；`Dispose` 完整還原，同時只允許一個限制，兩者都不改變選中路徑。取代 `AddLockedPaths`、`ExcludeFromSelection`、`RestoreFromExclusion`、`EnterSingleSelectMode`、`ExitSingleSelectMode`。`SPEC-22`
-3. **清單異動時的選取**：Editor 依 `PathListChanged`（SPEC-42）的移除、取代與整份替換，按第 1.3 節第 5 項調整選取，取代者依事件中的清單順序取最前（DEC-18、DEC-43）；Action 不呼叫 `ClearSelection`、`SelectPathByID`。`SPEC-23`
+3. **清單異動時的選取**：Editor 依 `PathListChanged`（SPEC-42）的移除、取代與整份替換，按第 1.3 節第 5 項調整選取，取代者依取代關係中的接續順序取第一條（DEC-18、DEC-43）；Action 不呼叫 `ClearSelection`、`SelectPathByID`。`SPEC-23`
 4. **tree 禁用**：只由 Editor 依 `UsesPathSelection` 設定；刪除 `CAMEditor.OnEditActionStart`/`OnEditActionEnd` 與各 Action 內的 `TreeView.Enabled` 設定（三點校正由點選中暫時禁用改為整個 Action 期間禁用，DEC-32）。`SimuEditor` 維持現狀（DEC-15）。`SPEC-24`
 
 ### 2.8 主視窗交握
@@ -270,15 +270,15 @@ ActionDialogBase         dialog 行為基底，疊在 FormBase → DialogBase �
 
 1. **單一事件**：`DataManager.PathListChanged( PathListChange )` 取代 `PathAdded`、`PathRemoved`；`PathListChange` 含 `Added`、`Removed`、`Replacement`（被移除的路徑 → 取代者，一對多，依清單順序）、`IsReordered`、`IsReset`。`DataManager` 每個改變路徑清單的公開方法都經由它通知，沒有安靜版：刪除 `AddPath` 的 `shouldTriggerEvent`、`shouldNotify` 參數，`AddPartAndPathsSilently` 改名為 `AddPartAndPaths` 並照常通知（DEC-43）。`SPEC-42`
 2. **異動範圍與組合操作**：
-   1. `BeginPathListChange()` 回傳 `IDisposable`，範圍內的異動累積，最外層結束時只發一次合併後的淨變化；範圍可巢狀；先新增後移除同一路徑互相抵銷，取代關係串接（甲 → 乙、乙 → 丙合併為甲 → 丙，甲 → 乙、乙 → 甲抵銷），淨變化為空時不發事件。範圍外的單一操作自成一個範圍。
-   2. 取代關係只由 `DataManager` 的組合操作記錄：`AddFlyCutGroup`（成員 → 群組）、`RemovePath( 群組 )`（群組 → 成員）、新增 `ReplacePath( 原路徑, 分段幾何 )`（原路徑 → 分段，含原起點的分段排最前；取代 `SplitPathAction.ReplacePath`）。
+   1. `BeginPathListChange()` 回傳 `IDisposable`，範圍內的異動累積，最外層結束時只發一次合併後的淨變化；範圍可巢狀；先新增後移除同一路徑互相抵銷，取代關係串接（甲 → 乙、乙 → 丙合併為甲 → 丙，甲 → 乙、乙 → 甲抵銷），淨變化為空時不發事件；範圍因例外結束時，照常回報已發生的淨變化。範圍外的單一操作自成一個範圍。
+   2. 取代關係只由 `DataManager` 的組合操作記錄：`AddFlyCutGroup`（成員 → 群組）、`RemovePath( 群組 )`（群組 → 成員）、新增 `ReplacePath( 原路徑, 分段幾何 )`（原路徑 → 分段；分段在路徑清單中的順序沿用現況，取代關係另由呼叫端指定含原起點的分段為接續第一順位；取代 `SplitPathAction.ReplacePath`）。`Replacement` 的取代者依接續順序排列，與路徑清單順序分開。
    3. 重排只經由 `SetSortedPathIDList` 與新增的 `MovePath( 路徑, 位置 )`；`PathInsert`、`PathRemoveAt` 改為私有。
    4. 呼叫端不得代發事件：刪除 `FlyCutAction` 外部呼叫 `PathAdded` 的寫法；飛切的解除、重建、失敗回滾與多條刪除各包在一個範圍內。
    `SPEC-43`
 3. **Editor 的反應**：
    1. `CAMEditor` 在 `EditStart` 訂閱、`EditEnd` 解除；未運作期間的異動（如 CAD 模式下的檔案匯入）由 `EditStart` 的全量同步補上，並把選取中已不存在的路徑剔除。
    2. 依事件同步 tree 與畫面、清除被移除路徑的渲染資料、依 SPEC-23 調整選取；刪除 `SplitCompleted` 回呼與 `CAMEditor.RemovePath` 中自行同步的程式。
-   3. 刪除 `DataManager.NeedOptimizedIK`，`CAMEditor` 在事件含新增或取代時執行 IK 連續性優化；`LockABAction`、`ToolVectorAction` 自己的 `NeedOptimizedIK` 不變（DEC-45）。
+   3. 刪除 `DataManager.NeedOptimizedIK`，`CAMEditor` 在事件含新增、移除或取代時執行 IK 連續性優化，與現況各呼叫端的優化時機相同；只有重排（路徑排序依第 1.6 節第 7 項在結束時自行優化）或整份替換時不執行；`LockABAction`、`ToolVectorAction` 自己的 `NeedOptimizedIK` 不變（DEC-45）。
    4. 範圍外的檔案 Action（讀專案檔、環形件、DXF 匯入）只修改呼叫 `DataManager` 的地方，流程不變（DEC-44）。
    `SPEC-44`
 

@@ -239,6 +239,8 @@ AI 盤點一版合併規格，其中多選移動、置底、旗標插入按鈕�
 
 **照 AI 建議：`DataManager` 以單一事件 `PathListChanged` 回報新增、移除、取代、重排與整份替換；以異動範圍合併組合操作，只發一次淨變化（取代關係串接、互相抵銷者不發）；取代關係只由 `DataManager` 的組合操作記錄（飛切建立與解除、新增的 `ReplacePath`），重排只經 `SetSortedPathIDList` 與新增的 `MovePath`；移除安靜版參數與呼叫端代發事件；Editor 只在運作期間訂閱，未運作期間的異動由 `EditStart` 全量同步補上。解除飛切時群組由成員取代，多選功能選全部成員、單選功能選最前一條。**人要求此為架構認知的重大異動，須在文件上特別記錄：`Spec.md` 以 SPEC-45 獨立說明，Action 架構規範獨立一節（SPEC-36）。
 
+AI 對照現況補正（明顯錯誤，人確認）：分割的分段在 `BuildSplitGeometry` 依切點排序，封閉路徑含原起點的分段通常在最後；原寫「含原起點的分段排最前」會改變加工順序，改為分段的清單順序沿用現況，`Replacement` 另以接續順序標示含原起點者為第一順位。範圍因例外結束時照常回報已發生的淨變化。
+
 ## DEC-44 檔案 Action 的有限例外
 
 `ReadProjectFileAction`、`PlaceRingShapeAction`、`GlassDXFImportAction` 屬範圍外（DEC-3），但使用安靜版參數。**照 AI 建議：只修改這些 Action 呼叫 `DataManager` 的地方，流程不變，作為 DEC-3 的有限例外。**
@@ -246,6 +248,8 @@ AI 盤點一版合併規格，其中多選移動、置底、旗標插入按鈕�
 ## DEC-45 IK 優化的觸發
 
 `DataManager.NeedOptimizedIK` 在新增路徑時發出，要不要優化是 Editor 的反應策略，與 DEC-43 同類。**照 AI 建議：刪除 `DataManager.NeedOptimizedIK`，由 `CAMEditor` 在路徑清單事件含新增或取代時執行；`LockABAction`、`ToolVectorAction` 自己的 `NeedOptimizedIK` 不變。**
+
+AI 對照現況補正（明顯錯誤，人確認）：現況刪除路徑、建立與解除飛切、分割、新增都會做 IK 優化；原寫「含新增或取代」漏了刪除，改為含新增、移除或取代時執行，純重排與整份替換不執行，維持現況的優化時機。
 
 ## DEC-46 零件事件
 
