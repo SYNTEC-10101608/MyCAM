@@ -5,7 +5,7 @@
 | 分支 | `AUTO-24118_f_ActionHandshakeRefactor` |
 | 分支起點 | `3af58216`（RLS_0.50.0） |
 | 類型 | feature（重構，可接受規格與架構異動） |
-| 狀態 | 階段 8 程式實作（STEP-1～STEP-7 完成） |
+| 狀態 | 階段 8 程式實作（STEP-1～STEP-8 完成） |
 
 ## 文件
 
@@ -19,17 +19,15 @@
 
 ## 交接
 
-1. 目前階段：階段 8 施工中，STEP-1～STEP-7 已完成（2026-12-05 規劃審查通過）。施工中新增 DEC-47（測試工具以 `InternalsVisibleTo` 存取 MyCAM 內部型別）、DEC-48（路徑選取沿用現況不支援空白鍵切換顯示）、DEC-49（現況沒有重建飛切操作，取代規則以異動範圍驗證）、DEC-50（所有 dialog 的自訂回填旗標都改用回填範圍）、DEC-51（`IsTargetEdited` 的去留留到自我 review 決定），已反映到 `Spec.md`、`Plan.md`。`EditorActionCheck` 66 個案例、`ContourCompensationCheck`（24 個案例，整批拒絕案例已移出）、Debug/Release 建置、UICheck 靜態與 `runtime` 全數通過。
-2. 下一步：從 STEP-8（編輯路徑點的 Action）接續；STEP-8 範圍大（新基底加 7 個 Action 與 dialog），可依 Action 分批 commit。依 STEP 順序施工到自我 review；已審查的項目照做，重點對象清單的項目文件沒有共識時煞車。
+1. 目前階段：階段 8 施工中，STEP-1～STEP-8 已完成（2026-12-05 規劃審查通過）。施工中新增 DEC-47（測試工具以 `InternalsVisibleTo` 存取 MyCAM 內部型別）、DEC-48（路徑選取沿用現況不支援空白鍵切換顯示）、DEC-49（現況沒有重建飛切操作，取代規則以異動範圍驗證）、DEC-50（所有 dialog 的自訂回填旗標都改用回填範圍）、DEC-51（`IsTargetEdited` 的去留留到自我 review 決定），已反映到 `Spec.md`、`Plan.md`。`EditorActionCheck` 86 個案例、`ContourCompensationCheck`（24 個案例，整批拒絕案例已移出）、Debug/Release 建置、UICheck 靜態與 `runtime` 全數通過（`ContourCompensationCheck` 為 STEP-7 的結果，STEP-8 未動到它）。
+2. 下一步：從 STEP-9（在 part 上選特徵的 Action）接續；STEP-9 範圍大（新基底加 10 個 Action 與 dialog），可依 Action 分批 commit。依 STEP 順序施工到自我 review；已審查的項目照做，重點對象清單的項目文件沒有共識時煞車。
 3. 注意：
    1. 本議題整體屬於重點對象清單第 3 類（實作架構異動），`Spec.md` 第 2 節開頭統一聲明需人工確認。
    2. **盤點異動必停（DEC-37）**：任何階段發現 `Goal.md` 的現況盤點或 `Spec.md` 依據的現況有誤或有新補充，停下受影響的工作，在對話提出並寫入待討論，決定後記錄到主文件與 `Discussion.md`。
-   3. **`IsTargetEdited` 的去留（DEC-51）**：STEP-8 施工時若起點、G 碼等 Action 需要「對象選取後是否已寫入」的判斷就使用它；階段 10 自我 review 時以 `grep IsTargetEdited` 檢查，除了 `PathTargetActionBase` 本身沒有使用者就刪除，並修改 `Spec.md` SPEC-5 第 4 項與 DEC-51 的結論。
+   3. **`IsTargetEdited` 的去留（DEC-51）**：STEP-8 的 7 個 Action 都沒有用到；階段 10 自我 review 時以 `grep IsTargetEdited` 檢查，除了 `PathTargetActionBase` 本身沒有使用者就刪除，並修改 `Spec.md` SPEC-5 第 4 項與 DEC-51 的結論。
    4. 過渡期（STEP-11 刪除舊機制時一併移除）：
       1. 以舊建構子建立的 Action（`EditActionBase.IsLegacy`）由 Editor 沿用舊流程：進入前停止共用選取、不設定 tree，由 Action 自己啟停選取。
-      2. 舊 Action 入口以 `ValidateEntry( type, false, … )` 要求選取（R 角、分割路徑沿用現況允許空選取）；遷移到新基底時改為 `true`（STEP-7 的 8 個已改）。
-      3. TEST-2、TEST-7 的「選取不變」只檢查已遷移的 Action（舊起點、分割路徑進入時會清空選取）；TEST-1 只檢查已遷移的 Action，`ArchitectureCases` 的 `TRANSITIONAL_SET` 於 STEP-11 清空。
-      4. 舊 `SplitPathAction` 以舊排除 API 把正在編輯的路徑移出選取集合，分割後 Editor 沒有可接續的選取；`PathListCases` 的分割案例對舊 Action 只檢查事件內容與第一順位分段，選取接續與繼續分割於 STEP-8 遷移後檢查。
+      2. TEST-2、TEST-7 的「選取不變」只檢查已遷移的 Action（以選中路徑為對象的 Action 已全部遷移）；TEST-1 只檢查已遷移的 Action，`ArchitectureCases` 的 `TRANSITIONAL_SET` 於 STEP-11 清空。
    5. 實作已定、可由人否決的細節：`ActionDialogBase.SetEditEnabled` 與入口的提示都顯示在 log 面板；入口驗證失敗時不再結束目前 Action（Spec「提示並不進入」）；`EditorActionCheck` 以 `MyCAM\bin\<組態>` 為應用程式目錄的 AppDomain 執行、UI 執行緒切到隱藏桌面，案例結束直接結束程序（關閉主視窗會跳存檔詢問）。
       1. STEP-5：`PathListChange` 的 `Added`、`Removed` 不含取代關係的兩端（取代另列於 `Replacement`），另提供 `HasMembershipChange`；`ReplacePath` 多一個參數指定第一順位分段的索引；`SelectObjectComponent` 新增 `SetSelectedIDs` 供 Editor 依清單異動重設選取（tree 重建後也靠它重新同步）；路徑清單異動（新增、刪除、分割、飛切建立與解除）後的 IK 優化一律由 Editor 依事件靜默執行，飛切建立與解除因此不再顯示「已完成起點旋轉軸自動優化」（人工按「優化軸向」、排序、鎖定 AB、刀向編輯仍顯示）；自動排序後不再改選第一條路徑（第 1.3 節第 5 項「重排」，原屬 STEP-10 的規格提前生效）；`EditStart` 剔除不存在的選取由既有的清空選取達成。
       2. STEP-6：非封閉輪廓的角點解算在端點側以端點切線作為線段；修剪會吃掉端點時視為尺寸補償失效，沿用現有失效處理退回原輪廓（`TestFailedSizeCompensationFallsBack` 的行為），不回傳 null。`TestInvalidOffsetInputs` 刪除「非封閉輸入應被拒絕」一行（SPEC-35 改變此行為），其餘 22 個原案例不變。
@@ -40,6 +38,15 @@
          4. 空移：換選取時以代表值畫安全邊界預覽（不寫資料）；`TraverseDlg` 建構時以預設值回填一次，單獨開啟時只顯示所選模式的面板。位置補償的「重設」即「歸零」（基準改為 0）；`PathEditDlg` 移除 `Shown` 時的預覽。
          5. 孔姿態：換對象時的 IK 優化沿用現況，進入時的第一次取得對象不執行。`FlyCutDlg` 原本沒有結束按鈕，依 SPEC-15 加「完成」，「移除」「新增」左移。`FlyCutAction.TryChangePath` 保留（略過群組並載入 `ContourCache`，與基底行為不同，程式已註明）。
          6. TEST-11 的「收縮崩潰」改以法向補償讓法向朝外的圓形路徑崩潰：尺寸補償的崩潰沿用舊行為保留原輪廓，不會被拒絕（`TestLegacyFullyCollapsedSizeContour`）。
+      4. STEP-8：
+         1. `PointEditActionBase`：子類實作 `OnPointSelected( int nIndex, TopoDS_Shape selectedVertex )`（多帶點到的頂點供高亮，SPEC-6 寫的是 `OnPointSelected( int index )`）；以 `CreatePointSelection` 選擇 CAD 點或 CAM 點的選取元件（輪廓編輯、分割路徑用 CAM 點）；以 `SetPointMode` 開關路徑點模式。`PathTargetActionBase` 為此新增 `SetUnpickablePaths`（重套選取限制）與給中間基底用的 `OnTargetsTaken` 掛點。
+         2. 選取限制含畫布不可點的路徑時，點到不屬於任何物件的形狀（路徑點）不改變共用選取，該次點選交給路徑點選取元件；否則點路徑點會清空選取而結束編輯。
+         3. R 角不再停用 Delete 鍵，依 one shot 規則先結束 Action 再刪除（SPEC-21）。分割路徑與輪廓編輯、起點、飛邊姿態的 dialog 原本沒有結束按鈕，依 SPEC-15 加「完成」；分割路徑的「分割」改為一般按鈕並左移。
+         4. G 碼：在「控制點」位置但尚未點選點位時，位置選項仍可用，可切回其他位置（現況整個 dialog 停用到點選為止，與 Spec 第 1.5 節第 1 項不符）；選取變空再選回時維持原位置（Spec 第 1.3 節第 3 項）。
+         5. 起點：進入時選一條為手動、其餘為自動（沿用現況，空選取進入為自動）；容差改以 `ToleranceChanged` 事件交給 Action，不再由 dialog 直接改參數物件。
+         6. 輪廓編輯：「清除資料」以靜默設定歸零輸入框，只發一次事件；「重置資料」由 Action 回填歸零。現況 `ResetParam` 以非靜默方式歸零，防抖延遲後會在旗標解除後補發事件，已改為靜默設定。
+         7. 飛邊姿態：角度編輯、保持、Z 向、還原、翻轉後的回填改由 Action 呼叫（現況由 dialog 自己重讀共用的參數物件）；`m_IsUpdatingUI` 由回填範圍取代。已設孔姿態的路徑不可選取（CAMActionRule），因此「恢復孔姿態」實際只會還原插值模式的姿態資料，TEST-3 以此驗證。
+         8. `CoordIconRenderer.Remove` 在尚未顯示時不再拋例外（輪廓編輯在第一次取得對象前會清除座標圖示）。
    6. `EditorActionCheck` 的執行方式（`README.md` 於 STEP-12 補）：先 `Build.bat <組態>`，再以 MSBuild 建置 `Tools\EditorActionCheck\EditorActionCheck.csproj`，執行 `bin\<組態>\EditorActionCheck.exe`（`-Visible` 改在可見桌面）。工具自行把 `reference` 下的 OCCT 與 `libccd\bin`（`FCLTool.dll` 的相依）加入 PATH；輸出中的 `wglMakeCurrent() has failed` 不影響結果；stderr 的 `RUN` 行可找出卡住的案例。UICheck `runtime` 的主視窗與部分 dialog 需要 OCCT，執行前把 `reference`、`reference\OCC7.6.0-vc14-64CompilationResults`、`reference\OCCT_3rdparty`、`reference\libccd\bin` 加入 PATH。
    7. 自動換行只處理本次新增或改寫的方法，不要對整個檔案套用（STEP-3 曾誤改，STEP-4 已還原）。
    8. worktree 的 `FCLTool.dll`、`PostTool.dll`、`Custom/` 已就緒。這台電腦的 `python` 是 Windows Store 空殼；Git Bash 的 `sed -i`、heredoc、perl 改檔可能改成 LF，改完執行 `unix2dos`（`.cs` 加 `-m` 保留 BOM）；perl 處理中文時不要加 `-CSD`。

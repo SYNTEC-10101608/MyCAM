@@ -52,6 +52,7 @@
 			this.m_btnReset = new CommonUI.Controls.ThemedButton();
 			this.m_btnClear = new CommonUI.Controls.ThemedButton();
 			this.m_btnSave = new CommonUI.Controls.ThemedButton();
+			this.m_btnComplete = new CommonUI.Controls.ThemedButton();
 			this.m_pnlIndexParam.SuspendLayout();
 			this.m_pnlCoord.SuspendLayout();
 			this.m_pnlToStartOrEnd.SuspendLayout();
@@ -327,10 +328,23 @@
 			this.m_btnSave.Text = "儲存資料";
 			this.m_btnSave.Click += new System.EventHandler(this.m_btnSave_Click);
 			// 
+			// m_btnComplete
+			// 
+			this.m_btnComplete.CommonText = CommonUI.Controls.CommonButtonText.Complete;
+			this.m_btnComplete.Kind = CommonUI.Controls.ButtonKind.Primary;
+			this.m_btnComplete.Location = new System.Drawing.Point(348, 307);
+			this.m_btnComplete.Name = "m_btnComplete";
+			this.m_btnComplete.Size = new System.Drawing.Size(80, 28);
+			this.m_btnComplete.TabIndex = 1;
+			this.m_btnComplete.Text = "完成";
+			this.m_btnComplete.Click += new System.EventHandler(this.m_btnComplete_Click);
+			// 
 			// ContourEditDlg
 			// 
-			this.ClientSize = new System.Drawing.Size(440, 303);
+			this.CancelButton = this.m_btnComplete;
+			this.ClientSize = new System.Drawing.Size(440, 347);
 			this.Controls.Add(this.m_pnlIndexParam);
+			this.Controls.Add(this.m_btnComplete);
 			this.Name = "ContourEditDlg";
 			this.Text = "輪廓編輯";
 			this.m_pnlIndexParam.ResumeLayout(false);
@@ -373,5 +387,6 @@
 		private CommonUI.Controls.ThemedButton m_btnReset;
 		private CommonUI.Controls.ThemedButton m_btnClear;
 		private CommonUI.Controls.ThemedButton m_btnSave;
+		private CommonUI.Controls.ThemedButton m_btnComplete;
 	}
 }

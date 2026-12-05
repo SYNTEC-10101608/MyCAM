@@ -27,6 +27,159 @@ namespace EditorActionCheck
 			}
 			caseList.Add( "micro joint: a pick is written at once and shown without an event",
 				() => CheckMicroJoint( session ) );
+			caseList.Add( "start point: one path switches between picking and automatic, two cannot pick",
+				() => CheckModeSwitch( session, EditActionType.StartPoint, "m_rdoManualSelect", "m_rdoAutoSelect" ) );
+			caseList.Add( "G code: one path switches between control points and whole paths, two cannot",
+				() => CheckModeSwitch( session, EditActionType.ExtendedGCode, "m_rdoControlPoint",
+					"m_rdoTraverseStart" ) );
+			caseList.Add( "start point: the automatic choice works on each path as on it alone",
+				() => CheckAutoStartPoint( session ) );
+			caseList.Add( "G code: a G code on whole paths is written to each path",
+				() => CheckGCodeOnPaths( session ) );
+			caseList.Add( "edge posture: the posture data of a path without control points comes back",
+				() => CheckEdgePostureKeepsPosture( session ) );
+		}
+
+		// TEST-6: one target switches to the multi mode and back; two targets cannot switch to the single mode, the
+		// option is disabled and the selection stays
+		private static void CheckModeSwitch( TestSession session, EditActionType actionType, string szSingleName,
+			string szMultiName )
+		{
+			MainWindowDriver driver = session.Driver;
+			string[] pathIDArray = CreatePaths( driver );
+			try {
+				driver.SelectPaths( pathIDArray[ 0 ] );
+				ActionEntry.CreateCAMEntries().First( entry => entry.ActionType == actionType ).Invoke( session );
+				IEditorAction action = driver.CurrentCAMAction;
+				GetRadio( action, szSingleName ).Checked = true;
+				MainWindowDriver.Wait( 100 );
+				CaseList.Check( IsSingleSelect( action ) && GetPointSelection( action ) != null,
+					"one path did not switch to the single mode" );
+
+				GetRadio( action, szMultiName ).Checked = true;
+				MainWindowDriver.Wait( 100 );
+				CaseList.Check( IsSingleSelect( action ) == false && GetPointSelection( action ) == null,
+					"one path did not switch to the multi mode" );
+				CaseList.Check( GetUnpickableIDSet( driver ).Count == 0, "a path stays unpickable in the multi mode" );
+
+				// two paths: the single mode is refused
+				driver.SelectPaths( pathIDArray );
+				RadioButton singleRadio = GetRadio( action, szSingleName );
+				CaseList.Check( singleRadio.Enabled == false, "the single mode can be chosen with two paths" );
+				Reflect.Invoke( action, "TrySwitchToSingle" );
+				MainWindowDriver.Wait( 100 );
+				CaseList.Check( IsSingleSelect( action ) == false, "two paths switched to the single mode" );
+				CaseList.Check( driver.GetSelectedPathIDList().Count == 2,
+					"refusing the single mode changed the selection" );
+
+				// back to one path: the single mode is offered again
+				driver.SelectPaths( pathIDArray[ 1 ] );
+				CaseList.Check( GetRadio( action, szSingleName ).Enabled,
+					"the single mode stays disabled with one path" );
+				GetRadio( action, szSingleName ).Checked = true;
+				MainWindowDriver.Wait( 100 );
+				CaseList.Check( Reflect.Invoke<string>( action, "get_EditingPathID" ) == pathIDArray[ 1 ],
+					"the single mode does not edit the selected path" );
+			}
+			finally {
+				RemovePaths( driver, pathIDArray );
+			}
+		}
+
+		// TEST-4 (operation): applied to two paths, each gets what applying to it alone gives
+		private static void CheckAutoStartPoint( TestSession session )
+		{
+			MainWindowDriver driver = session.Driver;
+			string[] pathIDArray = CreatePaths( driver );
+			try {
+				int[] aloneArray = pathIDArray.Select( szPathID => ApplyAutoStartPoint( session, szPathID ) ).ToArray();
+				foreach( string szPathID in pathIDArray ) {
+					GetCraftData( szPathID ).SetStartPntIndex( 0 );
+				}
+				ApplyAutoStartPoint( session, pathIDArray );
+				for( int i = 0; i < pathIDArray.Length; i++ ) {
+					CaseList.Check( GetCraftData( pathIDArray[ i ] ).StartPointIndex == aloneArray[ i ],
+						pathIDArray[ i ] + " got another start point than alone" );
+				}
+				CaseList.Check( aloneArray.Any( nIndex => nIndex != 0 ), "the automatic choice changed nothing" );
+			}
+			finally {
+				RemovePaths( driver, pathIDArray );
+			}
+		}
+
+		private static int ApplyAutoStartPoint( TestSession session, params string[] pathIDArray )
+		{
+			MainWindowDriver driver = session.Driver;
+			driver.ResetCAM();
+			driver.SelectPaths( pathIDArray );
+			ActionEntry.CreateCAMEntries().First( entry => entry.ActionType == EditActionType.StartPoint )
+				.Invoke( session );
+			IEditorAction action = driver.CurrentCAMAction;
+			GetRadio( action, "m_rdoAutoSelect" ).Checked = true;
+			MainWindowDriver.Wait( 100 );
+
+			// the corner with the largest X and Y is the start
+			Reflect.Invoke( action, "OnAddOrRemoveStrategy", MyCAM.Helper.StartPointSelectStrategy.XPositive, true );
+			Reflect.Invoke( action, "OnAddOrRemoveStrategy", MyCAM.Helper.StartPointSelectStrategy.YPositive, true );
+			ClickButton( GetDialog( action ), "m_btnApply" );
+			MainWindowDriver.Wait( 100 );
+			driver.ResetCAM();
+			return GetCraftData( pathIDArray[ 0 ] ).StartPointIndex;
+		}
+
+		// TEST-4 (operation): a G code added and typed on two paths is written to each
+		private static void CheckGCodeOnPaths( TestSession session )
+		{
+			MainWindowDriver driver = session.Driver;
+			string[] pathIDArray = CreatePaths( driver );
+			try {
+				driver.SelectPaths( pathIDArray );
+				ActionEntry.CreateCAMEntries().First( entry => entry.ActionType == EditActionType.ExtendedGCode )
+					.Invoke( session );
+				IEditorAction action = driver.CurrentCAMAction;
+				ActionDialogBase dialog = GetDialog( action );
+				ClickButton( dialog, "m_btnAdd" );
+				Reflect.GetField<TextBox>( dialog, "m_txtGCode" ).Text = "M101";
+				Reflect.Invoke( dialog, "m_txtGCode_Leave", null, EventArgs.Empty );
+				Tuple<ExtendedGCodeType, int?> key = Tuple.Create( ExtendedGCodeType.TraverseHead, (int?)null );
+				foreach( string szPathID in pathIDArray ) {
+					CaseList.Check( GetCraftData( szPathID ).ExtendedGCodeMap.TryGetValue( key, out string szContent )
+						&& szContent == "M101", szPathID + " did not take the G code" );
+				}
+			}
+			finally {
+				RemovePaths( driver, pathIDArray );
+			}
+		}
+
+		// TEST-3: the posture data a path had stays when the edge posture leaves it without control points
+		private static void CheckEdgePostureKeepsPosture( TestSession session )
+		{
+			MainWindowDriver driver = session.Driver;
+			string[] pathIDArray = CreatePaths( driver );
+			try {
+				GetCraftData( pathIDArray[ 0 ] ).SetSpecialToolVecData( new SpecialToolVecData( 10 ) );
+				driver.SelectPaths( pathIDArray[ 0 ] );
+				ActionEntry.CreateCAMEntries().First( entry => entry.ActionType == EditActionType.ToolVec )
+					.Invoke( session );
+				driver.SelectPaths( pathIDArray[ 1 ] );
+				CaseList.Check( GetCraftData( pathIDArray[ 0 ] ).SpecialToolVecData?.MasterAngle_deg == 10,
+					"changing the path lost the posture data" );
+				driver.SelectPaths( pathIDArray[ 0 ] );
+				driver.CAMEditor.EndCurrentAction();
+				MainWindowDriver.Wait( 100 );
+				CaseList.Check( GetCraftData( pathIDArray[ 0 ] ).SpecialToolVecData?.MasterAngle_deg == 10,
+					"ending lost the posture data" );
+			}
+			finally {
+				RemovePaths( driver, pathIDArray );
+			}
+		}
+
+		private static bool IsSingleSelect( IEditorAction action )
+		{
+			return Reflect.Invoke<bool>( action, "get_IsSingleSelect" );
 		}
 
 		// TEST-6
@@ -113,7 +266,7 @@ namespace EditorActionCheck
 				CaseList.Check( Snapshot( pathIDArray ) == szSnapshot, "filling changed data" );
 
 				// a user change raises once
-				pointEntry.UserChange( dialog );
+				pointEntry.UserChange( driver, action, dialog );
 				MainWindowDriver.Wait( DEBOUNCE_WAIT_MS );
 				CaseList.Check( counter.Count == 1, "a user change raised " + counter.Count + " events" );
 
@@ -271,7 +424,9 @@ namespace EditorActionCheck
 				CraftData craftData = GetCraftData( szPathID );
 				partList.Add( string.Join( ",", szPathID,
 					string.Join( " ", craftData.MicroJointStartIdxMap.Select( pair => pair.Key + ":" + pair.Value ) ),
-					craftData.RCornerMap.Count ) );
+					craftData.RCornerMap.Count, craftData.ContourEditMap.Count, craftData.ToolVecModifyMap.Count,
+					craftData.StartPointIndex, craftData.ExtendedGCodeMap.Count,
+					craftData.SpecialToolVecData?.MasterAngle_deg ) );
 			}
 			return string.Join( ";", partList );
 		}
@@ -283,12 +438,34 @@ namespace EditorActionCheck
 			return new List<PointEntry>
 			{
 				new PointEntry( entryMap[ EditActionType.MicroJoint ], null,
-					dialog => SetUserValue( dialog, "m_numMicroJointLength", 3 ) ),
+					( driver, action, dialog ) => SetUserValue( dialog, "m_numMicroJointLength", 3 ) ),
 				new PointEntry( entryMap[ EditActionType.RCorner ], null,
-					dialog => ClickButton( dialog, "m_btnDelete" ) ),
+					( driver, action, dialog ) => ClickButton( dialog, "m_btnDelete" ) ),
+				new PointEntry( entryMap[ EditActionType.ContourEdit ], null,
+					( driver, action, dialog ) => ClickButton( dialog, "m_btnAdd" ) ),
 				new PointEntry( entryMap[ EditActionType.SplitPath ], null,
-					dialog => ClickButton( dialog, "m_btnSplit" ) )
+					( driver, action, dialog ) => ClickButton( dialog, "m_btnSplit" ) ),
+				new PointEntry( entryMap[ EditActionType.ToolVec ], null,
+					( driver, action, dialog ) => ClickButton( dialog, "m_btnAdd" ) ),
+
+				// one selected path enters the start point by picking
+				new PointEntry( entryMap[ EditActionType.StartPoint ], null,
+					( driver, action, dialog ) => ClickButton( dialog, "m_btnApply" ) ),
+
+				// a control point is edited once picked; the pick shows its G code as a fill
+				new PointEntry( entryMap[ EditActionType.ExtendedGCode ],
+					action => GetRadio( action, "m_rdoControlPoint" ).Checked = true,
+					( driver, action, dialog ) =>
+					{
+						PickPoint( driver, action, Reflect.Invoke<string>( action, "get_EditingPathID" ), 1 );
+						ClickButton( dialog, "m_btnAdd" );
+					} )
 			};
+		}
+
+		private static RadioButton GetRadio( IEditorAction action, string szName )
+		{
+			return Reflect.GetField<RadioButton>( GetDialog( action ), szName );
 		}
 
 		// longer than the debounce of the numeric inputs
@@ -298,7 +475,7 @@ namespace EditorActionCheck
 		private sealed class PointEntry
 		{
 			public PointEntry( ActionEntry entry, Action<IEditorAction> enterPointMode,
-				Action<ActionDialogBase> userChange )
+				Action<MainWindowDriver, IEditorAction, ActionDialogBase> userChange )
 			{
 				Entry = entry;
 				m_EnterPointMode = enterPointMode;
@@ -310,7 +487,7 @@ namespace EditorActionCheck
 				get;
 			}
 
-			public Action<ActionDialogBase> UserChange
+			public Action<MainWindowDriver, IEditorAction, ActionDialogBase> UserChange
 			{
 				get;
 			}

@@ -5,21 +5,40 @@ using MyCAM.Helper;
 
 namespace MyCAM.Editor.Dialog
 {
-	public partial class StartPointDlg : EditDialogBase<object>
+	public partial class StartPointDlg : ActionDialogBase
 	{
-		public Action ModeChanged;
-		public Action Apply;
-		public Action<StartPointSelectStrategy, bool> AddOrRemoveStrategy;
-		public Action<StartPointSelectStrategy, bool> IncreaseOrDecreasePriority;
-
 		public StartPointDlg()
 		{
 			InitializeComponent();
 			ApplyLanguage();
 			m_numTolerance.Maximum = decimal.MaxValue;
 			m_numTolerance.Minimum = 0;
-
 		}
+
+		/// <summary>
+		/// The user switched between picking the start point and choosing it automatically.
+		/// </summary>
+		public event Action ModeChanged;
+
+		/// <summary>
+		/// The user applied the automatic choice to the selected paths.
+		/// </summary>
+		public event Action ApplyRequested;
+
+		/// <summary>
+		/// The user checked (true) or unchecked (false) a strategy.
+		/// </summary>
+		public event Action<StartPointSelectStrategy, bool> AddOrRemoveStrategy;
+
+		/// <summary>
+		/// The user raised (true) or lowered (false) the priority of a strategy.
+		/// </summary>
+		public event Action<StartPointSelectStrategy, bool> IncreaseOrDecreasePriority;
+
+		/// <summary>
+		/// The user changed the tolerance of the automatic choice.
+		/// </summary>
+		public event Action<double> ToleranceChanged;
 
 		void m_clbStrategy_Format( object sender, ListControlConvertEventArgs e )
 		{
@@ -52,30 +71,29 @@ namespace MyCAM.Editor.Dialog
 					break;
 			}
 		}
-
+		/// <summary>
+		/// Show the mode and the strategies without raising events; null when there is nothing to edit.
+		/// </summary>
 		public void ResetParam( StartPointParam param )
 		{
-			m_bSuppressValueChanged = true;
-			m_Param = param;
+			using( BeginFill() ) {
+				m_Param = param;
+				if( m_Param == null ) {
+					m_pnlStartPoint.Enabled = false;
+					return;
+				}
+				m_pnlStartPoint.Enabled = true;
 
-			if( m_Param == null ) {
-				m_pnlStartPoint.Enabled = false;
-				m_bSuppressValueChanged = false;
-				return;
+				m_rdoManualSelect.Enabled = m_Param.IsSingleSelectMode;
+				m_rdoManualSelect.Checked = !m_Param.IsAutoMode;
+				m_rdoAutoSelect.Checked = m_Param.IsAutoMode;
+				m_pnlAutoSelect.Enabled = m_Param.IsAutoMode;
+
+				m_numTolerance.SilentSetValue = (decimal)m_Param.Tolerance;
+
+				ResetPriorityRuleList();
+				UpdateControlState();
 			}
-			m_pnlStartPoint.Enabled = true;
-
-			m_rdoManualSelect.Enabled = m_Param.IsSingleSelectMode;
-			m_rdoManualSelect.Checked = !m_Param.IsAutoMode;
-			m_rdoAutoSelect.Checked = m_Param.IsAutoMode;
-			m_pnlAutoSelect.Enabled = m_Param.IsAutoMode;
-
-			m_numTolerance.Value = (decimal)m_Param.Tolerance;
-
-			ResetPriorityRuleList();
-			UpdateControlState();
-
-			m_bSuppressValueChanged = false;
 		}
 
 		void ResetPriorityRuleList()
@@ -113,34 +131,27 @@ namespace MyCAM.Editor.Dialog
 			m_btnDecreasePriority.Enabled = priorityIndex >= 0 && priorityIndex < m_Param.Strategies.Count - 1;
 			m_btnApply.Enabled = m_Param.Strategies.Count > 0;
 		}
-
 		#region UI events
 
 		void m_rdoManualSelect_CheckedChanged( object sender, EventArgs e )
 		{
-			if( m_bSuppressValueChanged || m_Param == null ) {
+			if( m_Param == null || !m_rdoManualSelect.Checked || !m_Param.IsAutoMode ) {
 				return;
 			}
-
-			if( m_rdoManualSelect.Checked && m_Param.IsAutoMode ) {
-				ModeChanged?.Invoke();
-			}
+			RaiseToAction( () => ModeChanged?.Invoke() );
 		}
 
 		void m_rdoAutoSelect_CheckedChanged( object sender, EventArgs e )
 		{
-			if( m_bSuppressValueChanged || m_Param == null ) {
+			if( m_Param == null || !m_rdoAutoSelect.Checked || m_Param.IsAutoMode ) {
 				return;
 			}
-
-			if( m_rdoAutoSelect.Checked && !m_Param.IsAutoMode ) {
-				ModeChanged?.Invoke();
-			}
+			RaiseToAction( () => ModeChanged?.Invoke() );
 		}
 
 		void m_clbStrategy_ItemCheck( object sender, ItemCheckEventArgs e )
 		{
-			if( m_bSuppressValueChanged || m_Param == null ) {
+			if( IsFilling || m_Param == null ) {
 				return;
 			}
 
@@ -157,49 +168,50 @@ namespace MyCAM.Editor.Dialog
 
 		void m_clbStrategy_SelectedIndexChanged( object sender, EventArgs e )
 		{
-			if( m_bSuppressValueChanged || m_Param == null ) {
+			if( IsFilling || m_Param == null ) {
 				return;
 			}
-
 			UpdateControlState();
 		}
 
 		void m_btnIncreasePriority_Click( object sender, EventArgs e )
 		{
-			if( m_bSuppressValueChanged || m_Param == null ) {
-				return;
-			}
-
-			StartPointSelectStrategy strategy = GetSelectedStrategy().Value;
-			IncreaseOrDecreasePriority.Invoke( strategy, true );
+			RaisePriorityChange( true );
 		}
 
 		void m_btnDecreasePriority_Click( object sender, EventArgs e )
 		{
-			if( m_bSuppressValueChanged || m_Param == null ) {
+			RaisePriorityChange( false );
+		}
+
+		void RaisePriorityChange( bool isIncrease )
+		{
+			StartPointSelectStrategy? strategy = GetSelectedStrategy();
+			if( m_Param == null || strategy.HasValue == false ) {
 				return;
 			}
-
-			StartPointSelectStrategy strategy = GetSelectedStrategy().Value;
-			IncreaseOrDecreasePriority.Invoke( strategy, false );
+			RaiseToAction( () => IncreaseOrDecreasePriority?.Invoke( strategy.Value, isIncrease ) );
 		}
 
 		void m_tbxTolerance_DebouncedValueChanged( object sender, EventArgs e )
 		{
-			if( m_bSuppressValueChanged || m_Param == null ) {
+			if( m_Param == null ) {
 				return;
 			}
-
-			m_Param.Tolerance = (double)m_numTolerance.Value;
+			RaiseToAction( () => ToleranceChanged?.Invoke( (double)m_numTolerance.Value ) );
 		}
 
 		void m_btnApply_Click( object sender, EventArgs e )
 		{
-			if( m_bSuppressValueChanged || m_Param == null ) {
+			if( m_Param == null ) {
 				return;
 			}
+			RaiseToAction( () => ApplyRequested?.Invoke() );
+		}
 
-			Apply?.Invoke();
+		void m_btnComplete_Click( object sender, EventArgs e )
+		{
+			RequestClose();
 		}
 
 		#endregion
@@ -212,8 +224,6 @@ namespace MyCAM.Editor.Dialog
 
 			return (StartPointSelectStrategy)m_clbStrategy.SelectedItem;
 		}
-
-		bool m_bSuppressValueChanged;
 		StartPointParam m_Param;
 		LanguageManager.LanguageManager m_LanguageManager = new LanguageManager.LanguageManager( "StartPointDlg" );
 	}

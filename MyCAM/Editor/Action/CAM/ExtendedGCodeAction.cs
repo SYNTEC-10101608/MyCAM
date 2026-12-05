@@ -1,27 +1,18 @@
 ﻿using System;
 using System.Collections.Generic;
 using System.Linq;
-using System.Windows.Forms;
 using MyCAM.App;
 using MyCAM.Data;
 using MyCAM.PathCache;
 using OCC.TopoDS;
-using OCCViewer;
 
 namespace MyCAM.Editor
 {
-	internal class ExtendedGCodeAction : EditActionBase
+	internal class ExtendedGCodeAction : PointEditActionBase
 	{
-		public ExtendedGCodeAction( DataManager dataManager, Viewer viewer, TreeView treeView, ViewManager viewManager, List<string> pathIDList, SelectPathComponent pathIndexAction )
-			: base( dataManager )
+		public ExtendedGCodeAction( EditorContext context )
+			: base( context )
 		{
-			m_Viewer = viewer;
-			m_TreeView = treeView;
-			m_ViewManager = viewManager;
-
-			// for path index control
-			m_PathIDList = pathIDList;
-			m_PathIndexAction = pathIndexAction;
 		}
 
 		public override EditActionType ActionType
@@ -32,278 +23,113 @@ namespace MyCAM.Editor
 			}
 		}
 
-		public Action<List<string>> PropertyChanged;
-
-		public override void Start()
+		protected override void OnStart()
 		{
-			base.Start();
-
-			// setup initial path
-			if( !TryChangePath( m_PathIDList ) ) {
-				End();
-				return;
-			}
-
-			// create dialog
+			// the positions on whole paths come first, the control points are picked after switching to them
+			SetPointMode( false );
 			m_Dlg = new ExtendedGCodeDlg();
-			m_Dlg.Cancel += End;
-			m_Dlg.AddRequest += OnAddRequest;
-			m_Dlg.DeleteRequest += OnDeleteRequest;
+			m_Dlg.AddRequested += OnAddRequested;
+			m_Dlg.DeleteRequested += OnDeleteRequested;
 			m_Dlg.PositionChanged += OnPositionChanged;
 			m_Dlg.ContentChanged += OnContentChanged;
-			m_Dlg.ToStartOrEnd += OnToStartOrEnd;
-			m_Dlg.Show( MyApp.MainForm );
-
-			// start path index action
-			m_PathIndexAction.AddLockedPaths( CreateLockList() );
-			m_PathIndexAction.Start();
-			m_PathIndexAction.SelectionChange += OnPathIndexChanged;
-
-			if( TryBuildExtendedGCodeParameter( ExtendedGCodeType.TraverseHead, null ) ) {
-				m_Dlg.ResetParam( m_Param );
-			}
+			m_Dlg.ToStartOrEndRequested += OnToStartOrEndRequested;
+			OpenDialog( m_Dlg );
 		}
 
-		public override void End()
+		protected override void OnTargetsChanged( IReadOnlyList<string> targetIDList )
 		{
-			m_Dlg?.FlushContent();
-
-			if( IsPointSelectionMode ) {
-				string pointPathID = m_PathIDList.First();
-				DeactivatePointSelection( pointPathID );
-			}
-
-			// cleanup path index action
-			m_PathIndexAction.SelectionChange -= OnPathIndexChanged;
-			m_PathIndexAction.End();
-
-			// close dialog
-			if( m_Dlg != null ) {
-				m_Dlg.Cancel -= End;
-				m_Dlg.Close();
-				m_Dlg = null;
-			}
-
-			base.End();
-		}
-
-		IEnumerable<string> CreateLockList()
-		{
-			List<string> lockList = new List<string>();
-			foreach( string pathID in m_DataManager.PathIDList ) {
-
-				// is std pattern path, lock it
-				if( !DataGettingHelper.GetPathType( pathID, out PathType pathType ) || pathType != PathType.Contour ) {
-					lockList.Add( pathID );
-				}
-			}
-			return lockList;
-		}
-
-		#region Path Selection
-
-		// path index control
-		bool IsNonPathSelected { get { return m_PathIDList.Count == 0; } }
-
-		bool IsSinglePathSelected { get { return m_PathIDList?.Count == 1; } }
-
-		bool m_SuppressPathSelectionChanged = false;
-
-		List<string> m_PathIDList = null;
-		List<CraftData> m_CraftDataList = null;
-		List<ContourCache> m_PathCacheList = null;
-
-		SelectPathComponent m_PathIndexAction = null;
-
-		const string NOT_CONTOUR_PATH = "路徑 {0} 不是輪廓路徑，無法編輯";
-		const string CANNOT_GET_PATH_CRAFT_INFO = "無法獲取路徑 {0} 的加工資訊";
-
-		void OnPathIndexChanged()
-		{
-			List<string> selectedIDs = m_PathIndexAction.GetSelectedIDs();
-
-			// construct/ destruct point selection
-			if( m_SuppressPathSelectionChanged ) {
-				return;
-			}
-
-			ExtendedGCodeType gCodeType = IsNonPathSelected
-				? ExtendedGCodeType.TraverseHead
-				: IsPointSelectionMode
-					? ExtendedGCodeType.ControlPoint
-					: m_Param.GCodeType;
-
-			if( IsPointSelectionMode ) {
-				// cannot change to non selected mode while point selection mode
-				if( selectedIDs.Count == 0 ) {
-					return;
-				}
-
-				string oldPathID = m_PathIDList.First();
-				DeactivatePointSelection( oldPathID );
-			}
-
-			if( !TryChangePath( selectedIDs ) ) {
-				m_PathIDList.Clear();
-				m_PathCacheList.Clear();
-				m_CraftDataList.Clear();
-			}
-
+			// the text typed for the old targets is kept before they change
 			m_Dlg.FlushContent();
-
-			if( IsNonPathSelected ) {
-				m_Param = null;
-				m_Dlg.ResetParam( m_Param );
-				return;
-			}
-
-			if( gCodeType == ExtendedGCodeType.ControlPoint ) {
-				ActivatePointSelection();
-				return;
-			}
-
-			if( TryBuildExtendedGCodeParameter( gCodeType, null ) ) {
-				m_Dlg.ResetParam( m_Param );
-			}
-		}
-
-		bool TryChangePath( List<string> pathIDList )
-		{
-			if( pathIDList == null ) {
-				return false;
-			}
-
-			List<string> newPathIDList = pathIDList;
-			List<CraftData> newCraftDataList = new List<CraftData>();
-			List<ContourCache> newPathCacheList = new List<ContourCache>();
-
-
-			foreach( string pathID in newPathIDList ) {
-				string pathName = m_DataManager.GetPathName( pathID );
-
-				// validate new path (contour only)
-				if( !DataGettingHelper.GetPathType( pathID, out PathType pathType ) || pathType != PathType.Contour ) {
-					MyApp.Logger.ShowOnLogPanel( string.Format( m_LanguageManager.TryGetString( "NotContourPath", NOT_CONTOUR_PATH ), pathName ), MyApp.NoticeType.Warning );
-					return false;
-				}
-
-				// init data for current path
-				if( !DataGettingHelper.GetCraftDataByID( pathID, out CraftData craftData ) ) {
-					MyApp.Logger.ShowOnLogPanel( string.Format( m_LanguageManager.TryGetString( "CannotGetPathCraftInfo", CANNOT_GET_PATH_CRAFT_INFO ), pathName ), MyApp.NoticeType.Warning );
-					return false;
-				}
-				newCraftDataList.Add( craftData );
-
-				// init ContourCache data for current path
-				if( !DataGettingHelper.GetContourCacheByID( pathID, out ContourCache pathCache ) ) {
-					MyApp.Logger.ShowOnLogPanel( string.Format( m_LanguageManager.TryGetString( "CannotGetPathCraftInfo", CANNOT_GET_PATH_CRAFT_INFO ), pathName ), MyApp.NoticeType.Warning );
-					return false;
-				}
-				newPathCacheList.Add( pathCache );
-			}
-
-			m_PathIDList = newPathIDList;
-			m_CraftDataList = newCraftDataList;
-			m_PathCacheList = newPathCacheList;
-
-			return true;
-		}
-
-
-
-		#endregion
-
-		#region Point Selection
-
-		bool IsPointSelectionMode { get { return m_PointIndexAction != null; } }
-
-		bool IsNonPointSelected { get { return m_nSelectCADIndex == null; } }
-
-		// point index control
-		int? m_nSelectCADIndex = null;
-		IndexSelectComponent m_PointIndexAction;
-
-		void ActivatePointSelection()
-		{
-			if( IsPointSelectionMode || !IsSinglePathSelected ) {
-				return;
-			}
-
-			string pathID = m_PathIDList.First();
-
-			CreatePointIndexAction( pathID );
-
-			m_SuppressPathSelectionChanged = true;
-			m_PathIndexAction.EnterSingleSelectMode();
-			m_PathIndexAction.ExcludeFromSelection( pathID );
-			m_SuppressPathSelectionChanged = false;
-
-			OnSelectedPointIndexChanged( null );
-		}
-
-		void CreatePointIndexAction( string pathID )
-		{
-			m_PointIndexAction = new IndexSelectComponent( m_DataManager, m_Viewer, m_TreeView, m_ViewManager, pathID );
-			m_PointIndexAction.IndexChanged += OnPointIndexChanged;
-			m_PointIndexAction.Start();
-		}
-
-		void DeactivatePointSelection( string szOldPathID )
-		{
-			DestroyPointIndexAction();
-
-			m_SuppressPathSelectionChanged = true;
-			m_PathIndexAction.RestoreFromExclusion( szOldPathID );
-			m_PathIndexAction.SelectPathByID( szOldPathID );
-			m_PathIndexAction.ExitSingleSelectMode();
-			m_SuppressPathSelectionChanged = false;
-
 			m_nSelectCADIndex = null;
-		}
-
-		void DestroyPointIndexAction()
-		{
-			if( m_PointIndexAction != null ) {
-				m_PointIndexAction.IndexChanged -= OnPointIndexChanged;
-				m_PointIndexAction.End();
-				m_PointIndexAction = null;
-			}
-		}
-
-		void OnPointIndexChanged( int nSelectIndex, TopoDS_Shape selectedVertex )
-		{
-			if( nSelectIndex == m_nSelectCADIndex && m_Param.GCodeType == ExtendedGCodeType.ControlPoint ) {
-				return;
-			}
-			OnSelectedPointIndexChanged( nSelectIndex );
-		}
-
-		void OnSelectedPointIndexChanged( int? nSelectIndex )
-		{
-			if( nSelectIndex != null && m_nSelectCADIndex == nSelectIndex && m_Param.GCodeType == ExtendedGCodeType.ControlPoint ) {
+			m_Param = null;
+			if( !TryLoadPaths( targetIDList ) ) {
+				m_Dlg.SetEditEnabled( false, null );
 				return;
 			}
 
+			// the control points wait for a pick
+			if( m_GCodeType == ExtendedGCodeType.ControlPoint ) {
+				m_Dlg.ShowControlPointWithoutPick();
+				return;
+			}
+			m_Param = BuildExtendedGCodeParameter( m_GCodeType, null, null );
+			m_Dlg.ResetParam( m_Param );
+		}
+
+		protected override void OnTargetsCleared()
+		{
 			m_Dlg.FlushContent();
+			m_nSelectCADIndex = null;
+			m_Param = null;
+			m_CraftDataList.Clear();
+			m_PathCacheList.Clear();
+			m_Dlg.ResetParam( null );
+		}
 
-			m_nSelectCADIndex = nSelectIndex;
-
-			// should not happen, but just in case
-			if( IsNonPointSelected ) {
-				m_Param = null;
-				m_Dlg.ResetParam( m_Param );
+		protected override void OnPointSelected( int nSelectIndex, TopoDS_Shape selectedVertex )
+		{
+			if( nSelectIndex == m_nSelectCADIndex ) {
 				return;
 			}
-
-			// refresh dialog
+			m_Dlg.FlushContent();
+			m_nSelectCADIndex = nSelectIndex;
 			if( TryBuildExtendedGCodeParameter( ExtendedGCodeType.ControlPoint, m_nSelectCADIndex ) ) {
 				m_Dlg.ResetParam( m_Param );
 			}
 		}
 
+		protected override void OnEnd()
+		{
+			if( m_Dlg != null ) {
+				m_Dlg.FlushContent();
+				m_Dlg.AddRequested -= OnAddRequested;
+				m_Dlg.DeleteRequested -= OnDeleteRequested;
+				m_Dlg.PositionChanged -= OnPositionChanged;
+				m_Dlg.ContentChanged -= OnContentChanged;
+				m_Dlg.ToStartOrEndRequested -= OnToStartOrEndRequested;
+			}
+			base.OnEnd();
+		}
+
+		#region Path Selection
+
+		bool IsSinglePathSelected => TargetIDList.Count == 1;
+
+		readonly List<CraftData> m_CraftDataList = new List<CraftData>();
+		readonly List<ContourCache> m_PathCacheList = new List<ContourCache>();
+
+		const string CANNOT_GET_PATH_CRAFT_INFO = "無法獲取路徑 {0} 的加工資訊";
+
+		bool TryLoadPaths( IReadOnlyList<string> pathIDList )
+		{
+			m_CraftDataList.Clear();
+			m_PathCacheList.Clear();
+			foreach( string pathID in pathIDList ) {
+				if( !DataGettingHelper.GetCraftDataByID( pathID, out CraftData craftData )
+					|| !DataGettingHelper.GetContourCacheByID( pathID, out ContourCache pathCache ) ) {
+					string szMessage = string.Format( m_LanguageManager.TryGetString( "CannotGetPathCraftInfo",
+						CANNOT_GET_PATH_CRAFT_INFO ), m_DataManager.GetPathName( pathID ) );
+					MyApp.Logger.ShowOnLogPanel( szMessage, MyApp.NoticeType.Warning );
+					m_CraftDataList.Clear();
+					m_PathCacheList.Clear();
+					return false;
+				}
+				m_CraftDataList.Add( craftData );
+				m_PathCacheList.Add( pathCache );
+			}
+			return true;
+		}
+
+		#endregion
+
+		#region Point Selection
+
+		// point index control
+		int? m_nSelectCADIndex = null;
+
 		int? GetCurrentStoredIndex()
 		{
-			if( m_Param.GCodeType != ExtendedGCodeType.ControlPoint || m_nSelectCADIndex == null ) {
+			if( m_Param == null || m_Param.GCodeType != ExtendedGCodeType.ControlPoint || m_nSelectCADIndex == null ) {
 				return null;
 			}
 			return GetStoredIndex( m_nSelectCADIndex.Value, m_Param.IsPathStartPoint );
@@ -318,13 +144,15 @@ namespace MyCAM.Editor
 			}
 			return cadIndex;
 		}
-
 		#endregion
 
 		#region Dialog Handling
 
 		ExtendedGCodeDlg m_Dlg = null;
 		ExtendedGCodeParam m_Param = null;
+
+		// the position edited; kept while nothing is selected
+		ExtendedGCodeType m_GCodeType = ExtendedGCodeType.TraverseHead;
 
 		bool TryBuildExtendedGCodeParameter( ExtendedGCodeType gCodeType, int? cadIndex, bool? isPathStartPoint = null )
 		{
@@ -402,9 +230,9 @@ namespace MyCAM.Editor
 				&& ( cadIndex == m_PathCacheList.First().MainPathPointList.First().InitPathIndex );
 		}
 
-		void OnAddRequest()
+		void OnAddRequested()
 		{
-			if( m_CraftDataList == null || m_Param == null ) {
+			if( m_Param == null ) {
 				return;
 			}
 
@@ -412,12 +240,12 @@ namespace MyCAM.Editor
 			foreach( CraftData craftData in m_CraftDataList ) {
 				craftData.SetExtendedGCode( m_Param.GCodeType, GetCurrentStoredIndex(), m_Param.Content );
 			}
-			PropertyChanged?.Invoke( m_PathIDList );
+			RaisePathDataChanged( TargetIDList );
 		}
 
-		void OnDeleteRequest()
+		void OnDeleteRequested()
 		{
-			if( m_CraftDataList == null || m_Param == null ) {
+			if( m_Param == null ) {
 				return;
 			}
 
@@ -426,61 +254,56 @@ namespace MyCAM.Editor
 			}
 			m_Param.IsModified = false;
 			m_Param.Content = string.Empty;
-			PropertyChanged?.Invoke( m_PathIDList );
+			RaisePathDataChanged( TargetIDList );
 		}
 
+		// the control points take one path, the other positions any number of paths
 		void OnPositionChanged( ExtendedGCodeType gCodeType )
 		{
-			if( m_Param == null ) {
+			if( TargetIDList.Count == 0 ) {
 				return;
 			}
-
 			if( gCodeType == ExtendedGCodeType.ControlPoint ) {
-				ActivatePointSelection();
+				if( !TrySwitchToSingle() ) {
+					m_Dlg.ResetParam( m_Param );
+					return;
+				}
+				m_GCodeType = gCodeType;
+				m_nSelectCADIndex = null;
+				m_Param = null;
+				SetPointMode( true );
+				m_Dlg.ShowControlPointWithoutPick();
 				return;
 			}
-
-			if( IsPointSelectionMode ) {
-				string oldPathID = m_PathIDList.First();
-				DeactivatePointSelection( oldPathID );
+			if( m_GCodeType == ExtendedGCodeType.ControlPoint ) {
+				SetPointMode( false );
+				SwitchToMulti();
+				m_nSelectCADIndex = null;
 			}
-
-			if( TryBuildExtendedGCodeParameter( gCodeType, null ) ) {
-				m_Dlg.ResetParam( m_Param );
-			}
+			m_GCodeType = gCodeType;
+			m_Param = BuildExtendedGCodeParameter( gCodeType, null, null );
+			m_Dlg.ResetParam( m_Param );
 		}
 
 		void OnContentChanged( string content )
 		{
-			if( m_CraftDataList == null || m_Param == null ) {
-				return;
-			}
-
-			if( !m_Param.IsModified ) {
-				return;
-			}
-
-			if( m_Param.Content == content ) {
+			if( m_Param == null || !m_Param.IsModified || m_Param.Content == content ) {
 				return;
 			}
 
 			m_Param.Content = content;
-
 			foreach( CraftData craftData in m_CraftDataList ) {
 				craftData.SetExtendedGCode( m_Param.GCodeType, GetCurrentStoredIndex(), m_Param.Content );
 			}
-			PropertyChanged?.Invoke( m_PathIDList );
+			RaisePathDataChanged( TargetIDList );
 		}
 
-		// only single path selection
-		void OnToStartOrEnd()
+		// only a single path in the control point mode
+		void OnToStartOrEndRequested()
 		{
-			if( !IsPointSelectionMode || !IsSinglePathSelected || m_Param == null || m_Param.IsPathStartPoint == null ) {
-				return;
-			}
-
-			// should not happen, but just in case
-			if( m_PathCacheList == null || m_PathCacheList.Count != 1 || m_PathCacheList.First().MainPathPointList.Count <= 0 ) {
+			bool isToggleable = EditingPathID != null && m_Param != null && m_Param.IsPathStartPoint != null
+				&& m_PathCacheList.Count == 1 && m_PathCacheList[ 0 ].MainPathPointList.Count > 0;
+			if( isToggleable == false ) {
 				return;
 			}
 
@@ -492,10 +315,7 @@ namespace MyCAM.Editor
 
 		#endregion
 
-		// composition references
-		Viewer m_Viewer;
-		TreeView m_TreeView;
-		ViewManager m_ViewManager;
-		readonly LanguageManager.LanguageManager m_LanguageManager = new LanguageManager.LanguageManager( "ExtendedGCodeAction" );
+		readonly LanguageManager.LanguageManager m_LanguageManager =
+			new LanguageManager.LanguageManager( "ExtendedGCodeAction" );
 	}
 }

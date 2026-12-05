@@ -33,6 +33,10 @@ namespace MyCAM.Editor.Renderer
 
 		public override void Remove( bool bUpdate = false )
 		{
+			// nothing shown yet
+			if( m_CoordIconAIS == null ) {
+				return;
+			}
 			m_Viewer.GetAISContext().Remove( m_CoordIconAIS, false );
 		}
 

@@ -49,6 +49,7 @@
 			this.m_btnAdd = new CommonUI.Controls.ThemedButton();
 			this.m_btnRemove = new CommonUI.Controls.ThemedButton();
 			this.m_btnClear = new CommonUI.Controls.ThemedButton();
+			this.m_btnComplete = new CommonUI.Controls.ThemedButton();
 			this.m_pnlMovePnt = new CommonUI.Controls.SectionPanel();
 			this.m_lblStartPnt = new CommonUI.Controls.ThemedLabel();
 			this.m_btnToStart = new CommonUI.Controls.ThemedButton();
@@ -327,6 +328,17 @@
 			this.m_btnClear.Text = "清除所有控制點";
 			this.m_btnClear.Click += new System.EventHandler(this.m_btnClear_Click);
 			//
+			// m_btnComplete
+			//
+			this.m_btnComplete.CommonText = CommonUI.Controls.CommonButtonText.Complete;
+			this.m_btnComplete.Kind = CommonUI.Controls.ButtonKind.Primary;
+			this.m_btnComplete.Location = new System.Drawing.Point(384, 568);
+			this.m_btnComplete.Name = "m_btnComplete";
+			this.m_btnComplete.Size = new System.Drawing.Size(80, 28);
+			this.m_btnComplete.TabIndex = 2;
+			this.m_btnComplete.Text = "完成";
+			this.m_btnComplete.Click += new System.EventHandler(this.m_btnComplete_Click);
+			//
 			// m_pnlMovePnt
 			//
 			this.m_pnlMovePnt.Controls.Add(this.m_lblStartPnt);
@@ -547,9 +559,11 @@
 			//
 			// ToolVectorDlg
 			//
-			this.ClientSize = new System.Drawing.Size(476, 564);
+			this.CancelButton = this.m_btnComplete;
+			this.ClientSize = new System.Drawing.Size(476, 608);
 			this.Controls.Add(this.m_pnlIndexParam);
 			this.Controls.Add(this.m_pnlMovePnt);
+			this.Controls.Add(this.m_btnComplete);
 			this.Name = "ToolVectorDlg";
 			this.Text = "飛邊姿態";
 			this.m_pnlIndexParam.ResumeLayout(false);
@@ -593,6 +607,7 @@
 		private CommonUI.Controls.ThemedButton m_btnAdd;
 		private CommonUI.Controls.ThemedButton m_btnRemove;
 		private CommonUI.Controls.ThemedButton m_btnClear;
+		private CommonUI.Controls.ThemedButton m_btnComplete;
 		private CommonUI.Controls.SectionPanel m_pnlMovePnt;
 		private CommonUI.Controls.ThemedLabel m_lblStartPnt;
 		private CommonUI.Controls.ThemedButton m_btnToStart;

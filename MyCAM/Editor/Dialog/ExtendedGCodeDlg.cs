@@ -5,14 +5,8 @@ using MyCAM.Data;
 
 namespace MyCAM.Editor
 {
-	internal partial class ExtendedGCodeDlg : EditDialogBase<object>
+	internal partial class ExtendedGCodeDlg : ActionDialogBase
 	{
-		public Action AddRequest;
-		public Action DeleteRequest;
-		public Action ToStartOrEnd;
-		public Action<ExtendedGCodeType> PositionChanged;
-		public Action<string> ContentChanged;
-
 		public ExtendedGCodeDlg()
 		{
 			InitializeComponent();
@@ -25,64 +19,109 @@ namespace MyCAM.Editor
 			m_rdoControlPoint.Tag = ExtendedGCodeType.ControlPoint;
 		}
 
+		/// <summary>
+		/// The user added a G code at the position.
+		/// </summary>
+		public event Action AddRequested;
+
+		/// <summary>
+		/// The user deleted the G code at the position.
+		/// </summary>
+		public event Action DeleteRequested;
+
+		/// <summary>
+		/// The user moved between the start and end point of a closed path.
+		/// </summary>
+		public event Action ToStartOrEndRequested;
+
+		/// <summary>
+		/// The user chose another position.
+		/// </summary>
+		public event Action<ExtendedGCodeType> PositionChanged;
+
+		/// <summary>
+		/// The user finished typing the G code; raised when the text box is left or the position changes.
+		/// </summary>
+		public event Action<string> ContentChanged;
+
+		/// <summary>
+		/// Show the G code at the position without raising events; null when there is nothing to edit.
+		/// </summary>
 		public void ResetParam( ExtendedGCodeParam param )
 		{
-			m_bSuppressValueChanged = true;
-			m_Param = param;
+			using( BeginFill() ) {
+				m_Param = param;
+				m_bContentDirty = false;
 
-			m_bContentDirty = false;
+				// non selected
+				if( m_Param == null ) {
+					m_pnlRadioButton.Enabled = false;
+					foreach( RadioButton rbtn in m_pnlRadioButton.Controls.OfType<RadioButton>() ) {
+						rbtn.Checked = false;
+					}
 
-			// non selected
-			if( m_Param == null ) {
-				m_pnlRadioButton.Enabled = false;
-				foreach( RadioButton rbtn in m_pnlRadioButton.Controls.OfType<RadioButton>() ) {
-					rbtn.Checked = false;
+					m_lblIsStartOrEnd.Text = string.Empty;
+					m_pnlToStartOrEnd.Enabled = false;
+
+					m_lblIsMixData.Text = string.Empty;
+					m_txtGCode.Text = string.Empty;
+					m_txtGCode.Enabled = false;
+
+					m_btnAdd.Enabled = false;
+					m_btnDelete.Enabled = false;
+					return;
 				}
 
-				m_lblIsStartOrEnd.Text = string.Empty;
-				m_pnlToStartOrEnd.Enabled = false;
+				SetInputEnabled( m_Param.IsModified );
 
-				m_lblIsMixData.Text = string.Empty;
-				m_txtGCode.Text = string.Empty;
-				m_txtGCode.Enabled = false;
+				m_pnlRadioButton.Enabled = true;
+				m_rdoControlPoint.Enabled = m_Param.IsSingleSelectMode;
+				foreach( RadioButton rbtn in m_pnlRadioButton.Controls.OfType<RadioButton>() ) {
+					rbtn.Checked = rbtn.Tag is ExtendedGCodeType gCodeType && gCodeType == m_Param.GCodeType;
+				}
 
-				m_btnAdd.Enabled = false;
-				m_btnDelete.Enabled = false;
-
-				m_bSuppressValueChanged = false;
-				return;
+				m_pnlToStartOrEnd.Enabled = true;
+				m_btnToStartOrEnd.Enabled = ( m_Param.IsPathStartPoint != null );
+				m_lblIsStartOrEnd.Text = GetStartOrEndText();
+				m_lblIsMixData.Text = m_Param.IsMixData
+					? m_LanguageManager.TryGetString( "IsMixData", IS_MIX_DATA )
+					: string.Empty;
+				m_txtGCode.Text = m_Param.Content;
 			}
-
-			SetInputEnabled( m_Param.IsModified );
-
-			m_pnlRadioButton.Enabled = true;
-			m_rdoControlPoint.Enabled = m_Param.IsSingleSelectMode;
-			foreach( RadioButton rbtn in m_pnlRadioButton.Controls.OfType<RadioButton>() ) {
-				rbtn.Checked = rbtn.Tag is ExtendedGCodeType gCodeType && gCodeType == m_Param.GCodeType;
-			}
-
-			m_pnlToStartOrEnd.Enabled = true;
-			m_btnToStartOrEnd.Enabled = ( m_Param.IsPathStartPoint != null );
-			m_lblIsStartOrEnd.Text = ( m_Param.GCodeType != ExtendedGCodeType.ControlPoint || m_Param.IsPathStartPoint == null ) ?
-				string.Empty
-				: ( m_Param.IsPathStartPoint == true ?
-				m_LanguageManager.TryGetString( "IsStartPOINT", IS_START_POINT )
-				: m_LanguageManager.TryGetString( "IsEndPOINT", IS_END_POINT ) );
-
-			m_lblIsMixData.Text = m_Param.IsMixData ? m_LanguageManager.TryGetString( "IsMixData", IS_MIX_DATA ) : string.Empty;
-			m_txtGCode.Text = m_Param.Content;
-
-			m_bSuppressValueChanged = false;
 		}
 
-		// must be called before the key changes
+		/// <summary>
+		/// Show the control points chosen with no point picked yet; only the position can be changed.
+		/// </summary>
+		public void ShowControlPointWithoutPick()
+		{
+			using( BeginFill() ) {
+				ResetParam( null );
+				m_pnlRadioButton.Enabled = true;
+				m_rdoControlPoint.Checked = true;
+			}
+		}
+
+		/// <summary>
+		/// Raise the text typed so far; the action calls it before the edited position or paths change.
+		/// </summary>
 		public void FlushContent()
 		{
-			if( m_bSuppressValueChanged || m_Param == null || !m_bContentDirty ) {
+			if( IsFilling || m_Param == null || !m_bContentDirty ) {
 				return;
 			}
 			m_bContentDirty = false;
 			ContentChanged?.Invoke( m_txtGCode.Text );
+		}
+
+		string GetStartOrEndText()
+		{
+			if( m_Param.GCodeType != ExtendedGCodeType.ControlPoint || m_Param.IsPathStartPoint == null ) {
+				return string.Empty;
+			}
+			return m_Param.IsPathStartPoint == true
+				? m_LanguageManager.TryGetString( "IsStartPOINT", IS_START_POINT )
+				: m_LanguageManager.TryGetString( "IsEndPOINT", IS_END_POINT );
 		}
 
 		#region UI events
@@ -94,40 +133,36 @@ namespace MyCAM.Editor
 
 		void RadioButtonCheckedhanged( object sender, EventArgs e )
 		{
-			if( m_bSuppressValueChanged || m_Param == null ) {
+			if( IsFilling || !( sender is RadioButton rbtn ) || !rbtn.Checked ) {
 				return;
 			}
-
-			if( sender is RadioButton rbtn && rbtn.Checked ) {
-				FlushContent();
-				PositionChanged?.Invoke( (ExtendedGCodeType)rbtn.Tag );
-			}
+			FlushContent();
+			PositionChanged?.Invoke( (ExtendedGCodeType)rbtn.Tag );
 		}
 
 		void m_btnAdd_Click( object sender, EventArgs e )
 		{
-			AddRequest?.Invoke();
+			RaiseToAction( () => AddRequested?.Invoke() );
 			SetInputEnabled( true );
 		}
 
+		// the text is cleared before the delete, so it is not raised as typed text afterwards
 		void m_btnDelete_Click( object sender, EventArgs e )
 		{
-			m_bContentDirty = false;
 			m_txtGCode.Text = string.Empty;
-
-			DeleteRequest?.Invoke();
+			m_bContentDirty = false;
+			RaiseToAction( () => DeleteRequested?.Invoke() );
 			SetInputEnabled( false );
 		}
 
-		void m_btnDone_Click( object sender, EventArgs e )
+		void m_btnComplete_Click( object sender, EventArgs e )
 		{
-			// trigger FormClosing -> RaiseCancel
-			Close();
+			RequestClose();
 		}
 
 		void m_txtGCode_TextChanged( object sender, EventArgs e )
 		{
-			if( m_bSuppressValueChanged || m_Param == null ) {
+			if( IsFilling || m_Param == null ) {
 				return;
 			}
 			m_bContentDirty = m_txtGCode.Text != m_Param.Content;
@@ -141,7 +176,7 @@ namespace MyCAM.Editor
 		void m_btnToStartOrEnd_Click( object sender, EventArgs e )
 		{
 			FlushContent();
-			ToStartOrEnd?.Invoke();
+			RaiseToAction( () => ToStartOrEndRequested?.Invoke() );
 		}
 
 		#endregion
@@ -154,7 +189,6 @@ namespace MyCAM.Editor
 			m_btnDelete.Enabled = enabled;
 		}
 
-		bool m_bSuppressValueChanged = false;
 		bool m_bContentDirty = false;
 		ExtendedGCodeParam m_Param = null;
 

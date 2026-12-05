@@ -1,7 +1,6 @@
 ﻿using System;
 using System.Collections.Generic;
 using System.Linq;
-using System.Windows.Forms;
 using MyCAM.App;
 using MyCAM.Data;
 using MyCAM.Editor.Renderer;
@@ -18,19 +17,12 @@ using OCCViewer;
 
 namespace MyCAM.Editor
 {
-	internal class ToolVectorAction : EditActionBase
+	internal class ToolVectorAction : PointEditActionBase
 	{
-		public ToolVectorAction( DataManager dataManager, Viewer viewer, TreeView treeView, ViewManager viewManager, string pathID, SelectPathComponent pathIndexAction )
-			: base( dataManager )
+		public ToolVectorAction( EditorContext context )
+			: base( context )
 		{
-			m_Viewer = viewer;
-			m_TreeView = treeView;
-			m_ViewManager = viewManager;
-
-			// for path index control
-			m_PathIndexAction = pathIndexAction;
-			m_CurrentPathID = pathID;
-			m_CoordIconRenderer = new CoordIconRenderer( viewer, dataManager );
+			m_Viewer = context.Viewer;
 		}
 
 		public override EditActionType ActionType
@@ -45,17 +37,8 @@ namespace MyCAM.Editor
 		public Action<bool, bool> RaiseActionStart;
 		public Action NeedOptimizedIK;
 
-		public override void Start()
+		protected override void OnStart()
 		{
-			base.Start();
-
-			// setup original path index, if not valid, end this action
-			if( !SetupPath( m_CurrentPathID ) ) {
-				End();
-				return;
-			}
-
-			// for edit action
 			if( !DataGettingHelper.GetMachineData( out FiveAxisMachineData machineData ) ) {
 				MyApp.Logger.ShowOnLogPanel( m_LanguageManager.TryGetString( "CannotGetMachineInfo", CANNOT_GET_MACHINE_INFO ), MyApp.NoticeType.Warning );
 				End();
@@ -63,108 +46,97 @@ namespace MyCAM.Editor
 			}
 			m_RotaryAxisConfig = machineData.RotaryAxisConfig;
 
-			// init dialog
-			m_ToolVecDlg = new ToolVectorDlg( m_InterpolateType, ref m_ToolVecParam, m_CraftData.IsPathReverse, m_RotaryAxisConfig );
-			m_ToolVecDlg.SetKeep += () => OnSetKeep();
-			m_ToolVecDlg.SetZdir += () => OnSetZDir();
-			m_ToolVecDlg.SetRevert += () => OnSetRevert();
-			m_ToolVecDlg.ABAngleChanged = ( angleA, angleB ) => OnABAngleChanged( angleA, angleB );
-			m_ToolVecDlg.MSAngleChanged = ( master, slave ) => OnMSAngleChanged( master, slave );
-			m_ToolVecDlg.TypeChanged += ( type ) => OnTypeChanged( type );
-			m_ToolVecDlg.AddEditIndex += () => OnAddEditIndex();
-			m_ToolVecDlg.RemoveEditIndex += () => OnRemoveEditIndex();
-			m_ToolVecDlg.SwitchStartEnd += () => OnSwitchStartEnd();
-			m_ToolVecDlg.MoveIndex += ( isNext ) => OnMoveIndex( isNext );
-			m_ToolVecDlg.MoveCtrlPnt += ( isNext ) => OnMoveToCtrlPnt( isNext );
-			m_ToolVecDlg.ToStartOrEnd += ( toStart ) => OnToStartOrEnd( toStart );
-			m_ToolVecDlg.FlipRotaryAxis += ( isPositive ) => OnFlipRotaryAxis( isPositive );
-			m_ToolVecDlg.Clear += () => OnClearCtrlPnt();
-			m_ToolVecDlg.EnableStartEndSwitch( false, false );
-			m_ToolVecDlg.Cancel += End;
-			m_ToolVecDlg.Show( MyApp.MainForm );
+			// the path reverse is taken with the targets
+			m_Dlg = new ToolVectorDlg( m_InterpolateType, ref m_ToolVecParam, false, m_RotaryAxisConfig );
+			m_Dlg.SetKeep += OnKeepRequested;
+			m_Dlg.SetZdir += OnZDirRequested;
+			m_Dlg.SetRevert += OnRevertRequested;
+			m_Dlg.ABAngleChanged += OnABAngleEdited;
+			m_Dlg.MSAngleChanged += OnMSAngleEdited;
+			m_Dlg.TypeChanged += OnTypeChanged;
+			m_Dlg.AddEditIndex += OnAddEditIndex;
+			m_Dlg.RemoveEditIndex += OnRemoveEditIndex;
+			m_Dlg.SwitchStartEnd += OnSwitchStartEnd;
+			m_Dlg.MoveIndex += OnMoveIndex;
+			m_Dlg.MoveCtrlPnt += OnMoveToCtrlPnt;
+			m_Dlg.ToStartOrEnd += OnToStartOrEnd;
+			m_Dlg.FlipRotaryAxis += OnFlipRequested;
+			m_Dlg.Clear += OnClearCtrlPnt;
+			m_Dlg.EnableStartEndSwitch( false, false );
 
+			m_CoordIconRenderer = new CoordIconRenderer( m_Viewer, m_DataManager );
 			gp_Pnt position = new gp_Pnt( machineData.SimulationOffset.x, machineData.SimulationOffset.y, machineData.SimulationOffset.z );
 			m_CoordIconRenderer.Show( position );
 
-			// start path index action
-			m_PathIndexAction.AddLockedPaths( CreatLockList() );
-			m_PathIndexAction.Start();
-			m_PathIndexAction.SelectionChange += OnPathIndexChanged;
-			m_PathIndexAction.WithPathCantSelect += SelectPathAlert;
-
-			// start point index action, this will enter the start point
-			ActivatePointSelection();
-
 			// show machine
-			RaiseActionStart?.Invoke( true, true );
+			RaiseActionStart?.Invoke( true, false );
+			OpenDialog( m_Dlg );
 		}
 
-		public override void End()
+		protected override void OnTargetsChanged( IReadOnlyList<string> targetIDList )
 		{
-			// end point index action
-			DeactivatePointSelection( m_CurrentPathID );
+			ReleasePath();
 
-			SetBackupDataBack();
-
-			// end path index action// cleanup path index action
-			m_PathIndexAction.SelectionChange -= OnPathIndexChanged;
-			m_PathIndexAction.WithPathCantSelect -= SelectPathAlert;
-			m_PathIndexAction.End();
-
-			// clear render
-			m_CoordIconRenderer.Remove(); // global
-			m_ToolVecEditRender.Remove(); // path
-
-			if( m_ToolVecDlg != null ) {
-				m_ToolVecDlg.SetKeep = null;
-				m_ToolVecDlg.SetZdir = null;
-				m_ToolVecDlg.SetRevert = null;
-				m_ToolVecDlg.ABAngleChanged = null;
-				m_ToolVecDlg.MSAngleChanged = null;
-				m_ToolVecDlg.TypeChanged = null;
-				m_ToolVecDlg.AddEditIndex = null;
-				m_ToolVecDlg.RemoveEditIndex = null;
-				m_ToolVecDlg.SwitchStartEnd = null;
-				m_ToolVecDlg.MoveIndex = null;
-				m_ToolVecDlg.MoveCtrlPnt = null;
-				m_ToolVecDlg.ToStartOrEnd = null;
-				m_ToolVecDlg.FlipRotaryAxis = null;
-				m_ToolVecDlg.Clear = null;
-				m_ToolVecDlg.Cancel = null;
-				m_ToolVecDlg.Close();
+			// the postures of the previous path may have changed, which the start already took into account
+			if( m_IsTargetTaken ) {
+				NeedOptimizedIK?.Invoke();
 			}
+			m_IsTargetTaken = true;
+			if( !SetupPath( EditingPathID ) ) {
+				m_Dlg.SetEditEnabled( false, null );
+				return;
+			}
+			m_Dlg.ResetPathReverse( m_CraftData.IsPathReverse );
 
-			RaiseActionStart?.Invoke( false, true );
-			base.End();
+			// the edited path is shown by the tool vector render instead
+			m_Context.ViewManager.ErasePath( m_CurrentPathID );
+			OnSelectedPointIndexChanged( m_DataHandler.GetStartPointCADIndex() );
 		}
 
-		IEnumerable<string> CreatLockList()
+		protected override void OnTargetsCleared()
 		{
-			List<string> lockList = new List<string>();
-			foreach( string pathID in m_DataManager.PathIDList ) {
+			ReleasePath();
+			m_IsTargetTaken = true;
+			ResetToolVecState();
+			m_Dlg.EnableStartEndSwitch( false, false );
+		}
 
-				// is std pattern path, lock it
-				if( !DataGettingHelper.GetPathType( pathID, out PathType pathType ) || pathType != PathType.Contour ) {
-					lockList.Add( pathID );
-					continue;
-				}
-
-				// is special tool vector path, lock it
-				if( DataGettingHelper.GetCraftDataByID( pathID, out CraftData craftData ) ) {
-					if( craftData.SpecialToolVecData != null && craftData.SpecialToolVecData.Mode != ToolVecMode.Interpolate ) {
-						lockList.Add( pathID );
-					}
-				}
+		protected override void OnPointSelected( int nSelectIndex, TopoDS_Shape selectedVertex )
+		{
+			if( nSelectIndex == m_nPointIndex || m_DataHandler == null ) {
+				return;
 			}
-			return lockList;
+			UnlockSelectedVertexHighLight();
+			LockSelectedVertexHighLight( selectedVertex );
+			OnSelectedPointIndexChanged( nSelectIndex );
+		}
+
+		protected override void OnEnd()
+		{
+			ReleasePath();
+			m_CoordIconRenderer?.Remove();
+			if( m_Dlg != null ) {
+				m_Dlg.SetKeep -= OnKeepRequested;
+				m_Dlg.SetZdir -= OnZDirRequested;
+				m_Dlg.SetRevert -= OnRevertRequested;
+				m_Dlg.ABAngleChanged -= OnABAngleEdited;
+				m_Dlg.MSAngleChanged -= OnMSAngleEdited;
+				m_Dlg.TypeChanged -= OnTypeChanged;
+				m_Dlg.AddEditIndex -= OnAddEditIndex;
+				m_Dlg.RemoveEditIndex -= OnRemoveEditIndex;
+				m_Dlg.SwitchStartEnd -= OnSwitchStartEnd;
+				m_Dlg.MoveIndex -= OnMoveIndex;
+				m_Dlg.MoveCtrlPnt -= OnMoveToCtrlPnt;
+				m_Dlg.ToStartOrEnd -= OnToStartOrEnd;
+				m_Dlg.FlipRotaryAxis -= OnFlipRequested;
+				m_Dlg.Clear -= OnClearCtrlPnt;
+				RaiseActionStart?.Invoke( false, true );
+			}
+			base.OnEnd();
 		}
 
 		bool SetupPath( string pathID )
 		{
-			if( string.IsNullOrEmpty( pathID ) ) {
-				return false;
-			}
-
 			// check craft data
 			if( !DataGettingHelper.GetCraftDataByID( pathID, out m_CraftData ) ) {
 				MyApp.Logger.ShowOnLogPanel( string.Format( m_LanguageManager.TryGetString( "CannotGetPathCraftInfo", CANNOT_GET_PATH_CRAFT_INFO ), pathID ), MyApp.NoticeType.Warning );
@@ -176,13 +148,31 @@ namespace MyCAM.Editor
 
 			// init render for current path
 			List<string> pathIDList = new List<string>() { pathID };
-			m_ToolVecEditRender?.Remove();
 			m_ToolVecEditRender = new ToolVecEditRender( m_Viewer, m_DataManager, pathIDList );
 			m_ToolVecEditRender.Show( pathIDList );
 
 			// init data for current path
 			m_CurrentPathID = pathID;
 			return true;
+		}
+
+		// the edited path leaves the edit: its hole posture comes back when it has no control point, and it is shown
+		void ReleasePath()
+		{
+			UnlockSelectedVertexHighLight();
+			m_nPointIndex = NULL_POINT_INDEX;
+			m_SelectedPoint = null;
+			m_ToolVecParam = null;
+			m_ToolVecEditRender?.Remove();
+			m_ToolVecEditRender = null;
+			if( m_CurrentPathID == null ) {
+				return;
+			}
+			SetBackupDataBack();
+			m_Context.ViewManager.DisplayPath( m_CurrentPathID );
+			m_CurrentPathID = null;
+			m_CraftData = null;
+			m_DataHandler = null;
 		}
 
 		void TempRemoveSpecialToolVecData()
@@ -193,85 +183,7 @@ namespace MyCAM.Editor
 			}
 		}
 
-		void ActivatePointSelection()
-		{
-			m_PathIndexAction.ExcludeFromSelection( m_CurrentPathID );
-			m_ViewManager.ErasePath( m_CurrentPathID );
-			CreatePointIndexAction( m_CurrentPathID );
-
-			m_nPointIndex = NULL_POINT_INDEX;
-			m_SelectedPoint = null;
-			m_ToolVecParam = null;
-
-			int nStartPntIndex = m_DataHandler.GetStartPointCADIndex();
-			OnSelectedPointIndexChanged( nStartPntIndex );
-		}
-
-		void DeactivatePointSelection( string szOldPathID )
-		{
-			UnlockSelectedVertexHighLight();
-
-			m_nPointIndex = NULL_POINT_INDEX;
-			m_SelectedPoint = null;
-			m_ToolVecParam = null;
-
-			DestroyPointIndexAction();
-			m_PathIndexAction.RestoreFromExclusion( szOldPathID );
-			m_ViewManager.DisplayPath( szOldPathID );
-		}
-
-		void CreatePointIndexAction( string pathID )
-		{
-			m_PointIndexAction = new IndexSelectComponent( m_DataManager, m_Viewer, m_TreeView, m_ViewManager, pathID );
-			m_PointIndexAction.IndexChanged += OnPointIndexChanged;
-			m_PointIndexAction.Start();
-		}
-
-		void DestroyPointIndexAction()
-		{
-			if( m_PointIndexAction != null ) {
-				m_PointIndexAction.IndexChanged -= OnPointIndexChanged;
-				m_PointIndexAction.End();
-				m_PointIndexAction = null;
-			}
-		}
-
-		// path switching
-		void OnPathIndexChanged()
-		{
-			List<string> selectedIDs = m_PathIndexAction.GetSelectedIDs();
-			if( selectedIDs.Count != 1 ) {
-				return;
-			}
-
-			// trigger IK optimization
-			NeedOptimizedIK?.Invoke();
-
-			SetBackupDataBack();
-			string newPathID = selectedIDs.First();
-			if( newPathID == m_CurrentPathID ) {
-				return;
-			}
-			string szOldPathID = m_CurrentPathID;
-			if( !SetupPath( newPathID ) ) {
-				return;
-			}
-
-			// reset dialog path reverse state
-			m_ToolVecDlg.ResetPathReverse( m_CraftData.IsPathReverse );
-
-			// cleanup old state
-			DeactivatePointSelection( szOldPathID );
-
-			// activate point selection for new path
-			ActivatePointSelection();
-		}
-
-		void SelectPathAlert()
-		{
-			MyApp.Logger.ShowOnLogPanel( string.Format( m_LanguageManager.TryGetString( "PathCannotSelect", PATH_CANNOT_SELECT ) ), MyApp.NoticeType.Warning );
-		}
-
+		// AUTO-24118: the hole posture and the edge posture exclude each other until they are one action
 		void SetBackupDataBack()
 		{
 			// do not have ctrl pnt
@@ -289,22 +201,10 @@ namespace MyCAM.Editor
 			return false;
 		}
 
-		void OnPointIndexChanged( int nSelectIndex, TopoDS_Shape selectedVertex )
-		{
-			if( nSelectIndex == m_nPointIndex ) {
-				return;
-			}
-			UnlockSelectedVertexHighLight();
-			LockSelectedVertexHighLight( selectedVertex );
-			OnSelectedPointIndexChanged( nSelectIndex );
-		}
-
 		// UI Setting
 		void OnSelectedPointIndexChanged( int nSelectIndex )
 		{
-			m_IsUpdatingUI = true;
 			if( m_nPointIndex == nSelectIndex ) {
-				m_IsUpdatingUI = false;
 				return;
 			}
 			m_nPointIndex = nSelectIndex;
@@ -313,7 +213,6 @@ namespace MyCAM.Editor
 			if( nSelectIndex == NULL_POINT_INDEX ) {
 				ResetToolVecState();
 				UIProtection();
-				m_IsUpdatingUI = false;
 				return;
 			}
 
@@ -324,7 +223,6 @@ namespace MyCAM.Editor
 			if( m_SelectedPoint == null ) {
 				ResetToolVecState();
 				UIProtection();
-				m_IsUpdatingUI = false;
 				return;
 			}
 
@@ -335,10 +233,9 @@ namespace MyCAM.Editor
 			m_ToolVecParam = CreateToolVecParamForSelectedPoint();
 
 			// update dialog
-			m_ToolVecDlg.ResetToolVecParam( m_ToolVecParam );
+			m_Dlg.ResetToolVecParam( m_ToolVecParam );
 			UIProtection();
 			RefreshSimuResult();
-			m_IsUpdatingUI = false;
 		}
 
 		void ResetToolVecState()
@@ -347,7 +244,7 @@ namespace MyCAM.Editor
 			m_ToolVecParam = null;
 			m_IsStartPnt = false;
 			m_IsEndPnt = false;
-			m_ToolVecDlg.ResetToolVecParam( m_ToolVecParam );
+			m_Dlg.ResetToolVecParam( m_ToolVecParam );
 		}
 
 		void UpdateStartEndPointFlags()
@@ -590,10 +487,6 @@ namespace MyCAM.Editor
 
 		void OnTypeChanged( EToolVecInterpolateType type )
 		{
-			// this even is trigger by UI refresh, do not have to set any value
-			if( m_IsUpdatingUI ) {
-				return;
-			}
 			m_InterpolateType = type;
 			SetInterpolationMode( m_nPointIndex, m_InterpolateType );
 
@@ -603,8 +496,45 @@ namespace MyCAM.Editor
 			// update dialog, cause change type might change is point param
 			bool isModify = m_DataHandler.GetToolVecModify( m_nPointIndex, out double angleA_deg, out double angleB_deg, out double master_deg, out double slave_deg );
 			m_ToolVecParam = new ToolVecParam( angleA_deg, angleB_deg, master_deg, slave_deg, isModify );
-			m_ToolVecDlg.ResetToolVecParam( m_ToolVecParam );
+			m_Dlg.ResetToolVecParam( m_ToolVecParam );
 			UIProtection();
+		}
+
+		// the dialog shows what the edit made of the angles, also when the edit was refused
+		void OnKeepRequested()
+		{
+			OnSetKeep();
+			m_Dlg.ResetToolVecParam( m_ToolVecParam );
+		}
+
+		void OnZDirRequested()
+		{
+			OnSetZDir();
+			m_Dlg.ResetToolVecParam( m_ToolVecParam );
+		}
+
+		void OnRevertRequested()
+		{
+			OnSetRevert();
+			m_Dlg.ResetToolVecParam( m_ToolVecParam );
+		}
+
+		void OnABAngleEdited( double angleA_deg, double angleB_deg )
+		{
+			OnABAngleChanged( angleA_deg, angleB_deg );
+			m_Dlg.ResetToolVecParam( m_ToolVecParam );
+		}
+
+		void OnMSAngleEdited( double master_deg, double slave_deg )
+		{
+			OnMSAngleChanged( master_deg, slave_deg );
+			m_Dlg.ResetToolVecParam( m_ToolVecParam );
+		}
+
+		void OnFlipRequested( bool isPositive )
+		{
+			OnFlipRotaryAxis( isPositive );
+			m_Dlg.ResetToolVecParam( m_ToolVecParam );
 		}
 
 		void OnAddEditIndex()
@@ -701,7 +631,7 @@ namespace MyCAM.Editor
 			m_ToolVecParam = CreateToolVecParamForSelectedPoint();
 
 			// update dialog
-			m_ToolVecDlg.ResetToolVecParam( m_ToolVecParam );
+			m_Dlg.ResetToolVecParam( m_ToolVecParam );
 			UIProtection();
 			RefreshSimuResult();
 		}
@@ -750,7 +680,7 @@ namespace MyCAM.Editor
 
 		void UIProtection()
 		{
-			m_ToolVecDlg.EnableStartEndSwitch( m_IsStartPnt || m_IsEndPnt, m_IsStartPnt );
+			m_Dlg.EnableStartEndSwitch( m_IsStartPnt || m_IsEndPnt, m_IsStartPnt );
 
 			if( m_CraftData.StartPntToolVecData == null ) {
 				m_CraftData.StartPntToolVecData = new StartPntToolVecParam();
@@ -759,26 +689,26 @@ namespace MyCAM.Editor
 			// it is start or end point and is modify pnt
 			if( m_IsStartPnt && m_CraftData.StartPntToolVecData.StartPnt.AngleData != null ||
 				m_IsEndPnt && m_CraftData.StartPntToolVecData.EndPnt.AngleData != null ) {
-				m_ToolVecDlg.UIControlProtection( true, true );
+				m_Dlg.UIControlProtection( true, true );
 				return;
 			}
 
 			// it is start or end point butnot modify pnt
 			if( m_IsStartPnt && m_CraftData.StartPntToolVecData.StartPnt.AngleData == null ||
 				m_IsEndPnt && m_CraftData.StartPntToolVecData.EndPnt.AngleData == null ) {
-				m_ToolVecDlg.UIControlProtection( false, true );
+				m_Dlg.UIControlProtection( false, true );
 				return;
 			}
 
 			// cbx need to be lock
 			if( m_SelectedPoint != null && m_SelectedPoint.IsToolVecModPoint ) {
-				m_ToolVecDlg.UIControlProtection( true );
+				m_Dlg.UIControlProtection( true );
 				return;
 			}
 
 			// get this region interpolate type to show on combobox
 			EToolVecInterpolateType interpolateType = GetNextModifyIndexInterpolate();
-			m_ToolVecDlg.UIControlProtection( false, false, interpolateType );
+			m_Dlg.UIControlProtection( false, false, interpolateType );
 		}
 
 		#region Set tool vector param
@@ -1016,7 +946,11 @@ namespace MyCAM.Editor
 				return;
 			}
 			// output vertex is the shape of high light
-			m_PointIndexAction.TranfAndRebuildMap( frameTransformMap[ MachineComponentType.WorkPiece ].Last(), m_nPointIndex, out TopoDS_Shape vertexhighlight );
+			TopoDS_Shape vertexhighlight = null;
+			if( PointSelection != null ) {
+				gp_Trsf workPieceTrsf = frameTransformMap[ MachineComponentType.WorkPiece ].Last();
+				PointSelection.TranfAndRebuildMap( workPieceTrsf, m_nPointIndex, out vertexhighlight );
+			}
 
 			// remove old hight light
 			UnlockSelectedVertexHighLight();
@@ -1086,6 +1020,7 @@ namespace MyCAM.Editor
 		string m_CurrentPathID;
 		ToolVecActionDataHandler m_DataHandler = null;
 		CraftData m_CraftData = null;
+		bool m_IsTargetTaken;
 
 		// point index param
 		int m_nPointIndex = NULL_POINT_INDEX;
@@ -1098,7 +1033,7 @@ namespace MyCAM.Editor
 
 		// action data
 		AIS_Shape m_KeepedHighLightPoint = null;
-		ToolVectorDlg m_ToolVecDlg = null;
+		ToolVectorDlg m_Dlg = null;
 
 		// angle limit
 		public const double MAX_TiltAngle = 90.0;
@@ -1117,14 +1052,7 @@ namespace MyCAM.Editor
 		bool m_IsEndPnt;
 
 		// composition references
-		Viewer m_Viewer;
-		TreeView m_TreeView;
-		ViewManager m_ViewManager;
-		SelectPathComponent m_PathIndexAction;
-		IndexSelectComponent m_PointIndexAction;
-
-		// flag to stop event raise to trigger onproperty change
-		bool m_IsUpdatingUI = false;
+		readonly Viewer m_Viewer;
 
 		SpecialToolVecData m_BackupData = null;
 
@@ -1135,7 +1063,6 @@ namespace MyCAM.Editor
 		const string NO_PRE_CONTROL_POINT = "沒有上一個控制點";
 		const string CANNOT_GET_MACHINE_INFO = "無法獲取機台資訊";
 		const string CANNOT_CALCULATE_LASER_HEAD_POSITION = "無法計算雷射頭位置";
-		const string PATH_CANNOT_SELECT = "選取到的路徑不支援飛邊姿態";
 		readonly LanguageManager.LanguageManager m_LanguageManager = new LanguageManager.LanguageManager( "ToolVectorAction" );
 	}
 

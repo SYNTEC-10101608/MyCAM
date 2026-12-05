@@ -239,17 +239,10 @@ namespace MyCAM.Editor
 			if( TryActivate( EditActionType.StartPoint ) ) {
 				return;
 			}
-			if( !ValidateEntry( EditActionType.StartPoint, false, out List<string> szPathIDList ) ) {
+			if( !ValidateEntry( EditActionType.StartPoint, true, out _ ) ) {
 				return;
 			}
-
-			StartEditAction( EditActionType.StartPoint, () =>
-			{
-				StartPointAction action = new StartPointAction( m_DataManager, m_Viewer, m_TreeView, m_ViewManager,
-					szPathIDList, m_SelectionComponent as SelectPathComponent );
-				action.PropertyChanged += ShowCAMData;
-				return action;
-			} );
+			StartEditAction( EditActionType.StartPoint, () => new StartPointAction( m_Context ) );
 		}
 
 		public void SetReverse()
@@ -299,13 +292,12 @@ namespace MyCAM.Editor
 			if( TryActivate( EditActionType.ToolVec ) ) {
 				return;
 			}
-			if( !ValidateEntry( EditActionType.ToolVec, false, out List<string> szPathIDList ) ) {
+			if( !ValidateEntry( EditActionType.ToolVec, true, out _ ) ) {
 				return;
 			}
 			StartEditAction( EditActionType.ToolVec, () =>
 			{
-				ToolVectorAction action = new ToolVectorAction( m_DataManager, m_Viewer, m_TreeView, m_ViewManager,
-					szPathIDList.First(), m_SelectionComponent as SelectPathComponent );
+				ToolVectorAction action = new ToolVectorAction( m_Context );
 
 				// register before init, cause init will change select node to start point, machine need to translate
 				action.RaiseTrans += SetTrans;
@@ -528,17 +520,10 @@ namespace MyCAM.Editor
 			if( TryActivate( EditActionType.ContourEdit ) ) {
 				return;
 			}
-			if( !ValidateEntry( EditActionType.ContourEdit, false, out List<string> szPathIDList ) ) {
+			if( !ValidateEntry( EditActionType.ContourEdit, true, out _ ) ) {
 				return;
 			}
-			string szPathID = szPathIDList[ 0 ];
-			StartEditAction( EditActionType.ContourEdit, () =>
-			{
-				ContourEditAction action = new ContourEditAction( m_DataManager, m_Viewer, m_TreeView, m_ViewManager,
-					szPathID, m_SelectionComponent as SelectPathComponent );
-				action.PropertyChanged += ShowCAMData;
-				return action;
-			} );
+			StartEditAction( EditActionType.ContourEdit, () => new ContourEditAction( m_Context ) );
 		}
 
 		public void SetProcessPath( bool isNeedProcess )
@@ -615,16 +600,10 @@ namespace MyCAM.Editor
 			if( TryActivate( EditActionType.ExtendedGCode ) ) {
 				return;
 			}
-			if( !ValidateEntry( EditActionType.ExtendedGCode, false, out List<string> szPathIDList ) ) {
+			if( !ValidateEntry( EditActionType.ExtendedGCode, true, out _ ) ) {
 				return;
 			}
-			StartEditAction( EditActionType.ExtendedGCode, () =>
-			{
-				ExtendedGCodeAction action = new ExtendedGCodeAction( m_DataManager, m_Viewer, m_TreeView,
-					m_ViewManager, szPathIDList, m_SelectionComponent as SelectPathComponent );
-				action.PropertyChanged += ShowCAMData;
-				return action;
-			} );
+			StartEditAction( EditActionType.ExtendedGCode, () => new ExtendedGCodeAction( m_Context ) );
 		}
 
 		public void SetRCorner()
