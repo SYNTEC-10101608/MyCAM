@@ -303,12 +303,12 @@
 #### 直接繼承的 Action 與路徑排序 `STEP-10`
 
 1. 遷移模型縫補、進入/退出。
-2. 新增 `PathOrderAction`、`PathOrderDlg`（Spec 第 1.6 節）與語系檔；主視窗兩個排序按鈕合併為一個，`EditActionType.ManualOrder`、`AutoSortPath` 合併為 `PathOrder`。
+2. 新增 `PathOrderAction`、`PathOrderDlg`（Spec 第 1.6 節）與語系檔；主視窗兩個排序按鈕合併為一個，`EditActionType.ManualOrder`、`AutoSortPath` 合併為 `PathOrder`；合併列舉後舊的排序 Action 無法編譯，`ManualOrderAction`、`AutoSortPathAction`、`OrderDialog`、`AutoSortPathDlg` 與其語系檔在此一併刪除。
 3. 補 TEST-9 的案例。
 
 #### 刪除舊機制 `STEP-11`
 
-1. 刪除 `ManualOrderAction`、`AutoSortPathAction`、`OrderDialog`、`AutoSortPathDlg`、`CalibrationREFAction`、`CalibrationREFDlg`、`CAMEditor.SetCalibrationREF` 與對應語系檔。
+1. 刪除 `CalibrationREFAction`、`CalibrationREFDlg`、`CAMEditor.SetCalibrationREF` 與對應語系檔。
 2. 刪除 `EditDialogBase<T>`、`KeyMouseActionBase`、舊的封鎖與單選 API 與其他過渡期介面。
 3. TEST-1 改為檢查全部 Action。
 

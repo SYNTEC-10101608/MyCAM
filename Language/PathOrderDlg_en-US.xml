@@ -1,15 +1,20 @@
-<?xml version="1.0" encoding="utf-8"?>
+﻿<?xml version="1.0" encoding="utf-8"?>
 <ResMap>
-	<Message ID="AutoSortPathDlg" Content="Auto Sequencing" />
-	<Message ID="m_lblSortMethod" Content="Sequencing Method:" />
-	<Message ID="m_lblPathHint" Content="Starting Toolpath:" />
+	<Message ID="PathOrderDlg" Content="Toolpath Sequencing" />
+	<Message ID="m_pnlManual" Content="Manual Sequencing" />
+	<Message ID="m_lblInsertGuide" Content="Double-click a toolpath to flag it; select a toolpath and press Enter to place it after the flagged one." />
+	<Message ID="m_btnMoveUp" Content="Move Up" />
+	<Message ID="m_btnMoveDown" Content="Move Down" />
+	<Message ID="m_btnMoveToTop" Content="Move to Top" />
+	<Message ID="m_pnlAuto" Content="Auto Sequencing" />
+	<Message ID="m_lblSortMethod" Content="Method:" />
+	<Message ID="m_btnApply" Content="Apply" />
+	<Message ID="m_lblStartPath" Content="Starts at the flagged toolpath" />
 	<Message ID="m_lblCylinderAxis" Content="Round Tube Axis:" />
 	<Message ID="m_lblExtrusionDir" Content="Extrusion Axis Direction:" />
 	<Message ID="m_lblRotationDir" Content="Rotation Axis Direction:" />
 	<Message ID="m_lblBandwidth" Content="Group Bandwidth:" />
 	<Message ID="m_lblRotationUnit" Content="degree" />
-	<Message ID="Status_NotSelected" Content="Not Selected" />
-	<Message ID="Status_Selected" Content="Selected" />
 	<Message ID="SortMethod_ShortestPath" Content="Shortest Path" />
 	<Message ID="SortMethod_CylinderVertical" Content="Round Tube Vertical" />
 	<Message ID="SortMethod_CylinderHorizontal" Content="Round Tube Horizontal" />

@@ -3,8 +3,13 @@ using MyCAM.Data;
 
 namespace MyCAM.Editor
 {
-	public partial class EntryAndExitDlg : EditDialogBase<EntryAndExitData>
+	public partial class EntryAndExitDlg : ActionDialogBase
 	{
+		/// <summary>
+		/// The user changed a distance; the action writes the whole set.
+		/// </summary>
+		public event Action<EntryAndExitData> ParamChanged;
+
 		public EntryAndExitDlg( EntryAndExitData data )
 		{
 			InitializeComponent();
@@ -34,24 +39,30 @@ namespace MyCAM.Editor
 		void m_numEntryDistance_DebouncedValueChanged( object sender, EventArgs e )
 		{
 			m_EntryDistance = (double)m_numEntryDistance.Value;
-			RaisePreview( new EntryAndExitData( m_EntryDistance, m_ExitDistance, m_FollowSafeDistance ) );
+			RaiseParamChanged();
 		}
 
 		void m_numExitDistance_DebouncedValueChanged( object sender, EventArgs e )
 		{
 			m_ExitDistance = (double)m_numExitDistance.Value;
-			RaisePreview( new EntryAndExitData( m_EntryDistance, m_ExitDistance, m_FollowSafeDistance ) );
+			RaiseParamChanged();
 		}
 
 		void m_numFollowSafeDistance_DebouncedValueChanged( object sender, EventArgs e )
 		{
 			m_FollowSafeDistance = (double)m_numFollowSafeDistance.Value;
-			RaisePreview( new EntryAndExitData( m_EntryDistance, m_ExitDistance, m_FollowSafeDistance ) );
+			RaiseParamChanged();
 		}
 
-		void m_btnConfirm_Click( object sender, EventArgs e )
+		void m_btnComplete_Click( object sender, EventArgs e )
 		{
-			RaiseConfirm( new EntryAndExitData( m_EntryDistance, m_ExitDistance, m_FollowSafeDistance ) );
+			RequestClose();
+		}
+
+		void RaiseParamChanged()
+		{
+			EntryAndExitData data = new EntryAndExitData( m_EntryDistance, m_ExitDistance, m_FollowSafeDistance );
+			RaiseToAction( () => ParamChanged?.Invoke( data ) );
 		}
 
 		double m_EntryDistance = EntryAndExitData.ENTRY_DISTANCE;

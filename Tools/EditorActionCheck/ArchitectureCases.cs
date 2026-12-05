@@ -188,11 +188,11 @@ namespace EditorActionCheck
 			"ReadProjectFileAction", "SaveProjectFileAction", "GlassDXFImportAction", "PlaceRingShapeAction"
 		};
 
-		// AUTO-24118: selection actions become components and the old order actions are removed during the refactor
+		// AUTO-24118: selection actions become components and the calibration reference action is removed during the refactor
 		private static readonly HashSet<string> TRANSITIONAL_SET = new HashSet<string>
 		{
 			"SelectPathAction", "SelectPartAction", "IndexSelectAction", "CAMIndexSelectAction", "SelectFaceAction",
-			"SelectWireAction", "ManualOrderAction", "AutoSortPathAction", "CalibrationREFAction"
+			"SelectWireAction", "CalibrationREFAction"
 		};
 	}
 }

@@ -1,0 +1,12 @@
+﻿<?xml version="1.0" encoding="utf-8"?>
+<ResMap>
+	<Message ID="PleaseSelectPath" Content="[操作提醒]请选择路径" />
+	<Message ID="OnlySinglePath" Content="[操作提醒]只能选择一个路径" />
+	<Message ID="InvalidFlagPosition" Content="[操作提醒]旗标位置无效" />
+	<Message ID="Log_InsufficientPaths" Content="[路径排序] 路径数量不足，至少需要 2 条路径" />
+	<Message ID="Log_SortFailed" Content="[路径排序] {0}排序未产生有效结果，请确认路径数据是否正确" />
+	<Message ID="SortMethod_ShortestPath" Content="最短路径" />
+	<Message ID="SortMethod_CylinderVertical" Content="圆管直排" />
+	<Message ID="SortMethod_CylinderHorizontal" Content="圆管横排" />
+	<Message ID="SortMethod_Unknown" Content="未知" />
+</ResMap>

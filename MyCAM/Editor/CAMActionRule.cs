@@ -130,8 +130,7 @@ namespace MyCAM.Editor
 			{ EditActionType.PathEdit, Action( EPathSelectionMode.Multi, Any ) },
 			{ EditActionType.PathCompensation, Action( EPathSelectionMode.Multi, Any ) },
 			{ EditActionType.SetEntryAndExitParam, Action( EPathSelectionMode.None, Any ) },
-			{ EditActionType.ManualOrder, Action( EPathSelectionMode.None, Any ) },
-			{ EditActionType.AutoSortPath, Action( EPathSelectionMode.None, Any ) },
+			{ EditActionType.PathOrder, Action( EPathSelectionMode.None, Any ) },
 			{ EditActionType.Measure, Action( EPathSelectionMode.None, Any ) },
 			{ EditActionType.AddPath, Action( EPathSelectionMode.None, Any ) },
 			{ EditActionType.ThreePointCalibration, Action( EPathSelectionMode.None, Any ) }

@@ -473,10 +473,10 @@ namespace MyCAM.Editor
 			}
 			StartEditAction( EditActionType.SetEntryAndExitParam, () =>
 			{
-				EntryAndExitAction action = new EntryAndExitAction( m_DataManager );
+				EntryAndExitAction action = new EntryAndExitAction( m_Context );
 
 				// false means no need to refresh tree, because set entry dose not need to change tree node color
-				action.PropertyChanged += () => ShowAllCAMData( false );
+				action.DataChanged += () => ShowAllCAMData( false );
 				return action;
 			} );
 		}
@@ -632,44 +632,12 @@ namespace MyCAM.Editor
 		}
 
 		// sort API
-		public void SetManualOrder()
+		public void StartPathOrder()
 		{
-			if( TryActivate( EditActionType.ManualOrder ) ) {
+			if( TryActivate( EditActionType.PathOrder ) ) {
 				return;
 			}
-			StartEditAction( EditActionType.ManualOrder, () =>
-			{
-				ManualOrderAction action = new ManualOrderAction( m_DataManager, m_Viewer, m_TreeView, m_ViewManager,
-					m_SelectionComponent as SelectPathComponent );
-
-				// change order will cause tree node color change, so need to refresh tree
-				action.ShowOrderData += () => ShowAllCAMData( true );
-				action.RaiseActionStart += ManualStartIO;
-				action.NeedDoOptimized += DoOptimizeIKContinuity;
-				return action;
-			} );
-		}
-
-		public void AutoSortProcess()
-		{
-			if( TryActivate( EditActionType.AutoSortPath ) ) {
-				return;
-			}
-
-			StartEditAction( EditActionType.AutoSortPath, () =>
-			{
-				AutoSortPathAction action = new AutoSortPathAction( m_DataManager,
-					m_SelectionComponent as SelectPathComponent );
-				action.SortCompleted += ( newPathIDList ) =>
-				{
-					//apply new order, the selection stays
-					m_DataManager.SetSortedPathIDList( newPathIDList );
-
-					// a reorder is not optimized by the editor, the sort does it
-					DoOptimizeIKContinuity();
-				};
-				return action;
-			} );
+			StartEditAction( EditActionType.PathOrder, () => new PathOrderAction( m_Context ) );
 		}
 
 		public void AutoOptimizeIKContinuity()
@@ -1027,12 +995,25 @@ namespace MyCAM.Editor
 			if( action is PathTargetActionBase pathTargetAction ) {
 				pathTargetAction.PathDataChanged += OnPathDataChanged;
 			}
+
+			// the path order shows only the paths and their order numbers
+			if( action is PathOrderAction ) {
+				ManualStartIO( true );
+			}
 		}
 
 		protected override void OnEditActionEnd( IEditorAction action )
 		{
 			if( action is PathTargetActionBase pathTargetAction ) {
 				pathTargetAction.PathDataChanged -= OnPathDataChanged;
+			}
+
+			// a reorder is not optimized when it happens, so a changed order is optimized once at the end
+			if( action is PathOrderAction pathOrderAction ) {
+				if( pathOrderAction.IsOrderChanged ) {
+					DoOptimizeIKContinuity();
+				}
+				ManualStartIO( false );
 			}
 			base.OnEditActionEnd( action );
 		}

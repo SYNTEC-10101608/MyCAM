@@ -235,8 +235,7 @@ namespace EditorActionCheck
 			{ EditActionType.SetEntryAndExitParam, new EPathKind[ 0 ] },
 			{ EditActionType.OptimizeIK, new EPathKind[ 0 ] },
 			{ EditActionType.ConvertNC, new EPathKind[ 0 ] },
-			{ EditActionType.ManualOrder, new EPathKind[ 0 ] },
-			{ EditActionType.AutoSortPath, new EPathKind[ 0 ] }
+			{ EditActionType.PathOrder, new EPathKind[ 0 ] }
 		};
 
 		// CAD entries that need a part

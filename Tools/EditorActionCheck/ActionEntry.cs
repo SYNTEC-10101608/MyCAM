@@ -72,8 +72,7 @@ namespace EditorActionCheck
 				new ActionEntry( "G code", EditActionType.ExtendedGCode, Closed, editor => editor.SetExtendedGCode() ),
 				new ActionEntry( "R corner", EditActionType.RCorner, Closed, editor => editor.SetRCorner() ),
 				new ActionEntry( "split path", EditActionType.SplitPath, Closed, editor => editor.StartSplitPath() ),
-				new ActionEntry( "manual order", EditActionType.ManualOrder, None, editor => editor.SetManualOrder() ),
-				new ActionEntry( "auto sort", EditActionType.AutoSortPath, None, editor => editor.AutoSortProcess() ),
+				new ActionEntry( "path order", EditActionType.PathOrder, None, editor => editor.StartPathOrder() ),
 				new ActionEntry( "measure", EditActionType.Measure, None, editor => editor.StartMeasure() ),
 				new ActionEntry( "add path", EditActionType.AddPath, None, editor => editor.StartAddPath() )
 			};

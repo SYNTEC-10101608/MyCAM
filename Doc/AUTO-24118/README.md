@@ -5,7 +5,7 @@
 | 分支 | `AUTO-24118_f_ActionHandshakeRefactor` |
 | 分支起點 | `3af58216`（RLS_0.50.0） |
 | 類型 | feature（重構，可接受規格與架構異動） |
-| 狀態 | 階段 8 程式實作（STEP-1～STEP-9 完成，下一步 STEP-10） |
+| 狀態 | 階段 8 程式實作（STEP-1～STEP-10 完成，下一步 STEP-11） |
 
 ## 文件
 
@@ -19,8 +19,8 @@
 
 ## 交接
 
-1. 目前階段：階段 8 施工中，STEP-1～STEP-9 已完成（2026-12-05 規劃審查通過）。施工中新增 DEC-47（測試工具以 `InternalsVisibleTo` 存取 MyCAM 內部型別）、DEC-48（路徑選取沿用現況不支援空白鍵切換顯示）、DEC-49（現況沒有重建飛切操作，取代規則以異動範圍驗證）、DEC-50（所有 dialog 的自訂回填旗標都改用回填範圍）、DEC-51（`IsTargetEdited` 的去留留到自我 review 決定）、DEC-52（建特徵點改列無明確結束點；新增路徑、夾具設計以功能按鈕為完成點；三點校正加「完成」），已反映到 `Spec.md`、`Plan.md`。`EditorActionCheck` 126 個案例與 Debug 建置通過（STEP-9，含三點校正「完成」）；`ContourCompensationCheck`（24 個案例）、Release 建置、UICheck 靜態與 `runtime` 為 STEP-8 的結果，STEP-9 改了 6 個 dialog 的版面與按鈕，UICheck 留到階段 9 重跑。STEP-8 完成後人工檢視時新增 TODO-7（Delete 鍵在 Action 執行中的規則待調整）。
-2. 下一步：STEP-10（直接繼承的 Action 與路徑排序）。依 STEP 順序施工到自我 review；已審查的項目照做，重點對象清單的項目文件沒有共識時煞車。
+1. 目前階段：階段 8 施工中，STEP-1～STEP-10 已完成（2026-12-05 規劃審查通過）。施工中新增 DEC-47（測試工具以 `InternalsVisibleTo` 存取 MyCAM 內部型別）、DEC-48（路徑選取沿用現況不支援空白鍵切換顯示）、DEC-49（現況沒有重建飛切操作，取代規則以異動範圍驗證）、DEC-50（所有 dialog 的自訂回填旗標都改用回填範圍）、DEC-51（`IsTargetEdited` 的去留留到自我 review 決定）、DEC-52（建特徵點改列無明確結束點；新增路徑、夾具設計以功能按鈕為完成點；三點校正加「完成」），已反映到 `Spec.md`、`Plan.md`。`EditorActionCheck` 132 個案例、Debug 建置與 UICheck 靜態通過（STEP-10）；`ContourCompensationCheck`（24 個案例）、Release 建置與 UICheck `runtime` 為 STEP-8 的結果，STEP-9、STEP-10 改了多個 dialog 的版面與按鈕並新增 `PathOrderDlg`，`runtime` 留到階段 9 重跑。STEP-8 完成後人工檢視時新增 TODO-7（Delete 鍵在 Action 執行中的規則待調整）。
+2. 下一步：STEP-11（刪除舊機制；舊的排序 Action 已在 STEP-10 刪除）。依 STEP 順序施工到自我 review；已審查的項目照做，重點對象清單的項目文件沒有共識時煞車。
 3. 注意：
    1. 本議題整體屬於重點對象清單第 3 類（實作架構異動），`Spec.md` 第 2 節開頭統一聲明需人工確認。
    2. **盤點異動必停（DEC-37）**：任何階段發現 `Goal.md` 的現況盤點或 `Spec.md` 依據的現況有誤或有新補充，停下受影響的工作，在對話提出並寫入待討論，決定後記錄到主文件與 `Discussion.md`。
@@ -58,6 +58,11 @@
          7. 夾具設計：dialog 的回填（`ApplyParams`、`ResetPositionListsFromBBox`）不再發 `ParameterChanged`，由 Action 回填後自己更新預覽（原本 Action 要求 dialog 發事件再回到 Action）；建構時把 Designer 設定的初值靜默重設一次（現況這些初值會在開啟後經防抖延遲發出 4 次 `ParameterChanged`，TEST-8 抓到）；Action 的 dialog 欄位改名 `m_BracketDlg`，以免與基底的 dialog 混淆。
          8. 三點校正：`StartThreePointCalibration` 不再收 owner，dialog owner 取自 `EditorContext`；`CNCThreePointDlg` 新增「完成」（`m_btnComplete`，按鈕列最右，隨 `SectionStack.PlaceButtonBar` 移動）與 `CompleteRequested`，原本關閉時的儲存判斷與詢問（答「否」維持開啟）改由「完成」執行，標題列關閉回到基底行為直接結束、不寫入；`EditorActionCheck` 以新專案預設的「僅輸出圖紙點」驗證「完成」寫入圖紙點、關閉不寫入；`CNCThreePointDlg` 的 `m_Loading` 改用回填範圍，`SetDrawingPoint`、`SetWorkpiecePoint` 不再自己發 `InputChanged`（由 Action 呼叫後自行處理），格式化回填工作點與容差不再清除計算結果。
          9. 測試：`ModalDialog`（自 `HandshakeCases` 抽出）回答模態訊息。夾具設計在測試零件上選面後按「下一步」會卡在縫合（`ShapeTool.SewShape`，本議題未改動，原因未查），自動案例只測到選面為止，生成流程列入 TEST-21 人工測試。
+      6. STEP-10：
+         1. 模型縫補：`SewPartDlg` 的「確定」改為「完成」並發出 `CompleteRequested( 精度 )`，Action 縫補後結束；對象改在 `Start` 取自目前選取，建構子不再帶零件清單（TEST-1 的「不以路徑清單建構」）。自動案例只測關閉不寫入，縫補測試零件會卡在 `ShapeTool.SewShape`（同夾具設計），「完成」列入 TEST-21 人工測試。
+         2. 進入/退出：刪除備份還原與「確定」，數值變更以 `ParamChanged` 立即寫入，加「完成」；重繪仍由 Editor 訂閱 Action 的 `DataChanged`（原 `PropertyChanged`）呼叫 `ShowAllCAMData( false )`。
+         3. 路徑排序：`PathOrderAction` 自己掛 `ViewerInputHook` 收畫布雙擊與 Enter，另訂閱 tree 的 `NodeDoubleClicked`；以 `SelectionConstraint( null, 單選 )` 限制共用選取。旗標以路徑 ID 記錄，排序後 Editor 重建 tree 會清掉旗標圖示，Action 每次排序後重標。顯示暫停與結束時的軸向優化由 `CAMEditor.OnEditActionStart`/`OnEditActionEnd` 依 `PathOrderAction` 與 `IsOrderChanged` 處理（沿用 `ManualStartIO`）。dialog 上 Enter 在下拉選單與數值框以外才觸發插入。手動區的說明、「以旗標路徑為起點」與「上移」「下移」為新字串，四種語系同步；主視窗按鈕沿用手動排序的圖示。`SortMethod`、`CylinderAxisType`、`SortParams` 由 `AutoSortPathDlg.cs` 拆成獨立檔案。
+         4. TEST-9 未自動化「路徑少於 2 條時『套用』停用」（測試資料無法只留 1 條路徑），列入 TEST-21 人工測試。
    6. `EditorActionCheck` 的執行方式（`README.md` 於 STEP-12 補）：先 `Build.bat <組態>`，再以 MSBuild 建置 `Tools\EditorActionCheck\EditorActionCheck.csproj`，執行 `bin\<組態>\EditorActionCheck.exe`（`-Visible` 改在可見桌面）。工具自行把 `reference` 下的 OCCT 與 `libccd\bin`（`FCLTool.dll` 的相依）加入 PATH；輸出中的 `wglMakeCurrent() has failed` 不影響結果；stderr 的 `RUN` 行可找出卡住的案例。UICheck `runtime` 的主視窗與部分 dialog 需要 OCCT，執行前把 `reference`、`reference\OCC7.6.0-vc14-64CompilationResults`、`reference\OCCT_3rdparty`、`reference\libccd\bin` 加入 PATH。
    7. 自動換行只處理本次新增或改寫的方法，不要對整個檔案套用（STEP-3 曾誤改，STEP-4 已還原）。
    8. worktree 的 `FCLTool.dll`、`PostTool.dll`、`Custom/` 已就緒。這台電腦的 `python` 是 Windows Store 空殼；Git Bash 的 `sed -i`、heredoc、perl 改檔可能改成 LF，改完執行 `unix2dos`（`.cs` 加 `-m` 保留 BOM）；perl 處理中文時不要加 `-CSD`。

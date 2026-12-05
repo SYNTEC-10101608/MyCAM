@@ -160,12 +160,12 @@ namespace MyCAM.Editor
 			if( TryActivate( EditActionType.SewPart ) ) {
 				return;
 			}
-			if( !ValidateEntry( EditActionType.SewPart, false, out List<string> szIDList ) ) {
+			if( !ValidateEntry( EditActionType.SewPart, false, out _ ) ) {
 				return;
 			}
 			StartEditAction( EditActionType.SewPart, () =>
 			{
-				SewPartAction action = new SewPartAction( m_DataManager, m_Viewer, m_ViewManager, szIDList );
+				SewPartAction action = new SewPartAction( m_Context );
 				return action;
 			} );
 		}

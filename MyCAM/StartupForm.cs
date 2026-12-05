@@ -615,14 +615,9 @@ namespace MyCAM
 		}
 
 		// sort
-		void m_tsbManualOrder_Click( object sender, EventArgs e )
+		void m_tsbPathOrder_Click( object sender, EventArgs e )
 		{
-			m_CAMEditor.SetManualOrder();
-		}
-
-		void m_tsbAutoOrder_Click( object sender, EventArgs e )
-		{
-			m_CAMEditor.AutoSortProcess();
+			m_CAMEditor.StartPathOrder();
 		}
 
 		// post parameter setting
@@ -871,8 +866,7 @@ namespace MyCAM
 				{ EditActionType.ToolVecReverse, new ToolStripItem[] { m_tsbToolVecReverse } },
 				{ EditActionType.SpecialToolVecEdit, new ToolStripItem[] { m_tsbFixedToolVec } },
 				{ EditActionType.OptimizeIK, new ToolStripItem[] { m_tsbOptimizeIK } },
-				{ EditActionType.ManualOrder, new ToolStripItem[] { m_tsbManualOrder } },
-				{ EditActionType.AutoSortPath, new ToolStripItem[] { m_tsbAutoOrder } },
+				{ EditActionType.PathOrder, new ToolStripItem[] { m_tsbPathOrder } },
 				{ EditActionType.SetTraverse, new ToolStripItem[] { m_tsbSetTraverseData } },
 				{ EditActionType.FlyCut, new ToolStripItem[] { m_tsbFlyCut } },
 				{ EditActionType.SetEntryAndExitParam, new ToolStripItem[] { m_tsbEntryAndExitSetting } },

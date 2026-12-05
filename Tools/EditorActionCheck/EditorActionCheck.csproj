@@ -40,6 +40,7 @@
     <Compile Include="CaseList.cs" />
     <Compile Include="CheckRunner.cs" />
     <Compile Include="DialogEventCounter.cs" />
+    <Compile Include="DirectActionCases.cs" />
     <Compile Include="EntryEnableCases.cs" />
     <Compile Include="FeasibilityCases.cs" />
     <Compile Include="FeaturePickCases.cs" />
