@@ -5,7 +5,7 @@
 | 分支 | `AUTO-24118_f_ActionHandshakeRefactor` |
 | 分支起點 | `3af58216`（RLS_0.50.0） |
 | 類型 | feature（重構，可接受規格與架構異動） |
-| 狀態 | 規格修訂待再審（階段 5 測試規劃中發現盤點補充，DEC-38～DEC-41） |
+| 狀態 | 階段 5 測試規劃（規格修訂審查已通過） |
 
 ## 文件
 
@@ -18,8 +18,8 @@
 
 ## 交接
 
-1. 目前階段：規格審查曾於 2026-12-05 通過；階段 5 測試規劃中發現盤點補充（DEC-38～DEC-41），已修訂 `Goal.md`（REQ-12、REQ-13、第 1.2 節第 14～15 項、第 1.7 節第 6 項、第 1.8 節）與 `Spec.md`（SPEC-15、SPEC-36、SPEC-37 修訂，新增 SPEC-39～SPEC-41），等人再審修訂部分。
-2. 下一步：人表示修訂部分「審查通過」後，以 issue skill 從階段 5 接續，撰寫 `Plan.md` 的測試（讀議題文件第 3.3、3.4 節與 `coding/testing.md` 第 3 節），長期性測試以 `EditorActionCheck`（SPEC-39、SPEC-41）為主，非封閉尺寸補償放 `ContourCompensationCheck`；再寫實作規劃（階段 6），到階段 7 規劃審查停下。施工第一步先驗證 `EditorActionCheck` 的可行性（DEC-38）。
+1. 目前階段：規格審查已通過（2026-12-05）；階段 5 測試規劃中的修訂（DEC-38～DEC-41：`Goal.md` REQ-12、REQ-13 與盤點補充，`Spec.md` SPEC-15、SPEC-36、SPEC-37 修訂與新增 SPEC-39～SPEC-41）也已再審通過（2026-12-05），DEC-1～DEC-41 皆已反映於主文件；尚未建立 `Plan.md`。
+2. 下一步：以 issue skill 從階段 5 接續，撰寫 `Plan.md` 的測試（讀議題文件第 3.3、3.4 節與 `coding/testing.md` 第 3 節），長期性測試以 `EditorActionCheck`（SPEC-39、SPEC-41）為主，非封閉尺寸補償放 `ContourCompensationCheck`，需要真實滑鼠或目視的操作寫人工測試表；再寫實作規劃（階段 6），第一個 STEP 驗證 `EditorActionCheck` 的可行性（DEC-38），到階段 7 規劃審查停下。
 3. 注意：
    1. 本議題整體屬於重點對象清單第 3 類（實作架構異動），`Spec.md` 第 2 節開頭統一聲明需人工確認。
    2. **盤點異動必停（DEC-37）**：後續任何階段（規劃、施工、測試、review）發現 `Goal.md` 的現況盤點或 `Spec.md` 依據的現況有誤、有新的補充，都屬本議題重點：停下受影響的工作，在對話提出並寫入待討論，決定後把最終結果記錄到主文件與 `Discussion.md`。
