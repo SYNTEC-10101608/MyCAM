@@ -1,9 +1,9 @@
-﻿using System.Collections;
-using System.Collections.Generic;
+﻿using System.Collections.Generic;
 using System.Drawing;
 using System.Linq;
 using System.Windows.Forms;
 using MyCAM.Data;
+using MyCAM.Editor;
 using OCC.gp;
 
 namespace EditorActionCheck
@@ -28,8 +28,7 @@ namespace EditorActionCheck
 		private static void CheckTestPaths( MainWindowDriver driver, TestPathFactory.TestPathSet pathSet )
 		{
 			driver.Click( "m_tsmiCAM" );
-			CaseList.Check( Reflect.GetProperty( driver.CurrentEditor, "Type" ).ToString() == "CAM",
-				"the CAM page did not open" );
+			CaseList.Check( driver.CurrentEditor.Type == EEditorType.CAM, "the CAM page did not open" );
 
 			CheckKind( driver, pathSet.ClosedIDList, PathType.Contour, true, false );
 			CheckKind( driver, pathSet.OpenIDList, PathType.Contour, false, false );
@@ -43,9 +42,8 @@ namespace EditorActionCheck
 		private static void CheckKind( MainWindowDriver driver, List<string> idList, PathType expectedType,
 			bool? isClosed, bool hasHolePosture )
 		{
-			IReadOnlyList<string> pathIDList = (IReadOnlyList<string>)Reflect.GetProperty(
-				driver.DataManager, "PathIDList" );
-			IDictionary viewObjectMap = (IDictionary)Reflect.GetProperty( driver.ViewManager, "ViewObjectMap" );
+			IReadOnlyList<string> pathIDList = driver.DataManager.PathIDList;
+			Dictionary<string, ViewObject> viewObjectMap = driver.ViewManager.ViewObjectMap;
 			foreach( string szID in idList ) {
 				CaseList.Check( pathIDList.Contains( szID ), szID + " is not in the path list" );
 				CaseList.Check( DataGettingHelper.GetPathType( szID, out PathType pathType ) && pathType == expectedType,
@@ -60,7 +58,7 @@ namespace EditorActionCheck
 					&& craftData.SpecialToolVecData.Mode != ToolVecMode.Interpolate;
 				CaseList.Check( hasPosture == hasHolePosture, szID + " hole posture is not " + hasHolePosture );
 				driver.GetTreeNode( szID );
-				CaseList.Check( viewObjectMap.Contains( szID ), szID + " is not shown on the canvas" );
+				CaseList.Check( viewObjectMap.ContainsKey( szID ), szID + " is not shown on the canvas" );
 			}
 		}
 
@@ -92,9 +90,7 @@ namespace EditorActionCheck
 
 			// a rectangle over the whole canvas picks every path
 			driver.DragOnCanvas( new Point( 1, 1 ), new Point( driver.Viewer.Width - 2, driver.Viewer.Height - 2 ) );
-			IReadOnlyList<string> pathIDList = (IReadOnlyList<string>)Reflect.GetProperty(
-				driver.DataManager, "PathIDList" );
-			CheckSelection( driver, pathIDList.ToArray() );
+			CheckSelection( driver, driver.DataManager.PathIDList.ToArray() );
 
 			driver.TreeView.ClearSelection();
 			MainWindowDriver.Wait( 100 );
@@ -123,17 +119,17 @@ namespace EditorActionCheck
 			MainWindowDriver.Wait( 100 );
 			driver.Click( "m_tsbSetLead" );
 
-			object action = driver.CurrentCAMAction;
-			CaseList.Check( Reflect.GetProperty( action, "ActionType" ).ToString() == "SetLead",
-				"current action is " + action.GetType().Name );
-			Form dialog = Reflect.GetField( action, "m_LeadDialog" ) as Form;
+			LeadAction action = driver.CurrentCAMAction as LeadAction;
+			CaseList.Check( action != null && action.ActionType == EditActionType.SetLead,
+				"current action is " + driver.CurrentCAMAction.GetType().Name );
+			Form dialog = Reflect.GetField<Form>( action, "m_LeadDialog" );
 			CaseList.Check( dialog != null && dialog.Visible, "the lead dialog is not shown" );
 			CaseList.Check( dialog.Owner == driver.MainForm, "the lead dialog is not owned by the main window" );
 
 			// the entry buttons are locked while the dialog is open, so the action is ended through the editor
-			Reflect.Invoke( driver.CAMEditor, "EndAction", true );
+			driver.CAMEditor.EndAction( true );
 			MainWindowDriver.Wait( 100 );
-			CaseList.Check( Reflect.GetProperty( driver.CurrentCAMAction, "ActionType" ).ToString() == "SelectObject",
+			CaseList.Check( driver.CurrentCAMAction.ActionType == EditActionType.SelectObject,
 				"the lead action did not end" );
 			CaseList.Check( dialog.IsDisposed || dialog.Visible == false, "the lead dialog is still shown" );
 		}

@@ -3,8 +3,8 @@ using System.IO;
 
 namespace EditorActionCheck
 {
-	// Entry point. The checks run in a separate application domain whose application folder is MyCAM\bin\<Configuration>,
-	// so MyCAM finds its Custom folder, settings and assemblies as if it were started there.
+	// Entry point. The checks run in a separate application domain whose application folder is
+	// MyCAM\bin\<Configuration>, so MyCAM finds its Custom folder, settings and assemblies as if it were started there.
 	// This method must not touch MyCAM types: they are only resolvable inside that domain.
 	//
 	// Usage: EditorActionCheck.exe [-Configuration Debug|Release] [-Visible]

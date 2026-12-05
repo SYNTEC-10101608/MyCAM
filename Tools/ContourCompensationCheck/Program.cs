@@ -1,5 +1,4 @@
 ﻿using System;
-using System.Collections;
 using System.Collections.Generic;
 using System.Globalization;
 using System.IO;
@@ -8,11 +7,15 @@ using System.Text.RegularExpressions;
 using System.Windows.Forms;
 using System.Xml;
 using System.Xml.Serialization;
+using MyCAM.App;
 using MyCAM.Data;
+using MyCAM.Editor;
 using MyCAM.FileManager;
 using MyCAM.Editor.Dialog;
 using MyCAM.Helper;
+using MyCAM.LogManager;
 using MyCAM.PathCache;
+using MyCAM.Post;
 using OCC.gp;
 using OCC.BRepPrimAPI;
 
@@ -58,6 +61,14 @@ namespace ContourCompensationCheck
 			}
 		}
 
+		// the data helpers read the paths of the registered data manager
+		private static DataManager CreateDataManager()
+		{
+			DataManager manager = new DataManager();
+			DataGettingHelper.Initialize( manager );
+			return manager;
+		}
+
 		private static void TestNormalCompensationData()
 		{
 			CraftData craftData = new CraftData();
@@ -81,8 +92,7 @@ namespace ContourCompensationCheck
 			CraftData source = new CraftData();
 			source.CompensatedDistance = 1.25;
 			source.NormalCompensatedDistance = -2.5;
-			CraftDataDTO dto = (CraftDataDTO)Activator.CreateInstance(
-				typeof( CraftDataDTO ), BindingFlags.Instance | BindingFlags.NonPublic, null, new object[] { source }, null );
+			CraftDataDTO dto = new CraftDataDTO( source );
 			XmlSerializer serializer = new XmlSerializer( typeof( CraftDataDTO ) );
 			string szXml;
 			using( StringWriter writer = new StringWriter() ) {
@@ -111,9 +121,7 @@ namespace ContourCompensationCheck
 		{
 			using( StringReader reader = new StringReader( szXml ) ) {
 				CraftDataDTO dto = (CraftDataDTO)serializer.Deserialize( reader );
-				MethodInfo method = typeof( CraftDataDTO ).GetMethod(
-					"ToCraftData", BindingFlags.Instance | BindingFlags.NonPublic );
-				return (CraftData)method.Invoke( dto, null );
+				return dto.ToCraftData();
 			}
 		}
 
@@ -737,10 +745,7 @@ namespace ContourCompensationCheck
 
 		private static void TestStandardPatterns()
 		{
-			Type managerType = typeof( CraftData ).Assembly.GetType( "MyCAM.Data.DataManager", true );
-			object manager = Activator.CreateInstance( managerType );
-			typeof( DataGettingHelper ).GetMethod( "Initialize", BindingFlags.Static | BindingFlags.NonPublic )
-				.Invoke( null, new[] { manager } );
+			DataManager manager = CreateDataManager();
 
 			foreach( bool isReversed in new[] { false, true } ) {
 				gp_Ax1 axis = new gp_Ax1( new gp_Pnt( 0, 0, 0 ), new gp_Dir( 0, 0, 1 ) );
@@ -841,11 +846,7 @@ namespace ContourCompensationCheck
 
 		private static void TestCompensationActionRejectsInvalidBatch()
 		{
-			Assembly assembly = typeof( CraftData ).Assembly;
-			Type managerType = assembly.GetType( "MyCAM.Data.DataManager", true );
-			object manager = Activator.CreateInstance( managerType );
-			typeof( DataGettingHelper ).GetMethod( "Initialize", BindingFlags.Static | BindingFlags.NonPublic )
-				.Invoke( null, new[] { manager } );
+			DataManager manager = CreateDataManager();
 			double[,] coordinates = { { 0, 0 }, { 4, 0 }, { 4, 4 }, { 0, 4 } };
 			double[,] tangents = { { 1, 0 }, { 0, 1 }, { -1, 0 }, { 0, -1 } };
 			List<CADPoint> pointList = new List<CADPoint>();
@@ -858,24 +859,22 @@ namespace ContourCompensationCheck
 			firstCraft.NormalCompensatedDistance = 1;
 			secondCraft.NormalCompensatedDistance = 1;
 			ContourGeomData geomData = new ContourGeomData( pointList, new Dictionary<CADPoint, CADPoint>(), true );
-			IDictionary objectMap = (IDictionary)managerType.GetProperty( "ObjectMap" ).GetValue( manager );
+			Dictionary<string, IObject> objectMap = manager.ObjectMap;
 			ContourPathObject firstPath = new ContourPathObject( "first", null, geomData, firstCraft );
 			objectMap.Add( "first", firstPath );
 			objectMap.Add( "missing", new ContourPathObject( "missing", null, geomData, secondCraft ) );
 
-			Type actionType = assembly.GetType( "MyCAM.Editor.PathCompensationAction", true );
-			object action = Activator.CreateInstance( actionType, BindingFlags.Instance | BindingFlags.Public,
-				null, new object[] { manager, new List<string> { "first", "missing" } }, null );
+			PathCompensationAction action = new PathCompensationAction(
+				manager, new List<string> { "first", "missing" } );
 			objectMap.Remove( "missing" );
 
-			Type appType = assembly.GetType( "MyCAM.App.MyApp", true );
-			FieldInfo loggerField = appType.GetField( "m_Logger", BindingFlags.Static | BindingFlags.NonPublic );
+			// the logger has no setter, so the field is replaced to read the log from a panel
+			FieldInfo loggerField = typeof( MyApp ).GetField( "m_Logger", BindingFlags.Static | BindingFlags.NonPublic );
 			object previousLogger = loggerField.GetValue( null );
 			using( Panel panel = new Panel() ) {
 				try {
-					Type loggerType = assembly.GetType( "MyCAM.LogManager.LogHandler", true );
-					loggerField.SetValue( null, Activator.CreateInstance( loggerType, new object[] { panel } ) );
-					MethodInfo validate = actionType.GetMethod(
+					loggerField.SetValue( null, new LogHandler( panel ) );
+					MethodInfo validate = typeof( PathCompensationAction ).GetMethod(
 						"IsGeomConstraintExceedsLimit", BindingFlags.Instance | BindingFlags.NonPublic );
 					PathCompensateDlg.CompensationData candidate = new PathCompensateDlg.CompensationData {
 						NormalIncrement = 1
@@ -929,35 +928,30 @@ namespace ContourCompensationCheck
 		}
 
 		private static void TestUnsupportedStandardPatternRejection(
-			object manager, IDictionary objectMap, ContourGeomData geomData,
+			DataManager manager, Dictionary<string, IObject> objectMap, ContourGeomData geomData,
 			CraftData firstCraft, CraftData secondCraft, Panel panel )
 		{
-			Assembly assembly = typeof( CraftData ).Assembly;
-			Type patternType = assembly.GetType( "MyCAM.Data.CirclePathObject", true );
 			CircleGeomData circle = new CircleGeomData(
 				new gp_Ax1( new gp_Pnt( 0, 0, 0 ), new gp_Dir( 0, 0, 1 ) ), 10, 0, false );
 			ContourPathObject contour = new ContourPathObject( "pattern", null, geomData, secondCraft );
-			object pattern = Activator.CreateInstance( patternType, BindingFlags.Instance | BindingFlags.NonPublic,
-				null, new object[] { "pattern", circle, secondCraft, contour }, null );
+			CirclePathObject pattern = new CirclePathObject( "pattern", circle, secondCraft, contour );
 			objectMap.Add( "pattern", pattern );
 
-			Type actionType = assembly.GetType( "MyCAM.Editor.PathCompensationAction", true );
-			object action = Activator.CreateInstance( actionType, BindingFlags.Instance | BindingFlags.Public,
-				null, new object[] { manager, new List<string> { "first", "pattern" } }, null );
-			Type dialogType = assembly.GetType( "MyCAM.Editor.Dialog.PathCompensateDlg", true );
-			using( Form dialog = (Form)Activator.CreateInstance( dialogType ) ) {
+			// the action wires its dialog in Start, which needs the main window; the wiring is repeated here
+			Type actionType = typeof( PathCompensationAction );
+			PathCompensationAction action = new PathCompensationAction(
+				manager, new List<string> { "first", "pattern" } );
+			Type dialogType = typeof( PathCompensateDlg );
+			using( PathCompensateDlg dialog = new PathCompensateDlg() ) {
 				FieldInfo dialogField = actionType.GetField( "m_Dlg", BindingFlags.Instance | BindingFlags.NonPublic );
 				dialogField.SetValue( action, dialog );
-				MethodInfo validate = actionType.GetMethod(
-					"IsGeomConstraintExceedsLimit", BindingFlags.Instance | BindingFlags.NonPublic );
-				dialogType.GetField( "IsGeomConstraintExceedsLimit" ).SetValue( dialog,
-					Delegate.CreateDelegate( typeof( Func<PathCompensateDlg.CompensationData, bool> ), action, validate ) );
-				dialogType.GetField( "Preview" ).SetValue( dialog, Delegate.CreateDelegate(
-					typeof( Action<PathCompensateDlg.CompensationData> ), action,
-					actionType.GetMethod( "PreviewCompensatedDist", BindingFlags.Instance | BindingFlags.NonPublic ) ) );
-				dialogType.GetField( "Confirm" ).SetValue( dialog, Delegate.CreateDelegate(
-					typeof( Action<PathCompensateDlg.CompensationData> ), action,
-					actionType.GetMethod( "ConfirmCompensatedDist", BindingFlags.Instance | BindingFlags.NonPublic ) ) );
+				dialog.IsGeomConstraintExceedsLimit =
+					CreateActionDelegate<Func<PathCompensateDlg.CompensationData, bool>>(
+						action, "IsGeomConstraintExceedsLimit" );
+				dialog.Preview = CreateActionDelegate<Action<PathCompensateDlg.CompensationData>>(
+					action, "PreviewCompensatedDist" );
+				dialog.Confirm = CreateActionDelegate<Action<PathCompensateDlg.CompensationData>>(
+					action, "ConfirmCompensatedDist" );
 				NumericUpDown sizeInput = (NumericUpDown)dialogType.GetField(
 					"m_numCompensate", BindingFlags.Instance | BindingFlags.NonPublic ).GetValue( dialog );
 				NumericUpDown normalInput = (NumericUpDown)dialogType.GetField(
@@ -977,7 +971,7 @@ namespace ContourCompensationCheck
 				}
 
 				// The production factory cannot create an unsupported standard pattern, so inject one after setup.
-				patternType.BaseType.GetField( "m_GeomData", BindingFlags.Instance | BindingFlags.NonPublic )
+				typeof( StdPatternObjectBase ).GetField( "m_GeomData", BindingFlags.Instance | BindingFlags.NonPublic )
 					.SetValue( pattern, new UnsupportedStandardPatternGeomData() );
 				sizeInput.Value = 0.5m;
 				normalInput.Value = 2;
@@ -992,6 +986,14 @@ namespace ContourCompensationCheck
 					panel, nPreviousLogs + 2, dialog, sizeInput, normalInput, firstCraft, secondCraft );
 				dialogField.SetValue( action, null );
 			}
+		}
+
+		// the action's dialog handlers are private
+		private static T CreateActionDelegate<T>( PathCompensationAction action, string szMethodName ) where T : Delegate
+		{
+			MethodInfo method = typeof( PathCompensationAction ).GetMethod(
+				szMethodName, BindingFlags.Instance | BindingFlags.NonPublic );
+			return (T)Delegate.CreateDelegate( typeof( T ), action, method );
 		}
 
 		private static void CheckUnsupportedPatternRejection(
@@ -1023,10 +1025,7 @@ namespace ContourCompensationCheck
 
 		private static void TestNCOutput()
 		{
-			Type managerType = typeof( CraftData ).Assembly.GetType( "MyCAM.Data.DataManager", true );
-			object manager = Activator.CreateInstance( managerType );
-			typeof( DataGettingHelper ).GetMethod( "Initialize", BindingFlags.Static | BindingFlags.NonPublic )
-				.Invoke( null, new[] { manager } );
+			DataManager manager = CreateDataManager();
 			double[,] coordinates = { { 0, 0 }, { 4, 0 }, { 4, 4 }, { 0, 4 } };
 			double[,] tangents = { { 1, 0 }, { 0, 1 }, { -1, 0 }, { 0, -1 } };
 			List<CADPoint> pointList = new List<CADPoint>();
@@ -1043,9 +1042,8 @@ namespace ContourCompensationCheck
 			craft.OverCutLength = 0.5;
 			ContourPathObject path = new ContourPathObject(
 				"nc-path", null, new ContourGeomData( pointList, connectPointMap, true ), craft );
-			IDictionary objectMap = (IDictionary)managerType.GetProperty( "ObjectMap" ).GetValue( manager );
-			objectMap.Add( "nc-path", path );
-			( (IList)managerType.GetProperty( "PathIDList" ).GetValue( manager ) ).Add( "nc-path" );
+			manager.ObjectMap.Add( "nc-path", path );
+			manager.SetSortedPathIDList( new List<string> { "nc-path" } );
 
 			foreach( double dAngle in new[] { 0.0, Math.PI / 6 } ) {
 				gp_Trsf transform = new gp_Trsf();
@@ -1083,16 +1081,14 @@ namespace ContourCompensationCheck
 			Console.WriteLine( "NC output: planar/tilted contours, leads and overcut, normal +2/-2/0 passed." );
 		}
 
-		private static List<gp_Pnt> ReadNCCuttingPoints( object manager )
+		private static List<gp_Pnt> ReadNCCuttingPoints( DataManager manager )
 		{
-			Type writerType = typeof( CraftData ).Assembly.GetType( "MyCAM.Post.NCWriter", true );
-			object writer = Activator.CreateInstance( writerType, new[] { manager } );
+			NCWriter writer = new NCWriter( manager );
 			string szFile = Path.GetTempFileName();
 			try {
-				object[] argumentArray = { "CompensationCheck.nc", szFile, true, null };
-				bool isSuccess = (bool)writerType.GetMethod( "ConvertSuccess" ).Invoke( writer, argumentArray );
+				bool isSuccess = writer.ConvertSuccess( "CompensationCheck.nc", szFile, true, out string szError );
 				if( !isSuccess ) {
-					throw new InvalidOperationException( "NC export failed: " + argumentArray[ 3 ] );
+					throw new InvalidOperationException( "NC export failed: " + szError );
 				}
 				List<gp_Pnt> pointList = new List<gp_Pnt>();
 				foreach( string szLine in File.ReadLines( szFile ) ) {
@@ -1121,10 +1117,7 @@ namespace ContourCompensationCheck
 
 		private static void TestProjectSerialization()
 		{
-			Type managerType = typeof( CraftData ).Assembly.GetType( "MyCAM.Data.DataManager", true );
-			object manager = Activator.CreateInstance( managerType );
-			typeof( DataGettingHelper ).GetMethod( "Initialize", BindingFlags.Static | BindingFlags.NonPublic )
-				.Invoke( null, new[] { manager } );
+			DataManager manager = CreateDataManager();
 			double[,] coordinates = { { 0, 0 }, { 4, 0 }, { 4, 4 }, { 0, 4 } };
 			double[,] tangents = { { 1, 0 }, { 0, 1 }, { -1, 0 }, { 0, -1 } };
 			List<CADPoint> pointList = new List<CADPoint>();
@@ -1140,15 +1133,13 @@ namespace ContourCompensationCheck
 			craft.NormalCompensatedDistance = 2;
 			ContourPathObject path = new ContourPathObject(
 				"path", null, new ContourGeomData( pointList, connectPointMap, true ), craft );
-			IDictionary objectMap = (IDictionary)managerType.GetProperty( "ObjectMap" ).GetValue( manager );
-			objectMap.Add( "path", path );
+			manager.ObjectMap.Add( "path", path );
 			gp_Ax2 cylinderAxis = new gp_Ax2( new gp_Pnt( 0, 0, 0 ), new gp_Dir( 0, 0, 1 ) );
 			PartObject part = new PartObject( "part", new BRepPrimAPI_MakeCylinder( cylinderAxis, 5, 1 ).Shape() );
-			objectMap.Add( "part", part );
-			( (IList)managerType.GetProperty( "PartIDList" ).GetValue( manager ) ).Add( "part" );
-			( (IList)managerType.GetProperty( "PathIDList" ).GetValue( manager ) ).Add( "path" );
-			DataManagerDTO dto = (DataManagerDTO)Activator.CreateInstance(
-				typeof( DataManagerDTO ), BindingFlags.Instance | BindingFlags.NonPublic, null, new[] { manager }, null );
+			manager.ObjectMap.Add( "part", part );
+			manager.PartIDList.Add( "part" );
+			manager.SetSortedPathIDList( new List<string> { "path" } );
+			DataManagerDTO dto = new DataManagerDTO( manager );
 			XmlSerializer serializer = new XmlSerializer( typeof( DataManagerDTO ) );
 			string szXml;
 			using( StringWriter writer = new StringWriter() ) {
@@ -1181,10 +1172,9 @@ namespace ContourCompensationCheck
 			using( StringReader reader = new StringReader( szXml ) ) {
 				dto = (DataManagerDTO)serializer.Deserialize( reader );
 			}
-			object[] arguments = new object[ 9 ];
-			typeof( DataManagerDTO ).GetMethod( "DataMgrDTO2Data", BindingFlags.Instance | BindingFlags.NonPublic )
-				.Invoke( dto, arguments );
-			return (ContourPathObject)( (IDictionary)arguments[ 0 ] )[ "path" ];
+			dto.DataMgrDTO2Data( out Dictionary<string, IObject> objectMap, out _, out _, out _, out _, out _, out _,
+				out _ );
+			return (ContourPathObject)objectMap[ "path" ];
 		}
 	}
 }

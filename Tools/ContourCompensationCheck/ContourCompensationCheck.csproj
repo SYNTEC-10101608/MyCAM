@@ -24,6 +24,10 @@
     <Compile Include="Program.cs" />
   </ItemGroup>
   <ItemGroup>
+    <ProjectReference Include="..\..\CommonUI\CommonUI.csproj">
+      <Project>{1D99CD54-83D4-4D12-86A7-1635A8B8729F}</Project>
+      <Name>CommonUI</Name>
+    </ProjectReference>
     <ProjectReference Include="..\..\OCCTool\OCCTool.csproj">
       <Name>OCCTool</Name>
     </ProjectReference>

@@ -4,58 +4,53 @@ using System.Drawing;
 using System.Threading;
 using System.Windows.Forms;
 using CommonUI.Controls;
+using MyCAM;
+using MyCAM.Data;
+using MyCAM.Editor;
 using OCCViewer;
 
 namespace EditorActionCheck
 {
 	// Drives the main window the way the user does (menus, tool bar buttons, tree, canvas) and reads the editor state.
+	// The main window keeps its editors and controls in private fields, read by reflection.
 	internal sealed class MainWindowDriver
 	{
-		public MainWindowDriver( Form mainForm )
+		public MainWindowDriver( StartupForm mainForm )
 		{
 			MainForm = mainForm;
 		}
 
-		public Form MainForm
+		public StartupForm MainForm
 		{
 			get;
 		}
 
-		/// <summary>
-		/// MyCAM.Data.DataManager of the main window.
-		/// </summary>
-		public object DataManager => Reflect.GetField( MainForm, "m_DataManager" );
+		public DataManager DataManager => Reflect.GetField<DataManager>( MainForm, "m_DataManager" );
+
+		public CAMEditor CAMEditor => Reflect.GetField<CAMEditor>( MainForm, "m_CAMEditor" );
+
+		public ViewManager ViewManager => Reflect.GetField<ViewManager>( MainForm, "m_ViewManager" );
+
+		public Viewer Viewer => Reflect.GetField<Viewer>( MainForm, "m_Viewer" );
+
+		public MultiSelectTreeView TreeView => Reflect.GetField<MultiSelectTreeView>( MainForm, "m_TreeView" );
 
 		/// <summary>
-		/// MyCAM.Editor.CAMEditor of the main window.
+		/// The editor the main window shows.
 		/// </summary>
-		public object CAMEditor => Reflect.GetField( MainForm, "m_CAMEditor" );
+		public IEditor CurrentEditor => Reflect.GetField<IEditor>( MainForm, "m_CurrentEditor" );
 
 		/// <summary>
-		/// MyCAM.Editor.ViewManager of the main window.
+		/// The running action of the CAM editor.
 		/// </summary>
-		public object ViewManager => Reflect.GetField( MainForm, "m_ViewManager" );
-
-		public Viewer Viewer => (Viewer)Reflect.GetField( MainForm, "m_Viewer" );
-
-		public MultiSelectTreeView TreeView => (MultiSelectTreeView)Reflect.GetField( MainForm, "m_TreeView" );
-
-		/// <summary>
-		/// The editor the main window shows (MyCAM.Editor.IEditor).
-		/// </summary>
-		public object CurrentEditor => Reflect.GetField( MainForm, "m_CurrentEditor" );
-
-		/// <summary>
-		/// The running action of the CAM editor (MyCAM.Editor.IEditorAction).
-		/// </summary>
-		public object CurrentCAMAction => Reflect.GetField( CAMEditor, "m_CurrentAction" );
+		public IEditorAction CurrentCAMAction => Reflect.GetField<IEditorAction>( CAMEditor, "m_CurrentAction" );
 
 		/// <summary>
 		/// Path IDs the CAM editor treats as selected.
 		/// </summary>
 		public List<string> GetSelectedPathIDList()
 		{
-			return (List<string>)Reflect.Invoke( CAMEditor, "GetSelectedIDList" );
+			return Reflect.Invoke<List<string>>( CAMEditor, "GetSelectedIDList" );
 		}
 
 		/// <summary>
@@ -63,7 +58,7 @@ namespace EditorActionCheck
 		/// </summary>
 		public void Click( string szItemName )
 		{
-			ToolStripItem item = (ToolStripItem)Reflect.GetField( MainForm, szItemName );
+			ToolStripItem item = Reflect.GetField<ToolStripItem>( MainForm, szItemName );
 
 			// a disabled item ignores PerformClick, which would hide a wrong entry state
 			CaseList.Check( item.Enabled, szItemName + " is disabled" );
@@ -72,12 +67,11 @@ namespace EditorActionCheck
 		}
 
 		/// <summary>
-		/// Tree node of a path or part (MyCAM.Editor.ViewManager.TreeNodeMap).
+		/// Tree node of a path or part.
 		/// </summary>
 		public TreeNode GetTreeNode( string szUID )
 		{
-			Dictionary<string, TreeNode> nodeMap =
-				(Dictionary<string, TreeNode>)Reflect.GetProperty( ViewManager, "TreeNodeMap" );
+			Dictionary<string, TreeNode> nodeMap = ViewManager.TreeNodeMap;
 			CaseList.Check( nodeMap.ContainsKey( szUID ), szUID + " has no tree node" );
 			return nodeMap[ szUID ];
 		}
@@ -127,6 +121,7 @@ namespace EditorActionCheck
 			} while( DateTime.Now < end );
 		}
 
+		// the viewer's mouse handlers are private; calling them runs the same path as a real mouse
 		private void SendCanvasMouse( string szHandlerName, MouseButtons button, Point point, int nClicks )
 		{
 			Reflect.Invoke( Viewer, szHandlerName, new MouseEventArgs( button, nClicks, point.X, point.Y, 0 ) );

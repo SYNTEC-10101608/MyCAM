@@ -1,5 +1,4 @@
 ﻿using System;
-using System.Collections;
 using System.Collections.Generic;
 using MyCAM.Data;
 using OCC.gp;
@@ -35,8 +34,7 @@ namespace EditorActionCheck
 		/// Add the test paths to the data manager without notifying the editors; enter the CAM page afterwards to
 		/// show them.
 		/// </summary>
-		/// <param name="dataManager">MyCAM.Data.DataManager.</param>
-		public static TestPathSet Create( object dataManager )
+		public static TestPathSet Create( DataManager dataManager )
 		{
 			TestPathSet pathSet = new TestPathSet();
 			int nSlot = 0;
@@ -50,7 +48,7 @@ namespace EditorActionCheck
 			return pathSet;
 		}
 
-		private static string AddSquare( object dataManager, TestPathSet pathSet, int nSlot )
+		private static string AddSquare( DataManager dataManager, TestPathSet pathSet, int nSlot )
 		{
 			double dX = nSlot * PATH_SPACING;
 			gp_Pnt[] cornerArray = {
@@ -64,7 +62,7 @@ namespace EditorActionCheck
 			return szID;
 		}
 
-		private static string AddOpenPolyline( object dataManager, TestPathSet pathSet, int nSlot )
+		private static string AddOpenPolyline( DataManager dataManager, TestPathSet pathSet, int nSlot )
 		{
 			double dX = nSlot * PATH_SPACING;
 			gp_Pnt[] pointArray = {
@@ -78,7 +76,7 @@ namespace EditorActionCheck
 		}
 
 		// a standard pattern replaces the contour it was recognized from, keeping the ID, as PatternAction does
-		private static string AddCirclePattern( object dataManager, TestPathSet pathSet, int nSlot )
+		private static string AddCirclePattern( DataManager dataManager, TestPathSet pathSet, int nSlot )
 		{
 			double dRadius = SIZE / 2;
 			gp_Pnt center = new gp_Pnt( nSlot * PATH_SPACING + dRadius, dRadius, 0 );
@@ -89,23 +87,21 @@ namespace EditorActionCheck
 					center.X() + dRadius * Math.Cos( dAngle ), center.Y() + dRadius * Math.Sin( dAngle ), 0 );
 			}
 			string szID = AddContour( dataManager, pointArray, true );
-			IDictionary objectMap = (IDictionary)Reflect.GetProperty( dataManager, "ObjectMap" );
+			Dictionary<string, IObject> objectMap = dataManager.ObjectMap;
 			ContourPathObject contour = (ContourPathObject)objectMap[ szID ];
 			CircleGeomData circle = new CircleGeomData( new gp_Ax1( center, new gp_Dir( 0, 0, 1 ) ), SIZE, 0, false );
-			objectMap[ szID ] = Reflect.Create( Reflect.MyCAMType( "MyCAM.Data.CirclePathObject" ),
-				szID, circle, contour.CraftData, contour );
+			objectMap[ szID ] = new CirclePathObject( szID, circle, contour.CraftData, contour );
 			pathSet.PickPointMap.Add( szID, pointArray[ 0 ] );
 			return szID;
 		}
 
-		private static string AddFlyCutGroup( object dataManager, TestPathSet pathSet, ref int nSlot )
+		private static string AddFlyCutGroup( DataManager dataManager, TestPathSet pathSet, ref int nSlot )
 		{
 			List<string> memberIDList = new List<string>();
 			for( int i = 0; i < FLY_CUT_MEMBER_COUNT; i++ ) {
 				memberIDList.Add( AddSquare( dataManager, pathSet, nSlot++ ) );
 			}
-			FlyCutGroupPathObject group = (FlyCutGroupPathObject)Reflect.Invoke( dataManager, "AddFlyCutGroup",
-				memberIDList );
+			FlyCutGroupPathObject group = dataManager.AddFlyCutGroup( memberIDList );
 			CaseList.Check( group != null, "fly cut group was not created" );
 
 			// the group is picked through its first member
@@ -114,16 +110,16 @@ namespace EditorActionCheck
 		}
 
 		// a hole posture is a special tool vector other than interpolation, as LockABAction sets it
-		private static string AddHolePosture( object dataManager, TestPathSet pathSet, int nSlot )
+		private static string AddHolePosture( DataManager dataManager, TestPathSet pathSet, int nSlot )
 		{
 			string szID = AddSquare( dataManager, pathSet, nSlot );
-			IDictionary objectMap = (IDictionary)Reflect.GetProperty( dataManager, "ObjectMap" );
+			Dictionary<string, IObject> objectMap = dataManager.ObjectMap;
 			CraftData craftData = ( (ContourPathObject)objectMap[ szID ] ).CraftData;
 			craftData.SetSpecialToolVecData( new SpecialToolVecData( 0, 0, EMachiningDir.None, true, true ) );
 			return szID;
 		}
 
-		private static string AddContour( object dataManager, gp_Pnt[] pointArray, bool isClosed )
+		private static string AddContour( DataManager dataManager, gp_Pnt[] pointArray, bool isClosed )
 		{
 			List<CADPoint> pointList = new List<CADPoint>();
 			for( int i = 0; i < pointArray.Length; i++ ) {
@@ -138,7 +134,7 @@ namespace EditorActionCheck
 				pointList.Add( new CADPoint( pointArray[ i ], new gp_Dir( 0, 0, 1 ), new gp_Dir( 1, 0, 0 ), tangent ) );
 			}
 			ContourGeomData geomData = new ContourGeomData( pointList, new Dictionary<CADPoint, CADPoint>(), isClosed );
-			string szID = (string)Reflect.Invoke( dataManager, "AddPath", geomData, false );
+			string szID = dataManager.AddPath( geomData, false );
 			CaseList.Check( szID != null, "path was not added" );
 			return szID;
 		}

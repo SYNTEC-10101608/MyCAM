@@ -54,7 +54,7 @@ namespace EditorActionCheck
 			// same start-up as Program.Main
 			Application.EnableVisualStyles();
 			Application.SetCompatibleTextRenderingDefault( false );
-			Reflect.InvokeStatic( Reflect.MyCAMType( "MyCAM.App.MyApp" ), "Initialize" );
+			MyCAM.App.MyApp.Initialize();
 
 			int nResult = RESULT_CANNOT_RUN;
 			MyCAM.StartupForm mainForm = new MyCAM.StartupForm();

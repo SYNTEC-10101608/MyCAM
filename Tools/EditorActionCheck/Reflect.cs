@@ -4,59 +4,31 @@ using System.Reflection;
 
 namespace EditorActionCheck
 {
-	// Access to MyCAM's internal types and private members; the editor layer is internal to MyCAM.exe.
+	// Access to private and protected members; internal ones are used directly (MyCAM grants InternalsVisibleTo).
 	internal static class Reflect
 	{
 		/// <summary>
-		/// Get a type of MyCAM.exe by its full name.
-		/// </summary>
-		public static Type MyCAMType( string szFullName )
-		{
-			return typeof( MyCAM.StartupForm ).Assembly.GetType( szFullName, true );
-		}
-
-		/// <summary>
 		/// Read an instance field declared on the object's type or one of its base types.
 		/// </summary>
-		public static object GetField( object target, string szName )
+		public static T GetField<T>( object target, string szName )
 		{
-			return FindField( target.GetType(), szName ).GetValue( target );
-		}
-
-		/// <summary>
-		/// Read a public or non-public instance property.
-		/// </summary>
-		public static object GetProperty( object target, string szName )
-		{
-			PropertyInfo property = target.GetType().GetProperty( szName, INSTANCE );
-			if( property == null ) {
-				throw new MissingMemberException( target.GetType().FullName, szName );
-			}
-			return property.GetValue( target );
+			return (T)FindField( target.GetType(), szName ).GetValue( target );
 		}
 
 		/// <summary>
 		/// Invoke an instance method declared on the object's type or one of its base types.
 		/// </summary>
-		public static object Invoke( object target, string szName, params object[] argArray )
+		public static T Invoke<T>( object target, string szName, params object[] argArray )
 		{
-			return FindMethod( target.GetType(), szName, INSTANCE, argArray ).Invoke( target, argArray );
+			return (T)FindMethod( target.GetType(), szName, argArray ).Invoke( target, argArray );
 		}
 
 		/// <summary>
-		/// Invoke a static method of the type.
+		/// Invoke an instance method that returns nothing.
 		/// </summary>
-		public static object InvokeStatic( Type type, string szName, params object[] argArray )
+		public static void Invoke( object target, string szName, params object[] argArray )
 		{
-			return FindMethod( type, szName, STATIC, argArray ).Invoke( null, argArray );
-		}
-
-		/// <summary>
-		/// Create an object with a public or non-public constructor.
-		/// </summary>
-		public static object Create( Type type, params object[] argArray )
-		{
-			return Activator.CreateInstance( type, INSTANCE, null, argArray, null );
+			FindMethod( target.GetType(), szName, argArray ).Invoke( target, argArray );
 		}
 
 		private static FieldInfo FindField( Type type, string szName )
@@ -70,10 +42,10 @@ namespace EditorActionCheck
 			throw new MissingFieldException( type.FullName, szName );
 		}
 
-		private static MethodInfo FindMethod( Type type, string szName, BindingFlags flags, object[] argArray )
+		private static MethodInfo FindMethod( Type type, string szName, object[] argArray )
 		{
 			for( Type current = type; current != null; current = current.BaseType ) {
-				MethodInfo method = current.GetMethods( flags | BindingFlags.DeclaredOnly )
+				MethodInfo method = current.GetMethods( INSTANCE | BindingFlags.DeclaredOnly )
 					.FirstOrDefault( candidate => candidate.Name == szName && IsMatch( candidate, argArray ) );
 				if( method != null ) {
 					return method;
@@ -106,6 +78,5 @@ namespace EditorActionCheck
 		}
 
 		private const BindingFlags INSTANCE = BindingFlags.Instance | BindingFlags.Public | BindingFlags.NonPublic;
-		private const BindingFlags STATIC = BindingFlags.Static | BindingFlags.Public | BindingFlags.NonPublic;
 	}
 }
