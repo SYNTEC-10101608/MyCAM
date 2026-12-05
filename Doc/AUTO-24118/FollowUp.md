@@ -41,3 +41,10 @@
 2. 完成條件：`PartChanged`、`PartRemoved`、`FeatureAdded` 的發出點與訂閱端都已盤點；沒有呼叫端代發或以參數壓制事件；Editor 依事件同步畫面。
 3. 延後原因：AUTO-24118 只處理與選取相關的路徑清單異動（DEC-46）。
 4. 建議做法：先盤點零件、特徵、夾具的新增與移除流程，再決定是否合併為單一事件並沿用異動範圍。
+
+## Delete 鍵在 Action 執行中的規則 `TODO-7`
+
+1. 目標：重新定義 Action 執行中按 Delete 鍵的行為，避免使用者在編輯途中誤刪正在編輯的路徑。
+2. 完成條件：各 Action 執行中按 Delete 的結果（結束 Action 後刪除、只在 Action 內有意義、或不作用）有明確規格，並由 Editor 統一處理，不由個別 Action 自行停用。
+3. 延後原因：本議題依 SPEC-21 把 Delete 視為 one shot 入口，任何 Action 執行中按下都先結束 Action 再刪除選中路徑；R 角原本自行停用 Delete，遷移後隨規則移除。人工判斷此規則需再調整，但現況少有人這樣操作，不在本議題處理。
+4. 建議做法：先盤點各 Action 中 Delete 的使用情境（例如 R 角、微連的 dialog 本身有「刪除」按鈕，使用者可能預期 Delete 刪的是區段或微連），再決定由 Editor 依 Action 類型轉交或略過。
