@@ -1,0 +1,68 @@
+﻿<?xml version="1.0" encoding="utf-8"?>
+<Project ToolsVersion="15.0" xmlns="http://schemas.microsoft.com/developer/msbuild/2003">
+  <PropertyGroup>
+    <Configuration Condition=" '$(Configuration)' == '' ">Debug</Configuration>
+    <Platform Condition=" '$(Platform)' == '' ">AnyCPU</Platform>
+    <ProjectGuid>{EEEEA706-F388-4ED2-A4B3-83C8C2C46C73}</ProjectGuid>
+    <OutputType>Exe</OutputType>
+    <RootNamespace>EditorActionCheck</RootNamespace>
+    <AssemblyName>EditorActionCheck</AssemblyName>
+    <TargetFrameworkVersion>v4.8.1</TargetFrameworkVersion>
+    <OutputPath>bin\$(Configuration)\</OutputPath>
+    <PlatformTarget>x64</PlatformTarget>
+  </PropertyGroup>
+  <PropertyGroup Condition=" '$(Configuration)' == 'Debug' ">
+    <DefineConstants>DEBUG;TRACE</DefineConstants>
+    <DebugSymbols>true</DebugSymbols>
+    <DebugType>full</DebugType>
+  </PropertyGroup>
+  <PropertyGroup Condition=" '$(Configuration)' == 'Release' ">
+    <DefineConstants>TRACE</DefineConstants>
+    <DebugType>pdbonly</DebugType>
+    <Optimize>true</Optimize>
+  </PropertyGroup>
+  <!-- The checks run with MyCAM\bin\<Configuration> as the application folder, so the referenced assemblies are
+       loaded from there and are not copied next to the tool. -->
+  <ItemGroup>
+    <Reference Include="OCCCSharp">
+      <HintPath>..\..\reference\OCCCSharp.dll</HintPath>
+      <Private>False</Private>
+    </Reference>
+    <Reference Include="System" />
+    <Reference Include="System.Core" />
+    <Reference Include="System.Drawing" />
+    <Reference Include="System.Windows.Forms" />
+  </ItemGroup>
+  <ItemGroup>
+    <Compile Include="CaseList.cs" />
+    <Compile Include="CheckRunner.cs" />
+    <Compile Include="FeasibilityCases.cs" />
+    <Compile Include="HiddenDesktop.cs" />
+    <Compile Include="MainWindowDriver.cs" />
+    <Compile Include="Program.cs" />
+    <Compile Include="Reflect.cs" />
+    <Compile Include="TestPathFactory.cs" />
+  </ItemGroup>
+  <ItemGroup>
+    <ProjectReference Include="..\..\CommonUI\CommonUI.csproj">
+      <Project>{1D99CD54-83D4-4D12-86A7-1635A8B8729F}</Project>
+      <Name>CommonUI</Name>
+      <Private>False</Private>
+    </ProjectReference>
+    <ProjectReference Include="..\..\OCCViewer\OCCViewer.csproj">
+      <Project>{B70D417C-8417-49EE-AC5F-DC0BCFD2E38E}</Project>
+      <Name>OCCViewer</Name>
+      <Private>False</Private>
+    </ProjectReference>
+    <ProjectReference Include="..\..\OCCTool\OCCTool.csproj">
+      <Name>OCCTool</Name>
+      <Private>False</Private>
+    </ProjectReference>
+    <ProjectReference Include="..\..\MyCAM\MyCAM.csproj">
+      <Project>{4CB64D75-A76D-4B75-8D20-6668700C4208}</Project>
+      <Name>MyCAM</Name>
+      <Private>False</Private>
+    </ProjectReference>
+  </ItemGroup>
+  <Import Project="$(MSBuildToolsPath)\Microsoft.CSharp.targets" />
+</Project>
