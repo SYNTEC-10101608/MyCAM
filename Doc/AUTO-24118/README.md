@@ -19,8 +19,8 @@
 
 ## 交接
 
-1. 目前階段：規格審查已通過（2026-12-05，含 DEC-38～DEC-41 的修訂再審）；`Plan.md` 草案（TEST-1～TEST-21、STEP-1～STEP-12）已完成，停在階段 7 規劃審查，尚未通過。
-2. 下一步：等人決定待討論並審查 `Plan.md`；人明確表示「審查通過」後提議以 handoff 交接，再從 STEP-1（`EditorActionCheck` 可行性，DEC-38）開始施工。
+1. 目前階段：規格審查已通過（2026-12-05，含 DEC-38～DEC-41 的修訂再審）；`Plan.md` 草案（TEST-1～TEST-21、STEP-1～STEP-12）已完成，停在階段 7 規劃審查，尚未通過；規劃審查中補正 DEC-32 的漏記並新增 DEC-42（三點校正、新增路徑整個 Action 期間禁用 tree），屬已審查規格的修改，由人在規劃審查一併確認。
+2. 下一步：等人審查 `Plan.md`；人明確表示「審查通過」後提議以 handoff 交接，再從 STEP-1（`EditorActionCheck` 可行性，DEC-38）開始施工。
 3. 注意：
    1. 本議題整體屬於重點對象清單第 3 類（實作架構異動），`Spec.md` 第 2 節開頭統一聲明需人工確認。
    2. **盤點異動必停（DEC-37）**：後續任何階段（規劃、施工、測試、review）發現 `Goal.md` 的現況盤點或 `Spec.md` 依據的現況有誤、有新的補充，都屬本議題重點：停下受影響的工作，在對話提出並寫入待討論，決定後把最終結果記錄到主文件與 `Discussion.md`。
@@ -28,13 +28,11 @@
    4. 本議題先行，AUTO-22189 之後再 rebase 到本議題的成果上（DEC-14 修訂）；路徑排序規格見 `Spec.md` 第 1.6 節。
    5. 這台電腦的 `python` 是 Windows Store 空殼，不能用來改檔；Git Bash 的 `sed -i` 與 heredoc 會產生 LF，改完 `.md` 後執行 `unix2dos` 轉回 CRLF。
    6. 尚未 push；push 前先問人 remote 與分支。
+   7. repo 沒有 `.sfa` 範例專案，TEST-20 的專案檔需由人提供。
 
 ## 待討論
 
-1. **新增路徑的 tree 禁用範圍**
-   1. 問題：與三點校正同類的不一致。SPEC-8 把新增路徑歸 `FeaturePickActionBase`（`UsesPathSelection` 為假，整個 Action 期間禁用 tree），但 `Spec.md` 第 1.3 節第 1 項寫「新增路徑的選面與選線步驟」；現況只在 `SelectFaceAction`、`SelectWireAction` 執行時禁用，選帽型/管型自動產生的階段不禁用。影響 TEST-7 與 STEP-9。
-   2. 建議：比照三點校正，整個 Action 期間禁用 tree，修正第 1.3 節第 1 項；新增路徑的對象是零件，選路徑在此期間沒有作用。
-   3. 另一可行選項：維持只在選面、選線步驟禁用，把新增路徑改歸直接繼承 `EditActionBase` 並由宿主在子步驟啟停；取捨是要修訂 SPEC-8，且 tree 的禁用不再只由 `UsesPathSelection` 決定。
+無。
 
 ## DoD
 

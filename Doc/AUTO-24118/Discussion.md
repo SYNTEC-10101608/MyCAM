@@ -43,6 +43,7 @@
 | DEC-39 | `ContourCompensationCheck` 保留，碰到 Action 的案例移到新工具；UICheck 改認 `ActionDialogBase` |
 | DEC-40 | dialog 程式回填雙層保護（回填範圍＋控制項靜默設定），回填時機只有三種 |
 | DEC-41 | 「完成」按鈕列為共用按鈕文字 |
+| DEC-42 | 新增路徑整個 Action 期間禁用 tree |
 
 ## DEC-1 分割路徑的操作規格
 
@@ -221,3 +222,7 @@ AI 盤點一版合併規格，其中多選移動、置底、旗標插入按鈕�
 ## DEC-41 「完成」按鈕的共用文字
 
 盤點補充（DEC-37）：`ui-style.md` 規定共用按鈕文字以 `ThemedButton.CommonText` 指定並集中在 `CommonUI` 語系檔，`Spec.md` 原寫成各 dialog 各自新增「完成」字串，與規範衝突。**照 AI 建議：`CommonButtonText` 新增「完成」，按鈕為 `Primary`，`ui-style.md` 的共用文字清單加入「完成」。**不沿用「確定」，因為「確定」常帶有「套用」的意味，與「結束且保留最後狀態」不符。
+
+## DEC-42 新增路徑的 tree
+
+盤點補充（DEC-37）：SPEC-8 把新增路徑歸 `FeaturePickActionBase`（整個 Action 期間禁用 tree），`Spec.md` 第 1.3 節第 1 項卻寫「選面與選線步驟」；現況只在 `SelectFaceAction`、`SelectWireAction` 執行時禁用。**照 AI 建議：比照三點校正（DEC-32），整個 Action 期間禁用 tree；新增路徑的對象是零件，期間選路徑沒有作用。**
