@@ -284,13 +284,13 @@
 #### 以選中路徑為對象的 Action `STEP-7`
 
 1. 新增 `PathTargetActionBase`（選取模式、限制套用與還原、`OnTargetsChanged`/`OnTargetsCleared`、代表值狀態、`PathDataChanged`、不可選取提示）。
-2. 遷移引線、過切、空移、尺寸補償、位置補償、標準圖元、飛行切割、孔姿態與其 dialog：改繼承新基底、刪除取消還原與「確認」「取消」、加「完成」、參數事件即寫入並依四類寫入、回填經回填範圍；尺寸補償刪除非封閉檢查；刪除各自的 `CreateLockList`、`TryChangePath`、`PropertyChanged` 與 tree 設定。
+2. 遷移引線、過切、空移、尺寸補償、位置補償、標準圖元、飛行切割、孔姿態與其 dialog：改繼承新基底、刪除取消還原與「確認」「取消」、加「完成」、參數事件即寫入並依四類寫入、回填經回填範圍（`LockMSAxisDlg` 的自訂旗標改用回填範圍）；尺寸補償刪除非封閉檢查；刪除各自的 `CreateLockList`、`TryChangePath`、`PropertyChanged` 與 tree 設定。
 3. 把 `TestCompensationActionRejectsInvalidBatch` 移到 `EditorActionCheck`（TEST-11），自 `ContourCompensationCheck` 刪除；補 TEST-3、TEST-4、TEST-6、TEST-8 的對應案例。
 
 #### 編輯路徑點的 Action `STEP-8`
 
 1. 新增 `PointEditActionBase`（路徑點選取元件的建立、重建、銷毀與畫布不可點）。
-2. 遷移微連、R 角、輪廓編輯、飛邊姿態、分割路徑、起點、G 碼與其 dialog；起點、G 碼的單選/多選切換改用 `TrySwitchToSingle`、`SwitchToMulti`；飛邊姿態保留特例（SPEC-34）；`LockMSAxisDlg` 的自訂旗標改用回填範圍。
+2. 遷移微連、R 角、輪廓編輯、飛邊姿態、分割路徑、起點、G 碼與其 dialog；起點、G 碼的單選/多選切換改用 `TrySwitchToSingle`、`SwitchToMulti`；飛邊姿態保留特例（SPEC-34）。
 3. 補對應的 TEST-3、TEST-4、TEST-6、TEST-8 案例。
 
 #### 在 part 上選特徵的 Action `STEP-9`
