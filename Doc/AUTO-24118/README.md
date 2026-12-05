@@ -5,7 +5,7 @@
 | 分支 | `AUTO-24118_f_ActionHandshakeRefactor` |
 | 分支起點 | `3af58216`（RLS_0.50.0） |
 | 類型 | feature（重構，可接受規格與架構異動） |
-| 狀態 | 階段 8 程式實作（規劃審查已通過） |
+| 狀態 | 階段 8 程式實作（STEP-1～STEP-4 完成） |
 
 ## 文件
 
@@ -19,25 +19,28 @@
 
 ## 交接
 
-1. 目前階段：階段 8 施工中。規劃審查已通過（2026-12-05），含審查中對已審查規格的修改：DEC-32 補正、DEC-42（三點校正、新增路徑整個 Action 期間禁用 tree）、DEC-43～DEC-46（路徑清單異動改由 `DataManager` 單一事件回報，`Goal.md` REQ-14 與第 1.9 節、`Spec.md` 第 2.14 節與 SPEC-45 認知異動、SPEC-23 改寫）。STEP-1 完成：`Tools/EditorActionCheck` 的三件事都可行，隱藏桌面與可見桌面都通過，TEST-1～TEST-11 維持自動測試。施工中新增 DEC-47（測試工具以 `InternalsVisibleTo` 存取 MyCAM 內部型別，`Spec.md` SPEC-39 第 4 項、`Plan.md` STEP-2 第 5 項）。
-2. 下一步：STEP-1～STEP-4 已完成，`EditorActionCheck` 44 個案例全數通過；接續 STEP-5，依 STEP 順序施工。規劃審查通過後已審查的項目照做，重點對象清單的項目文件沒有共識時煞車。施工中新增 DEC-48（路徑選取不支援空白鍵切換顯示，SPEC-21、TEST-7 已修正）。
-   1. 過渡期：尚未遷移的 Action（以舊建構子建立，`EditActionBase.IsLegacy`）由 Editor 沿用舊流程：進入前停止共用選取、不設定 tree，由 Action 自己啟停選取；TEST-2、TEST-7 的「選取不變」只檢查已遷移的 Action（舊起點、分割路徑進入時會清空選取）。STEP-11 刪除舊機制時一併移除。
-   2. TEST-2 直接呼叫 Editor 的入口方法，不按按鈕。
-   3. 尚未遷移的 Action 不能空選取進入，入口以 `ValidateEntry( type, false, … )` 要求選取（RCorner、分割路徑、孔姿態沿用現況允許空選取）；遷移到 `PathTargetActionBase` 時改為 `true`。尺寸補償入口的「只支援封閉路徑」檢查保留到 STEP-7。
-   4. 自動換行時只處理本次新增或改寫的方法；不要對整個檔案套用換行（STEP-3 曾誤改，STEP-4 已還原）。
+1. 目前階段：階段 8 施工中，STEP-1～STEP-4 已完成（2026-12-05 規劃審查通過）。施工中新增 DEC-47（測試工具以 `InternalsVisibleTo` 存取 MyCAM 內部型別）、DEC-48（路徑選取沿用現況不支援空白鍵切換顯示），已反映到 `Spec.md`、`Plan.md`。`EditorActionCheck` 44 個案例、`ContourCompensationCheck`、UICheck 靜態檢查、Debug/Release 建置全數通過。
+2. 下一步：以 issue skill 從 STEP-5（路徑清單異動與選取）接續，依 STEP 順序施工到自我 review；已審查的項目照做，重點對象清單的項目文件沒有共識時煞車。
 3. 注意：
    1. 本議題整體屬於重點對象清單第 3 類（實作架構異動），`Spec.md` 第 2 節開頭統一聲明需人工確認。
-   2. **盤點異動必停（DEC-37）**：後續任何階段（規劃、施工、測試、review）發現 `Goal.md` 的現況盤點或 `Spec.md` 依據的現況有誤、有新的補充，都屬本議題重點：停下受影響的工作，在對話提出並寫入待討論，決定後把最終結果記錄到主文件與 `Discussion.md`。
-   3. worktree 的 `FCLTool.dll`、`PostTool.dll`、`Custom/` 已就緒。
-   4. 本議題先行，AUTO-22189 之後再 rebase 到本議題的成果上（DEC-14 修訂）；路徑排序規格見 `Spec.md` 第 1.6 節。
-   5. 這台電腦的 `python` 是 Windows Store 空殼，不能用來改檔；Git Bash 的 `sed -i` 與 heredoc 會產生 LF，改完 `.md` 後執行 `unix2dos` 轉回 CRLF。
-   6. 尚未 push；push 前先問人 remote 與分支。
-   7. TEST-20 為人工測試，專案檔由人自備；正式的測試專案檔列 TODO-5。
-   8. `EditorActionCheck` 的執行方式（`README.md` 於 STEP-12 補）：先 `Build.bat <組態>`，再以 MSBuild 建置 `Tools\EditorActionCheck\EditorActionCheck.csproj`，執行 `bin\<組態>\EditorActionCheck.exe`（`-Visible` 改在可見桌面）。工具以 `MyCAM\bin\<組態>` 為應用程式目錄載入 MyCAM，並自行把 `reference` 下的 OCCT 與 `libccd\bin`（`FCLTool.dll` 的相依）加入 PATH；輸出中的 `wglMakeCurrent() has failed` 是隱藏桌面無法繪圖的訊息，不影響結果。
+   2. **盤點異動必停（DEC-37）**：任何階段發現 `Goal.md` 的現況盤點或 `Spec.md` 依據的現況有誤或有新補充，停下受影響的工作，在對話提出並寫入待討論，決定後記錄到主文件與 `Discussion.md`。
+   3. 過渡期（STEP-11 刪除舊機制時一併移除）：
+      1. 以舊建構子建立的 Action（`EditActionBase.IsLegacy`）由 Editor 沿用舊流程：進入前停止共用選取、不設定 tree，由 Action 自己啟停選取；`CAMEditor.OnEditActionStart/End` 的 tree 禁用只作用於舊 Action。
+      2. 舊 Action 入口以 `ValidateEntry( type, false, … )` 要求選取（R 角、分割路徑、孔姿態沿用現況允許空選取）；遷移到 `PathTargetActionBase` 時改為 `true`。尺寸補償入口的「只支援封閉路徑」檢查保留到 STEP-7。
+      3. TEST-2、TEST-7 的「選取不變」只檢查已遷移的 Action（舊起點、分割路徑進入時會清空選取）；TEST-1 只檢查已遷移的 Action，`ArchitectureCases` 的 `TRANSITIONAL_SET` 於 STEP-11 清空。
+   4. 實作已定、可由人否決的細節：`ActionDialogBase.SetEditEnabled` 與入口的提示都顯示在 log 面板；入口驗證失敗時不再結束目前 Action（Spec「提示並不進入」）；`EditorActionCheck` 以 `MyCAM\bin\<組態>` 為應用程式目錄的 AppDomain 執行、UI 執行緒切到隱藏桌面，案例結束直接結束程序（關閉主視窗會跳存檔詢問）。
+   5. `EditorActionCheck` 的執行方式（`README.md` 於 STEP-12 補）：先 `Build.bat <組態>`，再以 MSBuild 建置 `Tools\EditorActionCheck\EditorActionCheck.csproj`，執行 `bin\<組態>\EditorActionCheck.exe`（`-Visible` 改在可見桌面）。工具自行把 `reference` 下的 OCCT 與 `libccd\bin`（`FCLTool.dll` 的相依）加入 PATH；輸出中的 `wglMakeCurrent() has failed` 不影響結果；stderr 的 `RUN` 行可找出卡住的案例。
+   6. 自動換行只處理本次新增或改寫的方法，不要對整個檔案套用（STEP-3 曾誤改，STEP-4 已還原）。
+   7. worktree 的 `FCLTool.dll`、`PostTool.dll`、`Custom/` 已就緒。這台電腦的 `python` 是 Windows Store 空殼；Git Bash 的 `sed -i`、heredoc、perl 改檔可能改成 LF，改完執行 `unix2dos`（`.cs` 加 `-m` 保留 BOM）；perl 處理中文時不要加 `-CSD`。
+   8. 本議題先行，AUTO-22189 之後再 rebase 到本議題的成果上（DEC-14 修訂）；TEST-20 為人工測試，專案檔由人自備（TODO-5）。
+   9. 尚未 push；push 前先問人 remote 與分支。
 
 ## 待討論
 
-無。
+1. **常駐指引第 1.3.3 項的措辭（規範異動，非本議題範圍）**
+   1. 問題：「每完成一段處理，簡述做了什麼」被 AI 誤讀為停點，規劃審查通過後仍在 STEP 之間停下詢問。
+   2. 建議：在 `.github/copilot-instructions.md` 第 1.3.3 項補「簡述後直接繼續，不等回覆」；屬重點對象清單第 1 類，另開議題或由人直接修改。
+   3. 另一可行選項：不改，依 `workflow/issue.md` 第 2 節第 3 項已足夠。
 
 ## DoD
 
