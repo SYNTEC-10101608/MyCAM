@@ -106,6 +106,18 @@ namespace EditorActionCheck
 		public int LogCount => Reflect.GetField<Panel>( MainForm, "m_pnlLog" ).Controls.Count;
 
 		/// <summary>
+		/// Texts of the messages shown on the log panel, oldest first.
+		/// </summary>
+		public List<string> GetLogTexts()
+		{
+			List<string> textList = new List<string>();
+			foreach( Control message in Reflect.GetField<Panel>( MainForm, "m_pnlLog" ).Controls ) {
+				textList.Add( message.Text );
+			}
+			return textList;
+		}
+
+		/// <summary>
 		/// Visible dialogs owned by the main window.
 		/// </summary>
 		public List<Form> GetOwnedDialogs()

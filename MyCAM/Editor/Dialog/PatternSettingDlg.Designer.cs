@@ -61,7 +61,7 @@
 			this.m_numPolygonCornerRadius = new CommonUI.Controls.DebouncedNumericUpDown();
 			this.m_lblPolygonRotateAngle = new CommonUI.Controls.ThemedLabel();
 			this.m_numPolygonRotatedAngle = new CommonUI.Controls.DebouncedNumericUpDown();
-			this.m_btnConfirm = new CommonUI.Controls.ThemedButton();
+			this.m_btnComplete = new CommonUI.Controls.ThemedButton();
 			this.m_pnlPathType.SuspendLayout();
 			this.m_pnlPatternParam.SuspendLayout();
 			this.m_pnlCircle.SuspendLayout();
@@ -426,23 +426,23 @@
 			this.m_numPolygonRotatedAngle.KeyDown += new System.Windows.Forms.KeyEventHandler(this.m_numPolygonRotatedAngle_KeyDown);
 			this.m_numPolygonRotatedAngle.Leave += new System.EventHandler(this.m_numPolygonRotatedAngle_Leave);
 			// 
-			// m_btnConfirm
+			// m_btnComplete
 			// 
-			this.m_btnConfirm.CommonText = CommonUI.Controls.CommonButtonText.Confirm;
-			this.m_btnConfirm.Kind = CommonUI.Controls.ButtonKind.Primary;
-			this.m_btnConfirm.Location = new System.Drawing.Point(288, 242);
-			this.m_btnConfirm.Name = "m_btnConfirm";
-			this.m_btnConfirm.Size = new System.Drawing.Size(80, 28);
-			this.m_btnConfirm.TabIndex = 2;
-			this.m_btnConfirm.Text = "確定";
-			this.m_btnConfirm.Click += new System.EventHandler(this.m_btnConfirm_Click);
+			this.m_btnComplete.CommonText = CommonUI.Controls.CommonButtonText.Complete;
+			this.m_btnComplete.Kind = CommonUI.Controls.ButtonKind.Primary;
+			this.m_btnComplete.Location = new System.Drawing.Point(288, 242);
+			this.m_btnComplete.Name = "m_btnComplete";
+			this.m_btnComplete.Size = new System.Drawing.Size(80, 28);
+			this.m_btnComplete.TabIndex = 2;
+			this.m_btnComplete.Text = "完成";
+			this.m_btnComplete.Click += new System.EventHandler(this.m_btnComplete_Click);
 			// 
 			// PatternSettingDlg
 			// 
 			this.ClientSize = new System.Drawing.Size(380, 282);
 			this.Controls.Add(this.m_pnlPathType);
 			this.Controls.Add(this.m_pnlPatternParam);
-			this.Controls.Add(this.m_btnConfirm);
+			this.Controls.Add(this.m_btnComplete);
 			this.Name = "PatternSettingDlg";
 			this.Text = "標準圖元設定";
 			this.m_pnlPathType.ResumeLayout(false);
@@ -508,6 +508,6 @@
 		private CommonUI.Controls.DebouncedNumericUpDown m_numPolygonCornerRadius;
 		private CommonUI.Controls.ThemedLabel m_lblPolygonRotateAngle;
 		private CommonUI.Controls.DebouncedNumericUpDown m_numPolygonRotatedAngle;
-		private CommonUI.Controls.ThemedButton m_btnConfirm;
+		private CommonUI.Controls.ThemedButton m_btnComplete;
 	}
 }

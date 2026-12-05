@@ -2,18 +2,12 @@
 using System.Collections.Generic;
 using System.Globalization;
 using System.IO;
-using System.Reflection;
 using System.Text.RegularExpressions;
-using System.Windows.Forms;
 using System.Xml;
 using System.Xml.Serialization;
-using MyCAM.App;
 using MyCAM.Data;
-using MyCAM.Editor;
 using MyCAM.FileManager;
-using MyCAM.Editor.Dialog;
 using MyCAM.Helper;
-using MyCAM.LogManager;
 using MyCAM.PathCache;
 using MyCAM.Post;
 using OCC.gp;
@@ -49,7 +43,6 @@ namespace ContourCompensationCheck
 				TestOpenContourArc();
 				TestStandardPatterns();
 				TestContourCacheCompensation();
-				TestCompensationActionRejectsInvalidBatch();
 				TestProjectSerialization();
 				TestNCOutput();
 				Console.WriteLine( "Contour compensation checks passed." );
@@ -933,185 +926,6 @@ namespace ContourCompensationCheck
 			radialCraft.NormalCompensatedDistance = 0;
 			if( radialCache.TrsfCADPointList.Count != radialPointList.Count ) {
 				throw new InvalidOperationException( "The contour cache did not recover after an invalid result." );
-			}
-		}
-
-		private static void TestCompensationActionRejectsInvalidBatch()
-		{
-			DataManager manager = CreateDataManager();
-			double[,] coordinates = { { 0, 0 }, { 4, 0 }, { 4, 4 }, { 0, 4 } };
-			double[,] tangents = { { 1, 0 }, { 0, 1 }, { -1, 0 }, { 0, -1 } };
-			List<CADPoint> pointList = new List<CADPoint>();
-			for( int i = 0; i < 4; i++ ) {
-				pointList.Add( CreatePlanarPoint(
-					new gp_Pnt( coordinates[ i, 0 ], coordinates[ i, 1 ], 0 ), tangents, i ) );
-			}
-			CraftData firstCraft = new CraftData();
-			CraftData secondCraft = new CraftData();
-			firstCraft.NormalCompensatedDistance = 1;
-			secondCraft.NormalCompensatedDistance = 1;
-			ContourGeomData geomData = new ContourGeomData( pointList, new Dictionary<CADPoint, CADPoint>(), true );
-			Dictionary<string, IObject> objectMap = manager.ObjectMap;
-			ContourPathObject firstPath = new ContourPathObject( "first", null, geomData, firstCraft );
-			objectMap.Add( "first", firstPath );
-			objectMap.Add( "missing", new ContourPathObject( "missing", null, geomData, secondCraft ) );
-
-			PathCompensationAction action = new PathCompensationAction(
-				manager, new List<string> { "first", "missing" } );
-			objectMap.Remove( "missing" );
-
-			// the logger has no setter, so the field is replaced to read the log from a panel
-			FieldInfo loggerField = typeof( MyApp ).GetField( "m_Logger", BindingFlags.Static | BindingFlags.NonPublic );
-			object previousLogger = loggerField.GetValue( null );
-			using( Panel panel = new Panel() ) {
-				try {
-					loggerField.SetValue( null, new LogHandler( panel ) );
-					MethodInfo validate = typeof( PathCompensationAction ).GetMethod(
-						"IsGeomConstraintExceedsLimit", BindingFlags.Instance | BindingFlags.NonPublic );
-					PathCompensateDlg.CompensationData candidate = new PathCompensateDlg.CompensationData {
-						NormalIncrement = 1
-					};
-					bool isRejected = (bool)validate.Invoke( action, new object[] { candidate } );
-					if( !isRejected || panel.Controls.Count != 1
-						|| !panel.Controls[ 0 ].Text.Contains( "missing" )
-						|| firstCraft.NormalCompensatedDistance != 1 || secondCraft.NormalCompensatedDistance != 1 ) {
-						throw new InvalidOperationException( "Missing geometry was not logged and rejected as a batch." );
-					}
-
-					ContourGeomData sizeContourGeomData = new ContourGeomData(
-						CreatePlanarCirclePoints(), new Dictionary<CADPoint, CADPoint>(), true );
-					ContourPathObject sizeContourPath = new ContourPathObject(
-						"missing", null, sizeContourGeomData, secondCraft );
-					objectMap.Add( "missing", sizeContourPath );
-					candidate.ResetSize = true;
-					candidate.ResetNormal = true;
-					candidate.SizeIncrement = -6;
-					candidate.NormalIncrement = 0;
-					isRejected = (bool)validate.Invoke( action, new object[] { candidate } );
-					if( isRejected || panel.Controls.Count != 1
-						|| firstCraft.NormalCompensatedDistance != 1 || secondCraft.NormalCompensatedDistance != 1 ) {
-						throw new InvalidOperationException( "Legacy size compensation was rejected." );
-					}
-
-					objectMap.Remove( "missing" );
-					ContourGeomData radialGeomData = new ContourGeomData(
-						CreateRadialPoints(), new Dictionary<CADPoint, CADPoint>(), true );
-					ContourPathObject radialPath = new ContourPathObject( "missing", null, radialGeomData, secondCraft );
-					objectMap.Add( "missing", radialPath );
-					gp_Pnt firstPoint = firstPath.ContourCache.TrsfCADPointList[ 0 ].Point;
-					gp_Pnt radialPoint = radialPath.ContourCache.TrsfCADPointList[ 0 ].Point;
-					candidate.ResetSize = true;
-					candidate.ResetNormal = false;
-					candidate.NormalIncrement = -7;
-					isRejected = (bool)validate.Invoke( action, new object[] { candidate } );
-					if( !isRejected || panel.Controls.Count != 2
-						|| firstCraft.NormalCompensatedDistance != 1 || secondCraft.NormalCompensatedDistance != 1
-						|| firstPath.ContourCache.TrsfCADPointList[ 0 ].Point.Distance( firstPoint ) > 1e-7
-						|| radialPath.ContourCache.TrsfCADPointList[ 0 ].Point.Distance( radialPoint ) > 1e-7 ) {
-						throw new InvalidOperationException( "Collapsed compensation was not logged and rejected as a batch." );
-					}
-					TestUnsupportedStandardPatternRejection(
-						manager, objectMap, geomData, firstCraft, secondCraft, panel );
-				}
-				finally {
-					loggerField.SetValue( null, previousLogger );
-				}
-			}
-		}
-
-		private static void TestUnsupportedStandardPatternRejection(
-			DataManager manager, Dictionary<string, IObject> objectMap, ContourGeomData geomData,
-			CraftData firstCraft, CraftData secondCraft, Panel panel )
-		{
-			CircleGeomData circle = new CircleGeomData(
-				new gp_Ax1( new gp_Pnt( 0, 0, 0 ), new gp_Dir( 0, 0, 1 ) ), 10, 0, false );
-			ContourPathObject contour = new ContourPathObject( "pattern", null, geomData, secondCraft );
-			CirclePathObject pattern = new CirclePathObject( "pattern", circle, secondCraft, contour );
-			objectMap.Add( "pattern", pattern );
-
-			// the action wires its dialog in Start, which needs the main window; the wiring is repeated here
-			Type actionType = typeof( PathCompensationAction );
-			PathCompensationAction action = new PathCompensationAction(
-				manager, new List<string> { "first", "pattern" } );
-			Type dialogType = typeof( PathCompensateDlg );
-			using( PathCompensateDlg dialog = new PathCompensateDlg() ) {
-				FieldInfo dialogField = actionType.GetField( "m_Dlg", BindingFlags.Instance | BindingFlags.NonPublic );
-				dialogField.SetValue( action, dialog );
-				dialog.IsGeomConstraintExceedsLimit =
-					CreateActionDelegate<Func<PathCompensateDlg.CompensationData, bool>>(
-						action, "IsGeomConstraintExceedsLimit" );
-				dialog.Preview = CreateActionDelegate<Action<PathCompensateDlg.CompensationData>>(
-					action, "PreviewCompensatedDist" );
-				dialog.Confirm = CreateActionDelegate<Action<PathCompensateDlg.CompensationData>>(
-					action, "ConfirmCompensatedDist" );
-				NumericUpDown sizeInput = (NumericUpDown)dialogType.GetField(
-					"m_numCompensate", BindingFlags.Instance | BindingFlags.NonPublic ).GetValue( dialog );
-				NumericUpDown normalInput = (NumericUpDown)dialogType.GetField(
-					"m_numNormalCompensate", BindingFlags.Instance | BindingFlags.NonPublic ).GetValue( dialog );
-				MethodInfo preview = dialogType.GetMethod( "PreviewValues", BindingFlags.Instance | BindingFlags.NonPublic );
-				MethodInfo confirm = dialogType.GetMethod(
-					"m_btnConfirm_Click", BindingFlags.Instance | BindingFlags.NonPublic );
-				int nPreviousLogs = panel.Controls.Count;
-
-				sizeInput.Value = 0.25m;
-				normalInput.Value = 1;
-				preview.Invoke( dialog, null );
-				if( panel.Controls.Count != nPreviousLogs
-					|| firstCraft.CompensatedDistance != 0.25 || secondCraft.CompensatedDistance != 0.25
-					|| firstCraft.NormalCompensatedDistance != 2 || secondCraft.NormalCompensatedDistance != 2 ) {
-					throw new InvalidOperationException( "A supported pattern preview was not applied to the batch." );
-				}
-
-				// The production factory cannot create an unsupported standard pattern, so inject one after setup.
-				typeof( StdPatternObjectBase ).GetField( "m_GeomData", BindingFlags.Instance | BindingFlags.NonPublic )
-					.SetValue( pattern, new UnsupportedStandardPatternGeomData() );
-				sizeInput.Value = 0.5m;
-				normalInput.Value = 2;
-				preview.Invoke( dialog, null );
-				CheckUnsupportedPatternRejection(
-					panel, nPreviousLogs + 1, dialog, sizeInput, normalInput, firstCraft, secondCraft );
-
-				sizeInput.Value = 0.75m;
-				normalInput.Value = 3;
-				confirm.Invoke( dialog, new object[] { null, EventArgs.Empty } );
-				CheckUnsupportedPatternRejection(
-					panel, nPreviousLogs + 2, dialog, sizeInput, normalInput, firstCraft, secondCraft );
-				dialogField.SetValue( action, null );
-			}
-		}
-
-		// the action's dialog handlers are private
-		private static T CreateActionDelegate<T>( PathCompensationAction action, string szMethodName ) where T : Delegate
-		{
-			MethodInfo method = typeof( PathCompensationAction ).GetMethod(
-				szMethodName, BindingFlags.Instance | BindingFlags.NonPublic );
-			return (T)Delegate.CreateDelegate( typeof( T ), action, method );
-		}
-
-		private static void CheckUnsupportedPatternRejection(
-			Panel panel, int nExpectedLogs, Form dialog, NumericUpDown sizeInput, NumericUpDown normalInput,
-			CraftData firstCraft, CraftData secondCraft )
-		{
-			if( panel.Controls.Count != nExpectedLogs ) {
-				throw new InvalidOperationException( "Unsupported geometry did not produce the expected warning." );
-			}
-			Control logEntry = panel.Controls[ nExpectedLogs - 1 ];
-			PropertyInfo role = logEntry.GetType().GetProperty( "Role" );
-			if( role == null || role.GetValue( logEntry ).ToString() != "Warning" || !logEntry.Text.Contains( "pattern" )
-				|| dialog.IsDisposed || sizeInput.Value != 0.25m || normalInput.Value != 1
-				|| firstCraft.CompensatedDistance != 0.25 || secondCraft.CompensatedDistance != 0.25
-				|| firstCraft.NormalCompensatedDistance != 2 || secondCraft.NormalCompensatedDistance != 2 ) {
-				throw new InvalidOperationException( "Unsupported geometry was not logged and rejected as a batch." );
-			}
-		}
-
-		private sealed class UnsupportedStandardPatternGeomData : StdPatternGeomDataBase
-		{
-			public override PathType PathType => PathType.Circle;
-
-			public override IGeomData Clone()
-			{
-				return new UnsupportedStandardPatternGeomData();
 			}
 		}
 

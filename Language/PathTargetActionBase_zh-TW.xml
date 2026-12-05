@@ -1,0 +1,5 @@
+﻿<?xml version="1.0" encoding="utf-8"?>
+<ResMap>
+	<Message ID="PleaseSelectPath" Content="[操作提醒]請選擇路徑" />
+	<Message ID="PathCannotSelect" Content="[操作提醒]選取的路徑不支援此功能" />
+</ResMap>

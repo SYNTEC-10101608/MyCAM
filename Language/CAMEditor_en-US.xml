@@ -4,7 +4,6 @@
 	<Message ID="PleaseSelectFace" Content="[Action Reminder] Please select a face first" />
 	<Message ID="NoClosedBoundaryFound" Content="[Action Reminder] No closed boundary found" />
 	<Message ID="UnsupportedPath" Content="[Action Reminder] The selected toolpaths are not supported by this function" />
-	<Message ID="OnlyClosedPathsSupported" Content="[Action Reminder] This operation requires closed paths" />
 	<Message ID="PleaseSelectPath" Content="[Action Reminder] Please select a toolpath first" />
 	<Message ID="OnlySinglePathEdit" Content="[Action Reminder] Only one toolpath can be selected for editing" />
 	<Message ID="AutoOptimizeIKDone" Content="[Operation Complete] Completed automatic optimization of starting point rotation axis" />

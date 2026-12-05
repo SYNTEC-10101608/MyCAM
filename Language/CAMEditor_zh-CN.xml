@@ -4,7 +4,6 @@
 	<Message ID="PleaseSelectFace" Content="[操作提醒]请先选择面" />
 	<Message ID="NoClosedBoundaryFound" Content="[操作提醒]找不到封闭边界" />
 	<Message ID="UnsupportedPath" Content="[操作提醒]选中的路径不支援此功能" />
-	<Message ID="OnlyClosedPathsSupported" Content="[操作提醒]此操作仅支持封闭路径" />
 	<Message ID="PleaseSelectPath" Content="[操作提醒]请先选择路径" />
 	<Message ID="OnlySinglePathEdit" Content="[操作提醒]只能选择一个路径进行编辑" />
 	<Message ID="AutoOptimizeIKDone" Content="[操作完成]已完成起点旋转轴自动优化" />

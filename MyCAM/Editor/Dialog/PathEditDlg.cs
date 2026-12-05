@@ -2,7 +2,7 @@
 
 namespace MyCAM.Editor.Dialog
 {
-	public partial class PathEditDlg : EditDialogBase<PathEditData>
+	public partial class PathEditDlg : ActionDialogBase
 	{
 		public PathEditDlg()
 		{
@@ -10,6 +10,32 @@ namespace MyCAM.Editor.Dialog
 			ApplyLanguage();
 			m_LanguageManager = new LanguageManager.LanguageManager( "PathEditDlg" );
 			InitRefCoordTypeItems();
+			Initialization();
+		}
+
+		/// <summary>
+		/// The user changed the offsets or the reference coordinate; the offsets are increments.
+		/// </summary>
+		public event Action<PathEditData> ParamChanged;
+
+		/// <summary>
+		/// The user asked to drop the offsets the targets have, starting the increments from zero.
+		/// </summary>
+		public event Action<PathEditData> ResetRequested;
+
+		/// <summary>
+		/// The reference coordinate the offsets are given in.
+		/// </summary>
+		public RefCoordinateType RefCoordinateType => m_RefCoordinateType;
+
+		/// <summary>
+		/// Start the increments from zero without raising <see cref="ParamChanged"/>.
+		/// </summary>
+		public void ClearOffsets()
+		{
+			using( BeginFill() ) {
+				ClearValues();
+			}
 		}
 
 		// the items are localized at runtime
@@ -25,9 +51,6 @@ namespace MyCAM.Editor.Dialog
 
 		void Initialization()
 		{
-			// initialize reference coordinate type combo box
-			m_cmbRefCoordType.SelectedIndex = 0;
-
 			// initialize numeric up down controls
 			m_numX.Maximum = decimal.MaxValue;
 			m_numX.Minimum = decimal.MinValue;
@@ -41,16 +64,6 @@ namespace MyCAM.Editor.Dialog
 			m_numZ.Minimum = decimal.MinValue;
 			m_numZ.DecimalPlaces = 3;
 			m_numZ.Increment = 0.25m;
-
-			// Trigger initial preview to display coordinate system
-			GetValuesOfControls();
-			m_PathEditData = new PathEditData( m_RefCoordinateType, m_XOffset, m_YOffset, m_ZOffset );
-			RaisePreview( m_PathEditData );
-		}
-
-		void PathEditDlg_Shown( object sender, EventArgs e )
-		{
-			Initialization();
 		}
 
 		public void SetTotaloffset( double? x, double? y, double? z )
@@ -71,8 +84,7 @@ namespace MyCAM.Editor.Dialog
 					break;
 			}
 			GetValuesOfControls();
-			m_PathEditData = new PathEditData( m_RefCoordinateType, m_XOffset, m_YOffset, m_ZOffset );
-			RaisePreview( m_PathEditData );
+			RaiseParamChanged();
 		}
 
 		void m_numX_DebouncedValueChanged( object sender, EventArgs e )
@@ -81,8 +93,7 @@ namespace MyCAM.Editor.Dialog
 				return;
 			}
 			GetValuesOfControls();
-			m_PathEditData = new PathEditData( m_RefCoordinateType, m_XOffset, m_YOffset, m_ZOffset );
-			RaisePreview( m_PathEditData );
+			RaiseParamChanged();
 		}
 
 		void m_numY_DebouncedValueChanged( object sender, EventArgs e )
@@ -91,8 +102,7 @@ namespace MyCAM.Editor.Dialog
 				return;
 			}
 			GetValuesOfControls();
-			m_PathEditData = new PathEditData( m_RefCoordinateType, m_XOffset, m_YOffset, m_ZOffset );
-			RaisePreview( m_PathEditData );
+			RaiseParamChanged();
 		}
 
 		void m_numZ_DebouncedValueChanged( object sender, EventArgs e )
@@ -101,29 +111,34 @@ namespace MyCAM.Editor.Dialog
 				return;
 			}
 			GetValuesOfControls();
-			m_PathEditData = new PathEditData( m_RefCoordinateType, m_XOffset, m_YOffset, m_ZOffset );
-			RaisePreview( m_PathEditData );
+			RaiseParamChanged();
 		}
 
 		void m_btnClear_Click( object sender, EventArgs e )
 		{
 			ClearValues();
-			m_PathEditData = new PathEditData( m_RefCoordinateType, m_XOffset, m_YOffset, m_ZOffset );
-			RaisePreview( m_PathEditData );
+			RaiseParamChanged();
 		}
 
 		void m_btnReset_Click( object sender, EventArgs e )
 		{
 			ClearValues();
-			m_PathEditData = new PathEditData( m_RefCoordinateType, m_XOffset, m_YOffset, m_ZOffset );
-			RaiseReset( m_PathEditData );
+			RaiseToAction( () => ResetRequested?.Invoke( GetParam() ) );
 		}
 
-		void m_btnConfirm_Click( object sender, EventArgs e )
+		void m_btnComplete_Click( object sender, EventArgs e )
 		{
-			GetValuesOfControls();
-			m_PathEditData = new PathEditData( m_RefCoordinateType, m_XOffset, m_YOffset, m_ZOffset );
-			RaiseConfirm( m_PathEditData );
+			RequestClose();
+		}
+
+		void RaiseParamChanged()
+		{
+			RaiseToAction( () => ParamChanged?.Invoke( GetParam() ) );
+		}
+
+		PathEditData GetParam()
+		{
+			return new PathEditData( m_RefCoordinateType, m_XOffset, m_YOffset, m_ZOffset );
 		}
 
 		void GetValuesOfControls()
@@ -138,16 +153,15 @@ namespace MyCAM.Editor.Dialog
 			m_XOffset = 0;
 			m_YOffset = 0;
 			m_ZOffset = 0;
-			m_numX.Value = 0;
-			m_numY.Value = 0;
-			m_numZ.Value = 0;
+			m_numX.SilentSetValue = 0;
+			m_numY.SilentSetValue = 0;
+			m_numZ.SilentSetValue = 0;
 		}
 
 		RefCoordinateType m_RefCoordinateType;
 		double m_XOffset = 0;
 		double m_YOffset = 0;
 		double m_ZOffset = 0;
-		PathEditData m_PathEditData = new PathEditData();
 		readonly LanguageManager.LanguageManager m_LanguageManager;
 
 		const string REF_COORD_TYPE_LOCAL = "區域座標系";

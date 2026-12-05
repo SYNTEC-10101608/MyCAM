@@ -126,7 +126,7 @@ namespace EditorActionCheck
 			LeadAction action = driver.CurrentCAMAction as LeadAction;
 			CaseList.Check( action != null && action.ActionType == EditActionType.SetLead,
 				"current action is " + driver.CurrentCAMAction.GetType().Name );
-			Form dialog = Reflect.GetField<Form>( action, "m_LeadDialog" );
+			Form dialog = Reflect.GetField<Form>( action, "m_Dlg" );
 			CaseList.Check( dialog != null && dialog.Visible, "the lead dialog is not shown" );
 			CaseList.Check( dialog.Owner == driver.MainForm, "the lead dialog is not owned by the main window" );
 

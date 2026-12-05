@@ -4,66 +4,50 @@ using MyCAM.Data;
 
 namespace MyCAM.Editor
 {
-	public partial class TraverseDlg : EditDialogBase<TraverseData>
+	public partial class TraverseDlg : ActionDialogBase
 	{
-		public TraverseDlg( TraverseData data )
+		public TraverseDlg()
 		{
 			InitializeComponent();
 			ApplyLanguage();
-			InitializeControlAndFieldValue( data );
-			UpdateFollowSafeDistanceRange();
-			m_numCutDownDistance.ValueChanged += m_numCutDownDistance_ValueChanged;
-		}
-
-		void InitializeControlAndFieldValue( TraverseData Data )
-		{
 			m_rdoFrogLeap.Tag = TraverseData.TraverseType.FrogLeap;
 			m_rdoSafePlane.Tag = TraverseData.TraverseType.SafePlane;
 			m_rdoSafeCylinder.Tag = TraverseData.TraverseType.SafeCylinder;
 			m_rdoSafeSphere.Tag = TraverseData.TraverseType.SafeSphere;
-
 			SetNumericUpDownRange();
-			if( Data == null ) {
-				m_numCutDownDistance.Value = (decimal)m_CutDownDistance;
-				m_numFollowSafeDistance.Value = (decimal)m_FollowSafeDistance;
-				m_numLiftUpDistance.Value = (decimal)m_LifUpDistance;
+			m_numCutDownDistance.ValueChanged += m_numCutDownDistance_ValueChanged;
 
-				m_rdoFrogLeap.Checked = (TraverseData.TraverseType)m_rdoFrogLeap.Tag == m_TraverseMode;
-				m_rdoSafePlane.Checked = (TraverseData.TraverseType)m_rdoSafePlane.Tag == m_TraverseMode;
-				m_rdoSafeCylinder.Checked = (TraverseData.TraverseType)m_rdoSafeCylinder.Tag == m_TraverseMode;
-				m_rdoSafeSphere.Checked = (TraverseData.TraverseType)m_rdoSafeSphere.Tag == m_TraverseMode;
+			// only the panel of the selected mode is shown, also before the action fills the targets' values
+			SetParam( new TraverseData() );
+		}
 
-				m_numFrogLeapDistance.Value = (decimal)m_FrogLeapDistance;
-				m_numSafePlaneDistance.Value = (decimal)m_SafePlaneDistance;
-				m_numSafeCylinderRadius.Value = (decimal)m_SafeCylinderRadius;
-				m_numSafeSphereRadius.Value = (decimal)m_SafeSphereRadius;
-				return;
+		/// <summary>
+		/// The user changed a parameter; carries the whole parameter set shown.
+		/// </summary>
+		public event Action<TraverseData> ParamChanged;
+
+		/// <summary>
+		/// Show the traverse of the targets without raising <see cref="ParamChanged"/>.
+		/// </summary>
+		public void SetParam( TraverseData data )
+		{
+			using( BeginFill() ) {
+				// the cut down distance limits the follow safe distance, so it goes first
+				m_numCutDownDistance.SilentSetValue = (decimal)data.CutDownDistance;
+				m_numFollowSafeDistance.SilentSetValue =
+					Math.Min( (decimal)data.FollowSafeDistance, m_numFollowSafeDistance.Maximum );
+				m_numLiftUpDistance.SilentSetValue = (decimal)data.LiftUpDistance;
+
+				m_rdoFrogLeap.Checked = (TraverseData.TraverseType)m_rdoFrogLeap.Tag == data.TraverseMode;
+				m_rdoSafePlane.Checked = (TraverseData.TraverseType)m_rdoSafePlane.Tag == data.TraverseMode;
+				m_rdoSafeCylinder.Checked = (TraverseData.TraverseType)m_rdoSafeCylinder.Tag == data.TraverseMode;
+				m_rdoSafeSphere.Checked = (TraverseData.TraverseType)m_rdoSafeSphere.Tag == data.TraverseMode;
+
+				m_numFrogLeapDistance.SilentSetValue = (decimal)data.FrogLeapDistance;
+				m_numSafePlaneDistance.SilentSetValue = (decimal)data.SafePlaneDistance;
+				m_numSafeCylinderRadius.SilentSetValue = (decimal)data.SafeCylinderRadius;
+				m_numSafeSphereRadius.SilentSetValue = (decimal)data.SafeSphereRadius;
 			}
-
-			// set control value
-			m_numCutDownDistance.Value = (decimal)Data.CutDownDistance;
-			m_numFollowSafeDistance.Value = (decimal)Data.FollowSafeDistance;
-			m_numLiftUpDistance.Value = (decimal)Data.LiftUpDistance;
-
-			m_rdoFrogLeap.Checked = (TraverseData.TraverseType)m_rdoFrogLeap.Tag == Data.TraverseMode;
-			m_rdoSafePlane.Checked = (TraverseData.TraverseType)m_rdoSafePlane.Tag == Data.TraverseMode;
-			m_rdoSafeCylinder.Checked = (TraverseData.TraverseType)m_rdoSafeCylinder.Tag == Data.TraverseMode;
-			m_rdoSafeSphere.Checked = (TraverseData.TraverseType)m_rdoSafeSphere.Tag == Data.TraverseMode;
-
-			m_numFrogLeapDistance.Value = (decimal)Data.FrogLeapDistance;
-			m_numSafePlaneDistance.Value = (decimal)Data.SafePlaneDistance;
-			m_numSafeCylinderRadius.Value = (decimal)Data.SafeCylinderRadius;
-			m_numSafeSphereRadius.Value = (decimal)Data.SafeSphereRadius;
-
-			// set field value
-			m_CutDownDistance = Data.CutDownDistance;
-			m_FollowSafeDistance = Data.FollowSafeDistance;
-			m_LifUpDistance = Data.LiftUpDistance;
-			m_TraverseMode = Data.TraverseMode;
-			m_FrogLeapDistance = Data.FrogLeapDistance;
-			m_SafePlaneDistance = Data.SafePlaneDistance;
-			m_SafeCylinderRadius = Data.SafeCylinderRadius;
-			m_SafeSphereRadius = Data.SafeSphereRadius;
 		}
 
 		void SetNumericUpDownRange()
@@ -84,27 +68,19 @@ namespace MyCAM.Editor
 			m_numSafeSphereRadius.Minimum = 0;
 		}
 
-		protected override void OnShown( EventArgs e )
-		{
-			base.OnShown( e );
-			RaisePreview( new TraverseData( m_LifUpDistance, m_CutDownDistance, m_FollowSafeDistance,
-				m_TraverseMode, m_FrogLeapDistance, m_SafePlaneDistance, m_SafeCylinderRadius, m_SafeSphereRadius ) );
-		}
-
 		void TraverseMode_CheckChanged( object sender, EventArgs e )
 		{
 			RadioButton rbtn = sender as RadioButton;
-
-			if( rbtn != null && rbtn.Checked ) {
-				m_pnlFrogLeap.Visible = m_rdoFrogLeap.Checked;
-				m_pnlSafePlane.Visible = m_rdoSafePlane.Checked;
-				m_pnlSafeCylinder.Visible = m_rdoSafeCylinder.Checked;
-				m_pnlSafeSphere.Visible = m_rdoSafeSphere.Checked;
-
-				m_TraverseMode = (TraverseData.TraverseType)rbtn.Tag;
-				RaisePreview( new TraverseData( m_LifUpDistance, m_CutDownDistance, m_FollowSafeDistance,
-					m_TraverseMode, m_FrogLeapDistance, m_SafePlaneDistance, m_SafeCylinderRadius, m_SafeSphereRadius ) );
+			if( rbtn == null || rbtn.Checked == false ) {
+				return;
 			}
+
+			// the panel of the mode is shown also when the mode is filled from data
+			m_pnlFrogLeap.Visible = m_rdoFrogLeap.Checked;
+			m_pnlSafePlane.Visible = m_rdoSafePlane.Checked;
+			m_pnlSafeCylinder.Visible = m_rdoSafeCylinder.Checked;
+			m_pnlSafeSphere.Visible = m_rdoSafeSphere.Checked;
+			RaiseParamChanged();
 		}
 
 		void UpdateFollowSafeDistanceRange()
@@ -112,8 +88,6 @@ namespace MyCAM.Editor
 			decimal maximum = m_numCutDownDistance.Value;
 			m_numFollowSafeDistance.SilentSetValue = Math.Min( m_numFollowSafeDistance.Value, maximum );
 			m_numFollowSafeDistance.Maximum = maximum;
-			m_CutDownDistance = (double)maximum;
-			m_FollowSafeDistance = (double)m_numFollowSafeDistance.Value;
 		}
 
 		void m_numCutDownDistance_ValueChanged( object sender, EventArgs e )
@@ -123,76 +97,72 @@ namespace MyCAM.Editor
 
 		void m_numCutDownDistance_DebouncedValueChanged( object sender, EventArgs e )
 		{
-			m_CutDownDistance = (double)m_numCutDownDistance.Value;
-			RaisePreview( new TraverseData( m_LifUpDistance, m_CutDownDistance, m_FollowSafeDistance,
-				m_TraverseMode, m_FrogLeapDistance, m_SafePlaneDistance, m_SafeCylinderRadius, m_SafeSphereRadius ) );
+			RaiseParamChanged();
 		}
 
 		void m_numFollowSafeDistance_DebouncedValueChanged( object sender, EventArgs e )
 		{
-			m_FollowSafeDistance = (double)m_numFollowSafeDistance.Value;
-			RaisePreview( new TraverseData( m_LifUpDistance, m_CutDownDistance, m_FollowSafeDistance,
-				m_TraverseMode, m_FrogLeapDistance, m_SafePlaneDistance, m_SafeCylinderRadius, m_SafeSphereRadius ) );
+			RaiseParamChanged();
 		}
 
 		void m_numLiftUpDistance_DebouncedValueChanged( object sender, EventArgs e )
 		{
-			m_LifUpDistance = (double)m_numLiftUpDistance.Value;
-			RaisePreview( new TraverseData( m_LifUpDistance, m_CutDownDistance, m_FollowSafeDistance,
-				m_TraverseMode, m_FrogLeapDistance, m_SafePlaneDistance, m_SafeCylinderRadius, m_SafeSphereRadius ) );
+			RaiseParamChanged();
 		}
 
 		void m_numFrogLeapDistance_DebouncedValueChanged( object sender, EventArgs e )
 		{
-			m_FrogLeapDistance = (double)m_numFrogLeapDistance.Value;
-			RaisePreview( new TraverseData( m_LifUpDistance, m_CutDownDistance, m_FollowSafeDistance,
-				m_TraverseMode, m_FrogLeapDistance, m_SafePlaneDistance, m_SafeCylinderRadius, m_SafeSphereRadius ) );
+			RaiseParamChanged();
 		}
 
 		void m_numSafePlaneDistance_DebouncedValueChanged( object sender, EventArgs e )
 		{
-			m_SafePlaneDistance = (double)m_numSafePlaneDistance.Value;
-			RaisePreview( new TraverseData( m_LifUpDistance, m_CutDownDistance, m_FollowSafeDistance,
-				m_TraverseMode, m_FrogLeapDistance, m_SafePlaneDistance, m_SafeCylinderRadius, m_SafeSphereRadius ) );
+			RaiseParamChanged();
 		}
+
 		void m_numSafeCylinderRadius_DebouncedValueChanged( object sender, EventArgs e )
 		{
-			m_SafeCylinderRadius = (double)m_numSafeCylinderRadius.Value;
-			RaisePreview( new TraverseData( m_LifUpDistance, m_CutDownDistance, m_FollowSafeDistance,
-				m_TraverseMode, m_FrogLeapDistance, m_SafePlaneDistance, m_SafeCylinderRadius, m_SafeSphereRadius ) );
+			RaiseParamChanged();
 		}
+
 		void m_numSafeSphereRadius_DebouncedValueChanged( object sender, EventArgs e )
 		{
-			m_SafeSphereRadius = (double)m_numSafeSphereRadius.Value;
-			RaisePreview( new TraverseData( m_LifUpDistance, m_CutDownDistance, m_FollowSafeDistance,
-				m_TraverseMode, m_FrogLeapDistance, m_SafePlaneDistance, m_SafeCylinderRadius, m_SafeSphereRadius ) );
+			RaiseParamChanged();
 		}
 
-		void m_btnConfirm_Click( object sender, EventArgs e )
+		void m_btnComplete_Click( object sender, EventArgs e )
 		{
-			GetValuesOfControls();
-			RaiseConfirm( new TraverseData( m_LifUpDistance, m_CutDownDistance, m_FollowSafeDistance,
-				m_TraverseMode, m_FrogLeapDistance, m_SafePlaneDistance, m_SafeCylinderRadius, m_SafeSphereRadius ) );
+			RequestClose();
 		}
 
-		void GetValuesOfControls()
+		void RaiseParamChanged()
+		{
+			RaiseToAction( () => ParamChanged?.Invoke( GetParam() ) );
+		}
+
+		TraverseData GetParam()
 		{
 			UpdateFollowSafeDistanceRange();
-			m_LifUpDistance = (double)m_numLiftUpDistance.Value;
-			m_FrogLeapDistance = (double)m_numFrogLeapDistance.Value;
-			m_SafePlaneDistance = (double)m_numSafePlaneDistance.Value;
-			m_SafeCylinderRadius = (double)m_numSafeCylinderRadius.Value;
-			m_SafeSphereRadius = (double)m_numSafeSphereRadius.Value;
+			return new TraverseData( (double)m_numLiftUpDistance.Value, (double)m_numCutDownDistance.Value,
+				(double)m_numFollowSafeDistance.Value, GetTraverseMode(), (double)m_numFrogLeapDistance.Value,
+				(double)m_numSafePlaneDistance.Value, (double)m_numSafeCylinderRadius.Value,
+				(double)m_numSafeSphereRadius.Value );
 		}
 
-		double m_CutDownDistance = TraverseData.CUT_DOWN_DISTANCE;
-		double m_FollowSafeDistance = TraverseData.FOLLOW_SAFE_DISTANCE;
-		double m_LifUpDistance = TraverseData.LIFT_UP_DISTANCE;
-		TraverseData.TraverseType m_TraverseMode = TraverseData.TRAVERSE_MODE;
-		double m_FrogLeapDistance = TraverseData.FROG_LEAP_DISTANCE;
-		double m_SafePlaneDistance = TraverseData.SAFE_PLANE_DISTANCE;
-		double m_SafeCylinderRadius = TraverseData.SAFE_CYLINDER_RADIUS;
-		double m_SafeSphereRadius = TraverseData.SAFE_SPHERE_RADIUS;
-
+		TraverseData.TraverseType GetTraverseMode()
+		{
+			if( m_rdoSafePlane.Checked ) {
+				return TraverseData.TraverseType.SafePlane;
+			}
+			else if( m_rdoSafeCylinder.Checked ) {
+				return TraverseData.TraverseType.SafeCylinder;
+			}
+			else if( m_rdoSafeSphere.Checked ) {
+				return TraverseData.TraverseType.SafeSphere;
+			}
+			else {
+				return TraverseData.TraverseType.FrogLeap;
+			}
+		}
 	}
 }

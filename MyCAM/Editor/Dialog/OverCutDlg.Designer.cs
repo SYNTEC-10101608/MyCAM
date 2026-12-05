@@ -31,7 +31,7 @@
 			this.m_lblOverCutLength = new CommonUI.Controls.ThemedLabel();
 			this.m_numOverCutLength = new CommonUI.Controls.DebouncedNumericUpDown();
 			this.m_lblOverCutUnit = new CommonUI.Controls.ThemedLabel();
-			this.m_btnSure = new CommonUI.Controls.ThemedButton();
+			this.m_btnComplete = new CommonUI.Controls.ThemedButton();
 			this.m_pnlParam.SuspendLayout();
 			((System.ComponentModel.ISupportInitialize)(this.m_numOverCutLength)).BeginInit();
 			this.SuspendLayout();
@@ -84,22 +84,22 @@
 			this.m_lblOverCutUnit.TabIndex = 2;
 			this.m_lblOverCutUnit.Text = "mm";
 			//
-			// m_btnSure
+			// m_btnComplete
 			//
-			this.m_btnSure.CommonText = CommonUI.Controls.CommonButtonText.Confirm;
-			this.m_btnSure.Kind = CommonUI.Controls.ButtonKind.Primary;
-			this.m_btnSure.Location = new System.Drawing.Point(228, 71);
-			this.m_btnSure.Name = "m_btnSure";
-			this.m_btnSure.Size = new System.Drawing.Size(80, 28);
-			this.m_btnSure.TabIndex = 1;
-			this.m_btnSure.Text = "確定";
-			this.m_btnSure.Click += new System.EventHandler(this.m_btnSure_Click);
+			this.m_btnComplete.CommonText = CommonUI.Controls.CommonButtonText.Complete;
+			this.m_btnComplete.Kind = CommonUI.Controls.ButtonKind.Primary;
+			this.m_btnComplete.Location = new System.Drawing.Point(228, 71);
+			this.m_btnComplete.Name = "m_btnComplete";
+			this.m_btnComplete.Size = new System.Drawing.Size(80, 28);
+			this.m_btnComplete.TabIndex = 1;
+			this.m_btnComplete.Text = "完成";
+			this.m_btnComplete.Click += new System.EventHandler(this.m_btnComplete_Click);
 			//
 			// OverCutDlg
 			//
 			this.ClientSize = new System.Drawing.Size(320, 111);
 			this.Controls.Add(this.m_pnlParam);
-			this.Controls.Add(this.m_btnSure);
+			this.Controls.Add(this.m_btnComplete);
 			this.Name = "OverCutDlg";
 			this.Text = "過切";
 			this.m_pnlParam.ResumeLayout(false);
@@ -115,6 +115,6 @@
 		private CommonUI.Controls.ThemedLabel m_lblOverCutLength;
 		private CommonUI.Controls.DebouncedNumericUpDown m_numOverCutLength;
 		private CommonUI.Controls.ThemedLabel m_lblOverCutUnit;
-		private CommonUI.Controls.ThemedButton m_btnSure;
+		private CommonUI.Controls.ThemedButton m_btnComplete;
 	}
 }

@@ -82,6 +82,7 @@ namespace EditorActionCheck
 			EntryEnableCases.Add( caseList, session );
 			HandshakeCases.Add( caseList, session );
 			PathListCases.Add( caseList, session );
+			PathTargetCases.Add( caseList, session );
 			return caseList.RunAll();
 		}
 

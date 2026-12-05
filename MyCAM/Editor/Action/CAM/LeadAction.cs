@@ -1,37 +1,15 @@
-﻿using System;
-using System.Collections.Generic;
-using MyCAM.App;
+﻿using System.Collections.Generic;
+using System.Linq;
 using MyCAM.Data;
 using MyCAM.Editor.Dialog;
 
 namespace MyCAM.Editor
 {
-	internal class LeadAction : EditCAMActionBase
+	internal class LeadAction : PathTargetActionBase
 	{
-		public LeadAction( DataManager dataManager, List<string> pathIDList )
-			: base( dataManager, pathIDList )
+		public LeadAction( EditorContext context )
+			: base( context )
 		{
-			// checked in base constructor
-			// when user cancel the lead setting, need to turn path back
-			m_BackupLeadDataList = new List<LeadData>();
-			foreach( var craftData in m_CraftDataList ) {
-				if( craftData == null ) {
-					throw new ArgumentNullException( "LeadAction constructing argument craftDataList contains null craftData" );
-				}
-				if( craftData.LeadData == null ) {
-					m_BackupLeadDataList.Add( new LeadData() );
-				}
-				else {
-					m_BackupLeadDataList.Add( craftData.LeadData.Clone() );
-				}
-			}
-			for( int i = 0; i < m_PathIDList.Count; i++ ) {
-				if( m_DataManager.ObjectMap.TryGetValue( m_PathIDList[ i ], out IObject obj ) ) {
-					if( obj is PathObject pathObj && pathObj is StdPatternObjectBase ) {
-						m_IsStdPattern = true;
-					}
-				}
-			}
 		}
 
 		public override EditActionType ActionType
@@ -42,74 +20,67 @@ namespace MyCAM.Editor
 			}
 		}
 
-		public override void Start()
+		protected override void OnStart()
 		{
-			base.Start();
+			m_Dlg = new LeadDlg();
+			m_Dlg.ParamChanged += OnParamChanged;
+			OpenDialog( m_Dlg );
+		}
 
-			// TODO: check all CAMData has same lead param or not
-			m_LeadDialog = new LeadDlg( m_BackupLeadDataList[ 0 ].Clone() );
-			if( m_IsStdPattern ) {
-				m_LeadDialog.IsStdPattern?.Invoke( false );
+		protected override void OnTargetsChanged( IReadOnlyList<string> targetIDList )
+		{
+			List<LeadData> leadDataList = targetIDList.Select( GetLeadData ).ToList();
+			bool isStdPattern = targetIDList.Any( SelectPathComponent.IsStdPatternPath );
+			m_Dlg.SetParam( GetRepresentativeLead( leadDataList ), isStdPattern );
+		}
+
+		protected override void OnEnd()
+		{
+			if( m_Dlg != null ) {
+				m_Dlg.ParamChanged -= OnParamChanged;
 			}
-			m_LeadDialog.Preview = PreviewLeadData;
-			m_LeadDialog.Confirm = ConfirmLeadData;
-			m_LeadDialog.Cancel = CancelLeadData;
-			PropertyChanged?.Invoke( m_PathIDList );
-			m_LeadDialog.Show( MyApp.MainForm );
+			base.OnEnd();
 		}
 
-		public override void End()
+		// the whole parameter set shown overwrites every target
+		void OnParamChanged( LeadData leadData )
 		{
-			if( !m_IsConfirmed ) {
-				RestoreBackupLeadDatas();
+			foreach( string szPathID in TargetIDList ) {
+				if( DataGettingHelper.GetCraftDataByID( szPathID, out CraftData craftData ) ) {
+					craftData.LeadData = leadData.Clone();
+				}
 			}
-			if( m_LeadDialog != null ) {
-				m_LeadDialog.Preview = null;
-				m_LeadDialog.Confirm = null;
-				m_LeadDialog.Cancel = null;
-				m_LeadDialog.Close();
-				m_LeadDialog = null;
+			RaisePathDataChanged( TargetIDList );
+		}
+
+		static LeadData GetLeadData( string szPathID )
+		{
+			if( DataGettingHelper.GetCraftDataByID( szPathID, out CraftData craftData ) == false
+				|| craftData.LeadData == null ) {
+				return new LeadData();
 			}
-			base.End();
+			return craftData.LeadData;
 		}
 
-		void PreviewLeadData( LeadData leadData )
+		// each field shows the value the targets agree on, otherwise its default
+		static LeadData GetRepresentativeLead( List<LeadData> leadDataList )
 		{
-			SetLeadDataForAll( leadData );
-			PropertyChanged?.Invoke( m_PathIDList );
+			LeadData defaultData = new LeadData();
+			return new LeadData(
+				GetRepresentative( leadDataList.Select( data => data.LeadIn.StraightLength ),
+					defaultData.LeadIn.StraightLength ),
+				GetRepresentative( leadDataList.Select( data => data.LeadIn.ArcLength ), defaultData.LeadIn.ArcLength ),
+				GetRepresentative( leadDataList.Select( data => data.LeadIn.Angle_deg ), defaultData.LeadIn.Angle_deg ),
+				GetRepresentative( leadDataList.Select( data => data.LeadOut.StraightLength ),
+					defaultData.LeadOut.StraightLength ),
+				GetRepresentative( leadDataList.Select( data => data.LeadOut.ArcLength ),
+					defaultData.LeadOut.ArcLength ),
+				GetRepresentative( leadDataList.Select( data => data.LeadOut.Angle_deg ),
+					defaultData.LeadOut.Angle_deg ),
+				GetRepresentative( leadDataList.Select( data => data.IsChangeLeadDirection ),
+					defaultData.IsChangeLeadDirection ) );
 		}
 
-		void ConfirmLeadData( LeadData leadData )
-		{
-			SetLeadDataForAll( leadData );
-			PropertyChanged?.Invoke( m_PathIDList );
-			m_IsConfirmed = true;
-			End();
-		}
-
-		void CancelLeadData()
-		{
-			End();
-		}
-
-		void SetLeadDataForAll( LeadData leadData )
-		{
-			foreach( var camData in m_CraftDataList ) {
-				camData.LeadData = leadData.Clone();
-			}
-		}
-
-		void RestoreBackupLeadDatas()
-		{
-			for( int i = 0; i < m_CraftDataList.Count; i++ ) {
-				m_CraftDataList[ i ].LeadData = m_BackupLeadDataList[ i ].Clone();
-			}
-			PropertyChanged?.Invoke( m_PathIDList );
-		}
-
-		bool m_IsStdPattern = false;
-		bool m_IsConfirmed = false;
-		List<LeadData> m_BackupLeadDataList;
-		LeadDlg m_LeadDialog;
+		LeadDlg m_Dlg;
 	}
 }

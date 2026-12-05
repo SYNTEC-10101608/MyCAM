@@ -105,6 +105,11 @@ namespace MyCAM.Editor
 
 		protected ActionDialogBase Dialog => m_Dialog;
 
+		/// <summary>
+		/// Whether the action has ended or is ending.
+		/// </summary>
+		protected bool IsEnded => m_isEnded;
+
 		protected virtual void OnDialogCloseRequested()
 		{
 			End();

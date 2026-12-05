@@ -2,7 +2,7 @@
 
 namespace MyCAM.Editor.Dialog
 {
-	public partial class PathCompensateDlg : EditDialogBase<PathCompensateDlg.CompensationData>
+	public partial class PathCompensateDlg : ActionDialogBase
 	{
 		public struct CompensationData
 		{
@@ -20,7 +20,23 @@ namespace MyCAM.Editor.Dialog
 			Initialization();
 		}
 
-		public Func<CompensationData, bool> IsGeomConstraintExceedsLimit;
+		/// <summary>
+		/// The user changed the increments; the action accepts or refuses them and shows the result with
+		/// <see cref="SetParam"/>.
+		/// </summary>
+		public event Action<CompensationData> ParamChanged;
+
+		/// <summary>
+		/// Show the increments the action accepted without raising <see cref="ParamChanged"/>.
+		/// </summary>
+		public void SetParam( CompensationData data )
+		{
+			using( BeginFill() ) {
+				m_CompensateData = data;
+				m_numCompensate.SilentSetValue = (decimal)data.SizeIncrement;
+				m_numNormalCompensate.SilentSetValue = (decimal)data.NormalIncrement;
+			}
+		}
 
 		void Initialization()
 		{
@@ -37,12 +53,12 @@ namespace MyCAM.Editor.Dialog
 
 		void m_numCompensate_DebouncedValueChanged( object sender, System.EventArgs e )
 		{
-			PreviewValues();
+			RaiseValues();
 		}
 
 		void m_numNormalCompensate_DebouncedValueChanged( object sender, EventArgs e )
 		{
-			PreviewValues();
+			RaiseValues();
 		}
 
 		public void SetTotalCompsensation( double? totalCompsensation, double? totalNormalCompensation )
@@ -52,25 +68,12 @@ namespace MyCAM.Editor.Dialog
 			m_lblTotalNormalCompensateValue.Text = totalNormalCompensation?.ToString( "F3" ) ?? szMixed;
 		}
 
-		bool TryAccept( CompensationData candidate )
-		{
-			if( IsGeomConstraintExceedsLimit( candidate ) ) {
-				m_numCompensate.SilentSetValue = (decimal)m_CompensateData.SizeIncrement;
-				m_numNormalCompensate.SilentSetValue = (decimal)m_CompensateData.NormalIncrement;
-				return false;
-			}
-			m_CompensateData = candidate;
-			return true;
-		}
-
-		void PreviewValues()
+		void RaiseValues()
 		{
 			CompensationData candidate = m_CompensateData;
 			candidate.SizeIncrement = (double)m_numCompensate.Value;
 			candidate.NormalIncrement = (double)m_numNormalCompensate.Value;
-			if( TryAccept( candidate ) ) {
-				RaisePreview( m_CompensateData );
-			}
+			RaiseParamChanged( candidate );
 		}
 
 		void m_btnReset_Click( object sender, System.EventArgs e )
@@ -78,10 +81,7 @@ namespace MyCAM.Editor.Dialog
 			CompensationData candidate = m_CompensateData;
 			candidate.SizeIncrement = 0;
 			candidate.ResetSize = true;
-			if( TryAccept( candidate ) ) {
-				m_numCompensate.SilentSetValue = 0;
-				RaisePreview( m_CompensateData );
-			}
+			RaiseParamChanged( candidate );
 		}
 
 		void m_btnResetNormal_Click( object sender, EventArgs e )
@@ -89,10 +89,7 @@ namespace MyCAM.Editor.Dialog
 			CompensationData candidate = m_CompensateData;
 			candidate.NormalIncrement = 0;
 			candidate.ResetNormal = true;
-			if( TryAccept( candidate ) ) {
-				m_numNormalCompensate.SilentSetValue = 0;
-				RaisePreview( m_CompensateData );
-			}
+			RaiseParamChanged( candidate );
 		}
 
 		void m_btnClear_Click( object sender, System.EventArgs e )
@@ -100,21 +97,17 @@ namespace MyCAM.Editor.Dialog
 			CompensationData candidate = m_CompensateData;
 			candidate.SizeIncrement = 0;
 			candidate.NormalIncrement = 0;
-			if( TryAccept( candidate ) ) {
-				m_numCompensate.SilentSetValue = 0;
-				m_numNormalCompensate.SilentSetValue = 0;
-				RaisePreview( m_CompensateData );
-			}
+			RaiseParamChanged( candidate );
 		}
 
-		void m_btnConfirm_Click( object sender, System.EventArgs e )
+		void m_btnComplete_Click( object sender, System.EventArgs e )
 		{
-			CompensationData candidate = m_CompensateData;
-			candidate.SizeIncrement = (double)m_numCompensate.Value;
-			candidate.NormalIncrement = (double)m_numNormalCompensate.Value;
-			if( TryAccept( candidate ) ) {
-				RaiseConfirm( m_CompensateData );
-			}
+			RequestClose();
+		}
+
+		void RaiseParamChanged( CompensationData candidate )
+		{
+			RaiseToAction( () => ParamChanged?.Invoke( candidate ) );
 		}
 
 		CompensationData m_CompensateData;

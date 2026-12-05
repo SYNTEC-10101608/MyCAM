@@ -1,7 +1,6 @@
 ﻿using System;
 using System.Collections.Generic;
 using System.Linq;
-using System.Windows.Forms;
 using MyCAM.App;
 using MyCAM.Data;
 using MyCAM.Editor.Renderer;
@@ -13,7 +12,7 @@ using OCCViewer;
 
 namespace MyCAM.Editor
 {
-	internal class LockABAction : EditActionBase
+	internal class LockABAction : PathTargetActionBase
 	{
 		public Action<Dictionary<MachineComponentType, List<gp_Trsf>>, bool> RaiseTrans;
 		public Action<bool, bool> RaiseActionStart;
@@ -21,16 +20,10 @@ namespace MyCAM.Editor
 		public Action ResetPartUI;
 		public Action NeedOptimizedIK;
 
-		public LockABAction( DataManager dataManager, Viewer viewer, TreeView treeView, ViewManager viewManager, List<string> pathIDList, SelectPathComponent pathIndexAction )
-			: base( dataManager )
+		public LockABAction( EditorContext context )
+			: base( context )
 		{
-			m_Viewer = viewer;
-			m_TreeView = treeView;
-			m_ViewManager = viewManager;
-
-			// for path index control
-			m_PathIndexAction = pathIndexAction;
-			m_CurrentPathIDList = m_DataManager.GetEditablePathIDList( pathIDList );
+			m_Viewer = context.Viewer;
 		}
 
 		public override EditActionType ActionType
@@ -41,9 +34,8 @@ namespace MyCAM.Editor
 			}
 		}
 
-		public override void Start()
+		protected override void OnStart()
 		{
-			base.Start();
 			if( !DataGettingHelper.GetMachineData( out m_MachineData ) ) {
 				MyApp.Logger.ShowOnLogPanel( m_LanguageManager.TryGetString( "CannotGetMachineInfo", CANNOT_GET_MACHINE_INFO ), MyApp.NoticeType.Warning );
 				End();
@@ -51,89 +43,33 @@ namespace MyCAM.Editor
 			}
 			m_RotaryAxisConfig = m_MachineData.RotaryAxisConfig;
 			m_Dlg = new LockMSAxisDlg( m_RotaryAxisConfig, m_MachineData.FiveAxisType );
-			m_Dlg.Cancel += End;
 			m_Dlg.OnNormalMode += OnModeChanged;
-			m_Dlg.MasterChanged += ( master_deg ) => OnMasterChange( master_deg );
-			m_Dlg.SlaveChanged += ( slave_deg ) => OnSlaveChange( slave_deg );
-			m_Dlg.checkLockMasterChanged += ( isChecked ) => OnLockMasterCheckedChanged( isChecked );
-			m_Dlg.checkLockSlaveChanged += ( isChecked ) => OnLockSlaveCheckedChanged( isChecked );
-			m_Dlg.FlipRotaryAxis += ( isFlip ) => OnFlipRotary( isFlip );
-			m_Dlg.MachiningDirChanged += ( machiningDir ) => OnMachiningDirChanged( machiningDir );
-			HandlePathSelection();
-
-
-			// start path index action
-			m_PathIndexAction.AddLockedPaths( CreateLockList() );
-			m_PathIndexAction.Start();
-			m_PathIndexAction.SelectionChange += OnPathSelectionChanged;
-			m_PathIndexAction.WithPathCantSelect += SelectPathAlert;
+			m_Dlg.MasterChanged += OnMasterChange;
+			m_Dlg.SlaveChanged += OnSlaveChange;
+			m_Dlg.checkLockMasterChanged += OnLockMasterCheckedChanged;
+			m_Dlg.checkLockSlaveChanged += OnLockSlaveCheckedChanged;
+			m_Dlg.FlipRotaryAxis += OnFlipRotary;
+			m_Dlg.MachiningDirChanged += OnMachiningDirChanged;
 
 			// show machine
 			RaiseActionStart?.Invoke( true, false );
-			if( IsNoPathSelected() == false ) {
-				m_ToolVecEditRender?.Remove();
-				m_ToolVecEditRender = new ToolVecEditRender( m_Viewer, m_DataManager, m_CurrentPathIDList, true );
-			}
-			m_Dlg.Show( MyApp.MainForm );
-			RefreshSimuResult();
+			OpenDialog( m_Dlg );
 		}
 
-		public override void End()
+		protected override void OnTargetsChanged( IReadOnlyList<string> targetIDList )
 		{
-			// cleanup path index action
-			m_PathIndexAction.SelectionChange -= OnPathSelectionChanged;
-			m_PathIndexAction.WithPathCantSelect -= SelectPathAlert;
-			m_PathIndexAction.End();
-			m_ToolVecEditRender?.Remove();
-
-			if( m_Dlg != null ) {
-				m_Dlg.Cancel -= End;
-				m_Dlg.OnNormalMode -= OnModeChanged;
-				m_Dlg.MasterChanged -= ( master_deg ) => OnMasterChange( master_deg );
-				m_Dlg.SlaveChanged -= ( slave_deg ) => OnSlaveChange( slave_deg );
-				m_Dlg.checkLockMasterChanged -= ( isChecked ) => OnLockMasterCheckedChanged( isChecked );
-				m_Dlg.checkLockSlaveChanged -= ( isChecked ) => OnLockSlaveCheckedChanged( isChecked );
-				m_Dlg.FlipRotaryAxis -= ( isFlip ) => OnFlipRotary( isFlip );
-				m_Dlg.MachiningDirChanged -= ( machiningDir ) => OnMachiningDirChanged( machiningDir );
-				m_Dlg.Close();
-				m_Dlg.Dispose();
-				m_Dlg = null;
-			}
-
-			RaiseActionStart?.Invoke( false, true );
-			base.End();
-		}
-
-		#region Select event
-
-		void OnPathSelectionChanged()
-		{
-			if( m_PathIndexAction == null ) {
-				End();
-				return;
-			}
-
 			// clear all tool vec
 			m_ToolVecEditRender?.Remove();
 			m_ToolVecEditRender = null;
 
-			// get current selected path IDs from SelectPathComponent
-			List<string> selectedPathIDs = m_DataManager.GetEditablePathIDList( m_PathIndexAction.GetSelectedIDs() );
+			// the members of a fly cut group take the posture
+			m_CurrentPathIDList = m_DataManager.GetEditablePathIDList( targetIDList.ToList() );
 
-			// update current path ID list
-			m_CurrentPathIDList = selectedPathIDs;
-
-			if( IsNoPathSelected() ) {
-
-				// do not clear in place, the list is owned by the caller
-				m_CurrentPathIDList = new List<string>();
-				HandlePathSelection();
-				RefreshSimuResult();
-				return;
+			// the postures of the previous targets may have changed, which the start already took into account
+			if( m_IsTargetTaken ) {
+				NeedOptimizedIK?.Invoke();
 			}
-
-			// trigger IK optimization
-			NeedOptimizedIK?.Invoke();
+			m_IsTargetTaken = true;
 
 			// change dialog UI
 			HandlePathSelection();
@@ -143,7 +79,34 @@ namespace MyCAM.Editor
 			RefreshSimuResult();
 		}
 
-		// the param for UI setting
+		protected override void OnTargetsCleared()
+		{
+			m_ToolVecEditRender?.Remove();
+			m_ToolVecEditRender = null;
+			m_CurrentPathIDList = new List<string>();
+			m_IsTargetTaken = true;
+			HandlePathSelection();
+			RefreshSimuResult();
+		}
+
+		protected override void OnEnd()
+		{
+			m_ToolVecEditRender?.Remove();
+			if( m_Dlg != null ) {
+				m_Dlg.OnNormalMode -= OnModeChanged;
+				m_Dlg.MasterChanged -= OnMasterChange;
+				m_Dlg.SlaveChanged -= OnSlaveChange;
+				m_Dlg.checkLockMasterChanged -= OnLockMasterCheckedChanged;
+				m_Dlg.checkLockSlaveChanged -= OnLockSlaveCheckedChanged;
+				m_Dlg.FlipRotaryAxis -= OnFlipRotary;
+				m_Dlg.MachiningDirChanged -= OnMachiningDirChanged;
+				RaiseActionStart?.Invoke( false, true );
+			}
+			base.OnEnd();
+		}
+
+		#region Select event
+
 		void SetMode()
 		{
 			if( m_Dlg == null ) {
@@ -197,11 +160,6 @@ namespace MyCAM.Editor
 			SetMode();
 			SyncDialog();
 			RefreshSimuResult();
-		}
-
-		void SelectPathAlert()
-		{
-			MyApp.Logger.ShowOnLogPanel( string.Format( m_LanguageManager.TryGetString( "PathCannotSelect", PATH_CANNOT_SELECT ) ), MyApp.NoticeType.Warning );
 		}
 
 		#endregion
@@ -535,7 +493,6 @@ namespace MyCAM.Editor
 		void OnMasterChange( double master_deg )
 		{
 			if( IsNoPathSelected() ) {
-				SelectPathAlert();
 				return;
 			}
 			bool isAssigned = true;
@@ -556,7 +513,6 @@ namespace MyCAM.Editor
 		void OnSlaveChange( double slave_deg )
 		{
 			if( IsNoPathSelected() ) {
-				SelectPathAlert();
 				return;
 			}
 			bool isAssigned = true;
@@ -577,7 +533,6 @@ namespace MyCAM.Editor
 		void OnLockSlaveCheckedChanged( bool isChecked )
 		{
 			if( IsNoPathSelected() ) {
-				SelectPathAlert();
 				return;
 			}
 			m_Dlg.EnableLockSArea( isChecked, m_IsSingleSelect );
@@ -605,7 +560,6 @@ namespace MyCAM.Editor
 		void OnLockMasterCheckedChanged( bool isChecked )
 		{
 			if( m_CurrentPathIDList == null || m_CurrentPathIDList.Count == 0 ) {
-				SelectPathAlert();
 				return;
 			}
 			m_Dlg.EnableLockMArea( isChecked );
@@ -632,7 +586,6 @@ namespace MyCAM.Editor
 		void OnFlipRotary( bool IsFlipToPositive )
 		{
 			if( IsNoPathSelected() || m_IsSingleSelect == false ) {
-				SelectPathAlert();
 				return;
 			}
 
@@ -652,7 +605,6 @@ namespace MyCAM.Editor
 		void OnMachiningDirChanged( EMachiningDir dir )
 		{
 			if( IsNoPathSelected() ) {
-				SelectPathAlert();
 				return;
 			}
 			foreach( string pathID in m_CurrentPathIDList ) {
@@ -678,32 +630,13 @@ namespace MyCAM.Editor
 			msAngle_deg = ToolVecHelper.FlipRotaryAxis( master_deg, slave_deg, isPositive );
 			return msAngle_deg;
 		}
-
-
-		// list for path index action to lock, only contour path can be edited
-		IEnumerable<string> CreateLockList()
-		{
-			List<string> lockList = new List<string>();
-			foreach( string pathID in m_DataManager.PathIDList ) {
-
-				// is std pattern path, lock it
-				if( !DataGettingHelper.GetPathType( pathID, out PathType pathType )
-					|| ( pathType != PathType.Contour && pathType != PathType.FlyCutGroup ) ) {
-					lockList.Add( pathID );
-				}
-			}
-			return lockList;
-		}
-
-		Viewer m_Viewer;
-		TreeView m_TreeView;
-		ViewManager m_ViewManager;
-		SelectPathComponent m_PathIndexAction;
+		readonly Viewer m_Viewer;
 
 		// path index param
-		List<string> m_CurrentPathIDList;
+		List<string> m_CurrentPathIDList = new List<string>();
 		ToolVecEditRender m_ToolVecEditRender;
 		bool m_IsNormalMode = true;
+		bool m_IsTargetTaken;
 
 		readonly LanguageManager.LanguageManager m_LanguageManager = new LanguageManager.LanguageManager( "LockABAction" );
 
@@ -716,7 +649,6 @@ namespace MyCAM.Editor
 		#region Language string
 
 		const string CANNOT_GET_MACHINE_INFO = "無法獲取機台資訊";
-		const string PATH_CANNOT_SELECT = "選取到的路徑不支援孔姿態";
 		const string CANNOT_SIMULATE_POSTURE = "無法順利模擬該點姿態";
 		const string CANNOT_GET_TOOL_VECTOR_INFO = "無法獲取目標點的工具向量資訊";
 		const string CANNOT_GET_CRAFT_DATA = "無法獲取路徑 {0} 的加工資訊";

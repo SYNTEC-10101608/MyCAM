@@ -275,15 +275,10 @@ namespace MyCAM.Editor
 			if( TryActivate( EditActionType.OverCut ) ) {
 				return;
 			}
-			if( !ValidateEntry( EditActionType.OverCut, false, out List<string> szPathIDList ) ) {
+			if( !ValidateEntry( EditActionType.OverCut, true, out _ ) ) {
 				return;
 			}
-			StartEditAction( EditActionType.OverCut, () =>
-			{
-				OverCutAction action = new OverCutAction( m_DataManager, szPathIDList );
-				action.PropertyChanged += ShowCAMData;
-				return action;
-			} );
+			StartEditAction( EditActionType.OverCut, () => new OverCutAction( m_Context ) );
 		}
 
 		public void SetLeadLine()
@@ -292,15 +287,10 @@ namespace MyCAM.Editor
 			if( TryActivate( EditActionType.SetLead ) ) {
 				return;
 			}
-			if( !ValidateEntry( EditActionType.SetLead, false, out List<string> szPathIDList ) ) {
+			if( !ValidateEntry( EditActionType.SetLead, true, out _ ) ) {
 				return;
 			}
-			StartEditAction( EditActionType.SetLead, () =>
-			{
-				LeadAction action = new LeadAction( m_DataManager, szPathIDList );
-				action.PropertyChanged += ShowCAMData;
-				return action;
-			} );
+			StartEditAction( EditActionType.SetLead, () => new LeadAction( m_Context ) );
 		}
 
 		public void SetToolVec()
@@ -443,12 +433,12 @@ namespace MyCAM.Editor
 				return;
 			}
 
-			// an empty selection is allowed, the action asks the user to pick a path by itself
-			List<string> szPathIDList = GetSelectedIDList();
+			if( !ValidateEntry( EditActionType.SpecialToolVecEdit, true, out _ ) ) {
+				return;
+			}
 			StartEditAction( EditActionType.SpecialToolVecEdit, () =>
 			{
-				LockABAction action = new LockABAction( m_DataManager, m_Viewer, m_TreeView, m_ViewManager,
-					szPathIDList, m_SelectionComponent as SelectPathComponent );
+				LockABAction action = new LockABAction( m_Context );
 				action.RaiseTrans += SetTrans;
 				action.RaiseActionStart += ToolVecActionStartIO;
 				action.HideMachine += HideMachine;
@@ -465,15 +455,10 @@ namespace MyCAM.Editor
 			if( TryActivate( EditActionType.SetTraverse ) ) {
 				return;
 			}
-			if( !ValidateEntry( EditActionType.SetTraverse, false, out List<string> szPathIDList ) ) {
+			if( !ValidateEntry( EditActionType.SetTraverse, true, out _ ) ) {
 				return;
 			}
-			StartEditAction( EditActionType.SetTraverse, () =>
-			{
-				TraverseAction action = new TraverseAction( m_DataManager, szPathIDList, m_Viewer );
-				action.PropertyChanged += ShowCAMData;
-				return action;
-			} );
+			StartEditAction( EditActionType.SetTraverse, () => new TraverseAction( m_Context ) );
 		}
 
 		public void SetFlyCut()
@@ -482,16 +467,10 @@ namespace MyCAM.Editor
 			if( TryActivate( EditActionType.FlyCut ) ) {
 				return;
 			}
-			if( !ValidateEntry( EditActionType.FlyCut, false, out List<string> szPathIDList ) ) {
+			if( !ValidateEntry( EditActionType.FlyCut, true, out _ ) ) {
 				return;
 			}
-			StartEditAction( EditActionType.FlyCut, () =>
-			{
-				FlyCutAction action = new FlyCutAction( m_DataManager, m_Viewer, m_TreeView, m_ViewManager,
-					szPathIDList, m_SelectionComponent as SelectPathComponent );
-				action.PropertyChanged += ShowCAMData;
-				return action;
-			} );
+			StartEditAction( EditActionType.FlyCut, () => new FlyCutAction( m_Context ) );
 		}
 
 		public void SetEntryAndExitParam()
@@ -515,16 +494,10 @@ namespace MyCAM.Editor
 			if( TryActivate( EditActionType.SetPattern ) ) {
 				return;
 			}
-			if( !ValidateEntry( EditActionType.SetPattern, false, out List<string> szPathIDList ) ) {
+			if( !ValidateEntry( EditActionType.SetPattern, true, out _ ) ) {
 				return;
 			}
-
-			StartEditAction( EditActionType.SetPattern, () =>
-			{
-				PatternAction action = new PatternAction( m_DataManager, m_Viewer, m_ViewManager, szPathIDList );
-				action.PropertyChanged += OnPathShapeTypeChange;
-				return action;
-			} );
+			StartEditAction( EditActionType.SetPattern, () => new PatternAction( m_Context ) );
 		}
 
 		public void SetPathEdit()
@@ -532,16 +505,10 @@ namespace MyCAM.Editor
 			if( TryActivate( EditActionType.PathEdit ) ) {
 				return;
 			}
-			if( !ValidateEntry( EditActionType.PathEdit, false, out List<string> szPathIDList ) ) {
+			if( !ValidateEntry( EditActionType.PathEdit, true, out _ ) ) {
 				return;
 			}
-
-			StartEditAction( EditActionType.PathEdit, () =>
-			{
-				PathEditAction action = new PathEditAction( m_DataManager, szPathIDList, m_Viewer );
-				action.PropertyChanged += ShowCAMData;
-				return action;
-			} );
+			StartEditAction( EditActionType.PathEdit, () => new PathEditAction( m_Context ) );
 		}
 
 		public void SetPathCompensation()
@@ -549,23 +516,10 @@ namespace MyCAM.Editor
 			if( TryActivate( EditActionType.PathCompensation ) ) {
 				return;
 			}
-			if( !ValidateEntry( EditActionType.PathCompensation, false, out List<string> szPathIDList ) ) {
+			if( !ValidateEntry( EditActionType.PathCompensation, true, out _ ) ) {
 				return;
 			}
-			List<string> editablePathIDList = m_DataManager.GetEditablePathIDList( szPathIDList );
-			if( editablePathIDList.Count == 0 || editablePathIDList.Any( szPathID =>
-				!DataGettingHelper.GetGeomDataByID( szPathID, out IGeomData geomData ) || !geomData.IsClosed ) ) {
-				MyApp.Logger.ShowOnLogPanel(
-					m_LanguageManager.TryGetString( "OnlyClosedPathsSupported", ONLY_CLOSED_PATHS_SUPPORTED ),
-					MyApp.NoticeType.Warning );
-				return;
-			}
-			StartEditAction( EditActionType.PathCompensation, () =>
-			{
-				PathCompensationAction action = new PathCompensationAction( m_DataManager, szPathIDList );
-				action.PropertyChanged += ShowCAMData;
-				return action;
-			} );
+			StartEditAction( EditActionType.PathCompensation, () => new PathCompensationAction( m_Context ) );
 		}
 
 		public void SetContourEdit()
@@ -899,9 +853,10 @@ namespace MyCAM.Editor
 			RaiseEntryEnableChanged();
 		}
 
-		void OnPathShapeTypeChange( PathType type, List<string> szPathIDList )
+		// a running action wrote path data; the entries follow, since a path may have changed its type
+		void OnPathDataChanged( IReadOnlyList<string> pathIDList )
 		{
-			ShowCAMData( szPathIDList );
+			ShowCAMData( pathIDList );
 			RaiseEntryEnableChanged();
 		}
 
@@ -1107,42 +1062,16 @@ namespace MyCAM.Editor
 		protected override void OnEditActionStart( IEditorAction action )
 		{
 			base.OnEditActionStart( action );
-			if( action.ActionType == EditActionType.ThreePointCalibration ) {
-				return;
-			}
-			// AUTO-24118: the editor sets the tree for migrated actions by UsesPathSelection
-			bool isLegacy = action is EditActionBase actionBase && actionBase.IsLegacy;
-			if( isLegacy && ( action.ActionType == EditActionType.OverCut
-				|| action.ActionType == EditActionType.SetLead
-				|| action.ActionType == EditActionType.SetTraverse
-				|| action.ActionType == EditActionType.SetPattern
-				|| action.ActionType == EditActionType.PathEdit
-				|| action.ActionType == EditActionType.PathCompensation ) ) {
-
-				// for the dlg edit which not support chaging path so far
-				m_TreeView.Enabled = false;
+			if( action is PathTargetActionBase pathTargetAction ) {
+				pathTargetAction.PathDataChanged += OnPathDataChanged;
 			}
 		}
 
 		protected override void OnEditActionEnd( IEditorAction action )
 		{
-			if( action.ActionType == EditActionType.ThreePointCalibration ) {
-				base.OnEditActionEnd( action );
-				return;
+			if( action is PathTargetActionBase pathTargetAction ) {
+				pathTargetAction.PathDataChanged -= OnPathDataChanged;
 			}
-			// AUTO-24118: the editor sets the tree for migrated actions by UsesPathSelection
-			bool isLegacy = action is EditActionBase actionBase && actionBase.IsLegacy;
-			if( isLegacy && ( action.ActionType == EditActionType.OverCut
-				|| action.ActionType == EditActionType.SetLead
-				|| action.ActionType == EditActionType.SetTraverse
-				|| action.ActionType == EditActionType.SetPattern
-				|| action.ActionType == EditActionType.PathEdit
-				|| action.ActionType == EditActionType.PathCompensation ) ) {
-
-				// for the dlg edit which not support chaging path so far
-				m_TreeView.Enabled = true;
-			}
-
 			base.OnEditActionEnd( action );
 		}
 
@@ -1150,7 +1079,6 @@ namespace MyCAM.Editor
 		const string PLEASE_SELECT_PATH = "[操作提醒]請先選擇路徑";
 		const string ONLY_SINGLE_PATH_EDIT = "[操作提醒]只能選擇一個路徑進行編輯";
 		const string UNSUPPORTED_PATH = "[操作提醒]選中的路徑不支援此功能";
-		const string ONLY_CLOSED_PATHS_SUPPORTED = "[操作提醒]此操作僅支援封閉路徑";
 		const string NC_EXPORT_FAILED_AND_TRANSFER_FAILED = "[NC轉出狀態]轉出NC失敗: {0}\n[檔案傳輸狀態]傳輸NC檔案失敗";
 		const string NC_EXPORT_SUCCESS_NO_CONTROLLER = "[NC轉出狀態]成功轉出NC\n[檔案傳輸狀態]未與控制器進行連線，檔案無法傳輸";
 		const string NC_EXPORT_AND_TRANSFER_SUCCESS = "[NC轉出狀態]成功轉出NC\n[檔案傳輸狀態]傳輸NC檔案成功";

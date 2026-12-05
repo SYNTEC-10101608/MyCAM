@@ -1,7 +1,6 @@
 ﻿using System;
 using System.Collections.Generic;
 using System.Linq;
-using System.Windows.Forms;
 using MyCAM.App;
 using MyCAM.Data;
 using MyCAM.Editor.Dialog;
@@ -9,22 +8,14 @@ using MyCAM.Helper;
 using MyCAM.Helper.CAM;
 using MyCAM.PathCache;
 using OCC.gp;
-using OCCViewer;
 
 namespace MyCAM.Editor
 {
-	internal class FlyCutAction : EditActionBase
+	internal class FlyCutAction : PathTargetActionBase
 	{
-		public FlyCutAction( DataManager dataManager, Viewer viewer, TreeView treeView, ViewManager viewManager, List<string> pathIDList, SelectPathComponent pathIndexAction )
-			: base( dataManager )
+		public FlyCutAction( EditorContext context )
+			: base( context )
 		{
-			m_Viewer = viewer;
-			m_TreeView = treeView;
-			m_ViewManager = viewManager;
-
-			// for path index control
-			m_PathIDList = pathIDList;
-			m_PathIndexAction = pathIndexAction;
 		}
 
 		public override EditActionType ActionType
@@ -35,87 +26,29 @@ namespace MyCAM.Editor
 			}
 		}
 
-		public Action<List<string>> PropertyChanged;
-
-		public override void Start()
+		protected override void OnStart()
 		{
-			base.Start();
-
-			// setup initial path
-			if( !TryChangePath( m_PathIDList ) ) {
-				End();
-				return;
-			}
-			TryGetPlaneCoordinate( out m_PlaneCoordinate );
-
 			if( !DataGettingHelper.GetMachineData( out FiveAxisMachineData machineData ) || machineData == null ) {
-
 				End();
 				return;
 			}
 			m_AxisDir = machineData.TubeDir == RotaryAxis.None ? null : RotateAxisDef.RotaryAxisToDir( machineData.TubeDir );
 
 			// create dialog
+			m_Param = new FlyCutParam( true, true, true, 0, false );
 			m_Dlg = new FlyCutDlg();
-			m_Dlg.Cancel += End;
 			m_Dlg.AddFlyCut += OnAddFlyCut;
 			m_Dlg.RemoveFlyCut += OnRemoveFlyCut;
 			m_Dlg.PositionChanged += OnPositionChanged;
 			m_Dlg.DirectionChanged += OnDirectionChanged;
 			m_Dlg.GroupWidthChanged += OnGroupWidthChanged;
-			m_Dlg.Show( MyApp.MainForm );
-
-			// start path index action
-			m_PathIndexAction.AddLockedPaths( CreateLockList() );
-			m_PathIndexAction.Start();
-			m_PathIndexAction.SelectionChange += OnPathIndexChanged;
-
-			m_Param = new FlyCutParam( true, true, true, 0, false );
-			UpdateDialogParam();
+			OpenDialog( m_Dlg );
 		}
 
-		public override void End()
+		protected override void OnTargetsChanged( IReadOnlyList<string> targetIDList )
 		{
-			m_PathIndexAction.SelectionChange -= OnPathIndexChanged;
-			m_PathIndexAction.End();
-
-			// close dialog
-			if( m_Dlg != null ) {
-				m_Dlg.Cancel -= End;
-				m_Dlg.Close();
-				m_Dlg = null;
-			}
-
-			base.End();
-		}
-
-		IEnumerable<string> CreateLockList()
-		{
-			// TODO: using std pattern recognize to exclude wrong shape with current flycut type
-
-			List<string> lockList = new List<string>();
-			foreach( string pathID in m_DataManager.PathIDList ) {
-
-				// is std pattern path, lock it
-				if( !DataGettingHelper.GetPathType( pathID, out PathType pathType )
-					|| ( pathType != PathType.Contour && pathType != PathType.FlyCutGroup ) ) {
-					lockList.Add( pathID );
-				}
-			}
-			return lockList;
-		}
-
-		#region Path Selection
-
-		void OnPathIndexChanged()
-		{
-			List<string> selectedIDs = m_PathIndexAction.GetSelectedIDs();
-
-			if( !TryChangePath( selectedIDs ) ) {
-				m_PathIDList.Clear();
-				m_PathCacheList.Clear();
-				m_CraftDataList.Clear();
-				m_PlaneCoordinate = null;
+			if( !TryChangePath( targetIDList.ToList() ) ) {
+				ClearPath();
 			}
 			else {
 				TryGetPlaneCoordinate( out m_PlaneCoordinate );
@@ -123,6 +56,36 @@ namespace MyCAM.Editor
 			UpdateDialogParam();
 		}
 
+		protected override void OnTargetsCleared()
+		{
+			ClearPath();
+			UpdateDialogParam();
+		}
+
+		protected override void OnEnd()
+		{
+			if( m_Dlg != null ) {
+				m_Dlg.AddFlyCut -= OnAddFlyCut;
+				m_Dlg.RemoveFlyCut -= OnRemoveFlyCut;
+				m_Dlg.PositionChanged -= OnPositionChanged;
+				m_Dlg.DirectionChanged -= OnDirectionChanged;
+				m_Dlg.GroupWidthChanged -= OnGroupWidthChanged;
+			}
+			base.OnEnd();
+		}
+
+		#region Path Selection
+
+		void ClearPath()
+		{
+			m_PathIDList = new List<string>();
+			m_PathCacheList = new List<ContourCache>();
+			m_CraftDataList = new List<CraftData>();
+			m_PlaneCoordinate = null;
+		}
+
+		// kept here rather than in the base: a fly cut builds from contours, so groups among the targets are skipped
+		// and the contour cache of each one is loaded
 		bool TryChangePath( List<string> pathIDList )
 		{
 			if( pathIDList == null ) {
@@ -502,15 +465,9 @@ namespace MyCAM.Editor
 		List<CraftData> m_CraftDataList = null;
 		List<ContourCache> m_PathCacheList = null;
 
-		SelectPathComponent m_PathIndexAction = null;
-
 		// Dialog Handling
 		FlyCutDlg m_Dlg = null;
 		FlyCutParam m_Param = null;
-
-		Viewer m_Viewer;
-		TreeView m_TreeView;
-		ViewManager m_ViewManager;
 
 		readonly LanguageManager.LanguageManager m_LanguageManager = new LanguageManager.LanguageManager( "FlyCutAction" );
 		const string NOT_CONTOUR_PATH = "路徑 {0} 不是輪廓路徑，無法編輯";

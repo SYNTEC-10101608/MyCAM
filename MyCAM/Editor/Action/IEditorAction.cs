@@ -106,28 +106,6 @@ namespace MyCAM.Editor
 		}
 	}
 
-	internal abstract class EditCAMActionBase : EditActionBase
-	{
-		protected EditCAMActionBase( DataManager dataManager, List<string> pathIDList ) : base( dataManager )
-		{
-			if( pathIDList == null || pathIDList.Count == 0 ) {
-				throw new ArgumentNullException( "LeadAction constructing argument pathIDList null or empty" );
-			}
-			m_PathIDList = pathIDList;
-
-			foreach( string szID in m_PathIDList ) {
-				if( !DataGettingHelper.GetCraftDataByID( szID, out CraftData craftData ) ) {
-					throw new ArgumentException( "EditAction constructing argument pathIDList contains invalid path ID" );
-				}
-				m_CraftDataList.Add( craftData );
-			}
-		}
-
-		public Action<List<string>> PropertyChanged;
-		protected List<CraftData> m_CraftDataList = new List<CraftData>();
-		protected List<string> m_PathIDList;
-	}
-
 	internal abstract class KeyMouseActionBase : EditActionBase
 	{
 		protected KeyMouseActionBase( DataManager dataManager, Viewer viewer, TreeView treeView, ViewManager viewManager )

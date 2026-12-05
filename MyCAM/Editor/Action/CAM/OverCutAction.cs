@@ -1,24 +1,15 @@
-﻿using System;
-using System.Collections.Generic;
-using MyCAM.App;
+﻿using System.Collections.Generic;
+using System.Linq;
 using MyCAM.Data;
 using MyCAM.Editor.Dialog;
 
 namespace MyCAM.Editor
 {
-	internal class OverCutAction : EditCAMActionBase
+	internal class OverCutAction : PathTargetActionBase
 	{
-		public OverCutAction( DataManager dataManager, List<string> pathIDList )
-		: base( dataManager, pathIDList )
+		public OverCutAction( EditorContext context )
+			: base( context )
 		{
-			// checked in base constructor
-			m_dOverCutBackupList = new List<double>();
-			foreach( var craftData in m_CraftDataList ) {
-				if( craftData == null ) {
-					throw new ArgumentNullException( "OverCutAction constructing argument craftData null item" );
-				}
-				m_dOverCutBackupList.Add( craftData.OverCutLength );
-			}
 		}
 
 		public override EditActionType ActionType
@@ -29,67 +20,48 @@ namespace MyCAM.Editor
 			}
 		}
 
-		public override void Start()
+		protected override void OnStart()
 		{
-			base.Start();
-
-			// TODO: check all CAMData have same over cut length?
-			m_Dlg = new OverCutDlg( m_dOverCutBackupList[ 0 ] );
-			m_Dlg.CheckValueGeomRestriction += IsValidOverCut;
-			m_Dlg.Preview = PreviewOverCutLength;
-			m_Dlg.Confirm = ConfirmOverCutLength;
-			m_Dlg.Cancel = CancelOverCutLength;
-			PropertyChanged?.Invoke( m_PathIDList );
-			m_Dlg.Show( MyApp.MainForm );
+			m_Dlg = new OverCutDlg();
+			m_Dlg.ParamChanged += OnParamChanged;
+			OpenDialog( m_Dlg );
 		}
 
-		public override void End()
+		protected override void OnTargetsChanged( IReadOnlyList<string> targetIDList )
 		{
-			if( !m_IsConfirmed ) {
-				RestoreBackupOverCutLength();
-				PropertyChanged?.Invoke( m_PathIDList );
-			}
+			m_dShownLength = GetRepresentative( targetIDList.Select( GetOverCutLength ), DEFAULT_OVER_CUT_LENGTH );
+			m_Dlg.SetParam( m_dShownLength );
+		}
+
+		protected override void OnEnd()
+		{
 			if( m_Dlg != null ) {
-				m_Dlg.Preview = null;
-				m_Dlg.Confirm = null;
-				m_Dlg.Cancel = null;
-				m_Dlg.Close();
-				m_Dlg = null;
+				m_Dlg.ParamChanged -= OnParamChanged;
 			}
-			base.End();
+			base.OnEnd();
 		}
 
-		void PreviewOverCutLength( double overCutLength )
+		void OnParamChanged( double dOverCutLength )
 		{
-			SetOverCutLength( overCutLength );
-			PropertyChanged?.Invoke( m_PathIDList );
-		}
-
-		void ConfirmOverCutLength( double overCutLength )
-		{
-			SetOverCutLength( overCutLength );
-			PropertyChanged?.Invoke( m_PathIDList );
-			m_IsConfirmed = true;
-			End();
-		}
-
-		void CancelOverCutLength()
-		{
-			End();
-		}
-
-		void SetOverCutLength( double dOverCutLength )
-		{
-			foreach( var camData in m_CraftDataList ) {
-				camData.OverCutLength = dOverCutLength;
+			if( IsValidOverCut( dOverCutLength ) == false ) {
+				m_Dlg.RejectParam( m_dShownLength );
+				return;
 			}
+			m_dShownLength = dOverCutLength;
+			foreach( string szPathID in TargetIDList ) {
+				if( DataGettingHelper.GetCraftDataByID( szPathID, out CraftData craftData ) ) {
+					craftData.OverCutLength = dOverCutLength;
+				}
+			}
+			RaisePathDataChanged( TargetIDList );
 		}
 
-		void RestoreBackupOverCutLength()
+		static double GetOverCutLength( string szPathID )
 		{
-			for( int i = 0; i < m_CraftDataList.Count; i++ ) {
-				m_CraftDataList[ i ].OverCutLength = m_dOverCutBackupList[ i ];
+			if( DataGettingHelper.GetCraftDataByID( szPathID, out CraftData craftData ) == false ) {
+				return DEFAULT_OVER_CUT_LENGTH;
 			}
+			return craftData.OverCutLength;
 		}
 
 		// TODO: fix it
@@ -108,8 +80,8 @@ namespace MyCAM.Editor
 			return isValid;
 		}
 
-		readonly List<double> m_dOverCutBackupList;
-		bool m_IsConfirmed = false;
+		const double DEFAULT_OVER_CUT_LENGTH = 0;
 		OverCutDlg m_Dlg;
+		double m_dShownLength;
 	}
 }

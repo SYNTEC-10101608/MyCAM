@@ -5,5 +5,4 @@
   <Message ID="PleaseSelectPath" Content="请先选择路径" />
   <Message ID="CannotSimulatePosture" Content="无法顺利模拟该点姿态" />
   <Message ID="CannotGetToolVectorInfo" Content="无法获取目标点的工具向量信息" />
-  <Message ID="PathCannotSelect" Content="选取到的路径不支持孔姿态" />
 </ResMap>
