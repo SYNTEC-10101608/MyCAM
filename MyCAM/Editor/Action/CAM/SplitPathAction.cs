@@ -30,8 +30,6 @@ namespace MyCAM.Editor
 
 		public override EditActionType ActionType => EditActionType.SplitPath;
 
-		public Action<string> SplitCompleted;
-
 		public override void Start()
 		{
 			base.Start();
@@ -275,11 +273,28 @@ namespace MyCAM.Editor
 				MyApp.Logger.ShowOnLogPanel( szMessage, MyApp.NoticeType.Warning );
 				return;
 			}
+			int nStartSegmentIndex = GetStartSegmentIndex();
 
-			List<string> newPathIDList = ReplacePath( geomDataList );
+			// the editor selects the segment taking over the path, and this action goes on with it
 			ClearCurrentPath();
-			SplitCompleted?.Invoke( szOldPathID );
-			m_ViewManager.ActivePaths( newPathIDList );
+			m_DataManager.ReplacePath( szOldPathID, geomDataList, nStartSegmentIndex );
+		}
+
+		// the segment that holds the start point of the path, in the order of the split geometry
+		private int GetStartSegmentIndex()
+		{
+			int nStartIndex = m_ContourCache.MainPathPointList.First().InitPathIndex;
+			List<int> splitIndexList = m_SelectedPointMap.Keys.OrderBy( nIndex => nIndex ).ToList();
+
+			// closed path: segment i runs from split point i to the next one and wraps after the last
+			if( m_GeomData.IsClosed ) {
+				int nLastBeforeStart = splitIndexList.FindLastIndex( nIndex => nIndex <= nStartIndex );
+				return nLastBeforeStart >= 0 ? nLastBeforeStart : splitIndexList.Count - 1;
+			}
+
+			// open path: segment i ends at split point i, the last segment at the end point
+			int nSegmentIndex = splitIndexList.FindIndex( nIndex => nStartIndex < nIndex );
+			return nSegmentIndex >= 0 ? nSegmentIndex : splitIndexList.Count;
 		}
 
 		#endregion
@@ -331,26 +346,6 @@ namespace MyCAM.Editor
 				}
 			}
 			return new ContourGeomData( cadPointList, connectPointMap, false );
-		}
-
-		private List<string> ReplacePath( List<ContourGeomData> geomDataList )
-		{
-			List<string> originalOrder = m_DataManager.PathIDList.ToList();
-			int nOriginalIndex = originalOrder.IndexOf( m_szPathID );
-
-			List<string> newPathIDList = new List<string>( geomDataList.Count );
-			foreach( ContourGeomData geomData in geomDataList ) {
-				string szPathID = m_DataManager.AddPath( geomData, false );
-				newPathIDList.Add( szPathID );
-			}
-
-			List<string> newOrder = new List<string>( originalOrder );
-			newOrder.InsertRange( nOriginalIndex, newPathIDList );
-
-			m_DataManager.SetSortedPathIDList( newOrder );
-			m_DataManager.RemovePath( m_szPathID );
-
-			return newPathIDList;
 		}
 
 		private const Aspect_TypeOfMarker SELECTED_POINT_TYPE = Aspect_TypeOfMarker.Aspect_TOM_BALL;

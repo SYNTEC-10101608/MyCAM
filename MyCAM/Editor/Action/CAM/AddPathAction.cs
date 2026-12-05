@@ -266,7 +266,7 @@ namespace MyCAM.Editor
 			if( m_AddPathDlg == null ) {
 				return;
 			}
-			m_DataManager.AddPath( wires, edgeFaceMap, true,
+			m_DataManager.AddPath( wires, edgeFaceMap,
 				m_AddPathDlg.AdvancedParams.MaxChordError, m_AddPathDlg.AdvancedParams.MaxLineLength,
 				m_AddPathDlg.AdvancedParams.DiscreteMethod );
 		}

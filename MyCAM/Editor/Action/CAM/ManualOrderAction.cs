@@ -177,13 +177,8 @@ namespace MyCAM.Editor
 			}
 
 			// insert the selected path after the flag position
-			m_DataManager.PathRemoveAt( selectedIndex );
-			if( selectedIndex <= m_CurrentFlagIndex ) {
-				m_DataManager.PathInsert( m_CurrentFlagIndex, uniquePathID );
-			}
-			else {
-				m_DataManager.PathInsert( m_CurrentFlagIndex + 1, uniquePathID );
-			}
+			int nTargetIndex = selectedIndex <= m_CurrentFlagIndex ? m_CurrentFlagIndex : m_CurrentFlagIndex + 1;
+			m_DataManager.MovePath( uniquePathID, nTargetIndex );
 
 			// find index by ID
 			int newIndex = m_DataManager.PathIndexOf( uniquePathID );
@@ -211,8 +206,7 @@ namespace MyCAM.Editor
 			}
 
 			// move the selected path to top of the list
-			m_DataManager.PathRemoveAt( selectedIndex );
-			m_DataManager.PathInsert( START_Indx, uniquePathID );
+			m_DataManager.MovePath( uniquePathID, START_Indx );
 			m_CurrentFlagIndex = START_Indx;
 			// re-select the moved path to sync tree view
 			m_SelectPathAction.ClearSelection();
@@ -239,16 +233,8 @@ namespace MyCAM.Editor
 			}
 
 			// move process
-			m_DataManager.PathRemoveAt( selectIndex );
-			int newIndex;
-			if( bUp ) {
-				newIndex = selectIndex - 1;
-				m_DataManager.PathInsert( newIndex, uniquePathID );
-			}
-			else {
-				newIndex = selectIndex + 1;
-				m_DataManager.PathInsert( newIndex, uniquePathID );
-			}
+			int newIndex = bUp ? selectIndex - 1 : selectIndex + 1;
+			m_DataManager.MovePath( uniquePathID, newIndex );
 
 			// re-select the moved path to sync tree view
 			m_SelectPathAction.ClearSelection();

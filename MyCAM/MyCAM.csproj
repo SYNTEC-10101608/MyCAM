@@ -397,6 +397,7 @@
     <Compile Include="Editor\Action\CAD\TransformHelper.cs" />
     <Compile Include="Editor\CADEditor.cs" />
     <Compile Include="Data\DataManager.cs" />
+    <Compile Include="Data\PathListChange.cs" />
     <Compile Include="Editor\Dialog\ThreePtTransformDlg.cs">
       <SubType>Form</SubType>
     </Compile>

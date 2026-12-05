@@ -45,6 +45,7 @@
     <Compile Include="HiddenDesktop.cs" />
     <Compile Include="ILReferenceScanner.cs" />
     <Compile Include="MainWindowDriver.cs" />
+    <Compile Include="PathListCases.cs" />
     <Compile Include="Program.cs" />
     <Compile Include="Reflect.cs" />
     <Compile Include="SelectionStateCases.cs" />

@@ -129,7 +129,7 @@ namespace MyCAM.Editor
 				TopTools_IndexedDataMapOfShapeListOfShape edgeMap = BuildEdgeMapForFace( projectedWires, targetFace, m_LoadingBarManager.Report );
 
 				// Batch add part and paths without triggering events
-				m_DataManager.AddPartAndPathsSilently( partCompound, projectedWires, edgeMap, m_LoadingBarManager.Report );
+				m_DataManager.AddPartAndPaths( partCompound, projectedWires, edgeMap, m_LoadingBarManager.Report );
 
 				// Manually update view
 				UpdateAllViewData();

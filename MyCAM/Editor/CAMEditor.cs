@@ -24,10 +24,6 @@ namespace MyCAM.Editor
 			IWin32Window dialogOwner )
 			: base( dataManager, viewer, treeView, viewManager, dialogOwner )
 		{
-			m_DataManager.PathAdded += OnPathAdded;
-			m_DataManager.NeedOptimizedIK += OptimizeIKContinuityData;
-			m_DataManager.PathRemoved += OnPathRemoved;
-
 			// the shared selection runs while the editor is idle
 			SelectPathComponent selectPathComponent =
 				new SelectPathComponent( m_DataManager, m_Viewer, m_TreeView, m_ViewManager );
@@ -69,6 +65,8 @@ namespace MyCAM.Editor
 
 		public override void EditStart()
 		{
+			// the paths changed while another editor ran are caught up by the full sync below
+			m_DataManager.PathListChanged += OnPathListChanged;
 			base.EditStart();
 
 			// init tree
@@ -79,6 +77,7 @@ namespace MyCAM.Editor
 
 		public override void EditEnd()
 		{
+			m_DataManager.PathListChanged -= OnPathListChanged;
 			base.EditEnd();
 
 			// clear tree
@@ -165,24 +164,12 @@ namespace MyCAM.Editor
 			// stop current action
 			RunOneShot( EditActionType.RemovePath, szPathIDList =>
 			{
-				RemovePathCAMData( szPathIDList, false );
-				foreach( var item in szPathIDList ) {
-					string szPathID = item;
-
-					// remove from data manager
-					m_DataManager.RemovePath( szPathID );
-
-					// remove from viewer
-					m_ViewManager.RemovePath( szPathID );
+				// the view follows the single change reported for all removed paths
+				using( m_DataManager.BeginPathListChange() ) {
+					foreach( string szPathID in szPathIDList ) {
+						m_DataManager.RemovePath( szPathID );
+					}
 				}
-
-				// remove path tree nodes
-				m_ViewManager.SyncPathTree( m_DataManager.GetPathTree() );
-
-				// clear selection after remove path
-				m_SelectionComponent.ClearSelection();
-				OptimizeIKContinuityData();
-				ShowAllCAMData();
 			} );
 		}
 
@@ -503,19 +490,6 @@ namespace MyCAM.Editor
 				FlyCutAction action = new FlyCutAction( m_DataManager, m_Viewer, m_TreeView, m_ViewManager,
 					szPathIDList, m_SelectionComponent as SelectPathComponent );
 				action.PropertyChanged += ShowCAMData;
-				action.SortCompleted += () =>
-				{
-					// optimize IK continuity after sorting
-					DoOptimizeIKContinuity();
-
-					// reset select to first path after sort, to avoid confusion,
-					// and also trigger select related data refresh
-					if( m_SelectionComponent is SelectPathComponent selectAction ) {
-						selectAction.ClearSelection();
-						selectAction.SelectPathByID( m_DataManager.PathIDList.FirstOrDefault() );
-					}
-					ShowAllCAMData();
-				};
 				return action;
 			} );
 		}
@@ -735,19 +709,9 @@ namespace MyCAM.Editor
 			}
 			StartEditAction( EditActionType.SplitPath, () =>
 			{
-				SplitPathAction action = new SplitPathAction(
+				return new SplitPathAction(
 					m_DataManager, m_Viewer, m_TreeView, m_ViewManager,
 					pathIDList.FirstOrDefault(), m_SelectionComponent as SelectPathComponent );
-				action.SplitCompleted += ( string szOldPathID ) =>
-				{
-					List<string> oldPathIDList = new List<string>() { szOldPathID };
-					m_SelectionComponent.ClearSelection();
-					RemovePathCAMData( oldPathIDList, false );
-					m_ViewManager.RemovePath( szOldPathID );
-					ShowAllCAMData();
-					OptimizeIKContinuityData();
-				};
-				return action;
 			} );
 		}
 
@@ -782,18 +746,11 @@ namespace MyCAM.Editor
 					m_SelectionComponent as SelectPathComponent );
 				action.SortCompleted += ( newPathIDList ) =>
 				{
-					//apply new order
+					//apply new order, the selection stays
 					m_DataManager.SetSortedPathIDList( newPathIDList );
 
-					// optimize IK continuity after sorting
+					// a reorder is not optimized by the editor, the sort does it
 					DoOptimizeIKContinuity();
-
-					// reset select to first path after sort, to avoid confusion,
-					// and also trigger select related data refresh
-					if( m_SelectionComponent is SelectPathComponent selectAction ) {
-						selectAction.ClearSelection();
-						selectAction.SelectPathByID( m_DataManager.PathIDList.First() );
-					}
 				};
 				return action;
 			} );
@@ -888,24 +845,51 @@ namespace MyCAM.Editor
 			}
 		}
 
-		// path added
-		void OnPathAdded( List<string> newPathIDs )
+		// the path list changed: sync the view, follow the selection, and optimize when paths came or went
+		void OnPathListChanged( PathListChange change )
 		{
-			m_ViewManager.SyncPathTree( m_DataManager.GetPathTree() );
+			List<string> selectedIDList = GetSelectedIDList();
+			if( change.IsReset ) {
+				RemoveAllCAMData();
+				ShowAllCAMData();
+				m_SelectionComponent.SetSelectedIDs( new List<string>() );
+				RaiseEntryEnableChanged();
+				return;
+			}
 
-			// update tree view and viewer
-			m_ViewManager.PathNode.ExpandAll();
+			// clear what the renderers drew for the paths gone from the list; the full sync below removes their shapes
+			List<string> goneIDList = change.Removed.Concat( change.Replacement.Keys ).ToList();
+			if( goneIDList.Count > 0 ) {
+				RemovePathCAMData( goneIDList, false );
+			}
+			if( change.HasMembershipChange ) {
+				OptimizeIKContinuityData();
+			}
+
+			// rebuilding the tree drops its selection, so the selection is mirrored again
 			ShowAllCAMData();
-			m_Viewer.UpdateView();
+			m_SelectionComponent.SetSelectedIDs( FollowSelection( selectedIDList, change ) );
+			RaiseEntryEnableChanged();
 		}
 
-		void OnPathRemoved( List<string> newPathIDs )
+		// removed paths leave the selection, replaced ones pass it to their successors
+		List<string> FollowSelection( List<string> selectedIDList, PathListChange change )
 		{
-			m_ViewManager.SyncPathTree( m_DataManager.GetPathTree() );
+			bool isSingleSelect = m_SelectionComponent is SelectPathComponent selectPath
+				&& selectPath.isSingleSelectMode;
+			List<string> followedIDList = new List<string>();
+			foreach( string pathID in selectedIDList ) {
+				if( change.Replacement.TryGetValue( pathID, out IReadOnlyList<string> successorIDList ) ) {
+					followedIDList.AddRange( isSingleSelect ? successorIDList.Take( 1 ) : successorIDList );
+				}
+				else if( !change.Removed.Contains( pathID ) ) {
+					followedIDList.Add( pathID );
+				}
+			}
 
-			// clear selection after remove path
-			m_SelectionComponent.ClearSelection();
-			RemovePathCAMData( newPathIDs );
+			// a single select function keeps the first one only
+			List<string> distinctIDList = followedIDList.Distinct().ToList();
+			return isSingleSelect ? distinctIDList.Take( 1 ).ToList() : distinctIDList;
 		}
 
 		// selection changed

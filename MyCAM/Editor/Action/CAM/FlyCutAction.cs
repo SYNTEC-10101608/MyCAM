@@ -36,7 +36,6 @@ namespace MyCAM.Editor
 		}
 
 		public Action<List<string>> PropertyChanged;
-		public Action SortCompleted;
 
 		public override void Start()
 		{
@@ -217,16 +216,13 @@ namespace MyCAM.Editor
 
 		void OnRemoveFlyCut()
 		{
-			bool hasRemovedFlyCut = false;
-			foreach( string pathID in m_PathIDList ) {
-				if( DataGettingHelper.GetPathType( pathID, out PathType type ) && type == PathType.FlyCutGroup ) {
+			// the selected list changes once all groups are removed
+			List<string> groupIDList = m_PathIDList.Where( pathID =>
+				DataGettingHelper.GetPathType( pathID, out PathType type ) && type == PathType.FlyCutGroup ).ToList();
+			using( m_DataManager.BeginPathListChange() ) {
+				foreach( string pathID in groupIDList ) {
 					m_DataManager.RemovePath( pathID );
-					hasRemovedFlyCut = true;
 				}
-			}
-
-			if( hasRemovedFlyCut ) {
-				SortCompleted?.Invoke();
 			}
 		}
 
@@ -248,27 +244,31 @@ namespace MyCAM.Editor
 
 			TryGetPlaneCoordinate( out m_PlaneCoordinate );
 			if( !TrySortPath( out List<string> sortedMembers, out Dictionary<string, int> groupIndexByPathID ) ) {
-				MyApp.Logger.ShowOnLogPanel( m_LanguageManager.TryGetString( "CannotBuildFlyCut", CANNOT_BUILD_FLYCUT ), MyApp.NoticeType.Warning );
+				MyApp.Logger.ShowOnLogPanel( m_LanguageManager.TryGetString( "CannotBuildFlyCut", CANNOT_BUILD_FLYCUT ),
+					MyApp.NoticeType.Warning );
 				return;
 			}
 
-			FlyCutGroupPathObject group = m_DataManager.AddFlyCutGroup( sortedMembers );
-			if( group == null ) {
-				MyApp.Logger.ShowOnLogPanel( m_LanguageManager.TryGetString( "CannotBuildFlyCut", CANNOT_BUILD_FLYCUT ), MyApp.NoticeType.Warning );
-				return;
-			}
+			// building and rolling back is one change of the path list; a rollback reports nothing
+			using( m_DataManager.BeginPathListChange() ) {
+				FlyCutGroupPathObject group = m_DataManager.AddFlyCutGroup( sortedMembers );
+				if( group == null ) {
+					MyApp.Logger.ShowOnLogPanel( m_LanguageManager.TryGetString( "CannotBuildFlyCut", CANNOT_BUILD_FLYCUT ),
+						MyApp.NoticeType.Warning );
+					return;
+				}
 
-			TryChangePath( sortedMembers );
-			if( !TrySetFlyCutStartPoints( sortedMembers, groupIndexByPathID ) || !TrySetFlyCutDirections( sortedMembers, groupIndexByPathID ) ) {
-				m_DataManager.RemovePath( group.UID );
-				m_DataManager.SetSortedPathIDList( originalOrder );
-				TryChangePath( originalIDs );
-				MyApp.Logger.ShowOnLogPanel( m_LanguageManager.TryGetString( "CannotBuildFlyCut", CANNOT_BUILD_FLYCUT ), MyApp.NoticeType.Warning );
-				return;
+				TryChangePath( sortedMembers );
+				bool isOriented = TrySetFlyCutStartPoints( sortedMembers, groupIndexByPathID )
+					&& TrySetFlyCutDirections( sortedMembers, groupIndexByPathID );
+				if( !isOriented ) {
+					m_DataManager.RemovePath( group.UID );
+					m_DataManager.SetSortedPathIDList( originalOrder );
+					TryChangePath( originalIDs );
+					MyApp.Logger.ShowOnLogPanel( m_LanguageManager.TryGetString( "CannotBuildFlyCut", CANNOT_BUILD_FLYCUT ),
+						MyApp.NoticeType.Warning );
+				}
 			}
-
-			m_DataManager.PathAdded?.Invoke( m_DataManager.PathIDList.ToList() );
-			SortCompleted?.Invoke();
 		}
 
 		bool TrySortPath( out List<string> sortedMembers, out Dictionary<string, int> groupIndexByPathID )

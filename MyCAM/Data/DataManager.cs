@@ -77,10 +77,12 @@ namespace MyCAM.Data
 	{
 		public Action PartChanged;
 		public Action<List<string>, bool> FeatureAdded;
-		public Action<List<string>> PathAdded;
-		public Action NeedOptimizedIK;
-		public Action<List<string>> PathRemoved;
 		public Action<List<string>> PartRemoved;
+
+		/// <summary>
+		/// The path list changed; raised once per operation with its net change, never by anyone but this class.
+		/// </summary>
+		public event Action<PathListChange> PathListChanged;
 
 		// TODO: this is temp solution
 		public DataManager()
@@ -96,6 +98,23 @@ namespace MyCAM.Data
 
 		public void ResetDataManger( Dictionary<string, IObject> objectMap, List<string> partIDList, List<string> pathIDList,
 			ShapeIDsStruct shapeIDs, EntryAndExitData entryAndExitData, CalibrationData calibration, SupportBracketData supportBracketParams = null )
+		{
+			// the listeners hear of the new list after the whole project is in place
+			using( BeginPathListChange() ) {
+				m_IsResetInScope = true;
+				ResetObjects( objectMap, partIDList, pathIDList );
+				EntryAndExitData = entryAndExitData;
+				CalibrationData = calibration;
+				SupportBracketParams = supportBracketParams;
+				ResetShapeIDsByDTO( shapeIDs );
+
+				// part set rebuilt from file: drop part-derived records, then re-hook notifications
+				NotifyPartSetRebuilt();
+				HookPartShapeReplacedEvents();
+			}
+		}
+
+		void ResetObjects( Dictionary<string, IObject> objectMap, List<string> partIDList, List<string> pathIDList )
 		{
 			// check shape map is mach with partList & pathList
 			Dictionary<string, IObject> checkedObjectMap = new Dictionary<string, IObject>();
@@ -130,14 +149,6 @@ namespace MyCAM.Data
 			ObjectMap = checkedObjectMap;
 			PartIDList = checkedPartIDList;
 			m_PathIDList = checkedPathIDList;
-			EntryAndExitData = entryAndExitData;
-			CalibrationData = calibration;
-			SupportBracketParams = supportBracketParams;
-			ResetShapeIDsByDTO( shapeIDs );
-
-			// part set rebuilt from file: drop part-derived records, then re-hook notifications
-			NotifyPartSetRebuilt();
-			HookPartShapeReplacedEvents();
 		}
 
 		public SupportBracketData SupportBracketParams
@@ -286,10 +297,16 @@ namespace MyCAM.Data
 			string szID = PATH_NAME_PREFIX + ( ++m_PathID );
 			FlyCutGroupPathObject group = new FlyCutGroupPathObject( szID, pathList );
 
-			ObjectMap.Add( szID, group );
-			m_PathIDList.RemoveAll( memberIDs.Contains );
-			m_PathIDList.Insert( firstIndex, szID );
+			using( BeginPathListChange() ) {
+				ObjectMap.Add( szID, group );
+				m_PathIDList.RemoveAll( memberIDs.Contains );
+				m_PathIDList.Insert( firstIndex, szID );
 
+				// the group takes over its members
+				foreach( string memberID in memberIDs ) {
+					RecordReplacement( memberID, new List<string>() { szID } );
+				}
+			}
 			return group;
 		}
 
@@ -308,18 +325,144 @@ namespace MyCAM.Data
 
 		public void SetSortedPathIDList( List<string> pathIDList )
 		{
-			m_PathIDList.Clear();
-			m_PathIDList.AddRange( pathIDList );
+			using( BeginPathListChange() ) {
+				m_PathIDList.Clear();
+				m_PathIDList.AddRange( pathIDList );
+			}
 		}
 
-		public void PathInsert( int index, string pathID )
+		/// <summary>
+		/// Move a path to another position of the path list.
+		/// </summary>
+		/// <param name="pathID">The path to move.</param>
+		/// <param name="nIndex">0-based position of the path after the move.</param>
+		/// <returns>False if the path is not in the list or the position is out of range.</returns>
+		public bool MovePath( string pathID, int nIndex )
+		{
+			int nCurrentIndex = m_PathIDList.IndexOf( pathID );
+
+			// unknown path or index out of range
+			if( nCurrentIndex < 0 || nIndex < 0 || nIndex >= m_PathIDList.Count ) {
+				return false;
+			}
+			using( BeginPathListChange() ) {
+				PathRemoveAt( nCurrentIndex );
+				PathInsert( nIndex, pathID );
+			}
+			return true;
+		}
+
+		/// <summary>
+		/// Open a range whose path list changes are reported as one net change when the outermost range is disposed,
+		/// also when it ends by an exception. Wrap the calls of one operation only.
+		/// </summary>
+		public IDisposable BeginPathListChange()
+		{
+			if( m_nChangeDepth == 0 ) {
+				m_ChangeStartIDList = new List<string>( m_PathIDList );
+				m_ReplacementEdgeMap.Clear();
+				m_IsResetInScope = false;
+			}
+			m_nChangeDepth++;
+			return new PathListChangeScope( this );
+		}
+
+		void PathInsert( int index, string pathID )
 		{
 			m_PathIDList.Insert( index, pathID );
 		}
 
-		public void PathRemoveAt( int index )
+		void PathRemoveAt( int index )
 		{
 			m_PathIDList.RemoveAt( index );
+		}
+
+		// a removed path is taken over by the successors, the first one first
+		void RecordReplacement( string removedID, List<string> successorIDList )
+		{
+			m_ReplacementEdgeMap[ removedID ] = successorIDList;
+		}
+
+		void EndPathListChange()
+		{
+			m_nChangeDepth--;
+			if( m_nChangeDepth > 0 ) {
+				return;
+			}
+			PathListChange change = BuildNetChange();
+			m_ChangeStartIDList = null;
+			m_ReplacementEdgeMap.Clear();
+			m_IsResetInScope = false;
+			if( change != null ) {
+				PathListChanged?.Invoke( change );
+			}
+		}
+
+		// compare the list with the one at the start of the range; returns null when nothing changed
+		PathListChange BuildNetChange()
+		{
+			if( m_IsResetInScope ) {
+				return new PathListChange( new List<string>(), new List<string>(),
+					new Dictionary<string, IReadOnlyList<string>>(), false, true );
+			}
+			HashSet<string> startIDSet = new HashSet<string>( m_ChangeStartIDList );
+			HashSet<string> endIDSet = new HashSet<string>( m_PathIDList );
+
+			// chain the replacements: A -> B, B -> C is A -> C; A -> B, B -> A cancels since A is still there
+			Dictionary<string, IReadOnlyList<string>> replacementMap = new Dictionary<string, IReadOnlyList<string>>();
+			HashSet<string> successorIDSet = new HashSet<string>();
+			foreach( string pathID in m_ChangeStartIDList ) {
+				if( endIDSet.Contains( pathID ) ) {
+					continue;
+				}
+				List<string> successorIDList = ResolveSuccessors( pathID, endIDSet, new HashSet<string>() );
+				if( successorIDList.Count > 0 ) {
+					replacementMap[ pathID ] = successorIDList;
+					successorIDSet.UnionWith( successorIDList );
+				}
+			}
+
+			// what is neither a replacement nor a successor is a plain add or remove
+			List<string> addedIDList = m_PathIDList
+				.Where( pathID => !startIDSet.Contains( pathID ) && !successorIDSet.Contains( pathID ) ).ToList();
+			List<string> removedIDList = m_ChangeStartIDList
+				.Where( pathID => !endIDSet.Contains( pathID ) && !replacementMap.ContainsKey( pathID ) ).ToList();
+
+			// the order of the paths kept through the range
+			List<string> keptStartIDList = m_ChangeStartIDList.Where( endIDSet.Contains ).ToList();
+			List<string> keptEndIDList = m_PathIDList.Where( startIDSet.Contains ).ToList();
+			bool isReordered = !keptStartIDList.SequenceEqual( keptEndIDList );
+
+			bool hasChange = addedIDList.Count > 0 || removedIDList.Count > 0 || replacementMap.Count > 0
+				|| isReordered;
+			if( !hasChange ) {
+				return null;
+			}
+			return new PathListChange( addedIDList, removedIDList, replacementMap, isReordered, false );
+		}
+
+		// the successors of a removed path that are still in the list, following chained replacements
+		List<string> ResolveSuccessors( string pathID, HashSet<string> endIDSet, HashSet<string> visitingIDSet )
+		{
+			List<string> resultIDList = new List<string>();
+
+			// no successor, or a replacement cycle
+			if( !m_ReplacementEdgeMap.TryGetValue( pathID, out List<string> successorIDList )
+				|| !visitingIDSet.Add( pathID ) ) {
+				return resultIDList;
+			}
+			foreach( string successorID in successorIDList ) {
+				List<string> resolvedIDList = endIDSet.Contains( successorID )
+					? new List<string>() { successorID }
+					: ResolveSuccessors( successorID, endIDSet, visitingIDSet );
+				foreach( string resolvedID in resolvedIDList ) {
+					if( !resultIDList.Contains( resolvedID ) ) {
+						resultIDList.Add( resolvedID );
+					}
+				}
+			}
+			visitingIDSet.Remove( pathID );
+			return resultIDList;
 		}
 
 		public int PathIndexOf( string pathID )
@@ -445,7 +588,7 @@ namespace MyCAM.Data
 		}
 
 		// NOTE: the wire must be extracted directly from the face geometry
-		public void AddPath( List<TopoDS_Wire> pathWireList, TopTools_IndexedDataMapOfShapeListOfShape allEdgeMap, bool shouldTriggerEvent = true,
+		public void AddPath( List<TopoDS_Wire> pathWireList, TopTools_IndexedDataMapOfShapeListOfShape allEdgeMap,
 			double maxDeflection = GeometryTool.DEFAULT_DISCRETE_MAX_DEFLECTION,
 			double maxEdgeLength = GeometryTool.DEFAULT_DISCRETE_MAX_LENGTH,
 			EDiscretizeMethod discretizeMethod = GeometryTool.DEFAULT_DISCRETIZE_METHOD,
@@ -460,7 +603,7 @@ namespace MyCAM.Data
 			foreach( var pathWire in pathWireList ) {
 				pathEdgeGroupList.Add( ExplodeWireToEdgeList( pathWire ) );
 			}
-			AddPath( pathEdgeGroupList, allEdgeMap, shouldTriggerEvent, maxDeflection, maxEdgeLength, discretizeMethod, reportProgress );
+			AddPath( pathEdgeGroupList, allEdgeMap, maxDeflection, maxEdgeLength, discretizeMethod, reportProgress );
 		}
 
 		// explode a wire into its ordered edge list
@@ -479,7 +622,8 @@ namespace MyCAM.Data
 		}
 
 		// overload that takes edge groups directly, bypassing wire construction
-		public void AddPath( List<List<TopoDS_Edge>> pathEdgeGroupList, TopTools_IndexedDataMapOfShapeListOfShape allEdgeMap, bool shouldTriggerEvent = true,
+		public void AddPath( List<List<TopoDS_Edge>> pathEdgeGroupList,
+			TopTools_IndexedDataMapOfShapeListOfShape allEdgeMap,
 			double maxDeflection = GeometryTool.DEFAULT_DISCRETE_MAX_DEFLECTION,
 			double maxEdgeLength = GeometryTool.DEFAULT_DISCRETE_MAX_LENGTH,
 			EDiscretizeMethod discretizeMethod = GeometryTool.DEFAULT_DISCRETIZE_METHOD,
@@ -540,24 +684,58 @@ namespace MyCAM.Data
 			}
 
 			// add to path ID list
-			m_PathIDList.AddRange( newPathIDList );
-
-			if( newPathIDList.Count > 0 ) {
-				NeedOptimizedIK?.Invoke();
-			}
-
-			// trigger event if needed
-			if( shouldTriggerEvent && newPathIDList.Count > 0 ) {
-				PathAdded?.Invoke( newPathIDList );
+			using( BeginPathListChange() ) {
+				m_PathIDList.AddRange( newPathIDList );
 			}
 		}
 
-		public string AddPath( ContourGeomData geomData, bool shouldNotify = true )
+		public string AddPath( ContourGeomData geomData )
 		{
 			if( geomData == null ) {
 				return null;
 			}
+			string szID = CreateContourPath( geomData );
+			using( BeginPathListChange() ) {
+				m_PathIDList.Add( szID );
+			}
+			return szID;
+		}
 
+		/// <summary>
+		/// Replace a path by segments placed where it was; the segments take over its machining.
+		/// </summary>
+		/// <param name="pathID">The path to replace.</param>
+		/// <param name="segmentList">Geometry of the segments, in list order.</param>
+		/// <param name="nSuccessorIndex">0-based index in the segments of the one that takes over first.</param>
+		/// <returns>IDs of the segments in list order; null if nothing was replaced.</returns>
+		public List<string> ReplacePath( string pathID, List<ContourGeomData> segmentList, int nSuccessorIndex )
+		{
+			int nPathIndex = m_PathIDList.IndexOf( pathID );
+			bool isSegmentValid = segmentList != null && segmentList.Count > 0
+				&& segmentList.All( geom => geom != null );
+
+			// unknown path, no segment, or successor index out of range
+			if( nPathIndex < 0 || !isSegmentValid || nSuccessorIndex < 0 || nSuccessorIndex >= segmentList.Count ) {
+				return null;
+			}
+
+			List<string> segmentIDList = new List<string>( segmentList.Count );
+			foreach( ContourGeomData geomData in segmentList ) {
+				segmentIDList.Add( CreateContourPath( geomData ) );
+			}
+			List<string> successorIDList = new List<string>() { segmentIDList[ nSuccessorIndex ] };
+			successorIDList.AddRange( segmentIDList.Where( segmentID => segmentID != successorIDList[ 0 ] ) );
+			using( BeginPathListChange() ) {
+				m_PathIDList.InsertRange( nPathIndex, segmentIDList );
+				RemovePath( pathID );
+				RecordReplacement( pathID, successorIDList );
+			}
+			return segmentIDList;
+		}
+
+		// register a contour path in the object map, not yet in the path list
+		string CreateContourPath( ContourGeomData geomData )
+		{
 			string szID;
 			do {
 				szID = PATH_NAME_PREFIX + ++m_PathID;
@@ -568,13 +746,6 @@ namespace MyCAM.Data
 			InitializeStartPoint( path, geomData.IsClosed );
 
 			ObjectMap.Add( szID, path );
-			m_PathIDList.Add( szID );
-
-			if( shouldNotify ) {
-				NeedOptimizedIK?.Invoke();
-				PathAdded?.Invoke( new List<string>() { szID } );
-			}
-
 			return szID;
 		}
 
@@ -653,14 +824,17 @@ namespace MyCAM.Data
 			}
 		}
 
-		public void AddPartAndPathsSilently( TopoDS_Shape newPartShape, List<TopoDS_Wire> pathWireList, TopTools_IndexedDataMapOfShapeListOfShape allEdgeMap, Action<LoadingBarInfo> reportProgress = null )
+		public void AddPartAndPaths( TopoDS_Shape newPartShape, List<TopoDS_Wire> pathWireList,
+			TopTools_IndexedDataMapOfShapeListOfShape allEdgeMap, Action<LoadingBarInfo> reportProgress = null )
 		{
 			reportProgress?.Invoke( new LoadingBarInfo( LoadingStep.AddPart ) );
-			ResetWithNewPart( newPartShape, out int nPartCount, false );
-			if( nPartCount == 0 ) {
-				return;
+			using( BeginPathListChange() ) {
+				ResetWithNewPart( newPartShape, out int nPartCount, false );
+				if( nPartCount == 0 ) {
+					return;
+				}
+				AddPath( pathWireList, allEdgeMap, reportProgress: reportProgress );
 			}
-			AddPath( pathWireList, allEdgeMap, false, reportProgress: reportProgress );
 		}
 
 		public void RemovePath( string pathID )
@@ -681,11 +855,16 @@ namespace MyCAM.Data
 				group.Dispose();
 			}
 
-			m_PathIDList.RemoveAt( index );
-			if( memberIDs != null ) {
-				m_PathIDList.InsertRange( index, memberIDs );
+			using( BeginPathListChange() ) {
+				m_PathIDList.RemoveAt( index );
+
+				// the members take over the group, in list order
+				if( memberIDs != null ) {
+					m_PathIDList.InsertRange( index, memberIDs );
+					RecordReplacement( pathID, memberIDs.ToList() );
+				}
+				ObjectMap.Remove( pathID );
 			}
-			ObjectMap.Remove( pathID );
 		}
 
 		// remove all parts of the given role (e.g. all support brackets); paths are untouched
@@ -750,20 +929,23 @@ namespace MyCAM.Data
 			// whole part set is replaced: part geometry changed
 			NotifyPartSetRebuilt();
 
-			ResetShapeIDs();
-			ObjectMap.Clear();
-			PartIDList.Clear();
-			m_PathIDList.Clear();
-			ClearObjectCommandData();
+			using( BeginPathListChange() ) {
+				m_IsResetInScope = true;
+				ResetShapeIDs();
+				ObjectMap.Clear();
+				PartIDList.Clear();
+				m_PathIDList.Clear();
+				ClearObjectCommandData();
 
-			// add each part shape to the object map and part ID list
-			foreach( TopoDS_Shape partShape in partShapeList ) {
-				string szID = GetNewPartID( partShape );
-				PartObject newPart = new PartObject( szID, partShape );
-				newPart.ShapeReplaced += OnPartShapeReplaced;
-				ObjectMap[ szID ] = newPart;
-				PartIDList.Add( szID );
-				partCount++;
+				// add each part shape to the object map and part ID list
+				foreach( TopoDS_Shape partShape in partShapeList ) {
+					string szID = GetNewPartID( partShape );
+					PartObject newPart = new PartObject( szID, partShape );
+					newPart.ShapeReplaced += OnPartShapeReplaced;
+					ObjectMap[ szID ] = newPart;
+					PartIDList.Add( szID );
+					partCount++;
+				}
 			}
 			if( shouldTriggerEvent ) {
 
@@ -899,6 +1081,12 @@ namespace MyCAM.Data
 		// path data
 		List<string> m_PathIDList;
 
+		// path list change range: the list at the start of the outermost range and what happened since
+		int m_nChangeDepth = 0;
+		List<string> m_ChangeStartIDList;
+		readonly Dictionary<string, List<string>> m_ReplacementEdgeMap = new Dictionary<string, List<string>>();
+		bool m_IsResetInScope = false;
+
 		// entry & exit data
 		EntryAndExitData m_EntryAndExitData = new EntryAndExitData();
 
@@ -906,5 +1094,26 @@ namespace MyCAM.Data
 		CalibrationData m_CalibrationData = new CalibrationData();
 
 		SupportBracketShellRecord m_SupportBracketShellRecord = SupportBracketShellRecord.Empty;
+
+		sealed class PathListChangeScope : IDisposable
+		{
+			public PathListChangeScope( DataManager owner )
+			{
+				m_Owner = owner;
+			}
+
+			public void Dispose()
+			{
+				// disposing twice must not close an outer range
+				if( m_Owner == null ) {
+					return;
+				}
+				DataManager owner = m_Owner;
+				m_Owner = null;
+				owner.EndPathListChange();
+			}
+
+			DataManager m_Owner;
+		}
 	}
 }

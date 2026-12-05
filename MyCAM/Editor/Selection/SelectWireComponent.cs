@@ -236,7 +236,7 @@ namespace MyCAM.Editor
 			}
 
 			// pass edge groups directly to AddPath (no wire construction, avoids edge rebuilding)
-			m_DataManager.AddPath( edgeGroupList, m_EdgeFaceMap, true, maxDeflection, maxEdgeLength, discretizeMethod );
+			m_DataManager.AddPath( edgeGroupList, m_EdgeFaceMap, maxDeflection, maxEdgeLength, discretizeMethod );
 			End();
 			return null;
 		}

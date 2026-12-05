@@ -37,8 +37,8 @@ namespace EditorActionCheck
 		}
 
 		/// <summary>
-		/// Add the test paths to the data manager without notifying the editors; enter the CAM page afterwards to
-		/// show them.
+		/// Add the test paths to the data manager before the CAM page runs; enter the CAM page afterwards to show
+		/// them.
 		/// </summary>
 		public static TestPathSet Create( DataManager dataManager )
 		{
@@ -60,18 +60,20 @@ namespace EditorActionCheck
 		}
 
 		/// <summary>
-		/// Add a closed path the editors are notified of, for cases that remove it again.
+		/// Add a closed path while the CAM page runs, for cases that remove it again.
 		/// </summary>
-		public static string AddDisposablePath( DataManager dataManager )
+		/// <param name="dataManager">The data to add to.</param>
+		/// <param name="nOffset">Slot after the regular test paths, so several such paths lie side by side.</param>
+		public static string AddDisposablePath( DataManager dataManager, int nOffset = 0 )
 		{
-			double dX = DISPOSABLE_SLOT * PATH_SPACING;
+			double dX = ( DISPOSABLE_SLOT + nOffset ) * PATH_SPACING;
 			gp_Pnt[] cornerArray = {
 				new gp_Pnt( dX, 0, 0 ),
 				new gp_Pnt( dX + SIZE, 0, 0 ),
 				new gp_Pnt( dX + SIZE, SIZE, 0 ),
 				new gp_Pnt( dX, SIZE, 0 )
 			};
-			return AddContour( dataManager, cornerArray, true, true );
+			return AddContour( dataManager, cornerArray, true );
 		}
 
 		private static string AddSquare( DataManager dataManager, TestPathSet pathSet, int nSlot )
@@ -145,8 +147,7 @@ namespace EditorActionCheck
 			return szID;
 		}
 
-		private static string AddContour( DataManager dataManager, gp_Pnt[] pointArray, bool isClosed,
-			bool isNotified = false )
+		private static string AddContour( DataManager dataManager, gp_Pnt[] pointArray, bool isClosed )
 		{
 			List<CADPoint> pointList = new List<CADPoint>();
 			for( int i = 0; i < pointArray.Length; i++ ) {
@@ -161,7 +162,7 @@ namespace EditorActionCheck
 				pointList.Add( new CADPoint( pointArray[ i ], new gp_Dir( 0, 0, 1 ), new gp_Dir( 1, 0, 0 ), tangent ) );
 			}
 			ContourGeomData geomData = new ContourGeomData( pointList, new Dictionary<CADPoint, CADPoint>(), isClosed );
-			string szID = dataManager.AddPath( geomData, isNotified );
+			string szID = dataManager.AddPath( geomData );
 			CaseList.Check( szID != null, "path was not added" );
 			return szID;
 		}

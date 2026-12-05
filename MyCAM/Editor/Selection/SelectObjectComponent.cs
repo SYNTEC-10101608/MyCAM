@@ -50,6 +50,22 @@ namespace MyCAM.Editor
 			return new List<string>( m_SelectedIDSet );
 		}
 
+		/// <summary>
+		/// Replace the selection and mirror it to the tree and the canvas again; for the editor to follow a change of
+		/// the object list. <see cref="SelectionChange"/> is raised only when the selected objects differ.
+		/// </summary>
+		public void SetSelectedIDs( IEnumerable<string> idList )
+		{
+			HashSet<string> newIDSet = new HashSet<string>( idList );
+			bool isChanged = !m_SelectedIDSet.SetEquals( newIDSet );
+			m_SelectedIDSet.Clear();
+			m_SelectedIDSet.UnionWith( newIDSet );
+			MirrorSelection();
+			if( isChanged ) {
+				SelectionChange?.Invoke();
+			}
+		}
+
 		protected override void OnStart()
 		{
 			ActivateObject();
@@ -254,6 +270,13 @@ namespace MyCAM.Editor
 
 		protected void SyncSelectionFromSet()
 		{
+			MirrorSelection();
+			SelectionChange?.Invoke();
+		}
+
+		// show the selected set on the tree and the canvas
+		void MirrorSelection()
+		{
 			// sync to tree
 			m_bSuppressTreeViewSync = true;
 			SelectionTree.ClearSelection();
@@ -278,7 +301,6 @@ namespace MyCAM.Editor
 				m_Viewer.GetAISContext().AddOrRemoveSelected( viewObject.AISHandle, false );
 			}
 			m_Viewer.UpdateView();
-			SelectionChange?.Invoke();
 		}
 
 		void ChangeObjectVisibility( string szUID )

@@ -153,7 +153,7 @@ namespace MyCAM.Editor
 
 			// add paths to data manager
 			ReportProgress( LoadingStep.CalculatePaths );
-			m_DataManager.AddPath( result.Wires, result.EdgeFaceMap, false, reportProgress: ReportProgress );
+			m_DataManager.AddPath( result.Wires, result.EdgeFaceMap, reportProgress: ReportProgress );
 			UpdateAllViewData();
 			ReportProgress( LoadingStep.PathsComplete );
 
