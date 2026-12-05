@@ -19,8 +19,8 @@
 
 ## 交接
 
-1. 目前階段：規劃審查已通過（2026-12-05），含審查中對已審查規格的修改：DEC-32 補正、DEC-42（三點校正、新增路徑整個 Action 期間禁用 tree）、DEC-43～DEC-46（路徑清單異動改由 `DataManager` 單一事件回報，`Goal.md` REQ-14 與第 1.9 節、`Spec.md` 第 2.14 節與 SPEC-45 認知異動、SPEC-23 改寫）。尚未開始施工。
-2. 下一步：以 issue skill 從階段 8 接續，從 STEP-1（`EditorActionCheck` 可行性，DEC-38）開始依 STEP 順序施工；STEP-1 三件事任一不可行時停下回報，`Plan.md` 的 TEST-1～TEST-11 需重審。規劃審查通過後已審查的項目照做，重點對象清單的項目文件沒有共識時煞車。
+1. 目前階段：階段 8 施工中。規劃審查已通過（2026-12-05），含審查中對已審查規格的修改：DEC-32 補正、DEC-42（三點校正、新增路徑整個 Action 期間禁用 tree）、DEC-43～DEC-46（路徑清單異動改由 `DataManager` 單一事件回報，`Goal.md` REQ-14 與第 1.9 節、`Spec.md` 第 2.14 節與 SPEC-45 認知異動、SPEC-23 改寫）。STEP-1 完成：`Tools/EditorActionCheck` 的三件事都可行，隱藏桌面與可見桌面都通過，TEST-1～TEST-11 維持自動測試。
+2. 下一步：先決定待討論第 1 項，再從 STEP-2 依 STEP 順序施工。規劃審查通過後已審查的項目照做，重點對象清單的項目文件沒有共識時煞車。
 3. 注意：
    1. 本議題整體屬於重點對象清單第 3 類（實作架構異動），`Spec.md` 第 2 節開頭統一聲明需人工確認。
    2. **盤點異動必停（DEC-37）**：後續任何階段（規劃、施工、測試、review）發現 `Goal.md` 的現況盤點或 `Spec.md` 依據的現況有誤、有新的補充，都屬本議題重點：停下受影響的工作，在對話提出並寫入待討論，決定後把最終結果記錄到主文件與 `Discussion.md`。
@@ -29,10 +29,14 @@
    5. 這台電腦的 `python` 是 Windows Store 空殼，不能用來改檔；Git Bash 的 `sed -i` 與 heredoc 會產生 LF，改完 `.md` 後執行 `unix2dos` 轉回 CRLF。
    6. 尚未 push；push 前先問人 remote 與分支。
    7. TEST-20 為人工測試，專案檔由人自備；正式的測試專案檔列 TODO-5。
+   8. `EditorActionCheck` 的執行方式（`README.md` 於 STEP-12 補）：先 `Build.bat <組態>`，再以 MSBuild 建置 `Tools\EditorActionCheck\EditorActionCheck.csproj`，執行 `bin\<組態>\EditorActionCheck.exe`（`-Visible` 改在可見桌面）。工具以 `MyCAM\bin\<組態>` 為應用程式目錄載入 MyCAM，並自行把 `reference` 下的 OCCT 與 `libccd\bin`（`FCLTool.dll` 的相依）加入 PATH；輸出中的 `wglMakeCurrent() has failed` 是隱藏桌面無法繪圖的訊息，不影響結果。
 
 ## 待討論
 
-無。
+1. **測試工具存取 MyCAM 內部型別的方式**
+   1. 問題：Editor、Action、`DataManager` 都是 `internal`，STEP-1 以反射存取。後續 TEST-1～TEST-11 有數百個檢查，而本議題會大量改名、刪除這些成員；反射寫法要到執行時才發現對不上，案例也難讀。改用 `InternalsVisibleTo` 要在 `MyCAM` 加一行組件屬性，屬於 `Plan.md` 沒寫到的 MyCAM 修改，需人決定。
+   2. 建議：在 `MyCAM/Properties/AssemblyInfo.cs` 加 `[assembly: InternalsVisibleTo( "EditorActionCheck" )]`，工具直接以型別撰寫案例，改名時編譯就失敗；只剩私有欄位（如 `m_CurrentAction`）用反射。並在 STEP-2 的 `Plan.md` 補一行。
+   3. 另一可行選項：維持全反射，`MyCAM` 不動；代價是案例冗長，重構中斷掉的地方要執行才發現。
 
 ## DoD
 
