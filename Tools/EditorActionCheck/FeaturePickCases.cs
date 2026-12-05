@@ -54,8 +54,8 @@ namespace EditorActionCheck
 				() => CheckAddPath( session ) );
 			caseList.Add( "support bracket design: ended halfway adds nothing, filling raises nothing",
 				() => CheckSupportBracket( session ) );
-			caseList.Add( "three point calibration: Esc cancels the picking, closing asks and No keeps it",
-				() => CheckCalibrationClose( session ) );
+			caseList.Add( "three point calibration: Esc cancels picking, Done asks or writes, closing writes nothing",
+				() => CheckCalibrationComplete( session ) );
 		}
 
 		// TEST-7
@@ -117,8 +117,8 @@ namespace EditorActionCheck
 				}
 				CaseList.Check( editor.CurrentAction == action, "Esc ended an action with a dialog" );
 
-				// closing may ask first, checked by its own case
-				if( entry.Ending == EEnding.AsksOnClose ) {
+				// Done may ask first, checked by its own case
+				if( entry.Ending == EEnding.AsksOnDone ) {
 					return;
 				}
 
@@ -539,12 +539,17 @@ namespace EditorActionCheck
 			}
 		}
 
-		// TEST-2 and TEST-3: closing finishes the calibration and asks when unsure; No keeps the action running
-		private static void CheckCalibrationClose( TestSession session )
+		// TEST-2 and TEST-3: Done finishes the calibration and asks when unsure, No keeps the action running; closing
+		// ends without asking or writing
+		private static void CheckCalibrationComplete( TestSession session )
 		{
 			MainWindowDriver driver = session.Driver;
 			PickEntry entry = GetEntry( EditActionType.ThreePointCalibration );
 			EditorBase editor = entry.Enter( session );
+
+			// a new project calibrates the drawing only, so complete drawing points are kept without a calculation
+			driver.DataManager.CalibrationData = new CalibrationData();
+			CalibrationData calibration = driver.DataManager.CalibrationData;
 			try {
 				entry.Invoke( editor );
 				IEditorAction action = editor.CurrentAction;
@@ -556,20 +561,60 @@ namespace EditorActionCheck
 				CaseList.Check( Reflect.GetField<bool>( action, "m_Picking" ) == false, "Esc did not cancel the picking" );
 				CaseList.Check( editor.CurrentAction == action, "Esc ended the calibration" );
 
-				bool isAsked = ModalDialog.Answer( dialog.Close,
-					hDialog => ModalDialog.Press( hDialog, DialogResult.No ), 500 );
-				CaseList.Check( isAsked, "closing an unfinished calibration did not ask" );
+				// without drawing points Done asks
+				bool isAsked = AnswerCalibration( () => PressComplete( dialog ), DialogResult.No );
+				CaseList.Check( isAsked, "Done on an unfinished calibration did not ask" );
 				CaseList.Check( editor.CurrentAction == action && dialog.IsDisposed == false,
 					"answering No ended the calibration" );
-
-				isAsked = ModalDialog.Answer( dialog.Close,
-					hDialog => ModalDialog.Press( hDialog, DialogResult.Yes ), 500 );
-				CaseList.Check( isAsked, "closing again did not ask" );
+				isAsked = AnswerCalibration( () => PressComplete( dialog ), DialogResult.Yes );
+				CaseList.Check( isAsked, "Done again did not ask" );
 				CaseList.Check( editor.CurrentAction == null && dialog.IsDisposed, "answering Yes did not end" );
+				CaseList.Check( calibration.IsBeenSet == false, "answering Yes kept the incomplete drawing points" );
+
+				// closing with complete drawing points writes nothing
+				dialog = EnterCalibrationPicked( driver, editor, entry );
+				isAsked = AnswerCalibration( dialog.Close, DialogResult.No );
+				CaseList.Check( isAsked == false, "closing the calibration asked" );
+				CaseList.Check( editor.CurrentAction == null && dialog.IsDisposed, "closing did not end it" );
+				CaseList.Check( calibration.IsBeenSet == false, "closing wrote the drawing points" );
+
+				// Done with complete drawing points writes them and ends
+				dialog = EnterCalibrationPicked( driver, editor, entry );
+				isAsked = AnswerCalibration( () => PressComplete( dialog ), DialogResult.No );
+				CaseList.Check( isAsked == false, "Done with complete drawing points asked" );
+				CaseList.Check( editor.CurrentAction == null && dialog.IsDisposed, "Done did not end the calibration" );
+				CaseList.Check( calibration.IsBeenSet && calibration.Ref_Pnt1.IsEqual( CORNER_POINT, 1e-3 ),
+					"Done did not write the drawing points" );
 			}
 			finally {
+				driver.DataManager.CalibrationData = new CalibrationData();
 				entry.Leave( session );
 			}
+		}
+
+		// start the calibration and pick the three drawing points; returns its dialog
+		private static ActionDialogBase EnterCalibrationPicked( MainWindowDriver driver, EditorBase editor,
+			PickEntry entry )
+		{
+			entry.Invoke( editor );
+			IEditorAction action = editor.CurrentAction;
+			foreach( gp_Pnt point in new[] { CORNER_POINT, FAR_CORNER_POINT, SIDE_CORNER_POINT } ) {
+				ClickModelPoint( driver, point );
+			}
+			CaseList.Check( Reflect.GetField<bool>( action, "m_Picking" ) == false,
+				"three picks did not complete the drawing points" );
+			return GetDialog( action );
+		}
+
+		// run an operation on the calibration dialog and answer its question, if any; returns whether it asked
+		private static bool AnswerCalibration( Action operation, DialogResult answer )
+		{
+			return ModalDialog.Answer( operation, hDialog => ModalDialog.Press( hDialog, answer ), 500 );
+		}
+
+		private static void PressComplete( ActionDialogBase dialog )
+		{
+			Reflect.GetField<ThemedButton>( dialog, "m_btnComplete" ).PerformClick();
 		}
 
 		private static void RemovePathsExcept( MainWindowDriver driver, List<string> keptIDList )
@@ -657,7 +702,7 @@ namespace EditorActionCheck
 				PickEntry.CAM( "measure on the CAM page", EditActionType.Measure, EEnding.Done,
 					editor => editor.StartMeasure() ),
 				PickEntry.CAM( "add path", EditActionType.AddPath, EEnding.Close, editor => editor.StartAddPath() ),
-				PickEntry.CAM( "three point calibration", EditActionType.ThreePointCalibration, EEnding.AsksOnClose,
+				PickEntry.CAM( "three point calibration", EditActionType.ThreePointCalibration, EEnding.AsksOnDone,
 					editor => editor.StartThreePointCalibration() )
 			};
 		}
@@ -688,8 +733,8 @@ namespace EditorActionCheck
 			// closing the dialog, which has no Done
 			Close,
 
-			// closing the dialog, which may ask first
-			AsksOnClose
+			// Done, which may ask first; closing ends without asking
+			AsksOnDone
 		}
 
 		// An entry of a feature pick action on the CAD or the CAM page.

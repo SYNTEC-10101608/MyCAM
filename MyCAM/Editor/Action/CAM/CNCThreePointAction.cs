@@ -22,7 +22,7 @@ namespace MyCAM.Editor
 {
 	/// <summary>
 	/// Calibrates the drawing to the workpiece on the machine by three points. The calibration is kept when the user
-	/// closes the dialog; another entry ending the action keeps nothing.
+	/// completes it; closing the dialog or another entry ending the action keeps nothing.
 	/// </summary>
 	internal sealed class CNCThreePointAction : FeaturePickActionBase
 	{
@@ -53,6 +53,7 @@ namespace MyCAM.Editor
 				m_ThreePointDlg.InputChanged += OnInputChanged;
 				m_ThreePointDlg.PointInputCommitRequested += CommitPointInput;
 				m_ThreePointDlg.ToleranceCommitRequested += CommitTolerance;
+				m_ThreePointDlg.CompleteRequested += Complete;
 				LoadDraft( m_Accepted );
 				m_Baseline = GetInputSnapshot();
 				m_Client.ConnectionStateChanged += OnConnectionChanged;
@@ -261,8 +262,8 @@ namespace MyCAM.Editor
 			return values;
 		}
 
-		// the user closing the dialog finishes the calibration: what is kept depends on the state, asking when unsure
-		protected override void OnDialogCloseRequested()
+		// what is kept depends on the state, asking when unsure; answering no keeps the dialog open
+		void Complete()
 		{
 			if( m_Closing || m_ClosePrompt ) {
 				return;
@@ -646,6 +647,7 @@ namespace MyCAM.Editor
 				dialog.InputChanged -= OnInputChanged;
 				dialog.PointInputCommitRequested -= CommitPointInput;
 				dialog.ToleranceCommitRequested -= CommitTolerance;
+				dialog.CompleteRequested -= Complete;
 			}
 			m_PointRenderer.Remove( true );
 			base.OnEnd();

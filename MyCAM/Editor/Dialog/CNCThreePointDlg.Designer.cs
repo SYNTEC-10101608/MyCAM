@@ -90,6 +90,7 @@
 			this.m_lblError = new CommonUI.Controls.ThemedLabel();
 			this.m_lblErrorValue = new CommonUI.Controls.ThemedLabel();
 			this.m_btnCalculate = new CommonUI.Controls.ThemedButton();
+			this.m_btnComplete = new CommonUI.Controls.ThemedButton();
 			this.m_pnlDrawing.SuspendLayout();
 			this.m_pnlOption.SuspendLayout();
 			this.m_pnlWorkpiece.SuspendLayout();
@@ -690,14 +691,26 @@
 			this.m_btnCalculate.Size = new System.Drawing.Size(80, 23);
 			this.m_btnCalculate.TabIndex = 5;
 			this.m_btnCalculate.Text = "計算";
-			// 
+			//
+			// m_btnComplete
+			//
+			this.m_btnComplete.CommonText = CommonUI.Controls.CommonButtonText.Complete;
+			this.m_btnComplete.Kind = CommonUI.Controls.ButtonKind.Primary;
+			this.m_btnComplete.Location = new System.Drawing.Point(392, 512);
+			this.m_btnComplete.Name = "m_btnComplete";
+			this.m_btnComplete.Size = new System.Drawing.Size(80, 28);
+			this.m_btnComplete.TabIndex = 4;
+			this.m_btnComplete.Text = "完成";
+			this.m_btnComplete.Click += new System.EventHandler(this.m_btnComplete_Click);
+			//
 			// CNCThreePointDlg
-			// 
-			this.ClientSize = new System.Drawing.Size(484, 508);
+			//
+			this.ClientSize = new System.Drawing.Size(484, 552);
 			this.Controls.Add(this.m_pnlDrawing);
 			this.Controls.Add(this.m_pnlOption);
 			this.Controls.Add(this.m_pnlWorkpiece);
 			this.Controls.Add(this.m_pnlCalculation);
+			this.Controls.Add(this.m_btnComplete);
 			this.Name = "CNCThreePointDlg";
 			this.Text = "三點校正";
 			this.m_pnlDrawing.ResumeLayout(false);
@@ -777,5 +790,6 @@
 		private CommonUI.Controls.ThemedLabel m_lblError;
 		private CommonUI.Controls.ThemedLabel m_lblErrorValue;
 		private CommonUI.Controls.ThemedButton m_btnCalculate;
+		private CommonUI.Controls.ThemedButton m_btnComplete;
 	}
 }

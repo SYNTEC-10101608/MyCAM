@@ -67,6 +67,11 @@ namespace MyCAM.Editor.Dialog
 		public event Action DrawingOnlyChanged;
 
 		/// <summary>
+		/// The user finished the calibration; the action decides what is kept, asking when unsure.
+		/// </summary>
+		public event Action CompleteRequested;
+
+		/// <summary>
 		/// The user edited a workpiece point or the tolerance.
 		/// </summary>
 		public event Action InputChanged;
@@ -240,7 +245,12 @@ namespace MyCAM.Editor.Dialog
 			int nContentBottom = visible
 				? SectionStack.Arrange( m_pnlDrawing, m_pnlOption, m_pnlWorkpiece, m_pnlCalculation )
 				: SectionStack.Arrange( m_pnlDrawing, m_pnlOption );
-			SectionStack.PlaceButtonBar( this, nContentBottom );
+			SectionStack.PlaceButtonBar( this, nContentBottom, m_btnComplete );
+		}
+
+		void m_btnComplete_Click( object sender, EventArgs e )
+		{
+			RaiseToAction( () => CompleteRequested?.Invoke() );
 		}
 
 		void DisplayCalculationError( double? error, bool successful, bool completed )
