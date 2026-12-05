@@ -2,14 +2,13 @@
 using System.Collections.Generic;
 using System.Linq;
 using System.Windows.Forms;
-using CommonUI.Controls;
 using MyCAM.App;
 using MyCAM.Data;
 using OCCViewer;
 
 namespace MyCAM.Editor
 {
-	internal class SelectPathAction : SelectObjectAction
+	internal class SelectPathComponent : SelectObjectComponent
 	{
 		public Action RemovePath;
 		public Action WithPathCantSelect;
@@ -21,18 +20,42 @@ namespace MyCAM.Editor
 			set
 			{
 				m_SingleSelectMode = value;
+
 				// sync TreeView's multi-select permission
-				if( m_TreeView is MultiSelectTreeView multiTree ) {
-					multiTree.isAllowMultiSelect = !value;
-				}
+				SelectionTree.isAllowMultiSelect = !value;
 			}
 		}
 
-		public SelectPathAction( DataManager dataManager, Viewer viewer, TreeView treeView, ViewManager viewManager )
+		public SelectPathComponent( DataManager dataManager, Viewer viewer, TreeView treeView, ViewManager viewManager )
 			: base( dataManager, viewer, treeView, viewManager )
 		{
 		}
 
+		/// <summary>
+		/// Limit what the user can select while an action runs; disposing the result restores the previous state.
+		/// Neither applying nor disposing changes the selected paths.
+		/// </summary>
+		/// <exception cref="InvalidOperationException">Another constraint is applied.</exception>
+		public IDisposable ApplyConstraint( SelectionConstraint constraint )
+		{
+			if( constraint == null ) {
+				throw new ArgumentNullException( "ApplyConstraint argument null" );
+			}
+
+			// only one action limits the selection at a time
+			if( m_Constraint != null ) {
+				throw new InvalidOperationException( "A selection constraint is already applied" );
+			}
+			m_Constraint = constraint;
+			m_WasSingleSelectMode = isSingleSelectMode;
+			if( constraint.IsSingleSelect ) {
+				isSingleSelectMode = true;
+			}
+			UpdateCanvasPickability();
+			return new ConstraintScope( this );
+		}
+
+		// AUTO-24118: lock, exclusion and single select APIs of the actions not yet built on ApplyConstraint
 		// must be called before Start(); locked paths are cleared automatically on End().
 		public void AddLockedPaths( IEnumerable<string> pathIDs )
 		{
@@ -97,21 +120,6 @@ namespace MyCAM.Editor
 			}
 		}
 
-		bool IsSelectable( string pathID )
-		{
-			if( string.IsNullOrEmpty( pathID ) ) {
-				return false;
-			}
-			if( m_ExcludedIDSet != null && m_ExcludedIDSet.Contains( pathID ) ) {
-				return false;
-			}
-			if( m_LockedIDSet.Contains( pathID ) ) {
-				WithPathCantSelect?.Invoke();
-				return false;
-			}
-			return true;
-		}
-
 		public void ExcludeFromSelection( string pathID )
 		{
 			if( string.IsNullOrEmpty( pathID ) ) {
@@ -172,22 +180,22 @@ namespace MyCAM.Editor
 			return specialToolVecData.Mode != ToolVecMode.Interpolate;
 		}
 
-		public override void Start()
+		protected override void OnStart()
 		{
-			base.Start();
+			base.OnStart();
 
 			// enforce locked paths: deactivate on viewer and drop from current selection
 			foreach( string pathID in m_LockedIDSet ) {
-				m_ViewManager.DeactivePath( pathID );
 				m_SelectedIDSet.Remove( pathID );
 			}
+			UpdateCanvasPickability();
 		}
 
-		public override void End()
+		protected override void OnEnd()
 		{
-			base.End();
+			base.OnEnd();
 
-			// base.End() has already deactivated all paths; just release the lock list
+			// base.OnEnd() has already deactivated all paths; just release the lock list
 			m_LockedIDSet.Clear();
 		}
 
@@ -199,6 +207,23 @@ namespace MyCAM.Editor
 		protected override void DeactivateObject()
 		{
 			m_ViewManager.DeactivePaths( m_DataManager.PathIDList );
+		}
+
+		protected override bool IsSelectable( string pathID )
+		{
+			if( string.IsNullOrEmpty( pathID ) ) {
+				return false;
+			}
+			if( m_ExcludedIDSet != null && m_ExcludedIDSet.Contains( pathID ) ) {
+				return false;
+			}
+			bool isRejected = m_LockedIDSet.Contains( pathID )
+				|| ( m_Constraint != null && m_Constraint.IsSelectable( pathID ) == false );
+			if( isRejected ) {
+				WithPathCantSelect?.Invoke();
+				return false;
+			}
+			return true;
 		}
 
 		protected override void OnKeyDown( KeyEventArgs e )
@@ -253,89 +278,76 @@ namespace MyCAM.Editor
 			base.ViewerMouseUp( e );
 		}
 
-		protected override void SyncSelectionFromView()
+		protected override void ValidateSelection( bool isFromTree )
 		{
-			base.SyncSelectionFromView();
-
-			if( isSingleSelectMode && m_SelectedIDSet.Count > 1 ) {
-				MyApp.Logger.ShowOnLogPanel(
-					string.Format( m_LanguageManager.TryGetString( "Log_MultiSelectError_View", LOG_MULTI_SELECT_ERROR_VIEW ), m_SelectedIDSet.Count ),
-					MyApp.NoticeType.Hint );
-
-				// Clear all selections to restore valid state
-				m_SelectedIDSet.Clear();
-				SyncSelectionFromSet();
-			}
-		}
-
-		protected override void SyncSelectionFromTree()
-		{
-			if( m_bSuppressTreeViewSync ) {
+			if( !isSingleSelectMode || m_SelectedIDSet.Count <= 1 ) {
 				return;
 			}
+			string szMessage = isFromTree
+				? m_LanguageManager.TryGetString( "Log_MultiSelectError_Tree", LOG_MULTI_SELECT_ERROR_TREE )
+				: m_LanguageManager.TryGetString( "Log_MultiSelectError_View", LOG_MULTI_SELECT_ERROR_VIEW );
+			MyApp.Logger.ShowOnLogPanel( string.Format( szMessage, m_SelectedIDSet.Count ), MyApp.NoticeType.Hint );
+
+			// Clear all selections to restore valid state
 			m_SelectedIDSet.Clear();
-
-			// get the selected ID
-			foreach( TreeNode node in ( m_TreeView as MultiSelectTreeView ).SelectedNodes ) {
-				if( node == null || node == m_ViewManager.PathNode ) {
-					continue;
-				}
-
-				// use Tag for ID mapping to avoid dependency on display text
-				string szPathID = node.Tag as string;
-				if( string.IsNullOrEmpty( szPathID ) ) {
-					continue;
-				}
-
-				// this path is editing
-				if( !IsSelectable( szPathID ) ) {
-					continue;
-				}
-				m_SelectedIDSet.Add( szPathID );
-			}
-
-			if( isSingleSelectMode && m_SelectedIDSet.Count > 1 ) {
-				MyApp.Logger.ShowOnLogPanel(
-					string.Format( m_LanguageManager.TryGetString( "Log_MultiSelectError_Tree", LOG_MULTI_SELECT_ERROR_TREE ), m_SelectedIDSet.Count ),
-					MyApp.NoticeType.Hint );
-
-				// Clear all selections to restore valid state
-				m_SelectedIDSet.Clear();
-			}
-
-			SyncSelectionFromSet();
 		}
 
-		protected override void SyncSelectionFromSet()
+		// paths that cannot be picked are deactivated on the canvas, the others activated
+		void UpdateCanvasPickability()
 		{
-			// sync to tree
-			m_bSuppressTreeViewSync = true;
-			( m_TreeView as MultiSelectTreeView ).ClearSelection();
-			foreach( string szUID in m_SelectedIDSet ) {
-				( m_TreeView as MultiSelectTreeView ).SelectNode( m_ViewManager.TreeNodeMap[ szUID ] );
+			if( IsRunning == false ) {
+				return;
 			}
-			m_bSuppressTreeViewSync = false;
-			// sync to view
-			m_Viewer.GetAISContext().ClearSelected( false );
-			foreach( string szUID in m_SelectedIDSet ) {
-				if( !m_ViewManager.ViewObjectMap.ContainsKey( szUID ) ) {
-					continue;
+			foreach( string pathID in m_DataManager.PathIDList ) {
+				bool isAllowedByConstraint = m_Constraint == null
+					|| ( m_Constraint.IsSelectable( pathID ) && !m_Constraint.UnpickableIDSet.Contains( pathID ) );
+				bool isPickable = !m_LockedIDSet.Contains( pathID )
+					&& ( m_ExcludedIDSet == null || !m_ExcludedIDSet.Contains( pathID ) )
+					&& isAllowedByConstraint;
+				if( isPickable ) {
+					m_ViewManager.ActivePath( pathID );
 				}
-				ViewObject viewObject = m_ViewManager.ViewObjectMap[ szUID ];
-				if( viewObject == null || viewObject.AISHandle == null ) {
-					continue;
+				else {
+					m_ViewManager.DeactivePath( pathID );
 				}
-				m_Viewer.GetAISContext().AddOrRemoveSelected( viewObject.AISHandle, false );
 			}
-			m_Viewer.UpdateView();
-			SelectionChange?.Invoke();
+		}
+
+		void ReleaseConstraint()
+		{
+			m_Constraint = null;
+			isSingleSelectMode = m_WasSingleSelectMode;
+			UpdateCanvasPickability();
 		}
 
 		bool m_SingleSelectMode = false;
+		bool m_WasSingleSelectMode;
+		SelectionConstraint m_Constraint;
 		HashSet<string> m_ExcludedIDSet;
-		HashSet<string> m_LockedIDSet = new HashSet<string>();
-		LanguageManager.LanguageManager m_LanguageManager = new LanguageManager.LanguageManager( "SelectPathAction" );
+		readonly HashSet<string> m_LockedIDSet = new HashSet<string>();
+		readonly LanguageManager.LanguageManager m_LanguageManager =
+			new LanguageManager.LanguageManager( "SelectPathComponent" );
 		const string LOG_MULTI_SELECT_ERROR_VIEW = "[選取異常] 路徑單選模式下偵測到多重選取 ({0} 個項目)，已自動清除";
 		const string LOG_MULTI_SELECT_ERROR_TREE = "[選取異常] 路徑單選模式下從路徑樹偵測到多重選取 ({0} 個項目)，已自動清除";
+
+		sealed class ConstraintScope : IDisposable
+		{
+			public ConstraintScope( SelectPathComponent owner )
+			{
+				m_Owner = owner;
+			}
+
+			public void Dispose()
+			{
+				// disposing twice must not release a later constraint
+				if( m_Owner == null ) {
+					return;
+				}
+				m_Owner.ReleaseConstraint();
+				m_Owner = null;
+			}
+
+			SelectPathComponent m_Owner;
+		}
 	}
 }

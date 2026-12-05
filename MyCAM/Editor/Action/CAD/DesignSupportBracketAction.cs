@@ -138,7 +138,7 @@ namespace MyCAM.Editor
 		void StartSelectFaceSubAction()
 		{
 			EndSubAction();
-			m_FaceSelectionAction = new SelectFaceAction( m_DataManager, m_Viewer, m_TreeView, m_ViewManager );
+			m_FaceSelectionAction = new SelectFaceComponent( m_DataManager, m_Viewer, m_TreeView, m_ViewManager );
 			m_FaceSelectionAction.SelectionChanged += OnFaceSelectionChanged;
 			m_FaceSelectionAction.Start();
 		}
@@ -775,7 +775,7 @@ namespace MyCAM.Editor
 
 		DesignSupportBracketDlg m_Dialog;
 		readonly LanguageManager.LanguageManager m_LanguageManager = new LanguageManager.LanguageManager( "DesignSupportBracketAction" );
-		SelectFaceAction m_FaceSelectionAction;
+		SelectFaceComponent m_FaceSelectionAction;
 		TopoDS_Shell m_InputShell;
 		readonly List<AIS_Shape> m_PreviewAISList = new List<AIS_Shape>();
 

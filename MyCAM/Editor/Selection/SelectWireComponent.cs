@@ -13,7 +13,7 @@ using OCCViewer;
 
 namespace MyCAM.Editor
 {
-	internal class SelectWireAction : KeyMouseActionBase
+	internal class SelectWireComponent : SelectionComponentBase
 	{
 		class EdgeHandle
 		{
@@ -28,7 +28,7 @@ namespace MyCAM.Editor
 			}
 		}
 
-		public SelectWireAction( DataManager dataManager, Viewer viewer, TreeView treeView, ViewManager viewManager,
+		public SelectWireComponent( DataManager dataManager, Viewer viewer, TreeView treeView, ViewManager viewManager,
 			List<TopoDS_Shape> faceGroupList )
 			: base( dataManager, viewer, treeView, viewManager )
 		{
@@ -94,18 +94,8 @@ namespace MyCAM.Editor
 			}
 		}
 
-		public override EditActionType ActionType
+		protected override void OnStart()
 		{
-			get
-			{
-				return EditActionType.SelectPath;
-			}
-		}
-
-		public override void Start()
-		{
-			base.Start();
-
 			// clear selection
 			m_Viewer.GetAISContext().ClearSelected( true );
 
@@ -120,7 +110,7 @@ namespace MyCAM.Editor
 			m_Viewer.UpdateView();
 		}
 
-		public override void End()
+		protected override void OnEnd()
 		{
 			// clear selection
 			m_Viewer.GetAISContext().ClearSelected( true );
@@ -143,7 +133,6 @@ namespace MyCAM.Editor
 			// hide element for selection
 			HideElement();
 			m_Viewer.UpdateView();
-			base.End();
 		}
 
 		protected override void ViewerMouseClick( MouseEventArgs e )
@@ -359,6 +348,6 @@ namespace MyCAM.Editor
 		public bool HasSelection => GetSelectedEdge().Size() > 0;
 
 		const string NO_PATH_SELECTED = "[操作提醒]未選取任何路徑";
-		readonly LanguageManager.LanguageManager m_LanguageManager = new LanguageManager.LanguageManager( "SelectWireAction" );
+		readonly LanguageManager.LanguageManager m_LanguageManager = new LanguageManager.LanguageManager( "SelectWireComponent" );
 	}
 }

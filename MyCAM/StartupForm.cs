@@ -109,12 +109,12 @@ namespace MyCAM
 			UpdateThreePointCalibrationEntry();
 
 			// CAD Editor
-			m_CADEditor = new CADEditor( m_DataManager, m_Viewer, m_TreeView, m_ViewManager );
+			m_CADEditor = new CADEditor( m_DataManager, m_Viewer, m_TreeView, m_ViewManager, this );
 			m_CADEditor.RaiseCADActionStatusChange += OnCADActionStatusChange;
 			m_CADEditor.RaiseFileImported += OnProjectFileImported;
 
 			// CAM Editor
-			m_CAMEditor = new CAMEditor( m_DataManager, m_Viewer, m_TreeView, m_ViewManager );
+			m_CAMEditor = new CAMEditor( m_DataManager, m_Viewer, m_TreeView, m_ViewManager, this );
 			m_CAMEditor.PathPropertyChanged = OnCAMPathPropertyChanged;
 			m_CAMEditor.RaiseCAMActionStatusChange += OnCAMActionStatusChange;
 			m_CAMEditor.RaiseWithDlgActionStatusChange += OnCAMDlgActionStatusChange;
@@ -126,7 +126,7 @@ namespace MyCAM
 			RaiseShowMarkerStatusChange += m_CAMEditor.SetShowMarker;
 
 			// simu editor
-			m_SimuEditor = new SimuEditor( m_DataManager, m_Viewer, m_TreeView, m_ViewManager );
+			m_SimuEditor = new SimuEditor( m_DataManager, m_Viewer, m_TreeView, m_ViewManager, this );
 			m_SimuEditor.ReadStlSuccess = OnMachineStlReadSuccess;
 			m_SimuEditor.Init();
 
@@ -260,7 +260,7 @@ namespace MyCAM
 		void CloseCNCPanels()
 		{
 			if( m_CurrentEditor == m_CAMEditor ) {
-				m_CAMEditor?.EndAction();
+				m_CAMEditor?.EndCurrentAction();
 			}
 
 			if( Height > Width ) {
@@ -1373,7 +1373,7 @@ namespace MyCAM
 			if( e.Cancel ) {
 				return;
 			}
-			m_CAMEditor?.EndAction();
+			m_CAMEditor?.EndCurrentAction();
 			// check if there are any workpieces
 			if( m_DataManager != null && m_DataManager.PartIDList.Count > 0 ) {
 				string message = string.Format(

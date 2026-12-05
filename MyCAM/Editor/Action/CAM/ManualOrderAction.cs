@@ -16,7 +16,7 @@ namespace MyCAM.Editor
 		public Action<bool> RaiseActionStart;
 		public Action NeedDoOptimized;
 
-		public ManualOrderAction( DataManager dataManager, Viewer viewer, TreeView treeView, ViewManager viewManager, SelectPathAction selectPathAction )
+		public ManualOrderAction( DataManager dataManager, Viewer viewer, TreeView treeView, ViewManager viewManager, SelectPathComponent selectPathAction )
 			: base( dataManager, viewer, treeView, viewManager )
 		{
 			if( selectPathAction == null ) {
@@ -332,7 +332,7 @@ namespace MyCAM.Editor
 			}
 		}
 
-		SelectPathAction m_SelectPathAction;
+		SelectPathComponent m_SelectPathAction;
 		TreeNode m_FlagNode;
 		OrderDialog m_OrderDialog;
 		OrderMode m_OrderMode;

@@ -12,7 +12,7 @@ namespace MyCAM.Editor
 	internal class AutoSortPathAction : EditActionBase
 	{
 
-		public AutoSortPathAction( DataManager dataManager, SelectPathAction selectPathAction )
+		public AutoSortPathAction( DataManager dataManager, SelectPathComponent selectPathAction )
 			: base( dataManager )
 		{
 			m_SelectPathAction = selectPathAction;
@@ -157,7 +157,7 @@ namespace MyCAM.Editor
 			End();
 		}
 
-		SelectPathAction m_SelectPathAction;
+		SelectPathComponent m_SelectPathAction;
 		AutoSortPathDlg m_Dialog;
 		const string LOG_INSUFFICIENT_PATHS = "[路徑排序] 路徑數量不足，至少需要 2 條路徑";
 		const string LOG_SORT_FAILED = "[路徑排序] {0}排序未產生有效結果，請確認路徑資料是否正確";

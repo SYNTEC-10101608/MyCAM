@@ -14,9 +14,6 @@ namespace MyCAM.Editor
 
 	internal enum EditActionType
 	{
-		// select object
-		SelectObject,
-
 		// CAD
 		AddPoint_CircArcCenter,
 		AddPoint_EdgeMidPoint,

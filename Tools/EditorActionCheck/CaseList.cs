@@ -33,6 +33,8 @@ namespace EditorActionCheck
 		{
 			int nFailCount = 0;
 			foreach( KeyValuePair<string, Action> namedCase in m_CaseList ) {
+				// on the error stream, so a case that hangs can be found without cluttering the results
+				Console.Error.WriteLine( "RUN   " + namedCase.Key );
 				try {
 					namedCase.Value();
 					Console.WriteLine( "PASS  " + namedCase.Key );

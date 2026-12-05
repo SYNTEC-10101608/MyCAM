@@ -34,6 +34,8 @@
     <Reference Include="System.Windows.Forms" />
   </ItemGroup>
   <ItemGroup>
+    <Compile Include="ActionEntry.cs" />
+    <Compile Include="ActionFlowCases.cs" />
     <Compile Include="ArchitectureCases.cs" />
     <Compile Include="CaseList.cs" />
     <Compile Include="CheckRunner.cs" />
@@ -43,7 +45,9 @@
     <Compile Include="MainWindowDriver.cs" />
     <Compile Include="Program.cs" />
     <Compile Include="Reflect.cs" />
+    <Compile Include="SelectionStateCases.cs" />
     <Compile Include="TestPathFactory.cs" />
+    <Compile Include="TestSession.cs" />
   </ItemGroup>
   <ItemGroup>
     <ProjectReference Include="..\..\CommonUI\CommonUI.csproj">

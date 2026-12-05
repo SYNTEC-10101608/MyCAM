@@ -29,6 +29,8 @@ namespace EditorActionCheck
 
 		public CAMEditor CAMEditor => Reflect.GetField<CAMEditor>( MainForm, "m_CAMEditor" );
 
+		public CADEditor CADEditor => Reflect.GetField<CADEditor>( MainForm, "m_CADEditor" );
+
 		public ViewManager ViewManager => Reflect.GetField<ViewManager>( MainForm, "m_ViewManager" );
 
 		public Viewer Viewer => Reflect.GetField<Viewer>( MainForm, "m_Viewer" );
@@ -43,7 +45,7 @@ namespace EditorActionCheck
 		/// <summary>
 		/// The running action of the CAM editor.
 		/// </summary>
-		public IEditorAction CurrentCAMAction => Reflect.GetField<IEditorAction>( CAMEditor, "m_CurrentAction" );
+		public IEditorAction CurrentCAMAction => CAMEditor.CurrentAction;
 
 		/// <summary>
 		/// Path IDs the CAM editor treats as selected.
@@ -74,6 +76,51 @@ namespace EditorActionCheck
 			Dictionary<string, TreeNode> nodeMap = ViewManager.TreeNodeMap;
 			CaseList.Check( nodeMap.ContainsKey( szUID ), szUID + " has no tree node" );
 			return nodeMap[ szUID ];
+		}
+
+		/// <summary>
+		/// Replace the selection through the tree, as the user clicking nodes does.
+		/// </summary>
+		public void SelectPaths( params string[] szIDArray )
+		{
+			TreeView.ClearSelection();
+			foreach( string szID in szIDArray ) {
+				TreeView.SelectNode( GetTreeNode( szID ) );
+			}
+			Wait( UI_SETTLE_MS );
+		}
+
+		/// <summary>
+		/// End any running CAM action and clear the selection.
+		/// </summary>
+		public void ResetCAM()
+		{
+			CAMEditor.EndCurrentAction();
+			TreeView.ClearSelection();
+			Wait( UI_SETTLE_MS );
+		}
+
+		/// <summary>
+		/// Visible dialogs owned by the main window.
+		/// </summary>
+		public List<Form> GetOwnedDialogs()
+		{
+			List<Form> dialogList = new List<Form>();
+			foreach( Form form in MainForm.OwnedForms ) {
+				if( form.Visible && form.IsDisposed == false ) {
+					dialogList.Add( form );
+				}
+			}
+			return dialogList;
+		}
+
+		/// <summary>
+		/// Press a key on the canvas, through the viewer's own key handling.
+		/// </summary>
+		public void PressCanvasKey( Keys keyData )
+		{
+			Reflect.Invoke( Viewer, "OnKeyDown", new KeyEventArgs( keyData ) );
+			Wait( UI_SETTLE_MS );
 		}
 
 		/// <summary>

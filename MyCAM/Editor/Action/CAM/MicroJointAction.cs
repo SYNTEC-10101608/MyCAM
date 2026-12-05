@@ -11,7 +11,7 @@ namespace MyCAM.Editor
 {
 	internal class MicroJointAction : EditActionBase
 	{
-		public MicroJointAction( DataManager dataManager, Viewer viewer, TreeView treeView, ViewManager viewManager, string pathID, SelectPathAction pathIndexAction )
+		public MicroJointAction( DataManager dataManager, Viewer viewer, TreeView treeView, ViewManager viewManager, string pathID, SelectPathComponent pathIndexAction )
 			: base( dataManager )
 		{
 			m_Viewer = viewer;
@@ -121,7 +121,7 @@ namespace MyCAM.Editor
 
 		void CreatePointIndexAction( string pathID )
 		{
-			m_PointIndexAction = new IndexSelectAction( m_DataManager, m_Viewer, m_TreeView, m_ViewManager, pathID );
+			m_PointIndexAction = new IndexSelectComponent( m_DataManager, m_Viewer, m_TreeView, m_ViewManager, pathID );
 			m_PointIndexAction.IndexChanged += OnPointIndexChanged;
 			m_PointIndexAction.Start();
 		}
@@ -197,8 +197,8 @@ namespace MyCAM.Editor
 		Viewer m_Viewer;
 		TreeView m_TreeView;
 		ViewManager m_ViewManager;
-		SelectPathAction m_PathIndexAction;
-		IndexSelectAction m_PointIndexAction;
+		SelectPathComponent m_PathIndexAction;
+		IndexSelectComponent m_PointIndexAction;
 
 		#region UI event
 

@@ -21,7 +21,7 @@ namespace MyCAM.Editor
 		public Action ResetPartUI;
 		public Action NeedOptimizedIK;
 
-		public LockABAction( DataManager dataManager, Viewer viewer, TreeView treeView, ViewManager viewManager, List<string> pathIDList, SelectPathAction pathIndexAction )
+		public LockABAction( DataManager dataManager, Viewer viewer, TreeView treeView, ViewManager viewManager, List<string> pathIDList, SelectPathComponent pathIndexAction )
 			: base( dataManager )
 		{
 			m_Viewer = viewer;
@@ -117,7 +117,7 @@ namespace MyCAM.Editor
 			m_ToolVecEditRender?.Remove();
 			m_ToolVecEditRender = null;
 
-			// get current selected path IDs from SelectPathAction
+			// get current selected path IDs from SelectPathComponent
 			List<string> selectedPathIDs = m_DataManager.GetEditablePathIDList( m_PathIndexAction.GetSelectedIDs() );
 
 			// update current path ID list
@@ -698,7 +698,7 @@ namespace MyCAM.Editor
 		Viewer m_Viewer;
 		TreeView m_TreeView;
 		ViewManager m_ViewManager;
-		SelectPathAction m_PathIndexAction;
+		SelectPathComponent m_PathIndexAction;
 
 		// path index param
 		List<string> m_CurrentPathIDList;

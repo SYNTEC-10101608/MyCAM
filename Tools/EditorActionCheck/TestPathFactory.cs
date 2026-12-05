@@ -1,6 +1,7 @@
 ﻿using System;
 using System.Collections.Generic;
 using MyCAM.Data;
+using OCC.BRepPrimAPI;
 using OCC.gp;
 
 namespace EditorActionCheck
@@ -25,6 +26,11 @@ namespace EditorActionCheck
 			public List<string> HolePostureIDList { get; } = new List<string>();
 
 			/// <summary>
+			/// The workpiece under the paths, for the CAD entries and adding paths.
+			/// </summary>
+			public string PartID { get; set; }
+
+			/// <summary>
 			/// A model point on each path, for picking it on the canvas.
 			/// </summary>
 			public Dictionary<string, gp_Pnt> PickPointMap { get; } = new Dictionary<string, gp_Pnt>();
@@ -37,6 +43,11 @@ namespace EditorActionCheck
 		public static TestPathSet Create( DataManager dataManager )
 		{
 			TestPathSet pathSet = new TestPathSet();
+
+			// adding a part replaces the whole data, so it comes first
+			dataManager.AddPart( new BRepPrimAPI_MakeBox( new gp_Pnt( -PATH_SPACING, -PATH_SPACING, -SIZE ),
+				PART_LENGTH, PART_WIDTH, SIZE / 2 ).Shape() );
+			pathSet.PartID = dataManager.PartIDList[ 0 ];
 			int nSlot = 0;
 			for( int i = 0; i < COUNT_PER_KIND; i++ ) {
 				pathSet.ClosedIDList.Add( AddSquare( dataManager, pathSet, nSlot++ ) );
@@ -46,6 +57,21 @@ namespace EditorActionCheck
 				pathSet.HolePostureIDList.Add( AddHolePosture( dataManager, pathSet, nSlot++ ) );
 			}
 			return pathSet;
+		}
+
+		/// <summary>
+		/// Add a closed path the editors are notified of, for cases that remove it again.
+		/// </summary>
+		public static string AddDisposablePath( DataManager dataManager )
+		{
+			double dX = DISPOSABLE_SLOT * PATH_SPACING;
+			gp_Pnt[] cornerArray = {
+				new gp_Pnt( dX, 0, 0 ),
+				new gp_Pnt( dX + SIZE, 0, 0 ),
+				new gp_Pnt( dX + SIZE, SIZE, 0 ),
+				new gp_Pnt( dX, SIZE, 0 )
+			};
+			return AddContour( dataManager, cornerArray, true, true );
 		}
 
 		private static string AddSquare( DataManager dataManager, TestPathSet pathSet, int nSlot )
@@ -119,7 +145,8 @@ namespace EditorActionCheck
 			return szID;
 		}
 
-		private static string AddContour( DataManager dataManager, gp_Pnt[] pointArray, bool isClosed )
+		private static string AddContour( DataManager dataManager, gp_Pnt[] pointArray, bool isClosed,
+			bool isNotified = false )
 		{
 			List<CADPoint> pointList = new List<CADPoint>();
 			for( int i = 0; i < pointArray.Length; i++ ) {
@@ -134,7 +161,7 @@ namespace EditorActionCheck
 				pointList.Add( new CADPoint( pointArray[ i ], new gp_Dir( 0, 0, 1 ), new gp_Dir( 1, 0, 0 ), tangent ) );
 			}
 			ContourGeomData geomData = new ContourGeomData( pointList, new Dictionary<CADPoint, CADPoint>(), isClosed );
-			string szID = dataManager.AddPath( geomData, false );
+			string szID = dataManager.AddPath( geomData, isNotified );
 			CaseList.Check( szID != null, "path was not added" );
 			return szID;
 		}
@@ -144,5 +171,10 @@ namespace EditorActionCheck
 		private const int CIRCLE_POINT_COUNT = 16;
 		private const double SIZE = 10;
 		private const double PATH_SPACING = 20;
+		private const double PART_LENGTH = 600;
+		private const double PART_WIDTH = 50;
+
+		// beyond the regular test paths, still on the part
+		private const int DISPOSABLE_SLOT = 25;
 	}
 }

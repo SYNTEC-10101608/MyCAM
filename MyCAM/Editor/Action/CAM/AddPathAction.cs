@@ -91,7 +91,7 @@ namespace MyCAM.Editor
 		void OnStartSelectFace()
 		{
 			EndManualSubAction();
-			m_SelectFaceAction = new SelectFaceAction( m_DataManager, m_Viewer, m_TreeView, m_ViewManager,
+			m_SelectFaceAction = new SelectFaceComponent( m_DataManager, m_Viewer, m_TreeView, m_ViewManager,
 				m_AddPathDlg.CurrentD1ThresholdDegrees );
 			m_SelectFaceAction.SelectionChanged += OnFaceSelectionChanged;
 			m_SelectFaceAction.Start();
@@ -148,7 +148,7 @@ namespace MyCAM.Editor
 				m_SelectFaceAction = null;
 			}
 
-			m_SelectWireAction = new SelectWireAction( m_DataManager, m_Viewer, m_TreeView, m_ViewManager, m_SelectedFaceGroupList );
+			m_SelectWireAction = new SelectWireComponent( m_DataManager, m_Viewer, m_TreeView, m_ViewManager, m_SelectedFaceGroupList );
 			m_SelectWireAction.SelectionChanged += OnWireSelectionChanged;
 			m_SelectWireAction.Start();
 			return null;
@@ -306,8 +306,8 @@ namespace MyCAM.Editor
 		readonly LanguageManager.LanguageManager m_LanguageManager;
 
 		AddPathDlg m_AddPathDlg;
-		SelectFaceAction m_SelectFaceAction;
-		SelectWireAction m_SelectWireAction;
+		SelectFaceComponent m_SelectFaceAction;
+		SelectWireComponent m_SelectWireAction;
 		List<TopoDS_Shape> m_SelectedFaceGroupList;
 
 		const string PLEASE_SELECT_FACE = "[操作提醒]請先選擇面";

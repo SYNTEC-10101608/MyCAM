@@ -18,7 +18,7 @@ namespace MyCAM.Editor
 {
 	internal class SplitPathAction : EditActionBase
 	{
-		public SplitPathAction( DataManager dataManager, Viewer viewer, TreeView treeView, ViewManager viewManager, string szPathID, SelectPathAction pathIndexAction )
+		public SplitPathAction( DataManager dataManager, Viewer viewer, TreeView treeView, ViewManager viewManager, string szPathID, SelectPathComponent pathIndexAction )
 			: base( dataManager )
 		{
 			m_Viewer = viewer;
@@ -154,7 +154,7 @@ namespace MyCAM.Editor
 		private void ActivatePointSelection()
 		{
 			m_PathIndexAction.ExcludeFromSelection( m_szPathID );
-			m_PointIndexAction = new CAMIndexSelectAction( m_DataManager, m_Viewer, m_TreeView, m_ViewManager, m_szPathID );
+			m_PointIndexAction = new CAMIndexSelectComponent( m_DataManager, m_Viewer, m_TreeView, m_ViewManager, m_szPathID );
 			m_PointIndexAction.IndexChanged += OnPointIndexChanged;
 			m_PointIndexAction.Start();
 		}
@@ -363,12 +363,12 @@ namespace MyCAM.Editor
 
 		private SplitPathDlg m_Dlg;
 
-		private readonly SelectPathAction m_PathIndexAction;
+		private readonly SelectPathComponent m_PathIndexAction;
 		private string m_szPathID;
 		private ContourGeomData m_GeomData;
 		private ContourCache m_ContourCache;
 
-		private CAMIndexSelectAction m_PointIndexAction;
+		private CAMIndexSelectComponent m_PointIndexAction;
 		private readonly Dictionary<int, AIS_Shape> m_SelectedPointMap = new Dictionary<int, AIS_Shape>();
 
 		private readonly LanguageManager.LanguageManager m_LanguageManager = new LanguageManager.LanguageManager( "SplitPathAction" );

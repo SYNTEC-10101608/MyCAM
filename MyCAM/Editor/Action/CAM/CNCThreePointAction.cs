@@ -47,7 +47,7 @@ namespace MyCAM.Editor
 			m_Started = true;
 			base.Start();
 			try {
-				m_Context = SynchronizationContext.Current;
+				m_SyncContext = SynchronizationContext.Current;
 				m_Original = m_DataManager.CalibrationData;
 				m_OriginalSnapshot = m_Original.Clone();
 				m_Accepted = m_Original.Clone();
@@ -77,7 +77,7 @@ namespace MyCAM.Editor
 			}
 		}
 
-		public void Activate()
+		public override void Activate()
 		{
 			m_Dialog?.Activate();
 			m_Dialog?.BringToFront();
@@ -618,7 +618,7 @@ namespace MyCAM.Editor
 		{
 			CNCThreePointDlg dialog = m_Dialog;
 			try {
-				m_Context?.Post( ignored =>
+				m_SyncContext?.Post( ignored =>
 				{
 					try {
 						if( dialog == null || !ReferenceEquals( m_Dialog, dialog ) || m_Closing ) {
@@ -711,7 +711,7 @@ namespace MyCAM.Editor
 		CalibrationData m_PendingSave;
 		string[] m_Baseline;
 		bool[] m_EditingStates;
-		SynchronizationContext m_Context;
+		SynchronizationContext m_SyncContext;
 		CancellationTokenSource m_Operation;
 		double? m_CalibrationError;
 		bool? m_CalculationSucceeded;

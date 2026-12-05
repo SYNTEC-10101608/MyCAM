@@ -28,8 +28,9 @@ namespace MyCAM.Editor
 	{
 		public Action<bool> ReadStlSuccess;
 
-		public SimuEditor( DataManager dataManager, Viewer viewer, TreeView treeView, ViewManager viewManager )
-			: base( dataManager, viewer, treeView, viewManager )
+		public SimuEditor( DataManager dataManager, Viewer viewer, TreeView treeView, ViewManager viewManager,
+			IWin32Window dialogOwner )
+			: base( dataManager, viewer, treeView, viewManager, dialogOwner )
 		{
 		}
 
@@ -40,11 +41,13 @@ namespace MyCAM.Editor
 			m_TraverseRender = new TraverseRenderer( m_Viewer, m_DataManager );
 			m_CoordIconRender = new CoordIconRenderer( m_Viewer, m_DataManager );
 			m_MachineRender = MachineRenderFactory.Create( m_Viewer, m_DataManager );
-			m_DefaultAction = new SelectPathAction( m_DataManager, m_Viewer, m_TreeView, m_ViewManager );
+			SelectPathComponent selectPathComponent =
+				new SelectPathComponent( m_DataManager, m_Viewer, m_TreeView, m_ViewManager );
 
 			// user change tree node will change which frame index to show
-			( m_DefaultAction as SelectPathAction ).SelectionChange += OnPathSelectionChange;
-			( m_DefaultAction as SelectPathAction ).WithPathCantSelect += SelectPathAlert;
+			selectPathComponent.SelectionChange += OnPathSelectionChange;
+			selectPathComponent.WithPathCantSelect += SelectPathAlert;
+			SetSelectionComponent( selectPathComponent );
 			m_collisionEngine = new CollisionSolver();
 
 			// import machine stl
@@ -172,9 +175,9 @@ namespace MyCAM.Editor
 			BuildSimuPathIDList();
 
 			// none process path do not need to be simulated, sot lock it on tree and viewer
-			( m_DefaultAction as SelectPathAction ).AddLockedPaths( CreatLockList() );
+			( m_SelectionComponent as SelectPathComponent ).AddLockedPaths( CreatLockList() );
 
-			// will trigger m_DefaultAction.Start() to set none process decative on viewer, so need to be call at last
+			// will trigger m_SelectionComponent.Start() to set none process decative on viewer, so need to be call at last
 			base.EditStart();
 		}
 
@@ -816,7 +819,7 @@ namespace MyCAM.Editor
 
 		void ChangeSelectTree()
 		{
-			if( m_DefaultAction is SelectPathAction selectAction ) {
+			if( m_SelectionComponent is SelectPathComponent selectAction ) {
 				selectAction.ClearSelection();
 				if( CurrentPath < INIT_PATH_INDEX || CurrentPath >= m_SimuPathList.Count ) {
 					return;
@@ -931,7 +934,7 @@ namespace MyCAM.Editor
 
 		void ChangeSimuPath()
 		{
-			List<string> selectedIDs = m_DefaultAction.GetSelectedIDs();
+			List<string> selectedIDs = m_SelectionComponent.GetSelectedIDs();
 			if( selectedIDs == null || selectedIDs.Count != 1 ) {
 				return;
 			}

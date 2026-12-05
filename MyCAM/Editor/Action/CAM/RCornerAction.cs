@@ -17,7 +17,7 @@ namespace MyCAM.Editor
 {
 	internal class RCornerAction : EditActionBase
 	{
-		public RCornerAction( DataManager dataManager, Viewer viewer, TreeView treeView, ViewManager viewManager, string pathID, SelectPathAction pathIndexAction )
+		public RCornerAction( DataManager dataManager, Viewer viewer, TreeView treeView, ViewManager viewManager, string pathID, SelectPathComponent pathIndexAction )
 			: base( dataManager )
 		{
 			m_Viewer = viewer;
@@ -113,7 +113,7 @@ namespace MyCAM.Editor
 		#region Path Selection
 
 		string m_CurrentPathID = null;
-		SelectPathAction m_PathIndexAction = null;
+		SelectPathComponent m_PathIndexAction = null;
 		Action m_OriginalRemovePathHandler = null;
 
 		const string NOT_CONTOUR_PATH = "路徑 {0} 不是輪廓路徑，無法編輯";
@@ -215,7 +215,7 @@ namespace MyCAM.Editor
 
 		#region Point Selection
 
-		IndexSelectAction m_PointIndexSelectAction;
+		IndexSelectComponent m_PointIndexSelectAction;
 		int? m_FirstSelectedCADIndex = null;
 		RCornerData m_SelectedRange = null;
 		AIS_Shape m_SelectedVertexHighlight = null;
@@ -239,7 +239,7 @@ namespace MyCAM.Editor
 
 		void CreatePointIndexAction( string pathID )
 		{
-			m_PointIndexSelectAction = new IndexSelectAction( m_DataManager, m_Viewer, m_TreeView, m_ViewManager, pathID );
+			m_PointIndexSelectAction = new IndexSelectComponent( m_DataManager, m_Viewer, m_TreeView, m_ViewManager, pathID );
 			m_PointIndexSelectAction.IndexChanged += OnPointIndexChanged;
 			m_PointIndexSelectAction.Start();
 		}

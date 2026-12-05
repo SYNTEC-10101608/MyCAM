@@ -15,7 +15,7 @@ namespace MyCAM.Editor
 {
 	internal class ContourEditAction : EditActionBase
 	{
-		public ContourEditAction( DataManager dataManager, Viewer viewer, TreeView treeView, ViewManager viewManager, string pathID, SelectPathAction pathIndexAction )
+		public ContourEditAction( DataManager dataManager, Viewer viewer, TreeView treeView, ViewManager viewManager, string pathID, SelectPathComponent pathIndexAction )
 			: base( dataManager )
 		{
 			m_Viewer = viewer;
@@ -185,7 +185,7 @@ namespace MyCAM.Editor
 
 		void CreatePointIndexAction( string pathID )
 		{
-			m_PointIndexAction = new CAMIndexSelectAction( m_DataManager, m_Viewer, m_TreeView, m_ViewManager, pathID );
+			m_PointIndexAction = new CAMIndexSelectComponent( m_DataManager, m_Viewer, m_TreeView, m_ViewManager, pathID );
 			m_PointIndexAction.IndexChanged += OnPointIndexChanged;
 			m_PointIndexAction.Start();
 		}
@@ -777,7 +777,7 @@ namespace MyCAM.Editor
 
 		// Path Selection
 		string m_CurrentPathID = null;
-		SelectPathAction m_PathIndexAction = null;
+		SelectPathComponent m_PathIndexAction = null;
 
 		CraftData m_CraftData = null;
 		ContourCache m_PathCache = null;
@@ -787,7 +787,7 @@ namespace MyCAM.Editor
 
 		// Point Selection
 		int m_nSelectIndex = NULL_SELECT_INDEX;
-		CAMIndexSelectAction m_PointIndexAction = null;
+		CAMIndexSelectComponent m_PointIndexAction = null;
 
 		// null point index as -999, -1 is used for closed point index
 		const int NULL_SELECT_INDEX = -999;

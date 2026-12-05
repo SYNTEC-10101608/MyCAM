@@ -12,7 +12,7 @@ namespace MyCAM.Editor
 {
 	internal class ExtendedGCodeAction : EditActionBase
 	{
-		public ExtendedGCodeAction( DataManager dataManager, Viewer viewer, TreeView treeView, ViewManager viewManager, List<string> pathIDList, SelectPathAction pathIndexAction )
+		public ExtendedGCodeAction( DataManager dataManager, Viewer viewer, TreeView treeView, ViewManager viewManager, List<string> pathIDList, SelectPathComponent pathIndexAction )
 			: base( dataManager )
 		{
 			m_Viewer = viewer;
@@ -113,7 +113,7 @@ namespace MyCAM.Editor
 		List<CraftData> m_CraftDataList = null;
 		List<ContourCache> m_PathCacheList = null;
 
-		SelectPathAction m_PathIndexAction = null;
+		SelectPathComponent m_PathIndexAction = null;
 
 		const string NOT_CONTOUR_PATH = "路徑 {0} 不是輪廓路徑，無法編輯";
 		const string CANNOT_GET_PATH_CRAFT_INFO = "無法獲取路徑 {0} 的加工資訊";
@@ -221,7 +221,7 @@ namespace MyCAM.Editor
 
 		// point index control
 		int? m_nSelectCADIndex = null;
-		IndexSelectAction m_PointIndexAction;
+		IndexSelectComponent m_PointIndexAction;
 
 		void ActivatePointSelection()
 		{
@@ -243,7 +243,7 @@ namespace MyCAM.Editor
 
 		void CreatePointIndexAction( string pathID )
 		{
-			m_PointIndexAction = new IndexSelectAction( m_DataManager, m_Viewer, m_TreeView, m_ViewManager, pathID );
+			m_PointIndexAction = new IndexSelectComponent( m_DataManager, m_Viewer, m_TreeView, m_ViewManager, pathID );
 			m_PointIndexAction.IndexChanged += OnPointIndexChanged;
 			m_PointIndexAction.Start();
 		}

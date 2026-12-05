@@ -15,7 +15,7 @@ namespace MyCAM.Editor
 {
 	internal class FlyCutAction : EditActionBase
 	{
-		public FlyCutAction( DataManager dataManager, Viewer viewer, TreeView treeView, ViewManager viewManager, List<string> pathIDList, SelectPathAction pathIndexAction )
+		public FlyCutAction( DataManager dataManager, Viewer viewer, TreeView treeView, ViewManager viewManager, List<string> pathIDList, SelectPathComponent pathIndexAction )
 			: base( dataManager )
 		{
 			m_Viewer = viewer;
@@ -502,7 +502,7 @@ namespace MyCAM.Editor
 		List<CraftData> m_CraftDataList = null;
 		List<ContourCache> m_PathCacheList = null;
 
-		SelectPathAction m_PathIndexAction = null;
+		SelectPathComponent m_PathIndexAction = null;
 
 		// Dialog Handling
 		FlyCutDlg m_Dlg = null;

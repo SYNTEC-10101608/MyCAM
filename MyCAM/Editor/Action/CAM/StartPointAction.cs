@@ -15,7 +15,7 @@ namespace MyCAM.Editor
 {
 	internal class StartPointAction : EditActionBase
 	{
-		public StartPointAction( DataManager dataManager, Viewer viewer, TreeView treeView, ViewManager viewManager, List<string> pathIDList, SelectPathAction pathIndexAction )
+		public StartPointAction( DataManager dataManager, Viewer viewer, TreeView treeView, ViewManager viewManager, List<string> pathIDList, SelectPathComponent pathIndexAction )
 			: base( dataManager )
 		{
 			m_Viewer = viewer;
@@ -207,7 +207,7 @@ namespace MyCAM.Editor
 
 		void CreatePointIndexAction( string pathID )
 		{
-			m_PointIndexAction = new IndexSelectAction( m_DataManager, m_Viewer, m_TreeView, m_ViewManager, pathID );
+			m_PointIndexAction = new IndexSelectComponent( m_DataManager, m_Viewer, m_TreeView, m_ViewManager, pathID );
 			m_PointIndexAction.IndexChanged += OnPointIndexChanged;
 			m_PointIndexAction.Start();
 		}
@@ -375,11 +375,11 @@ namespace MyCAM.Editor
 		List<CraftData> m_CraftDataList = null;
 		List<IPathCache> m_PathCacheList = null;
 		bool m_SuppressPathSelectionChanged = false;
-		SelectPathAction m_PathIndexAction = null;
+		SelectPathComponent m_PathIndexAction = null;
 
 		// Point selection
 		bool IsPointSelectionMode { get { return m_PointIndexAction != null; } }
-		IndexSelectAction m_PointIndexAction = null;
+		IndexSelectComponent m_PointIndexAction = null;
 
 		// Dialog Handling
 		StartPointDlg m_Dlg = null;

@@ -52,5 +52,28 @@ namespace MyCAM.Editor
 		{
 			get;
 		}
+
+		/// <summary>
+		/// The editor's shared selection; actions read it and limit it, only the editor starts and stops it.
+		/// </summary>
+		public SelectObjectComponent Selection
+		{
+			get;
+			private set;
+		}
+
+		/// <summary>
+		/// Set once by the editor after it created its shared selection.
+		/// </summary>
+		public void SetSelection( SelectObjectComponent selection )
+		{
+			if( selection == null ) {
+				throw new ArgumentNullException( "SetSelection argument null" );
+			}
+			if( Selection != null ) {
+				throw new InvalidOperationException( "The shared selection is already set" );
+			}
+			Selection = selection;
+		}
 	}
 }

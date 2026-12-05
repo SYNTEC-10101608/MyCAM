@@ -61,7 +61,10 @@ namespace EditorActionCheck
 			mainForm.Shown += ( sender, e ) => mainForm.BeginInvoke( new Action( () =>
 			{
 				nResult = RunCases( new MainWindowDriver( mainForm ) );
-				mainForm.Close();
+
+				// closing the main window asks whether to save the changed project, which nobody answers here
+				Console.Out.Flush();
+				Environment.Exit( nResult );
 			} ) );
 			Application.Run( mainForm );
 			return nResult;
@@ -70,8 +73,11 @@ namespace EditorActionCheck
 		private static int RunCases( MainWindowDriver driver )
 		{
 			CaseList caseList = new CaseList();
+			TestSession session = new TestSession( driver );
 			ArchitectureCases.Add( caseList );
-			FeasibilityCases.Add( caseList, driver );
+			FeasibilityCases.Add( caseList, session );
+			ActionFlowCases.Add( caseList, session );
+			SelectionStateCases.Add( caseList, session );
 			return caseList.RunAll();
 		}
 

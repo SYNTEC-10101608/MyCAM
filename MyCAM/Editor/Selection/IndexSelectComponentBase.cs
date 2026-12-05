@@ -15,15 +15,15 @@ using OCCViewer;
 
 namespace MyCAM.Editor
 {
-	internal abstract class IndexSelectActionBase : KeyMouseActionBase
+	internal abstract class IndexSelectComponentBase : SelectionComponentBase
 	{
 		public Action<int, TopoDS_Shape> IndexChanged;
 
-		public IndexSelectActionBase( DataManager dataManager, Viewer viewer, TreeView treeView, ViewManager viewManager, string pathID )
+		public IndexSelectComponentBase( DataManager dataManager, Viewer viewer, TreeView treeView, ViewManager viewManager, string pathID )
 			: base( dataManager, viewer, treeView, viewManager )
 		{
 			if( string.IsNullOrEmpty( pathID ) ) {
-				throw new ArgumentNullException( "IndexSelectAction constructing argument null" );
+				throw new ArgumentNullException( "IndexSelectComponent constructing argument null" );
 			}
 			m_PathID = pathID;
 			RebuildSelectionPoints();
@@ -85,15 +85,8 @@ namespace MyCAM.Editor
 			m_VertexMap = tempVertexMap;
 		}
 
-		public override EditActionType ActionType
+		protected override void OnStart()
 		{
-			get { return EditActionType.SelectObject; }
-		}
-
-		public override void Start()
-		{
-			base.Start();
-
 			// clear selection
 			m_Viewer.GetAISContext().ClearSelected( true );
 
@@ -101,14 +94,13 @@ namespace MyCAM.Editor
 			ShowSelectPoint();
 		}
 
-		public override void End()
+		protected override void OnEnd()
 		{
 			// clear selection
 			m_Viewer.GetAISContext().ClearSelected( true );
 
 			// hide select point
 			HideSelectPoint();
-			base.End();
 		}
 
 		protected override void ViewerMouseClick( MouseEventArgs e )
@@ -215,102 +207,5 @@ namespace MyCAM.Editor
 		// map point on view to index on CAMData
 		protected TopTools_DataMapOfShapeInteger m_VertexMap;
 		protected AIS_Shape m_SelectedPointAIS;
-	}
-
-	internal sealed class IndexSelectAction : IndexSelectActionBase
-	{
-		public IndexSelectAction( DataManager dataManager, Viewer viewer, TreeView treeView, ViewManager viewManager, string pathID )
-			: base( dataManager, viewer, treeView, viewManager, pathID )
-		{
-		}
-
-		protected override List<gp_Pnt> GetPathPointList( string szPathID )
-		{
-			// get path type
-			if( !DataGettingHelper.GetPathType( szPathID, out PathType pathType ) ) {
-				return new List<gp_Pnt>();
-			}
-
-			if( pathType == PathType.Contour ) {
-				if( !DataGettingHelper.GetPathCacheByID( szPathID, out IPathCache pathCache ) ) {
-					return new List<gp_Pnt>();
-				}
-				return ( pathCache as ContourCache )?.TrsfCADPointList.Select( p => p.Point ).ToList() ?? new List<gp_Pnt>();
-			}
-
-			if( DataGettingHelper.IsStdPattern( pathType ) ) {
-				if( !DataGettingHelper.GetStdPatternCacheByID( szPathID, out IStdPatternCache stdPatternCache ) ) {
-					return new List<gp_Pnt>();
-				}
-				return stdPatternCache.KeyCADPointList.Select( p => p.Point ).ToList() ?? new List<gp_Pnt>();
-			}
-
-			return new List<gp_Pnt>();
-		}
-
-		protected override List<int> GetIndexMap( string szPathID )
-		{
-			if( !DataGettingHelper.GetPathType( szPathID, out PathType pathType ) || pathType != PathType.Contour ) {
-				return null;
-			}
-
-			if( !DataGettingHelper.GetPathCacheByID( szPathID, out IPathCache pathCache ) ) {
-				return null;
-			}
-
-			return ( pathCache as ContourCache )?.OriginalIndexMap ?? new List<int>();
-		}
-	}
-
-	internal sealed class CAMIndexSelectAction : IndexSelectActionBase
-	{
-		public CAMIndexSelectAction( DataManager dataManager, Viewer viewer, TreeView treeView, ViewManager viewManager, string pathID )
-			: base( dataManager, viewer, treeView, viewManager, pathID )
-		{
-		}
-
-		protected override List<gp_Pnt> GetPathPointList( string szPathID )
-		{
-			// get path type
-			if( !DataGettingHelper.GetPathType( szPathID, out PathType pathType ) ) {
-				return new List<gp_Pnt>();
-			}
-
-			if( pathType == PathType.Contour ) {
-				if( !DataGettingHelper.GetPathCacheByID( szPathID, out IPathCache pathCache ) ) {
-					return new List<gp_Pnt>();
-				}
-
-				return ( pathCache as ContourCache )?.MainPathPointList
-					.Where( p => !SpecialPointIndex.IsGeneratedPointIndex( p.InitPathIndex ) )
-					.Select( p => p.Point )
-					.ToList() ?? new List<gp_Pnt>();
-			}
-
-			if( DataGettingHelper.IsStdPattern( pathType ) ) {
-				if( !DataGettingHelper.GetStdPatternCacheByID( szPathID, out IStdPatternCache stdPatternCache ) ) {
-					return new List<gp_Pnt>();
-				}
-				return stdPatternCache.KeyCAMPointList.Select( p => p.Point ).ToList() ?? new List<gp_Pnt>();
-			}
-
-			return new List<gp_Pnt>();
-		}
-
-		protected override List<int> GetIndexMap( string szPathID )
-		{
-			if( !DataGettingHelper.GetPathType( szPathID, out PathType pathType ) || pathType != PathType.Contour ) {
-				return null;
-			}
-
-			if( !DataGettingHelper.GetPathCacheByID( szPathID, out IPathCache pathCache ) ) {
-				return null;
-			}
-
-			return ( pathCache as ContourCache )?.MainPathPointList
-					.Where( p => !SpecialPointIndex.IsGeneratedPointIndex( p.InitPathIndex ) )
-					.Select( p => p.InitPathIndex )
-					.ToList() ?? new List<int>();
-		}
 	}
 }

@@ -309,13 +309,11 @@
     </Compile>
     <Compile Include="Data\Craft\TraverseData.cs" />
     <Compile Include="Editor\Action\CAD\AddLineAction.cs" />
-    <Compile Include="Editor\Action\CAD\SelectPartAction.cs" />
     <Compile Include="Editor\Action\CAD\SewPartAction.cs" />
     <Compile Include="Editor\Action\CAM\PatternAction.cs" />
     <Compile Include="Editor\Action\CAM\EntryAndExitAction.cs" />
     <Compile Include="Editor\Action\CAM\LeadAction.cs" />
     <Compile Include="Editor\Action\CAM\OverCutAction.cs" />
-    <Compile Include="Editor\Action\CAM\SelectPathAction.cs" />
     <Compile Include="Editor\Action\CAM\TraverseAction.cs" />
     <Compile Include="Editor\Action\CAD\ReadProjectFileAction.cs" />
     <Compile Include="Editor\Action\CAD\SaveProjectFileAction.cs" />
@@ -345,6 +343,16 @@
     </Compile>
     <Compile Include="Editor\EditorContext.cs" />
     <Compile Include="Editor\IEditor.cs" />
+    <Compile Include="Editor\Selection\CAMIndexSelectComponent.cs" />
+    <Compile Include="Editor\Selection\IndexSelectComponent.cs" />
+    <Compile Include="Editor\Selection\IndexSelectComponentBase.cs" />
+    <Compile Include="Editor\Selection\SelectFaceComponent.cs" />
+    <Compile Include="Editor\Selection\SelectionComponentBase.cs" />
+    <Compile Include="Editor\Selection\SelectionConstraint.cs" />
+    <Compile Include="Editor\Selection\SelectObjectComponent.cs" />
+    <Compile Include="Editor\Selection\SelectPartComponent.cs" />
+    <Compile Include="Editor\Selection\SelectPathComponent.cs" />
+    <Compile Include="Editor\Selection\SelectWireComponent.cs" />
     <Compile Include="Editor\Renderer\CAMRendererBase.cs" />
     <Compile Include="Editor\Renderer\CraftRenderer.cs" />
     <Compile Include="Editor\Renderer\ICAMRenderer.cs" />
@@ -373,15 +381,11 @@
     <Compile Include="Helper\CAM\LeadHelper.cs" />
     <Compile Include="FileManager\DataManagerDTO.cs" />
     <Compile Include="MyApp.cs" />
-    <Compile Include="Editor\Action\CAM\IndexSelectAction.cs" />
-    <Compile Include="Editor\Action\SelectFaceAction.cs" />
-    <Compile Include="Editor\Action\CAM\SelectWireAction.cs" />
     <Compile Include="Editor\Action\CAM\StartPointAction.cs" />
     <Compile Include="Editor\Action\CAD\TransformConstraints.cs" />
     <Compile Include="Editor\Action\CAD\ThreePtTransformAction.cs" />
     <Compile Include="Editor\Action\CAD\AddPointAction.cs" />
     <Compile Include="Editor\Action\CAM\ToolVectorAction.cs" />
-    <Compile Include="Editor\Action\SelectObjectAction.cs" />
     <Compile Include="Editor\Action\EditActionBase.cs" />
     <Compile Include="Editor\Action\IEditorAction.cs" />
     <Compile Include="Editor\Action\IViewerInputReceiver.cs" />

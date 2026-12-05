@@ -12,7 +12,7 @@ using OCCViewer;
 
 namespace MyCAM.Editor
 {
-	internal class SelectFaceAction : KeyMouseActionBase
+	internal class SelectFaceComponent : SelectionComponentBase
 	{
 		class FaceHandle
 		{
@@ -27,7 +27,7 @@ namespace MyCAM.Editor
 			}
 		}
 
-		public SelectFaceAction( DataManager dataManager, Viewer viewer, TreeView treeView, ViewManager viewManager,
+		public SelectFaceComponent( DataManager dataManager, Viewer viewer, TreeView treeView, ViewManager viewManager,
 			double d1ThresholdDegrees = DEFAULT_D1_THRESHOLD_DEGREES )
 			: base( dataManager, viewer, treeView, viewManager )
 		{
@@ -56,24 +56,14 @@ namespace MyCAM.Editor
 			}
 		}
 
-		public override EditActionType ActionType
-		{
-			get
-			{
-				return EditActionType.SelectFace;
-			}
-		}
-
 		// update D1 continuity tolerance in real time (degrees), e.g. when user edits the AddPath dialog's D1 threshold
 		public void SetD1ThresholdDegrees( double d1ThresholdDegrees )
 		{
 			m_D1ToleranceRadians = d1ThresholdDegrees * System.Math.PI / 180.0;
 		}
 
-		public override void Start()
+		protected override void OnStart()
 		{
-			base.Start();
-
 			// clear selection
 			m_Viewer.GetAISContext().ClearSelected( true );
 
@@ -88,7 +78,7 @@ namespace MyCAM.Editor
 			m_Viewer.UpdateView();
 		}
 
-		public override void End()
+		protected override void OnEnd()
 		{
 			// clear selection
 			m_Viewer.GetAISContext().ClearSelected( true );
@@ -109,7 +99,6 @@ namespace MyCAM.Editor
 			// hide part for selction
 			HidePart();
 			m_Viewer.UpdateView();
-			base.End();
 		}
 
 		protected override void ViewerMouseClick( MouseEventArgs e )

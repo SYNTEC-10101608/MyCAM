@@ -22,15 +22,16 @@ namespace MyCAM.Editor
 		bool m_IsImporting = false;
 		LoadingBarManager m_PartLoading;
 
-		public CADEditor( DataManager dataManager, Viewer viewer, TreeView treeView, ViewManager viewManager )
-			: base( dataManager, viewer, treeView, viewManager )
+		public CADEditor( DataManager dataManager, Viewer viewer, TreeView treeView, ViewManager viewManager,
+			IWin32Window dialogOwner )
+			: base( dataManager, viewer, treeView, viewManager, dialogOwner )
 		{
 			m_DataManager.PartChanged += OnPartChanged;
 			m_DataManager.FeatureAdded += OnFeatureAdded;
 			m_DataManager.PartRemoved += OnPartRemoved;
 
-			// default action is select object action
-			m_DefaultAction = new SelectPartAction( m_DataManager, m_Viewer, m_TreeView, m_ViewManager );
+			// the shared selection runs while the editor is idle
+			SetSelectionComponent( new SelectPartComponent( m_DataManager, m_Viewer, m_TreeView, m_ViewManager ) );
 		}
 
 		// editor
@@ -66,7 +67,7 @@ namespace MyCAM.Editor
 			}
 
 			// stop current action
-			EndActionIfNotDefault();
+			EndCurrentAction();
 			OpenFileDialog openDialog = new OpenFileDialog();
 
 			string filter = "STEP Files (*.stp;*.step)|*.stp;*.step|" +
@@ -89,10 +90,11 @@ namespace MyCAM.Editor
 			FileFormat format = CadFileReader.GetFormat( szFileName, allowDxf: true );
 
 			if( format == FileFormat.DXF ) {
-				GlassDXFImportAction action = new GlassDXFImportAction( m_DataManager, m_Viewer, m_ViewManager, szFileName );
+				GlassDXFImportAction action = new GlassDXFImportAction( m_DataManager, m_Viewer, m_ViewManager,
+					szFileName );
 				action.ActionCompleted += () =>
 				{
-					m_DefaultAction.ClearSelection();
+					m_SelectionComponent.ClearSelection();
 					RaiseFileImported?.Invoke( action.IsImportSuccess, action.ImportedFileName );
 				};
 				StartImportAction( action );
@@ -109,11 +111,11 @@ namespace MyCAM.Editor
 			}
 
 			// stop current action
-			EndActionIfNotDefault();
+			EndCurrentAction();
 			ReadProjectFileAction action = new ReadProjectFileAction( m_DataManager, m_Viewer, m_ViewManager );
 			action.ActionCompleted += () =>
 			{
-				m_DefaultAction.ClearSelection();
+				m_SelectionComponent.ClearSelection();
 				RaiseFileImported?.Invoke( action.IsImportSuccess, action.ImportedFileName );
 			};
 			StartImportAction( action );
@@ -126,11 +128,11 @@ namespace MyCAM.Editor
 			}
 
 			// stop current action
-			EndActionIfNotDefault();
+			EndCurrentAction();
 			PlaceRingShapeAction action = new PlaceRingShapeAction( m_DataManager, m_Viewer, m_ViewManager );
 			action.ActionCompleted += () =>
 			{
-				m_DefaultAction.ClearSelection();
+				m_SelectionComponent.ClearSelection();
 				RaiseFileImported?.Invoke( action.IsImportSuccess, action.ImportedFileName );
 			};
 			StartImportAction( action );
@@ -143,7 +145,7 @@ namespace MyCAM.Editor
 			}
 
 			// stop current action
-			EndActionIfNotDefault();
+			EndCurrentAction();
 			SaveProjectFileAction action = new SaveProjectFileAction( m_DataManager );
 			action.ActionCompleted += () =>
 			{
@@ -154,86 +156,95 @@ namespace MyCAM.Editor
 
 		public void SewPart()
 		{
-			if( m_CurrentAction.ActionType == EditActionType.SewPart ) {
-				m_CurrentAction.End();
+			if( TryActivate( EditActionType.SewPart ) ) {
 				return;
 			}
 			if( !ValidateBeforeEdit( out List<string> szIDList ) ) {
 				return;
 			}
-			SewPartAction action = new SewPartAction( m_DataManager, m_Viewer, m_ViewManager, szIDList );
-			StartEditAction( action );
+			StartEditAction( EditActionType.SewPart, () =>
+			{
+				SewPartAction action = new SewPartAction( m_DataManager, m_Viewer, m_ViewManager, szIDList );
+				return action;
+			} );
 		}
 
 		public void StartDesignSupportBracket()
 		{
-			if( m_CurrentAction.ActionType == EditActionType.DesignSupportBracket ) {
-				m_CurrentAction.End();
+			if( TryActivate( EditActionType.DesignSupportBracket ) ) {
 				return;
 			}
 
 			if( m_DataManager.PartIDList.Count == 0 ) {
-				MyApp.Logger.ShowOnLogPanel( m_LanguageManager.TryGetString( "NoPartData", NO_PART_DATA ), MyApp.NoticeType.Warning );
+				MyApp.Logger.ShowOnLogPanel( m_LanguageManager.TryGetString( "NoPartData", NO_PART_DATA ),
+					MyApp.NoticeType.Warning );
 				return;
 			}
 
-			DesignSupportBracketAction action = new DesignSupportBracketAction( m_DataManager, m_Viewer, m_TreeView, m_ViewManager );
-			StartEditAction( action );
+			StartEditAction( EditActionType.DesignSupportBracket, () =>
+			{
+				DesignSupportBracketAction action = new DesignSupportBracketAction( m_DataManager, m_Viewer, m_TreeView,
+					m_ViewManager );
+				return action;
+			} );
 		}
 
 		public void AddPoint( AddPointType type )
 		{
-			// user reclick same action enterace
-			if( ( m_CurrentAction.ActionType == EditActionType.AddPoint_CircArcCenter && type == AddPointType.CircArcCenter ) ||
-				( m_CurrentAction.ActionType == EditActionType.AddPoint_EdgeMidPoint && type == AddPointType.EdgeMidPoint ) ||
-				( m_CurrentAction.ActionType == EditActionType.AddPoint_TwoVertexMidPoint && type == AddPointType.TwoVertexMidPoint ) ) {
-				m_CurrentAction.End();
-				return;
-			}
 			if( type == AddPointType.BoundingBoxCenter ) {
-				EndActionIfNotDefault();
-				AddBoundingBoxCenterPoint();
+				RunOneShot( AddBoundingBoxCenterPoint );
 				return;
 			}
-			AddPointAction action = new AddPointAction( m_DataManager, m_Viewer, m_TreeView, m_ViewManager, type );
-			StartEditAction( action );
+			EditActionType actionType = GetAddPointActionType( type );
+			if( TryActivate( actionType ) ) {
+				return;
+			}
+			StartEditAction( actionType,
+				() => new AddPointAction( m_DataManager, m_Viewer, m_TreeView, m_ViewManager, type ) );
 		}
 
 		public void AddLine( AddLineType type )
 		{
-			if( m_CurrentAction.ActionType == EditActionType.AddLine ) {
-				m_CurrentAction.End();
+			if( TryActivate( EditActionType.AddLine ) ) {
 				return;
 			}
-			AddLineAction action = new AddLineAction( m_DataManager, m_Viewer, m_TreeView, m_ViewManager, type );
-			StartEditAction( action );
+			StartEditAction( EditActionType.AddLine, () =>
+			{
+				AddLineAction action = new AddLineAction( m_DataManager, m_Viewer, m_TreeView, m_ViewManager, type );
+				return action;
+			} );
 		}
 
 		public void ThreePointTransform()
 		{
-			if( m_CurrentAction.ActionType == EditActionType.ThreePtTransform ) {
-				m_CurrentAction.End();
+			if( TryActivate( EditActionType.ThreePtTransform ) ) {
 				return;
 			}
-			ThreePtTransformAction action = new ThreePtTransformAction( m_DataManager, m_Viewer, m_TreeView, m_ViewManager );
-			StartEditAction( action );
+			StartEditAction( EditActionType.ThreePtTransform, () =>
+			{
+				ThreePtTransformAction action = new ThreePtTransformAction( m_DataManager, m_Viewer, m_TreeView,
+					m_ViewManager );
+				return action;
+			} );
 		}
 
 		public void StartManualTransform()
 		{
-			if( m_CurrentAction.ActionType == EditActionType.ManualTransform ) {
-				m_CurrentAction.End();
+			if( TryActivate( EditActionType.ManualTransform ) ) {
 				return;
 			}
 
-			ManualTransformAction action = new ManualTransformAction( m_DataManager, m_Viewer, m_TreeView, m_ViewManager );
-			StartEditAction( action );
+			StartEditAction( EditActionType.ManualTransform, () =>
+			{
+				ManualTransformAction action = new ManualTransformAction( m_DataManager, m_Viewer, m_TreeView,
+					m_ViewManager );
+				return action;
+			} );
 		}
 
 		public void StartAxisTransform()
 		{
-			if( m_CurrentAction.ActionType == EditActionType.AxisTransform ) {
-				m_CurrentAction.End();
+			if( TryActivate( EditActionType.AxisTransform ) ) {
 				return;
 			}
 
@@ -241,38 +252,47 @@ namespace MyCAM.Editor
 			if( m_DataManager.PartIDList.Count == 0 ) {
 				return;
 			}
-			AxisTransformAction action = new AxisTransformAction( m_DataManager, m_Viewer, m_TreeView, m_ViewManager );
-			StartEditAction( action );
+			StartEditAction( EditActionType.AxisTransform, () =>
+			{
+				AxisTransformAction action = new AxisTransformAction( m_DataManager, m_Viewer, m_TreeView,
+					m_ViewManager );
+				return action;
+			} );
 		}
 
 		public void ApplyManualTransform( ETrsfConstraintType type )
 		{
-			if( m_CurrentAction.ActionType != EditActionType.ManualTransform ) {
+			if( !( m_CurrentAction is ManualTransformAction action ) ) {
 				return;
 			}
-			( (ManualTransformAction)m_CurrentAction ).ApplyTransform( type );
+			action.ApplyTransform( type );
 		}
 
 		public void StartMeasure()
 		{
-			if( m_CurrentAction.ActionType == EditActionType.Measure ) {
-				m_CurrentAction.End();
+			if( TryActivate( EditActionType.Measure ) ) {
 				return;
 			}
 
-			MeasureAction action = new MeasureAction( m_DataManager, m_Viewer, m_TreeView, m_ViewManager );
-			StartEditAction( action );
+			StartEditAction( EditActionType.Measure, () =>
+			{
+				MeasureAction action = new MeasureAction( m_DataManager, m_Viewer, m_TreeView, m_ViewManager );
+				return action;
+			} );
 		}
 
 		public void StartWireDiscreteVertex()
 		{
-			if( m_CurrentAction.ActionType == EditActionType.WireDiscreteVertex ) {
-				m_CurrentAction.End();
+			if( TryActivate( EditActionType.WireDiscreteVertex ) ) {
 				return;
 			}
 
-			WireDiscreteVertexAction action = new WireDiscreteVertexAction( m_DataManager, m_Viewer, m_TreeView, m_ViewManager );
-			StartEditAction( action );
+			StartEditAction( EditActionType.WireDiscreteVertex, () =>
+			{
+				WireDiscreteVertexAction action = new WireDiscreteVertexAction( m_DataManager, m_Viewer, m_TreeView,
+					m_ViewManager );
+				return action;
+			} );
 		}
 
 		public void ImportTube( TopoDS_Shape tubeShape )
@@ -284,18 +304,19 @@ namespace MyCAM.Editor
 			LoadingBarManager loadingBarManager = new LoadingBarManager( Form.ActiveForm ?? MyApp.MainForm );
 			try {
 				// stop current action
-				EndActionIfNotDefault();
+				EndCurrentAction();
 				loadingBarManager.ShowTubeImport();
 				tubeShape = ShapeTool.SewShape( new List<TopoDS_Shape>() { tubeShape } );
 				loadingBarManager.Report( LoadingStep.AddPart );
 				m_DataManager.AddPart( tubeShape );
 
 				// Reuse placement and path building without submitting the part twice.
-				PlaceRingShapeAction action = new PlaceRingShapeAction( m_DataManager, m_Viewer, m_ViewManager, tubeShape, loadingBarManager );
+				PlaceRingShapeAction action = new PlaceRingShapeAction( m_DataManager, m_Viewer, m_ViewManager,
+					tubeShape, loadingBarManager );
 				action.ActionCompleted += () =>
 				{
 					loadingBarManager.Dispose();
-					m_DefaultAction.ClearSelection();
+					m_SelectionComponent.ClearSelection();
 					RaiseFileImported?.Invoke( action.IsImportSuccess, action.ImportedFileName );
 				};
 				StartEditAction( action );
@@ -316,18 +337,20 @@ namespace MyCAM.Editor
 			m_PartLoading?.Report( new LoadingBarInfo( LoadingStep.DisplayParts, 0, m_DataManager.PartIDList.Count ) );
 			foreach( var szNewDataID in m_DataManager.PartIDList ) {
 				if( !DataGettingHelper.GetShapeObject( szNewDataID, out IShapeObject shapeObject ) ) {
-					m_PartLoading?.Report( new LoadingBarInfo( LoadingStep.DisplayParts, ++completed, m_DataManager.PartIDList.Count ) );
+					m_PartLoading?.Report( new LoadingBarInfo( LoadingStep.DisplayParts, ++completed,
+						m_DataManager.PartIDList.Count ) );
 					continue;
 				}
 				m_ViewManager.AddPart( szNewDataID, shapeObject.Shape );
-				m_PartLoading?.Report( new LoadingBarInfo( LoadingStep.DisplayParts, ++completed, m_DataManager.PartIDList.Count ) );
+				m_PartLoading?.Report( new LoadingBarInfo( LoadingStep.DisplayParts, ++completed,
+					m_DataManager.PartIDList.Count ) );
 			}
 
 			// update tree view and viewer
 			m_PartLoading?.Report( LoadingStep.UpdateDisplayTree );
 			m_ViewManager.PartNode.ExpandAll();
 			m_Viewer.UpdateView();
-			m_DefaultAction.ClearSelection();
+			m_SelectionComponent.ClearSelection();
 		}
 
 		void OnFeatureAdded( List<string> newFeatureIDs, bool bIsShownAsFeature )
@@ -358,7 +381,7 @@ namespace MyCAM.Editor
 			}
 
 			// removed part may be under selection
-			m_DefaultAction.ClearSelection();
+			m_SelectionComponent.ClearSelection();
 			m_Viewer.UpdateView();
 		}
 
@@ -390,7 +413,8 @@ namespace MyCAM.Editor
 				loadingBarManager.ShowImport( szJustFileName, LoadingWorkflow.ModelImport );
 				TopoDS_Shape oneShape = CadFileReader.Read( format, szFileName, loadingBarManager.Report );
 				if( oneShape == null ) {
-					MyApp.Logger.ShowOnLogPanel( m_LanguageManager.TryGetString( "ImportFailed", IMPORT_FAILED ), MyApp.NoticeType.Error );
+					MyApp.Logger.ShowOnLogPanel( m_LanguageManager.TryGetString( "ImportFailed", IMPORT_FAILED ),
+						MyApp.NoticeType.Error );
 					return;
 				}
 
@@ -401,7 +425,8 @@ namespace MyCAM.Editor
 				loadingBarManager.Report( LoadingStep.ImportComplete );
 			}
 			catch( Exception ) {
-				MyApp.Logger.ShowOnLogPanel( m_LanguageManager.TryGetString( "ImportFailed", IMPORT_FAILED ), MyApp.NoticeType.Error );
+				MyApp.Logger.ShowOnLogPanel( m_LanguageManager.TryGetString( "ImportFailed", IMPORT_FAILED ),
+					MyApp.NoticeType.Error );
 			}
 			finally {
 				m_PartLoading = null;
@@ -416,27 +441,44 @@ namespace MyCAM.Editor
 
 		List<string> GetSelectedIDList()
 		{
-			return m_DefaultAction.GetSelectedIDs();
+			return m_SelectionComponent.GetSelectedIDs();
 		}
 
 		bool ValidateBeforeEdit( out List<string> szIDList )
 		{
-			EndActionIfNotDefault();
+			EndCurrentAction();
 			szIDList = GetSelectedIDList();
 
 			// nothing selected
 			if( szIDList.Count == 0 ) {
-				MyApp.Logger.ShowOnLogPanel( m_LanguageManager.TryGetString( "PleaseSelectPart", PLEASE_SELECT_PART ), MyApp.NoticeType.Hint );
+				MyApp.Logger.ShowOnLogPanel( m_LanguageManager.TryGetString( "PleaseSelectPart", PLEASE_SELECT_PART ),
+					MyApp.NoticeType.Hint );
 				return false;
 			}
 			return true;
+		}
+
+		// the action type each kind of feature point action reports
+		static EditActionType GetAddPointActionType( AddPointType type )
+		{
+			switch( type ) {
+				case AddPointType.CircArcCenter:
+					return EditActionType.AddPoint_CircArcCenter;
+				case AddPointType.EdgeMidPoint:
+					return EditActionType.AddPoint_EdgeMidPoint;
+				case AddPointType.TwoVertexMidPoint:
+					return EditActionType.AddPoint_TwoVertexMidPoint;
+				default:
+					throw new ArgumentOutOfRangeException( nameof( type ) );
+			}
 		}
 
 		void AddBoundingBoxCenterPoint()
 		{
 			// Need at least one part
 			if( m_DataManager.PartIDList.Count == 0 ) {
-				MyApp.Logger.ShowOnLogPanel( m_LanguageManager.TryGetString( "NoPartData", NO_PART_DATA ), MyApp.NoticeType.Warning );
+				MyApp.Logger.ShowOnLogPanel( m_LanguageManager.TryGetString( "NoPartData", NO_PART_DATA ),
+					MyApp.NoticeType.Warning );
 				return;
 			}
 
@@ -453,7 +495,8 @@ namespace MyCAM.Editor
 				shapeList.Add( shapeObject.Shape );
 			}
 			if( shapeList.Count == 0 ) {
-				MyApp.Logger.ShowOnLogPanel( m_LanguageManager.TryGetString( "NoPartData", NO_PART_DATA ), MyApp.NoticeType.Warning );
+				MyApp.Logger.ShowOnLogPanel( m_LanguageManager.TryGetString( "NoPartData", NO_PART_DATA ),
+					MyApp.NoticeType.Warning );
 				return;
 			}
 
@@ -465,7 +508,8 @@ namespace MyCAM.Editor
 			// Create vertex and add to manager
 			BRepBuilderAPI_MakeVertex makeVertex = new BRepBuilderAPI_MakeVertex( center );
 			if( !makeVertex.IsDone() ) {
-				MyApp.Logger.ShowOnLogPanel( m_LanguageManager.TryGetString( "CreatePointFailed", CREATE_POINT_FAILED ), MyApp.NoticeType.Warning );
+				MyApp.Logger.ShowOnLogPanel( m_LanguageManager.TryGetString( "CreatePointFailed", CREATE_POINT_FAILED ),
+					MyApp.NoticeType.Warning );
 				return;
 			}
 			m_DataManager.AddReferenceFeature( makeVertex.Vertex() );

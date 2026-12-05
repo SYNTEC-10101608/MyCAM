@@ -14,7 +14,7 @@
 		protected override void Dispose( bool disposing )
 		{
 			if( disposing ) {
-				m_CAMEditor?.EndAction( resumeDefaultAction: false );
+				m_CAMEditor?.EndCurrentAction();
 				if( m_DataManager != null ) {
 					m_DataManager.PartChanged -= UpdateThreePointCalibrationEntry;
 					m_DataManager.PartRemoved -= OnCalibrationPartsRemoved;

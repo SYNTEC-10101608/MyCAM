@@ -33,6 +33,9 @@ namespace MyCAM.Editor
 
 		public virtual bool UsesPathSelection => true;
 
+		// AUTO-24118: built on the old constructor; the editor keeps the old selection flow for it until migrated
+		internal bool IsLegacy => m_Context == null;
+
 		public Action<IEditorAction> EndAction
 		{
 			get; set;

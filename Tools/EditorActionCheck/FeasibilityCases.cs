@@ -12,17 +12,20 @@ namespace EditorActionCheck
 	// canvas, and reading the action and dialog an entry starts. The behavior cases build on these.
 	internal static class FeasibilityCases
 	{
-		public static void Add( CaseList caseList, MainWindowDriver driver )
+		public static void Add( CaseList caseList, TestSession session )
 		{
-			TestPathFactory.TestPathSet pathSet = null;
-			caseList.Add( "test paths without a part", () =>
+			MainWindowDriver driver = session.Driver;
+			caseList.Add( "test paths without relying on the part", () =>
 			{
-				pathSet = TestPathFactory.Create( driver.DataManager );
-				CheckTestPaths( driver, pathSet );
+				session.PathSet = TestPathFactory.Create( driver.DataManager );
+				CheckTestPaths( driver, session.PathSet );
 			} );
-			caseList.Add( "select paths through the tree", () => CheckTreeSelection( driver, pathSet ) );
-			caseList.Add( "select paths on the canvas", () => CheckCanvasSelection( driver, pathSet ) );
-			caseList.Add( "lead entry starts its action and dialog", () => CheckLeadEntry( driver, pathSet ) );
+			caseList.Add( "select paths through the tree",
+				() => CheckTreeSelection( driver, session.RequirePathSet() ) );
+			caseList.Add( "select paths on the canvas", () => CheckCanvasSelection( driver,
+				session.RequirePathSet() ) );
+			caseList.Add( "lead entry starts its action and dialog",
+				() => CheckLeadEntry( driver, session.RequirePathSet() ) );
 		}
 
 		private static void CheckTestPaths( MainWindowDriver driver, TestPathFactory.TestPathSet pathSet )
@@ -128,10 +131,9 @@ namespace EditorActionCheck
 			CaseList.Check( dialog.Owner == driver.MainForm, "the lead dialog is not owned by the main window" );
 
 			// the entry buttons are locked while the dialog is open, so the action is ended through the editor
-			driver.CAMEditor.EndAction( true );
+			driver.CAMEditor.EndCurrentAction();
 			MainWindowDriver.Wait( 100 );
-			CaseList.Check( driver.CurrentCAMAction.ActionType == EditActionType.SelectObject,
-				"the lead action did not end" );
+			CaseList.Check( driver.CurrentCAMAction == null, "the lead action did not end" );
 			CaseList.Check( dialog.IsDisposed || dialog.Visible == false, "the lead dialog is still shown" );
 		}
 	}
