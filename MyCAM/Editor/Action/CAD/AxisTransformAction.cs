@@ -1,7 +1,6 @@
 ﻿using System;
 using System.Collections.Generic;
 using System.Windows.Forms;
-using MyCAM.App;
 using MyCAM.Data;
 using MyCAM.Editor.Dialog;
 using OCC.AIS;
@@ -19,10 +18,14 @@ namespace MyCAM.Editor
 		ZAxis = 2,
 	}
 
-	internal class AxisTransformAction : KeyMouseActionBase
+	/// <summary>
+	/// Moves and rotates all parts and paths. The move is previewed on the screen only and written to the data when the
+	/// action ends, however it ends.
+	/// </summary>
+	internal class AxisTransformAction : FeaturePickActionBase
 	{
-		public AxisTransformAction( DataManager dataManager, Viewer viewer, TreeView treeView, ViewManager viewManager )
-			: base( dataManager, viewer, treeView, viewManager )
+		public AxisTransformAction( EditorContext context )
+			: base( context )
 		{
 			CreateRotationCenter();
 			CreateManipulator();
@@ -44,9 +47,6 @@ namespace MyCAM.Editor
 			// clear selection to prevent hidden or non-compound objects from being transformed
 			m_Viewer.GetAISContext().ClearSelected( false );
 
-			// disable tree view
-			m_TreeView.Enabled = false;
-
 			// hide all visible parts
 			// hide all paths
 			m_ViewManager.EraseAll();
@@ -56,31 +56,23 @@ namespace MyCAM.Editor
 
 			// new transform dialog
 			m_AxisTransformDlg = new AxisTransformDlg();
-			m_AxisTransformDlg.Show( MyApp.MainForm );
-
-			// register event
 			m_AxisTransformDlg.Displace += Displacement;
 			m_AxisTransformDlg.Rotate += Rotatation;
-			m_AxisTransformDlg.FormConfirm += OnConfirm;
-			m_AxisTransformDlg.FormCancel += OnCancel;
-			m_AxisTransformDlg.FormReset += OnReset;
+			m_AxisTransformDlg.ResetRequested += OnReset;
+			OpenDialog( m_AxisTransformDlg );
 		}
 
-		public override void End()
+		protected override void OnEnd()
 		{
-			// close dialog if still open (suppress event to avoid re-entry)
-			if( m_AxisTransformDlg != null ) {
-				m_AxisTransformDlg.Displace -= Displacement;
-				m_AxisTransformDlg.Rotate -= Rotatation;
-				m_AxisTransformDlg.FormConfirm -= OnConfirm;
-				m_AxisTransformDlg.FormCancel -= OnCancel;
-				m_AxisTransformDlg.FormReset -= OnReset;
-				m_AxisTransformDlg.Close();
-				m_AxisTransformDlg = null;
-			}
+			m_AxisTransformDlg.Displace -= Displacement;
+			m_AxisTransformDlg.Rotate -= Rotatation;
+			m_AxisTransformDlg.ResetRequested -= OnReset;
 
-			// enable tree view
-			m_TreeView.Enabled = true;
+			// the previewed move is the result, so it is written whether the user closed the dialog or another
+			// action took over
+			if( IsIdentity( m_trsf ) == false ) {
+				ApplyTransform( m_trsf );
+			}
 
 			// show all visible parts
 			foreach( string szID in m_DataManager.PartIDList ) {
@@ -97,18 +89,7 @@ namespace MyCAM.Editor
 
 			HideManipulationShape();
 			m_Viewer.UpdateView();
-			base.End();
-		}
-
-		void OnConfirm()
-		{
-			ApplyTransform( m_trsf );
-			End();
-		}
-
-		void OnCancel()
-		{
-			End();
+			base.OnEnd();
 		}
 
 		void OnReset()
@@ -124,7 +105,7 @@ namespace MyCAM.Editor
 			ResetManipulatorToG54();
 
 			// Reset dialog values
-			m_AxisTransformDlg?.ResetAllValues();
+			m_AxisTransformDlg.ResetAllValues();
 
 			m_Viewer.UpdateView();
 		}
@@ -236,13 +217,6 @@ namespace MyCAM.Editor
 			}
 		}
 
-		protected override void ViewerKeyDown( KeyEventArgs e )
-		{
-			if( e.KeyCode == Keys.Escape ) {
-				OnCancel();
-			}
-		}
-
 		void UpdateManipulatorAxes( gp_Trsf rotationTrsf )
 		{
 			// Compute rotation basis after rotation
@@ -267,10 +241,6 @@ namespace MyCAM.Editor
 
 		void SyncManipulatorToDialog( gp_Trsf currentTrsf )
 		{
-			if( m_AxisTransformDlg == null ) {
-				return;
-			}
-
 			if( m_ActiveManipulatorMode == AIS_ManipulatorMode.AIS_MM_Translation ) {
 				gp_XYZ curTranslation = currentTrsf.TranslationPart();
 				gp_XYZ prevTranslation = m_PrevManipulatorTrsf.TranslationPart();
@@ -351,6 +321,20 @@ namespace MyCAM.Editor
 
 			double angleRad = sign * Math.Acos( cosTheta );
 			return angleRad * 180.0 / Math.PI;
+		}
+
+		// moves and rotations that cancel each other leave nothing to write
+		static bool IsIdentity( gp_Trsf trsf )
+		{
+			for( int nRow = 1; nRow <= 3; nRow++ ) {
+				for( int nCol = 1; nCol <= 4; nCol++ ) {
+					double dExpected = nRow == nCol ? 1 : 0;
+					if( Math.Abs( trsf.Value( nRow, nCol ) - dExpected ) > IDENTITY_TOLERANCE ) {
+						return false;
+					}
+				}
+			}
+			return true;
 		}
 
 		void ApplyTransform( gp_Trsf trsf )
@@ -446,5 +430,6 @@ namespace MyCAM.Editor
 		AIS_ManipulatorMode m_ActiveManipulatorMode;
 		int m_ActiveAxisIndex;
 		const double STEP_ROTATION_ANGLE_DEG = 1;
+		const double IDENTITY_TOLERANCE = 1e-9;
 	}
 }

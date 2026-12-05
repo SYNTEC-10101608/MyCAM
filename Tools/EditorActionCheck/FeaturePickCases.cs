@@ -5,7 +5,11 @@ using System.Windows.Forms;
 using CommonUI.Controls;
 using MyCAM.Data;
 using MyCAM.Editor;
+using MyCAM.Editor.Dialog;
+using OCC.AIS;
 using OCC.gp;
+using OCC.TopoDS;
+using OCCTool;
 
 namespace EditorActionCheck
 {
@@ -34,6 +38,18 @@ namespace EditorActionCheck
 				() => CheckWireDiscreteVertexHalfway( session ) );
 			caseList.Add( "measure: filling the method raises nothing, a user change once",
 				() => CheckMeasureFill( session ) );
+			caseList.Add( "three point transform: ended halfway writes nothing and clears the labels",
+				() => CheckThreePointHalfway( session ) );
+			caseList.Add( "three point transform: Done with the machine points writes and ends",
+				() => CheckThreePointComplete( session ) );
+			caseList.Add( "axis transform: the move is written however the action ends",
+				() => CheckAxisTransformWritten( session ) );
+			caseList.Add( "axis transform: a move reset or undone writes nothing",
+				() => CheckAxisTransformIdentity( session ) );
+			caseList.Add( "axis transform: filling raises nothing, a user change once",
+				() => CheckAxisTransformFill( session ) );
+			caseList.Add( "workpiece alignment: apply writes and the action keeps running",
+				() => CheckAlignmentApply( session ) );
 		}
 
 		// TEST-7
@@ -212,6 +228,237 @@ namespace EditorActionCheck
 				"the dialog still has subscribers" );
 		}
 
+		// TEST-3: ended halfway, nothing is written and the labels are gone
+		private static void CheckThreePointHalfway( TestSession session )
+		{
+			MainWindowDriver driver = session.Driver;
+			PickEntry entry = GetEntry( EditActionType.ThreePtTransform );
+			EditorBase editor = entry.Enter( session );
+			try {
+				PartObject part = GetPart( session );
+				TopoDS_Shape shapeBefore = part.Shape;
+				entry.Invoke( editor );
+				IEditorAction action = editor.CurrentAction;
+				ClickModelPoint( driver, CORNER_POINT );
+				AIS_TextLabel label = Reflect.GetField<AIS_TextLabel>( action, "m_LabelO" );
+				CaseList.Check( driver.Viewer.GetAISContext().IsDisplayed( label ), "the first pick showed no label" );
+				driver.PressCanvasKey( Keys.Escape );
+				CaseList.Check( editor.CurrentAction == null, "Esc did not end the action" );
+				CaseList.Check( ReferenceEquals( part.Shape, shapeBefore ), "the halfway action moved the part" );
+				CaseList.Check( driver.Viewer.GetAISContext().IsDisplayed( label ) == false,
+					"the label stayed after the end" );
+			}
+			finally {
+				entry.Leave( session );
+			}
+		}
+
+		// TEST-3: the flow completes with Done; the machine points equal the picked ones, so nothing moves
+		private static void CheckThreePointComplete( TestSession session )
+		{
+			MainWindowDriver driver = session.Driver;
+			PickEntry entry = GetEntry( EditActionType.ThreePtTransform );
+			EditorBase editor = entry.Enter( session );
+			try {
+				PartObject part = GetPart( session );
+				TopoDS_Shape shapeBefore = part.Shape;
+				entry.Invoke( editor );
+				IEditorAction action = editor.CurrentAction;
+				gp_Pnt[] pointArray = { CORNER_POINT, FAR_CORNER_POINT, SIDE_CORNER_POINT };
+				foreach( gp_Pnt point in pointArray ) {
+					ClickModelPoint( driver, point );
+				}
+				ActionDialogBase dialog = GetDialog( action );
+				CaseList.Check( dialog != null, "three picks showed no dialog" );
+
+				// a pick while the machine points are entered is ignored
+				ClickModelPoint( driver, CORNER_POINT );
+				CaseList.Check( GetDialog( action ) == dialog, "a pick replaced the dialog" );
+				CaseList.Check( ReferenceEquals( part.Shape, shapeBefore ), "the part moved before Done" );
+
+				for( int i = 0; i < pointArray.Length; i++ ) {
+					string szSuffix = ( i + 1 ).ToString();
+					Reflect.GetField<NumericUpDown>( dialog, "m_numMachineX" + szSuffix ).Value =
+						(decimal)pointArray[ i ].X();
+					Reflect.GetField<NumericUpDown>( dialog, "m_numMachineY" + szSuffix ).Value =
+						(decimal)pointArray[ i ].Y();
+					Reflect.GetField<NumericUpDown>( dialog, "m_numMachineZ" + szSuffix ).Value =
+						(decimal)pointArray[ i ].Z();
+				}
+				Reflect.GetField<ThemedButton>( dialog, "m_btnComplete" ).PerformClick();
+				MainWindowDriver.Wait( 100 );
+				CaseList.Check( ReferenceEquals( part.Shape, shapeBefore ) == false, "Done did not write the data" );
+				CaseList.Check( editor.CurrentAction == null, "Done did not end the action" );
+				CaseList.Check( dialog.IsDisposed, "Done left the dialog open" );
+			}
+			finally {
+				entry.Leave( session );
+			}
+		}
+
+		// TEST-3: the previewed move is written by closing and by another entry
+		private static void CheckAxisTransformWritten( TestSession session )
+		{
+			MainWindowDriver driver = session.Driver;
+			PickEntry entry = GetEntry( EditActionType.AxisTransform );
+			EditorBase editor = entry.Enter( session );
+			try {
+				PartObject part = GetPart( session );
+				double dXmin = new BoundingBox( part.Shape ).Xmin;
+
+				// a move previews only until the action ends
+				entry.Invoke( editor );
+				ActionDialogBase dialog = GetDialog( editor.CurrentAction );
+				Reflect.GetField<NumericUpDown>( dialog, "m_numX" ).Value = (decimal)MOVE_DISTANCE;
+				MainWindowDriver.Wait( 100 );
+				CaseList.Check( new BoundingBox( part.Shape ).Xmin == dXmin, "the move was written while previewed" );
+				dialog.Close();
+				MainWindowDriver.Wait( 100 );
+				CaseList.Check( editor.CurrentAction == null, "closing did not end the action" );
+				CaseList.Check( IsNear( new BoundingBox( part.Shape ).Xmin, dXmin + MOVE_DISTANCE ),
+					"closing did not write the move" );
+
+				// another entry ends it with the move written, which also puts the part back
+				entry.Invoke( editor );
+				dialog = GetDialog( editor.CurrentAction );
+				Reflect.GetField<NumericUpDown>( dialog, "m_numX" ).Value = -(decimal)MOVE_DISTANCE;
+				MainWindowDriver.Wait( 100 );
+				GetEntry( EditActionType.AddLine ).Invoke( editor );
+				CaseList.Check( editor.CurrentAction is AddLineAction, "the other entry did not start" );
+				CaseList.Check( IsNear( new BoundingBox( part.Shape ).Xmin, dXmin ),
+					"another entry did not write the move" );
+			}
+			finally {
+				entry.Leave( session );
+			}
+		}
+
+		// TEST-3: nothing is written when the accumulated move is the identity
+		private static void CheckAxisTransformIdentity( TestSession session )
+		{
+			MainWindowDriver driver = session.Driver;
+			PickEntry entry = GetEntry( EditActionType.AxisTransform );
+			EditorBase editor = entry.Enter( session );
+			try {
+				PartObject part = GetPart( session );
+				TopoDS_Shape shapeBefore = part.Shape;
+
+				// moved and rotated, then reset
+				entry.Invoke( editor );
+				ActionDialogBase dialog = GetDialog( editor.CurrentAction );
+				Reflect.GetField<NumericUpDown>( dialog, "m_numX" ).Value = (decimal)MOVE_DISTANCE;
+				Reflect.GetField<NumericUpDown>( dialog, "m_numRz" ).Value = 30;
+				Reflect.GetField<ThemedButton>( dialog, "m_btnReset" ).PerformClick();
+				CaseList.Check( Reflect.GetField<NumericUpDown>( dialog, "m_numX" ).Value == 0,
+					"reset did not clear the dialog" );
+				editor.EndCurrentAction();
+				MainWindowDriver.Wait( 100 );
+				CaseList.Check( ReferenceEquals( part.Shape, shapeBefore ), "a reset move was written" );
+
+				// moved and moved back
+				entry.Invoke( editor );
+				dialog = GetDialog( editor.CurrentAction );
+				NumericUpDown moveX = Reflect.GetField<NumericUpDown>( dialog, "m_numX" );
+				moveX.Value = (decimal)MOVE_DISTANCE;
+				moveX.Value = 0;
+				editor.EndCurrentAction();
+				MainWindowDriver.Wait( 100 );
+				CaseList.Check( ReferenceEquals( part.Shape, shapeBefore ), "a move undone was written" );
+			}
+			finally {
+				entry.Leave( session );
+			}
+		}
+
+		// TEST-8: the manipulator results and reset fill the dialog without events
+		private static void CheckAxisTransformFill( TestSession session )
+		{
+			MainWindowDriver driver = session.Driver;
+			PickEntry entry = GetEntry( EditActionType.AxisTransform );
+			EditorBase editor = entry.Enter( session );
+			try {
+				PartObject part = GetPart( session );
+				TopoDS_Shape shapeBefore = part.Shape;
+				entry.Invoke( editor );
+				AxisTransformDlg dialog = (AxisTransformDlg)GetDialog( editor.CurrentAction );
+				DialogEventCounter counter = DialogEventCounter.Listen( dialog );
+				dialog.UpdateDisplacementFromManipulator( MOVE_DISTANCE, 0, 0 );
+				dialog.UpdateRotationFromManipulator( 0, 0, 30 );
+				dialog.ResetAllValues();
+				MainWindowDriver.Wait( DEBOUNCE_WAIT_MS );
+				CaseList.Check( counter.Count == 0, "filling raised " + counter.Count + " events" );
+
+				// a user change raises once; undone so nothing is written
+				NumericUpDown moveY = Reflect.GetField<NumericUpDown>( dialog, "m_numY" );
+				moveY.Value = 1;
+				MainWindowDriver.Wait( DEBOUNCE_WAIT_MS );
+				CaseList.Check( counter.Count == 1, "a user change raised " + counter.Count + " events" );
+				moveY.Value = 0;
+				editor.EndCurrentAction();
+				MainWindowDriver.Wait( 100 );
+				CaseList.Check( DialogEventCounter.HasActionSubscriber( dialog ) == false,
+					"the dialog still has subscribers" );
+				CaseList.Check( ReferenceEquals( part.Shape, shapeBefore ), "the undone move was written" );
+			}
+			finally {
+				entry.Leave( session );
+			}
+		}
+
+		// TEST-3: apply moves the data at once and the action keeps running
+		private static void CheckAlignmentApply( TestSession session )
+		{
+			MainWindowDriver driver = session.Driver;
+			PickEntry entry = GetEntry( EditActionType.ManualTransform );
+			EditorBase editor = entry.Enter( session );
+			PartObject part = GetPart( session );
+			BoundingBox boxBefore = new BoundingBox( part.Shape );
+			try {
+				entry.Invoke( editor );
+				IEditorAction action = editor.CurrentAction;
+				ActionDialogBase dialog = GetDialog( action );
+
+				// point alignment moves the picked corner to the origin
+				ClickModelPoint( driver, CORNER_POINT );
+				ThemedButton applyButton = Reflect.GetField<ThemedButton>( dialog, "m_btnApply" );
+				CaseList.Check( applyButton.Enabled, "picking the corner did not enable apply" );
+				applyButton.PerformClick();
+				MainWindowDriver.Wait( 100 );
+				BoundingBox boxAfter = new BoundingBox( part.Shape );
+				CaseList.Check( IsNear( boxAfter.Xmin, 0 ) && IsNear( boxAfter.Ymin, 0 ),
+					"apply did not move the corner to the origin" );
+				CaseList.Check( editor.CurrentAction == action && dialog.IsDisposed == false,
+					"apply ended the action" );
+			}
+			finally {
+				entry.Leave( session );
+
+				// put the part and the paths back where the other cases expect them
+				BoundingBox boxNow = new BoundingBox( part.Shape );
+				gp_Trsf back = new gp_Trsf();
+				back.SetTranslation( new gp_Vec( boxBefore.Xmin - boxNow.Xmin, boxBefore.Ymin - boxNow.Ymin,
+					boxBefore.Zmin - boxNow.Zmin ) );
+				new TransformHelper( driver.Viewer, driver.DataManager, driver.ViewManager, back ).TransformData();
+			}
+		}
+
+		private static PickEntry GetEntry( EditActionType actionType )
+		{
+			return CreatePickEntries().First( item => item.ActionType == actionType );
+		}
+
+		private static PartObject GetPart( TestSession session )
+		{
+			DataGettingHelper.GetShapeObject( session.RequirePathSet().PartID, out IShapeObject shapeObject );
+			CaseList.Check( shapeObject is PartObject, "the test part is missing" );
+			return (PartObject)shapeObject;
+		}
+
+		private static bool IsNear( double dValue, double dExpected )
+		{
+			return Math.Abs( dValue - dExpected ) < 1e-6;
+		}
+
 		// the ended action no longer gets canvas input
 		private static void CheckReleased( IEditorAction action )
 		{
@@ -256,6 +503,12 @@ namespace EditorActionCheck
 					editor => editor.AddLine( AddLineType.TwoVertexConnectLine ) ),
 				PickEntry.CAD( "wire discrete vertex", EditActionType.WireDiscreteVertex, false,
 					editor => editor.StartWireDiscreteVertex() ),
+				PickEntry.CAD( "three point transform", EditActionType.ThreePtTransform, false,
+					editor => editor.ThreePointTransform() ),
+				PickEntry.CAD( "axis transform", EditActionType.AxisTransform, true,
+					editor => editor.StartAxisTransform() ),
+				PickEntry.CAD( "workpiece alignment", EditActionType.ManualTransform, true,
+					editor => editor.StartManualTransform() ),
 				PickEntry.CAD( "measure on the CAD page", EditActionType.Measure, true,
 					editor => editor.StartMeasure() ),
 				PickEntry.CAM( "measure on the CAM page", EditActionType.Measure, true,
@@ -266,6 +519,13 @@ namespace EditorActionCheck
 		// the top front edge of the test part and one of its corners
 		private static readonly gp_Pnt EDGE_MID_POINT = new gp_Pnt( 280, -20, -5 );
 		private static readonly gp_Pnt CORNER_POINT = new gp_Pnt( -20, -20, -5 );
+		private static readonly gp_Pnt FAR_CORNER_POINT = new gp_Pnt( 580, -20, -5 );
+		private static readonly gp_Pnt SIDE_CORNER_POINT = new gp_Pnt( -20, 30, -5 );
+
+		private const double MOVE_DISTANCE = 10;
+
+		// longer than the numeric inputs' debounce
+		private const int DEBOUNCE_WAIT_MS = 400;
 
 		// An entry of a feature pick action on the CAD or the CAM page.
 		private sealed class PickEntry

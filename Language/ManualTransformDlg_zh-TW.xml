@@ -2,6 +2,7 @@
 <ResMap>
 	<Message ID="ManualTransformDlg" Content="工件對齊" />
 	<Message ID="m_lblMethod" Content="對齊方式" />
+	<Message ID="m_btnApply" Content="套用" />
 	<Message ID="m_lblAxisPlane_Point" Content="對齊點" />
 	<Message ID="m_lblAxisPlane_Axis" Content="對齊軸" />
 	<Message ID="m_lblAxisPlane_Plane" Content="對齊面" />

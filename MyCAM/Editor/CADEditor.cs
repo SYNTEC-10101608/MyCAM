@@ -222,8 +222,7 @@ namespace MyCAM.Editor
 			}
 			StartEditAction( EditActionType.ThreePtTransform, () =>
 			{
-				ThreePtTransformAction action = new ThreePtTransformAction( m_DataManager, m_Viewer, m_TreeView,
-					m_ViewManager );
+				ThreePtTransformAction action = new ThreePtTransformAction( m_Context );
 				return action;
 			} );
 		}
@@ -236,8 +235,7 @@ namespace MyCAM.Editor
 
 			StartEditAction( EditActionType.ManualTransform, () =>
 			{
-				ManualTransformAction action = new ManualTransformAction( m_DataManager, m_Viewer, m_TreeView,
-					m_ViewManager );
+				ManualTransformAction action = new ManualTransformAction( m_Context );
 				return action;
 			} );
 		}
@@ -254,8 +252,7 @@ namespace MyCAM.Editor
 			}
 			StartEditAction( EditActionType.AxisTransform, () =>
 			{
-				AxisTransformAction action = new AxisTransformAction( m_DataManager, m_Viewer, m_TreeView,
-					m_ViewManager );
+				AxisTransformAction action = new AxisTransformAction( m_Context );
 				return action;
 			} );
 		}

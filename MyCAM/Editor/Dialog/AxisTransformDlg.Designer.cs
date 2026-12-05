@@ -46,8 +46,7 @@
 			this.m_lblRz = new CommonUI.Controls.ThemedLabel();
 			this.m_numRz = new CommonUI.Controls.DebouncedNumericUpDown();
 			this.m_btnReset = new CommonUI.Controls.ThemedButton();
-			this.m_btnCancel = new CommonUI.Controls.ThemedButton();
-			this.m_btnOK = new CommonUI.Controls.ThemedButton();
+			this.m_btnComplete = new CommonUI.Controls.ThemedButton();
 			this.m_pnlDisplacement.SuspendLayout();
 			((System.ComponentModel.ISupportInitialize)(this.m_numStepDistance)).BeginInit();
 			((System.ComponentModel.ISupportInitialize)(this.m_numX)).BeginInit();
@@ -298,38 +297,27 @@
 			this.m_btnReset.Text = "重設";
 			this.m_btnReset.Click += new System.EventHandler(this.m_btnReset_Click);
 			//
-			// m_btnCancel
+			// m_btnComplete
 			//
-			this.m_btnCancel.CommonText = CommonUI.Controls.CommonButtonText.Cancel;
-			this.m_btnCancel.Location = new System.Drawing.Point(140, 354);
-			this.m_btnCancel.Name = "m_btnCancel";
-			this.m_btnCancel.Size = new System.Drawing.Size(80, 28);
-			this.m_btnCancel.TabIndex = 3;
-			this.m_btnCancel.Text = "取消";
-			this.m_btnCancel.Click += new System.EventHandler(this.m_btnCancel_Click);
-			//
-			// m_btnOK
-			//
-			this.m_btnOK.CommonText = CommonUI.Controls.CommonButtonText.Confirm;
-			this.m_btnOK.Kind = CommonUI.Controls.ButtonKind.Primary;
-			this.m_btnOK.Location = new System.Drawing.Point(228, 354);
-			this.m_btnOK.Name = "m_btnOK";
-			this.m_btnOK.Size = new System.Drawing.Size(80, 28);
-			this.m_btnOK.TabIndex = 4;
-			this.m_btnOK.Text = "確定";
-			this.m_btnOK.Click += new System.EventHandler(this.m_btnOK_Click);
+			this.m_btnComplete.CommonText = CommonUI.Controls.CommonButtonText.Complete;
+			this.m_btnComplete.Kind = CommonUI.Controls.ButtonKind.Primary;
+			this.m_btnComplete.Location = new System.Drawing.Point(228, 354);
+			this.m_btnComplete.Name = "m_btnComplete";
+			this.m_btnComplete.Size = new System.Drawing.Size(80, 28);
+			this.m_btnComplete.TabIndex = 3;
+			this.m_btnComplete.Text = "完成";
+			this.m_btnComplete.Click += new System.EventHandler(this.m_btnComplete_Click);
 			//
 			// AxisTransformDlg
 			//
+			this.CancelButton = this.m_btnComplete;
 			this.ClientSize = new System.Drawing.Size(320, 394);
 			this.Controls.Add(this.m_pnlDisplacement);
 			this.Controls.Add(this.m_pnlRotation);
 			this.Controls.Add(this.m_btnReset);
-			this.Controls.Add(this.m_btnCancel);
-			this.Controls.Add(this.m_btnOK);
+			this.Controls.Add(this.m_btnComplete);
 			this.Name = "AxisTransformDlg";
 			this.Text = "軸向轉換";
-			this.FormClosing += new System.Windows.Forms.FormClosingEventHandler(this.AxisTransformDlg_FormClosing);
 			this.m_pnlDisplacement.ResumeLayout(false);
 			this.m_pnlDisplacement.PerformLayout();
 			((System.ComponentModel.ISupportInitialize)(this.m_numStepDistance)).EndInit();
@@ -367,7 +355,6 @@
 		private CommonUI.Controls.ThemedLabel m_lblRz;
 		private CommonUI.Controls.DebouncedNumericUpDown m_numRz;
 		private CommonUI.Controls.ThemedButton m_btnReset;
-		private CommonUI.Controls.ThemedButton m_btnCancel;
-		private CommonUI.Controls.ThemedButton m_btnOK;
+		private CommonUI.Controls.ThemedButton m_btnComplete;
 	}
 }

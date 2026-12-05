@@ -29,8 +29,13 @@ namespace MyCAM.Editor
 		}
 	}
 
-	public partial class ThreePtTransformDlg : EditDialogBase<TransParam>
+	public partial class ThreePtTransformDlg : ActionDialogBase
 	{
+		/// <summary>
+		/// The user entered valid machine points and finished; the action transforms the data and ends.
+		/// </summary>
+		public event Action<TransParam> CompleteRequested;
+
 		public ThreePtTransformDlg( TransParam transParam )
 		{
 			InitializeComponent();
@@ -52,7 +57,7 @@ namespace MyCAM.Editor
 
 		}
 
-		void m_btnOK_Click( object sender, EventArgs e )
+		void m_btnComplete_Click( object sender, EventArgs e )
 		{
 			// get machine point coordinates
 			if( !double.TryParse( m_numMachineX1.Text, out double x1 ) ||
@@ -88,8 +93,8 @@ namespace MyCAM.Editor
 				MyApp.Logger.ShowOnLogPanel( m_LanguageManager.TryGetString( "MachinePointsCollinear", MACHINE_POINTS_COLLINEAR ), MyApp.NoticeType.Warning );
 				return;
 			}
-			RaiseConfirm( new TransParam( m_MachineP1, m_MachineP2, m_MachineP3 ) );
-			Close();
+			TransParam transParam = new TransParam( m_MachineP1, m_MachineP2, m_MachineP3 );
+			RaiseToAction( () => CompleteRequested?.Invoke( transParam ) );
 		}
 
 		gp_Pnt m_MachineP1;

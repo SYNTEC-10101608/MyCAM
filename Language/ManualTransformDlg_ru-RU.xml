@@ -2,6 +2,7 @@
 <ResMap>
 	<Message ID="ManualTransformDlg" Content="Выравнивание деталей" />
 	<Message ID="m_lblMethod" Content="Способ выравнивания" />
+	<Message ID="m_btnApply" Content="Применить" />
 	<Message ID="m_lblAxisPlane_Point" Content="Точка выравнивания" />
 	<Message ID="m_lblAxisPlane_Axis" Content="Ось выравнивания" />
 	<Message ID="m_lblAxisPlane_Plane" Content="Плоскость выравнивания" />

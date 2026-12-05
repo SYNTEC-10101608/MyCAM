@@ -2,6 +2,7 @@
 <ResMap>
 	<Message ID="ManualTransformDlg" Content="Workpiece Alignment" />
 	<Message ID="m_lblMethod" Content="Alignment Method" />
+	<Message ID="m_btnApply" Content="Apply" />
 	<Message ID="m_lblAxisPlane_Point" Content="Alignment Point" />
 	<Message ID="m_lblAxisPlane_Axis" Content="Alignment Axis" />
 	<Message ID="m_lblAxisPlane_Plane" Content="Alignment Plane" />
