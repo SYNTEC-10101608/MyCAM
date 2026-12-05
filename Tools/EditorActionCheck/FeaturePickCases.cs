@@ -50,6 +50,12 @@ namespace EditorActionCheck
 				() => CheckAxisTransformFill( session ) );
 			caseList.Add( "workpiece alignment: apply writes and the action keeps running",
 				() => CheckAlignmentApply( session ) );
+			caseList.Add( "add path: ended halfway adds nothing, the automatic flow adds paths and ends",
+				() => CheckAddPath( session ) );
+			caseList.Add( "support bracket design: ended halfway adds nothing, filling raises nothing",
+				() => CheckSupportBracket( session ) );
+			caseList.Add( "three point calibration: Esc cancels the picking, closing asks and No keeps it",
+				() => CheckCalibrationClose( session ) );
 		}
 
 		// TEST-7
@@ -111,17 +117,24 @@ namespace EditorActionCheck
 				}
 				CaseList.Check( editor.CurrentAction == action, "Esc ended an action with a dialog" );
 
+				// closing may ask first, checked by its own case
+				if( entry.Ending == EEnding.AsksOnClose ) {
+					return;
+				}
+
 				// Done ends it
-				Reflect.GetField<ThemedButton>( dialog, "m_btnComplete" ).PerformClick();
-				MainWindowDriver.Wait( 100 );
-				CaseList.Check( editor.CurrentAction == null, "Done did not end the action" );
-				CaseList.Check( dialog.IsDisposed, "Done left the dialog open" );
-				CheckReleased( action );
+				if( entry.Ending == EEnding.Done ) {
+					Reflect.GetField<ThemedButton>( dialog, "m_btnComplete" ).PerformClick();
+					MainWindowDriver.Wait( 100 );
+					CaseList.Check( editor.CurrentAction == null, "Done did not end the action" );
+					CaseList.Check( dialog.IsDisposed, "Done left the dialog open" );
+					CheckReleased( action );
+					entry.Invoke( editor );
+					action = editor.CurrentAction;
+					dialog = GetDialog( action );
+				}
 
 				// closing the dialog ends it
-				entry.Invoke( editor );
-				action = editor.CurrentAction;
-				dialog = GetDialog( action );
 				dialog.Close();
 				MainWindowDriver.Wait( 100 );
 				CaseList.Check( editor.CurrentAction == null, "closing the dialog did not end the action" );
@@ -442,6 +455,134 @@ namespace EditorActionCheck
 			}
 		}
 
+		// TEST-3: picking faces adds nothing until the flow completes; the automatic flow adds paths and ends
+		private static void CheckAddPath( TestSession session )
+		{
+			MainWindowDriver driver = session.Driver;
+			PickEntry entry = GetEntry( EditActionType.AddPath );
+			EditorBase editor = entry.Enter( session );
+			List<string> pathBeforeList = driver.DataManager.PathIDList.ToList();
+			try {
+				// halfway: picking a face, then another entry
+				entry.Invoke( editor );
+				IEditorAction action = editor.CurrentAction;
+				AddPathDlg dialog = (AddPathDlg)GetDialog( action );
+				Reflect.GetField<RadioButton>( dialog, "m_rdoManual" ).Checked = true;
+				Reflect.GetField<ThemedButton>( dialog, "m_btnNext" ).PerformClick();
+				ClickModelPoint( driver, TOP_FACE_POINT );
+				CaseList.Check( Reflect.GetField<SelectFaceComponent>( action, "m_SelectFaceAction" ).HasSelection,
+					"the face pick selected nothing" );
+				CaseList.Check( driver.TreeView.Enabled == false, "picking faces enabled the tree" );
+				CreatePickEntries().First( item => item.Name == "measure on the CAM page" ).Invoke( editor );
+				CaseList.Check( editor.CurrentAction is MeasureAction, "the other entry did not start" );
+				CaseList.Check( driver.DataManager.PathIDList.SequenceEqual( pathBeforeList ),
+					"the halfway action added paths" );
+				CaseList.Check( Reflect.GetField<SelectFaceComponent>( action, "m_SelectFaceAction" ) == null,
+					"the face pick still runs after the end" );
+				editor.EndCurrentAction();
+
+				// the automatic flow completes with one press
+				entry.Invoke( editor );
+				dialog = (AddPathDlg)GetDialog( editor.CurrentAction );
+				Reflect.GetField<RadioButton>( dialog, "m_rdoAutoHat" ).Checked = true;
+				Reflect.GetField<ThemedButton>( dialog, "m_btnConfirm" ).PerformClick();
+				MainWindowDriver.Wait( 100 );
+				CaseList.Check( driver.DataManager.PathIDList.Count > pathBeforeList.Count, "no path was added" );
+				CaseList.Check( editor.CurrentAction == null, "the completed action did not end" );
+				CaseList.Check( dialog.IsDisposed, "the completed action left its dialog open" );
+			}
+			finally {
+				entry.Leave( session );
+				RemovePathsExcept( driver, pathBeforeList );
+			}
+		}
+
+		// TEST-3 and TEST-8: ended halfway, nothing is added and the face pick ends; filling raises nothing. The
+		// steps after the face pick sew the faces, which does not finish on the test part, so the generation is checked
+		// by hand.
+		private static void CheckSupportBracket( TestSession session )
+		{
+			MainWindowDriver driver = session.Driver;
+			PickEntry entry = GetEntry( EditActionType.DesignSupportBracket );
+			EditorBase editor = entry.Enter( session );
+			int nPartCount = driver.DataManager.PartIDList.Count;
+			try {
+				entry.Invoke( editor );
+				IEditorAction action = editor.CurrentAction;
+				DesignSupportBracketDlg dialog = (DesignSupportBracketDlg)GetDialog( action );
+				DialogEventCounter counter = DialogEventCounter.Listen( dialog );
+				ClickModelPoint( driver, TOP_FACE_POINT );
+				CaseList.Check( Reflect.GetField<ThemedButton>( dialog, "m_btnNext" ).Enabled,
+					"the face pick did not enable Next" );
+
+				// the parameters and positions the action fills raise nothing; asking for the defaults raises once
+				dialog.ApplyParams( dialog.GetParams() );
+				dialog.ResetPositionListsFromBBox( new[] { 1.0, 2.0 }, new[] { 3.0 } );
+				MainWindowDriver.Wait( DEBOUNCE_WAIT_MS );
+				CaseList.Check( counter.Count == 0, "filling raised " + counter.Describe() );
+				// the button is on the parameter page, which is hidden while picking faces
+				Reflect.Invoke( dialog, "m_btnResetPositions_Click", null, EventArgs.Empty );
+				CaseList.Check( counter.Count == 1, "asking for the defaults raised " + counter.Count + " events" );
+
+				// closing ends the face pick and adds nothing
+				dialog.Close();
+				MainWindowDriver.Wait( 100 );
+				CaseList.Check( editor.CurrentAction == null && dialog.IsDisposed, "closing did not end the action" );
+				CaseList.Check( Reflect.GetField<SelectFaceComponent>( action, "m_FaceSelectionAction" ) == null,
+					"the face pick still runs after the end" );
+				CaseList.Check( driver.DataManager.PartIDList.Count == nPartCount, "the halfway action added a part" );
+				CaseList.Check( DialogEventCounter.HasActionSubscriber( dialog ) == false,
+					"the dialog still has subscribers" );
+			}
+			finally {
+				entry.Leave( session );
+			}
+		}
+
+		// TEST-2 and TEST-3: closing finishes the calibration and asks when unsure; No keeps the action running
+		private static void CheckCalibrationClose( TestSession session )
+		{
+			MainWindowDriver driver = session.Driver;
+			PickEntry entry = GetEntry( EditActionType.ThreePointCalibration );
+			EditorBase editor = entry.Enter( session );
+			try {
+				entry.Invoke( editor );
+				IEditorAction action = editor.CurrentAction;
+				ActionDialogBase dialog = GetDialog( action );
+
+				// Esc on the canvas only cancels the picking
+				CaseList.Check( Reflect.GetField<bool>( action, "m_Picking" ), "the calibration did not start picking" );
+				driver.PressCanvasKey( Keys.Escape );
+				CaseList.Check( Reflect.GetField<bool>( action, "m_Picking" ) == false, "Esc did not cancel the picking" );
+				CaseList.Check( editor.CurrentAction == action, "Esc ended the calibration" );
+
+				bool isAsked = ModalDialog.Answer( dialog.Close,
+					hDialog => ModalDialog.Press( hDialog, DialogResult.No ), 500 );
+				CaseList.Check( isAsked, "closing an unfinished calibration did not ask" );
+				CaseList.Check( editor.CurrentAction == action && dialog.IsDisposed == false,
+					"answering No ended the calibration" );
+
+				isAsked = ModalDialog.Answer( dialog.Close,
+					hDialog => ModalDialog.Press( hDialog, DialogResult.Yes ), 500 );
+				CaseList.Check( isAsked, "closing again did not ask" );
+				CaseList.Check( editor.CurrentAction == null && dialog.IsDisposed, "answering Yes did not end" );
+			}
+			finally {
+				entry.Leave( session );
+			}
+		}
+
+		private static void RemovePathsExcept( MainWindowDriver driver, List<string> keptIDList )
+		{
+			List<string> addedIDList = driver.DataManager.PathIDList.Except( keptIDList ).ToList();
+			using( driver.DataManager.BeginPathListChange() ) {
+				foreach( string szID in addedIDList ) {
+					driver.DataManager.RemovePath( szID );
+				}
+			}
+			MainWindowDriver.Wait( 100 );
+		}
+
 		private static PickEntry GetEntry( EditActionType actionType )
 		{
 			return CreatePickEntries().First( item => item.ActionType == actionType );
@@ -493,26 +634,31 @@ namespace EditorActionCheck
 		{
 			return new List<PickEntry>
 			{
-				PickEntry.CAD( "circle arc center", EditActionType.AddPoint_CircArcCenter, false,
+				PickEntry.CAD( "circle arc center", EditActionType.AddPoint_CircArcCenter, EEnding.NoDialog,
 					editor => editor.AddPoint( AddPointType.CircArcCenter ) ),
-				PickEntry.CAD( "edge mid point", EditActionType.AddPoint_EdgeMidPoint, false,
+				PickEntry.CAD( "edge mid point", EditActionType.AddPoint_EdgeMidPoint, EEnding.NoDialog,
 					editor => editor.AddPoint( AddPointType.EdgeMidPoint ) ),
-				PickEntry.CAD( "two vertex mid point", EditActionType.AddPoint_TwoVertexMidPoint, false,
+				PickEntry.CAD( "two vertex mid point", EditActionType.AddPoint_TwoVertexMidPoint, EEnding.NoDialog,
 					editor => editor.AddPoint( AddPointType.TwoVertexMidPoint ) ),
-				PickEntry.CAD( "line between two points", EditActionType.AddLine, false,
+				PickEntry.CAD( "line between two points", EditActionType.AddLine, EEnding.NoDialog,
 					editor => editor.AddLine( AddLineType.TwoVertexConnectLine ) ),
-				PickEntry.CAD( "wire discrete vertex", EditActionType.WireDiscreteVertex, false,
+				PickEntry.CAD( "wire discrete vertex", EditActionType.WireDiscreteVertex, EEnding.NoDialog,
 					editor => editor.StartWireDiscreteVertex() ),
-				PickEntry.CAD( "three point transform", EditActionType.ThreePtTransform, false,
+				PickEntry.CAD( "three point transform", EditActionType.ThreePtTransform, EEnding.NoDialog,
 					editor => editor.ThreePointTransform() ),
-				PickEntry.CAD( "axis transform", EditActionType.AxisTransform, true,
+				PickEntry.CAD( "axis transform", EditActionType.AxisTransform, EEnding.Done,
 					editor => editor.StartAxisTransform() ),
-				PickEntry.CAD( "workpiece alignment", EditActionType.ManualTransform, true,
+				PickEntry.CAD( "workpiece alignment", EditActionType.ManualTransform, EEnding.Done,
 					editor => editor.StartManualTransform() ),
-				PickEntry.CAD( "measure on the CAD page", EditActionType.Measure, true,
+				PickEntry.CAD( "measure on the CAD page", EditActionType.Measure, EEnding.Done,
 					editor => editor.StartMeasure() ),
-				PickEntry.CAM( "measure on the CAM page", EditActionType.Measure, true,
-					editor => editor.StartMeasure() )
+				PickEntry.CAD( "support bracket design", EditActionType.DesignSupportBracket, EEnding.Close,
+					editor => editor.StartDesignSupportBracket() ),
+				PickEntry.CAM( "measure on the CAM page", EditActionType.Measure, EEnding.Done,
+					editor => editor.StartMeasure() ),
+				PickEntry.CAM( "add path", EditActionType.AddPath, EEnding.Close, editor => editor.StartAddPath() ),
+				PickEntry.CAM( "three point calibration", EditActionType.ThreePointCalibration, EEnding.AsksOnClose,
+					editor => editor.StartThreePointCalibration() )
 			};
 		}
 
@@ -522,34 +668,53 @@ namespace EditorActionCheck
 		private static readonly gp_Pnt FAR_CORNER_POINT = new gp_Pnt( 580, -20, -5 );
 		private static readonly gp_Pnt SIDE_CORNER_POINT = new gp_Pnt( -20, 30, -5 );
 
+		// on the top face of the test part, away from the paths
+		private static readonly gp_Pnt TOP_FACE_POINT = new gp_Pnt( 450, 10, -5 );
+
 		private const double MOVE_DISTANCE = 10;
 
 		// longer than the numeric inputs' debounce
 		private const int DEBOUNCE_WAIT_MS = 400;
 
+		// How the user ends an action
+		private enum EEnding
+		{
+			// Esc on the canvas
+			NoDialog,
+
+			// Done or closing the dialog
+			Done,
+
+			// closing the dialog, which has no Done
+			Close,
+
+			// closing the dialog, which may ask first
+			AsksOnClose
+		}
+
 		// An entry of a feature pick action on the CAD or the CAM page.
 		private sealed class PickEntry
 		{
-			private PickEntry( string szName, EditActionType actionType, bool hasDialog, bool isCAD,
+			private PickEntry( string szName, EditActionType actionType, EEnding ending, bool isCAD,
 				Action<EditorBase> invoke )
 			{
 				Name = szName;
 				ActionType = actionType;
-				HasDialog = hasDialog;
+				Ending = ending;
 				m_IsCAD = isCAD;
 				m_Invoke = invoke;
 			}
 
-			public static PickEntry CAD( string szName, EditActionType actionType, bool hasDialog,
+			public static PickEntry CAD( string szName, EditActionType actionType, EEnding ending,
 				Action<CADEditor> invoke )
 			{
-				return new PickEntry( szName, actionType, hasDialog, true, editor => invoke( (CADEditor)editor ) );
+				return new PickEntry( szName, actionType, ending, true, editor => invoke( (CADEditor)editor ) );
 			}
 
-			public static PickEntry CAM( string szName, EditActionType actionType, bool hasDialog,
+			public static PickEntry CAM( string szName, EditActionType actionType, EEnding ending,
 				Action<CAMEditor> invoke )
 			{
-				return new PickEntry( szName, actionType, hasDialog, false, editor => invoke( (CAMEditor)editor ) );
+				return new PickEntry( szName, actionType, ending, false, editor => invoke( (CAMEditor)editor ) );
 			}
 
 			public string Name
@@ -562,10 +727,12 @@ namespace EditorActionCheck
 				get;
 			}
 
-			public bool HasDialog
+			public EEnding Ending
 			{
 				get;
 			}
+
+			public bool HasDialog => Ending != EEnding.NoDialog;
 
 			/// <summary>
 			/// Show the page of the entry with one object selected; returns the page's editor.

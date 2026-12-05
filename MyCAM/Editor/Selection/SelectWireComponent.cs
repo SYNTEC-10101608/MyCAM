@@ -99,9 +99,6 @@ namespace MyCAM.Editor
 			// clear selection
 			m_Viewer.GetAISContext().ClearSelected( true );
 
-			// disable tree view
-			m_TreeView.Enabled = false;
-
 			// hide all shape
 			m_ViewManager.EraseAll();
 
@@ -114,9 +111,6 @@ namespace MyCAM.Editor
 		{
 			// clear selection
 			m_Viewer.GetAISContext().ClearSelected( true );
-
-			// enable tree view
-			m_TreeView.Enabled = true;
 
 			// show all shape
 			foreach( var partID in m_DataManager.PartIDList ) {

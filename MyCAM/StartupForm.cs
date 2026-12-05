@@ -1459,7 +1459,7 @@ namespace MyCAM
 				return;
 			}
 			try {
-				m_CAMEditor.StartThreePointCalibration( this );
+				m_CAMEditor.StartThreePointCalibration();
 			}
 			catch( Exception ex ) {
 				System.Diagnostics.Trace.TraceError( "CNC calibration initialization failed: {0}", ex );

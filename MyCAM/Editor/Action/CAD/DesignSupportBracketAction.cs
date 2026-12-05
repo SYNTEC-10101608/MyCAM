@@ -17,14 +17,15 @@ using OCCViewer;
 
 namespace MyCAM.Editor
 {
-	internal class DesignSupportBracketAction : EditActionBase
+	/// <summary>
+	/// Designs a support bracket under picked faces; the bracket is added only when the user generates it.
+	/// </summary>
+	internal class DesignSupportBracketAction : FeaturePickActionBase
 	{
-		public DesignSupportBracketAction( DataManager dataManager, Viewer viewer, TreeView treeView, ViewManager viewManager )
-			: base( dataManager )
+		public DesignSupportBracketAction( EditorContext context )
+			: base( context )
 		{
-			m_Viewer = viewer;
-			m_TreeView = treeView;
-			m_ViewManager = viewManager;
+			m_TreeView = context.TreeView;
 		}
 
 		public override EditActionType ActionType => EditActionType.DesignSupportBracket;
@@ -33,43 +34,33 @@ namespace MyCAM.Editor
 		{
 			base.Start();
 
-			m_Dialog = new DesignSupportBracketDlg();
-			m_Dialog.NextStep += OnNextStep;
-			m_Dialog.BackStep += OnBackStep;
-			m_Dialog.Generate += OnGenerate;
-			m_Dialog.ParameterChanged += OnParameterChanged;
-			m_Dialog.Cancel += OnDialogCancel;
-			m_Dialog.SaveDxf += OnSaveDxf;
-			m_Dialog.SkipSave += OnSkipSaveAndFinish;
-			m_Dialog.ResetPositions += OnResetPositions;
+			m_BracketDlg = new DesignSupportBracketDlg();
+			m_BracketDlg.NextStep += OnNextStep;
+			m_BracketDlg.BackStep += OnBackStep;
+			m_BracketDlg.Generate += OnGenerate;
+			m_BracketDlg.ParameterChanged += OnParameterChanged;
+			m_BracketDlg.SaveDxf += OnSaveDxf;
+			m_BracketDlg.SkipSave += OnSkipSaveAndFinish;
+			m_BracketDlg.ResetPositions += OnResetPositions;
 
 			// decide the initial step while the dialog is still hidden, so it opens directly on the correct panel
 			GoToInitialStep();
-			m_Dialog.Show( MyApp.MainForm );
+			OpenDialog( m_BracketDlg );
 		}
 
-		public override void End()
+		protected override void OnEnd()
 		{
+			// ended before generating, the preview is cleared and nothing is added
 			EndSubAction();
 			RemovePreviewVisualization();
-
-			if( m_Dialog != null ) {
-				m_Dialog.NextStep -= OnNextStep;
-				m_Dialog.BackStep -= OnBackStep;
-				m_Dialog.Generate -= OnGenerate;
-				m_Dialog.ParameterChanged -= OnParameterChanged;
-				m_Dialog.Cancel -= OnDialogCancel;  // unsubscribe before Close() so base.RaiseCancel won't re-enter
-				m_Dialog.SaveDxf -= OnSaveDxf;
-				m_Dialog.SkipSave -= OnSkipSaveAndFinish;
-				m_Dialog.ResetPositions -= OnResetPositions;
-
-				if( !m_Dialog.IsDisposed ) {
-					m_Dialog.Close();
-				}
-				m_Dialog = null;
-			}
-
-			base.End();
+			m_BracketDlg.NextStep -= OnNextStep;
+			m_BracketDlg.BackStep -= OnBackStep;
+			m_BracketDlg.Generate -= OnGenerate;
+			m_BracketDlg.ParameterChanged -= OnParameterChanged;
+			m_BracketDlg.SaveDxf -= OnSaveDxf;
+			m_BracketDlg.SkipSave -= OnSkipSaveAndFinish;
+			m_BracketDlg.ResetPositions -= OnResetPositions;
+			base.OnEnd();
 		}
 
 		void GoToStep( EStep step )
@@ -77,13 +68,13 @@ namespace MyCAM.Editor
 			m_CurrentStep = step;
 			switch( step ) {
 				case EStep.SelectFace:
-					m_Dialog?.ShowSelectFacePanel();
+					m_BracketDlg.ShowSelectFacePanel();
 					StartSelectFaceSubAction();
 					break;
 				case EStep.InputParameters:
 					ApplyLastParamsOrDefaults();
-					m_Dialog?.TriggerInitialParameterChanged();
-					m_Dialog?.ShowInputParametersPanel();
+					OnParameterChanged( m_BracketDlg.GetParams() );
+					m_BracketDlg.ShowInputParametersPanel();
 					break;
 				default:
 					break;
@@ -111,14 +102,13 @@ namespace MyCAM.Editor
 		{
 			// repeat design: pre-fill step 2 with previously generated params
 			if( m_DataManager.SupportBracketParams != null ) {
-				m_Dialog?.ApplyParams( m_DataManager.SupportBracketParams, raiseChanged: false );
+				m_BracketDlg.ApplyParams( m_DataManager.SupportBracketParams );
 				return;
 			}
-			// fill default positions without raising: GoToStep already triggers the initial ParameterChanged
-			ResetPositionsToDefault( raiseChanged: false );
+			ResetPositionsToDefault();
 		}
 
-		void ResetPositionsToDefault( bool raiseChanged = true )
+		void ResetPositionsToDefault()
 		{
 			// fill default positions from the input shell bbox
 			if( m_InputShell == null || m_InputShell.IsNull() ) {
@@ -126,13 +116,13 @@ namespace MyCAM.Editor
 			}
 			double[] xDefaults = ComputeQuarterPositions( m_InputShell, isX: true );
 			double[] yDefaults = ComputeQuarterPositions( m_InputShell, isX: false );
-			m_Dialog?.ResetPositionListsFromBBox( xDefaults, yDefaults, raiseChanged );
+			m_BracketDlg.ResetPositionListsFromBBox( xDefaults, yDefaults );
 		}
 
 		void OnResetPositions()
 		{
-			// dialog raises ParameterChanged itself, which refreshes the preview
 			ResetPositionsToDefault();
+			OnParameterChanged( m_BracketDlg.GetParams() );
 		}
 
 		void StartSelectFaceSubAction()
@@ -154,7 +144,7 @@ namespace MyCAM.Editor
 
 		void OnFaceSelectionChanged()
 		{
-			m_Dialog?.SetFaceSelected( m_FaceSelectionAction?.HasSelection ?? false );
+			m_BracketDlg.SetFaceSelected( m_FaceSelectionAction?.HasSelection ?? false );
 		}
 
 		void OnNextStep()
@@ -215,7 +205,7 @@ namespace MyCAM.Editor
 			m_InputShell = null;
 			RemovePreviewVisualization();
 			GoToStep( EStep.SelectFace );
-			m_Dialog?.SetFaceSelected( false );
+			m_BracketDlg.SetFaceSelected( false );
 		}
 
 		void OnParameterChanged( SupportBracketData parameters )
@@ -275,7 +265,7 @@ namespace MyCAM.Editor
 				string defaultOutputDir = Path.Combine(
 					System.AppDomain.CurrentDomain.BaseDirectory,
 					CUSTOM_ROOT_FOLDER_NAME, SUPPORT_BRACKET_FOLDER_NAME );
-				m_Dialog?.ShowSaveDxfPanel( defaultOutputDir );
+				m_BracketDlg.ShowSaveDxfPanel( defaultOutputDir );
 			}
 			else {
 				End();
@@ -285,10 +275,6 @@ namespace MyCAM.Editor
 		bool TryValidateGenerateParams( SupportBracketData parameters, out ValidatedGenerateParams validated )
 		{
 			validated = default( ValidatedGenerateParams );
-
-			if( m_Dialog == null || m_Dialog.IsDisposed ) {
-				return false;
-			}
 
 			if( m_InputShell == null || m_InputShell.IsNull() ) {
 				MyApp.Logger.ShowOnLogPanel( m_LanguageManager.TryGetString( "Error_NoFaceSelected", DefaultError_NoFaceSelected ), MyApp.NoticeType.Error, true );
@@ -301,38 +287,38 @@ namespace MyCAM.Editor
 			int xPinCount, yPinCount;
 
 			// Validate all parameters and report errors if any are invalid
-			if( !ValidateDouble( parameters.XExtension, m_Dialog.XExtensionName, out xExtension ) ) {
+			if( !ValidateDouble( parameters.XExtension, m_BracketDlg.XExtensionName, out xExtension ) ) {
 				return false;
 			}
-			if( !ValidateDouble( parameters.YExtension, m_Dialog.YExtensionName, out yExtension ) ) {
+			if( !ValidateDouble( parameters.YExtension, m_BracketDlg.YExtensionName, out yExtension ) ) {
 				return false;
 			}
-			if( !ValidateDouble( parameters.BaseThick, m_Dialog.BaseThicknessName, out baseThickness ) ) {
+			if( !ValidateDouble( parameters.BaseThick, m_BracketDlg.BaseThicknessName, out baseThickness ) ) {
 				return false;
 			}
 
-			if( !ValidateDouble( parameters.CrossGap, m_Dialog.EngagementDepthName, out engagementDepth ) ) {
+			if( !ValidateDouble( parameters.CrossGap, m_BracketDlg.EngagementDepthName, out engagementDepth ) ) {
 				return false;
 			}
-			if( !ValidatePositiveInt( parameters.XPinCount, m_Dialog.XPinCountName, out xPinCount ) ) {
+			if( !ValidatePositiveInt( parameters.XPinCount, m_BracketDlg.XPinCountName, out xPinCount ) ) {
 				return false;
 			}
-			if( !ValidatePositiveInt( parameters.YPinCount, m_Dialog.YPinCountName, out yPinCount ) ) {
+			if( !ValidatePositiveInt( parameters.YPinCount, m_BracketDlg.YPinCountName, out yPinCount ) ) {
 				return false;
 			}
-			if( !ValidateDouble( parameters.WallThick, m_Dialog.WallThicknessName, out wallThickness ) ) {
+			if( !ValidateDouble( parameters.WallThick, m_BracketDlg.WallThicknessName, out wallThickness ) ) {
 				return false;
 			}
-			if( !ValidateDouble( parameters.RibHeight, m_Dialog.RibHeightName, out ribHeight ) ) {
+			if( !ValidateDouble( parameters.RibHeight, m_BracketDlg.RibHeightName, out ribHeight ) ) {
 				return false;
 			}
-			if( !ValidateDouble( parameters.ZExtension, m_Dialog.ZExtensionName, out zExtension ) ) {
+			if( !ValidateDouble( parameters.ZExtension, m_BracketDlg.ZExtensionName, out zExtension ) ) {
 				return false;
 			}
-			if( !ValidateDouble( parameters.PinLength, m_Dialog.PinLengthName, out pinLength ) ) {
+			if( !ValidateDouble( parameters.PinLength, m_BracketDlg.PinLengthName, out pinLength ) ) {
 				return false;
 			}
-			if( !ValidateDouble( parameters.FilletRadius, m_Dialog.FilletRadiusName, out filletRadius ) ) {
+			if( !ValidateDouble( parameters.FilletRadius, m_BracketDlg.FilletRadiusName, out filletRadius ) ) {
 				return false;
 			}
 
@@ -429,7 +415,7 @@ namespace MyCAM.Editor
 			if( HasExistingOutputFile( outputDir ) ) {
 				string title = m_LanguageManager.TryGetString( "m_dlgOverwrite_Title", DefaultOverwriteTitle );
 				string message = m_LanguageManager.TryGetString( "m_dlgOverwrite_Message", DefaultOverwriteMessage );
-				if( MessageBox.Show( m_Dialog, message, title, MessageBoxButtons.YesNo, MessageBoxIcon.Warning ) != DialogResult.Yes ) {
+				if( MessageBox.Show( m_BracketDlg, message, title, MessageBoxButtons.YesNo, MessageBoxIcon.Warning ) != DialogResult.Yes ) {
 					// stay on the save step so the user can pick a different folder and retry
 					return;
 				}
@@ -482,11 +468,6 @@ namespace MyCAM.Editor
 		}
 
 		void OnSkipSaveAndFinish()
-		{
-			End();
-		}
-
-		void OnDialogCancel()
 		{
 			End();
 		}
@@ -769,11 +750,9 @@ namespace MyCAM.Editor
 		EStep m_CurrentStep;
 		SupportStructureResult m_LastSupportResult;
 
-		Viewer m_Viewer;
-		TreeView m_TreeView;
-		ViewManager m_ViewManager;
+		readonly TreeView m_TreeView;
 
-		DesignSupportBracketDlg m_Dialog;
+		DesignSupportBracketDlg m_BracketDlg;
 		readonly LanguageManager.LanguageManager m_LanguageManager = new LanguageManager.LanguageManager( "DesignSupportBracketAction" );
 		SelectFaceComponent m_FaceSelectionAction;
 		TopoDS_Shell m_InputShell;

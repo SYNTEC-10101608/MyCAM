@@ -3,7 +3,6 @@ using System.Drawing;
 using System.Globalization;
 using System.Windows.Forms;
 using CommonUI.Controls;
-using CommonUI.Forms;
 using CommonUI.Layout;
 using CommonUI.Theme;
 
@@ -17,7 +16,7 @@ namespace MyCAM.Editor.Dialog
 		Calculation,
 	}
 
-	public partial class CNCThreePointDlg : DialogBase
+	public partial class CNCThreePointDlg : ActionDialogBase
 	{
 		public CNCThreePointDlg()
 		{
@@ -37,11 +36,12 @@ namespace MyCAM.Editor.Dialog
 			ThemedButton[] resetButtons = { m_btnReset1, m_btnReset2, m_btnReset3 };
 			for( int point = 0; point < m_WorkpieceFields.GetLength( 0 ); point++ ) {
 				int index = point;
-				captureButtons[ point ].Click += ( sender, e ) => WorkpiecePointCaptureRequested?.Invoke( index );
-				resetButtons[ point ].Click += ( sender, e ) => DrawingPointResetRequested?.Invoke( index );
+				captureButtons[ point ].Click += ( sender, e ) => RaiseToAction( () => WorkpiecePointCaptureRequested?.Invoke( index ) );
+				resetButtons[ point ].Click += ( sender, e ) => RaiseToAction( () => DrawingPointResetRequested?.Invoke( index ) );
 				for( int axis = 0; axis < m_WorkpieceFields.GetLength( 1 ); axis++ ) {
 					int axisIndex = axis;
-					WireInput( m_WorkpieceFields[ point, axis ], () => PointInputCommitRequested?.Invoke( index, axisIndex ) );
+					WireInput( m_WorkpieceFields[ point, axis ],
+						() => RaiseToAction( () => PointInputCommitRequested?.Invoke( index, axisIndex ) ) );
 				}
 			}
 			foreach( TextBox field in m_WorkpieceFields ) {
@@ -49,40 +49,48 @@ namespace MyCAM.Editor.Dialog
 			}
 
 			m_txtTolerance.TextChanged += OnInputChanged;
-			WireInput( m_txtTolerance, () => ToleranceCommitRequested?.Invoke() );
-			m_btnCalculate.Click += ( sender, e ) => CalculateRequested?.Invoke();
-			m_btnPickDrawing.Click += ( sender, e ) => DrawingPickRequested?.Invoke();
-			m_btnPickCancel.Click += ( sender, e ) => DrawingPickCancelRequested?.Invoke();
-			m_chkDrawingOnly.CheckedChanged += ( sender, e ) =>
-			{
-				if( !m_Loading ) {
-					DrawingOnlyChanged?.Invoke();
-				}
-			};
+			WireInput( m_txtTolerance, () => RaiseToAction( () => ToleranceCommitRequested?.Invoke() ) );
+			m_btnCalculate.Click += ( sender, e ) => RaiseToAction( () => CalculateRequested?.Invoke() );
+			m_btnPickDrawing.Click += ( sender, e ) => RaiseToAction( () => DrawingPickRequested?.Invoke() );
+			m_btnPickCancel.Click += ( sender, e ) => RaiseToAction( () => DrawingPickCancelRequested?.Invoke() );
+			m_chkDrawingOnly.CheckedChanged += ( sender, e ) => RaiseToAction( () => DrawingOnlyChanged?.Invoke() );
 			ApplyResources();
 		}
 
 		internal LanguageManager.LanguageManager Language { get; } =
 			new LanguageManager.LanguageManager( "CNCThreePointDlg" );
-		internal event Action<int> WorkpiecePointCaptureRequested;
-		internal event Action<int> DrawingPointResetRequested;
-		internal event Action CalculateRequested;
-		internal event Action DrawingPickRequested;
-		internal event Action DrawingPickCancelRequested;
-		internal event Action DrawingOnlyChanged;
-		internal event Action InputChanged;
-		internal event Action<int, int> PointInputCommitRequested;
-		internal event Action ToleranceCommitRequested;
+		public event Action<int> WorkpiecePointCaptureRequested;
+		public event Action<int> DrawingPointResetRequested;
+		public event Action CalculateRequested;
+		public event Action DrawingPickRequested;
+		public event Action DrawingPickCancelRequested;
+		public event Action DrawingOnlyChanged;
+
+		/// <summary>
+		/// The user edited a workpiece point or the tolerance.
+		/// </summary>
+		public event Action InputChanged;
+		public event Action<int, int> PointInputCommitRequested;
+		public event Action ToleranceCommitRequested;
 
 		internal string[,] DrawingInput => ReadFields( m_DrawingFields );
 		internal string[,] WorkpieceInput => ReadFields( m_WorkpieceFields );
 		internal bool DrawingOnlyChecked => m_chkDrawingOnly.Checked;
-		internal string ToleranceText { get => m_txtTolerance.Text; set => m_txtTolerance.Text = value; }
+		internal string ToleranceText => m_txtTolerance.Text;
+
+		/// <summary>
+		/// Show the tolerance as the action formatted it, without raising <see cref="InputChanged"/>.
+		/// </summary>
+		internal void SetToleranceText( string value )
+		{
+			using( BeginFill() ) {
+				m_txtTolerance.Text = value;
+			}
+		}
 
 		internal void SetInputs( string[,] drawing, string[,] workpiece, string tolerance )
 		{
-			m_Loading = true;
-			try {
+			using( BeginFill() ) {
 				for( int point = 0; point < m_DrawingFields.GetLength( 0 ); point++ ) {
 					for( int axis = 0; axis < m_DrawingFields.GetLength( 1 ); axis++ ) {
 						m_DrawingFields[ point, axis ].Text = drawing[ point, axis ];
@@ -91,22 +99,24 @@ namespace MyCAM.Editor.Dialog
 				}
 				m_txtTolerance.Text = tolerance;
 			}
-			finally { m_Loading = false; }
 		}
 
 		internal void SetDrawingPoint( int point, string[] coordinates )
 		{
 			WritePoint( m_DrawingFields, point, coordinates );
-			InputChanged?.Invoke();
 		}
 
 		internal void SetWorkpiecePoint( int point, string[] coordinates )
 		{
 			WritePoint( m_WorkpieceFields, point, coordinates );
-			InputChanged?.Invoke();
 		}
 
-		internal void SetWorkpieceInput( int point, int axis, string value ) => m_WorkpieceFields[ point, axis ].Text = value;
+		internal void SetWorkpieceInput( int point, int axis, string value )
+		{
+			using( BeginFill() ) {
+				m_WorkpieceFields[ point, axis ].Text = value;
+			}
+		}
 
 		static string[,] ReadFields( Control[,] fields )
 		{
@@ -121,22 +131,16 @@ namespace MyCAM.Editor.Dialog
 
 		void WritePoint( Control[,] fields, int point, string[] coordinates )
 		{
-			m_Loading = true;
-			try {
+			using( BeginFill() ) {
 				for( int axis = 0; axis < fields.GetLength( 1 ); axis++ ) {
 					fields[ point, axis ].Text = coordinates[ axis ];
 				}
-			}
-			finally {
-				m_Loading = false;
 			}
 		}
 
 		void OnInputChanged( object sender, EventArgs e )
 		{
-			if( !m_Loading ) {
-				InputChanged?.Invoke();
-			}
+			RaiseToAction( () => InputChanged?.Invoke() );
 		}
 
 		void WireInput( TextBox field, Action commit )
@@ -185,9 +189,9 @@ namespace MyCAM.Editor.Dialog
 		void UpdateDisplayState( ThreePointStep step, bool connected, bool drawingOnly, bool drawingComplete,
 			bool workpieceComplete, bool picking, int pickCount, int pickIndex, bool busy, bool capturing )
 		{
-			m_Loading = true;
-			try { m_chkDrawingOnly.Checked = drawingOnly; }
-			finally { m_Loading = false; }
+			using( BeginFill() ) {
+				m_chkDrawingOnly.Checked = drawingOnly;
+			}
 			m_chkDrawingOnly.Text = connected ? Language.TryGetString( "DrawingOnly", DRAWING_ONLY )
 				: Language.TryGetString( "DrawingOnly_Offline", DRAWING_ONLY_OFFLINE );
 			bool enabled = !busy && !picking;
@@ -277,7 +281,6 @@ namespace MyCAM.Editor.Dialog
 
 		readonly Control[,] m_DrawingFields;
 		readonly TextBox[,] m_WorkpieceFields;
-		bool m_Loading;
 		bool m_CalibrationVisible = true;
 
 		const string NUMBER_FORMAT = "F3";

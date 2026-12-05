@@ -183,8 +183,7 @@ namespace MyCAM.Editor
 
 			StartEditAction( EditActionType.DesignSupportBracket, () =>
 			{
-				DesignSupportBracketAction action = new DesignSupportBracketAction( m_DataManager, m_Viewer, m_TreeView,
-					m_ViewManager );
+				DesignSupportBracketAction action = new DesignSupportBracketAction( m_Context );
 				return action;
 			} );
 		}

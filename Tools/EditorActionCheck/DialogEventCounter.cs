@@ -26,7 +26,7 @@ namespace EditorActionCheck
 				ParameterExpression[] parameterArray = eventInfo.EventHandlerType.GetMethod( "Invoke" )
 					.GetParameters().Select( parameter => Expression.Parameter( parameter.ParameterType ) ).ToArray();
 				System.Delegate handler = Expression.Lambda( eventInfo.EventHandlerType,
-					Expression.Call( Expression.Constant( counter ), increment ), parameterArray ).Compile();
+					Expression.Call( Expression.Constant( counter ), increment, Expression.Constant( eventInfo.Name ) ), parameterArray ).Compile();
 				eventInfo.AddEventHandler( dialog, handler );
 			}
 			return counter;
@@ -51,10 +51,21 @@ namespace EditorActionCheck
 			return false;
 		}
 
-		public void Increment()
+		public void Increment( string szEventName )
 		{
 			Count++;
+			m_EventNameList.Add( szEventName );
 		}
+
+		/// <summary>
+		/// The events raised so far, for a failure message.
+		/// </summary>
+		public string Describe()
+		{
+			return string.Join( ", ", m_EventNameList );
+		}
+
+		private readonly List<string> m_EventNameList = new List<string>();
 
 		private static IEnumerable<EventInfo> GetActionEvents( ActionDialogBase dialog )
 		{

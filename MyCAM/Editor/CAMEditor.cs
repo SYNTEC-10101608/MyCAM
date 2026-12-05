@@ -117,7 +117,7 @@ namespace MyCAM.Editor
 			m_MarkerRenderer.Show( true );
 		}
 
-		public void StartThreePointCalibration( Form owner )
+		public void StartThreePointCalibration()
 		{
 			if( m_DataManager.PartIDList.Count == 0 ) {
 				return;
@@ -125,8 +125,8 @@ namespace MyCAM.Editor
 			if( TryActivate( EditActionType.ThreePointCalibration ) ) {
 				return;
 			}
-			StartEditAction( EditActionType.ThreePointCalibration, () => new CNCThreePointAction( m_DataManager,
-				m_Viewer, m_TreeView, m_ViewManager, CncManager.CncClient.Instance, owner ) );
+			StartEditAction( EditActionType.ThreePointCalibration,
+				() => new CNCThreePointAction( m_Context, CncManager.CncClient.Instance ) );
 		}
 
 		// add/ remove path API
@@ -143,7 +143,7 @@ namespace MyCAM.Editor
 				return;
 			}
 			StartEditAction( EditActionType.AddPath,
-				() => new AddPathAction( m_DataManager, m_Viewer, m_TreeView, m_ViewManager ) );
+				() => new AddPathAction( m_Context ) );
 		}
 
 		public void StartMeasure()

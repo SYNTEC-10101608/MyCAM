@@ -1,8 +1,6 @@
 ﻿using System;
 using System.Collections.Generic;
 using System.Drawing;
-using System.Runtime.InteropServices;
-using System.Text;
 using System.Threading.Tasks;
 using System.Windows.Forms;
 using MyCAM.Editor;
@@ -71,7 +69,7 @@ namespace EditorActionCheck
 			MainWindowDriver driver = session.Driver;
 			driver.ResetCAM();
 			List<bool> beforeList = GetToolBarStates( driver );
-			driver.CAMEditor.StartThreePointCalibration( driver.MainForm );
+			driver.CAMEditor.StartThreePointCalibration();
 			MainWindowDriver.Wait( 200 );
 			try {
 				IEditorAction action = driver.CurrentCAMAction;
@@ -99,14 +97,14 @@ namespace EditorActionCheck
 			Timer timer = new Timer { Interval = 100 };
 			timer.Tick += ( sender, e ) =>
 			{
-				IntPtr hDialog = FindThreadDialog();
+				IntPtr hDialog = ModalDialog.Find();
 				if( hDialog == IntPtr.Zero ) {
 					return;
 				}
 				timer.Stop();
 				isDialogSeen = true;
 				isIdleAtDialog = driver.CurrentCAMAction == null;
-				PostMessage( hDialog, WM_CLOSE, IntPtr.Zero, IntPtr.Zero );
+				ModalDialog.Close( hDialog );
 			};
 			timer.Start();
 			Task task = driver.CAMEditor.ConvertNCAsync();
@@ -159,47 +157,10 @@ namespace EditorActionCheck
 			return true;
 		}
 
-		// a common dialog (class #32770) owned by this thread
-		private static IntPtr FindThreadDialog()
-		{
-			IntPtr hFound = IntPtr.Zero;
-			EnumThreadWindows( GetCurrentThreadId(), ( hWnd, lParam ) =>
-			{
-				StringBuilder className = new StringBuilder( 64 );
-				GetClassName( hWnd, className, className.Capacity );
-				if( className.ToString() == DIALOG_CLASS_NAME && IsWindowVisible( hWnd ) ) {
-					hFound = hWnd;
-					return false;
-				}
-				return true;
-			}, IntPtr.Zero );
-			return hFound;
-		}
-
-		private const string DIALOG_CLASS_NAME = "#32770";
-		private const uint WM_CLOSE = 0x0010;
-
 		private static readonly string[] TOOL_BAR_NAME_ARRAY =
 		{
 			"m_msMode", "m_tsCADFunction", "m_tsCAMFunction", "m_tsMachiningFunction", "m_tsSimuFunc",
 			"m_tsFileFunction", "m_tsLayer"
 		};
-
-		private delegate bool EnumThreadWindowsProc( IntPtr hWnd, IntPtr lParam );
-
-		[DllImport( "user32.dll" )]
-		private static extern bool EnumThreadWindows( uint dwThreadId, EnumThreadWindowsProc lpfn, IntPtr lParam );
-
-		[DllImport( "user32.dll", CharSet = CharSet.Unicode )]
-		private static extern int GetClassName( IntPtr hWnd, StringBuilder lpClassName, int nMaxCount );
-
-		[DllImport( "user32.dll" )]
-		private static extern bool IsWindowVisible( IntPtr hWnd );
-
-		[DllImport( "user32.dll" )]
-		private static extern bool PostMessage( IntPtr hWnd, uint msg, IntPtr wParam, IntPtr lParam );
-
-		[DllImport( "kernel32.dll" )]
-		private static extern uint GetCurrentThreadId();
 	}
 }
