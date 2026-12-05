@@ -46,8 +46,9 @@ namespace EditorActionCheck
 			Dictionary<string, ViewObject> viewObjectMap = driver.ViewManager.ViewObjectMap;
 			foreach( string szID in idList ) {
 				CaseList.Check( pathIDList.Contains( szID ), szID + " is not in the path list" );
-				CaseList.Check( DataGettingHelper.GetPathType( szID, out PathType pathType ) && pathType == expectedType,
-					szID + " is not a " + expectedType );
+				bool isExpectedType = DataGettingHelper.GetPathType( szID, out PathType pathType )
+					&& pathType == expectedType;
+				CaseList.Check( isExpectedType, szID + " is not a " + expectedType );
 				if( isClosed.HasValue ) {
 					CaseList.Check( DataGettingHelper.GetGeomDataByID( szID, out IGeomData geomData )
 						&& geomData.IsClosed == isClosed.Value, szID + " closed state is not " + isClosed );

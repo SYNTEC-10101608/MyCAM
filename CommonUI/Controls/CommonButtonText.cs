@@ -21,6 +21,9 @@
 		Preview,
 
 		/// <summary>Close.</summary>
-		Close
+		Close,
+
+		/// <summary>Done: ends an edit that keeps every change as it is made.</summary>
+		Complete
 	}
 }

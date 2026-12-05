@@ -70,9 +70,23 @@ namespace MyCAM.Editor
 			get;
 		}
 
+		/// <summary>
+		/// Whether the shared path selection keeps running while the action runs; when false the editor stops it
+		/// and disables the tree.
+		/// </summary>
+		bool UsesPathSelection
+		{
+			get;
+		}
+
 		void Start();
 
 		void End();
+
+		/// <summary>
+		/// The entry of the running action was pressed again.
+		/// </summary>
+		void Activate();
 
 		Action<IEditorAction> EndAction
 		{
@@ -105,44 +119,6 @@ namespace MyCAM.Editor
 		public Action<List<string>> PropertyChanged;
 		protected List<CraftData> m_CraftDataList = new List<CraftData>();
 		protected List<string> m_PathIDList;
-	}
-
-	internal abstract class EditActionBase : IEditorAction
-	{
-		protected EditActionBase( DataManager dataManager )
-		{
-			if( dataManager == null ) {
-				throw new ArgumentNullException( "EditActionBase constructing argument null" );
-			}
-			m_DataManager = dataManager;
-		}
-
-		public abstract EditActionType ActionType
-		{
-			get;
-		}
-
-		public Action<IEditorAction> EndAction
-		{
-			get; set;
-		}
-
-		public Action<IEditorAction> StartAction
-		{
-			get; set;
-		}
-
-		public virtual void Start()
-		{
-			StartAction?.Invoke( this );
-		}
-
-		public virtual void End()
-		{
-			EndAction?.Invoke( this );
-		}
-
-		protected DataManager m_DataManager;
 	}
 
 	internal abstract class KeyMouseActionBase : EditActionBase

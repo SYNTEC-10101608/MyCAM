@@ -38,6 +38,8 @@ namespace CommonUI.Language
 					return PREVIEW_TEXT;
 				case CommonButtonText.Close:
 					return CLOSE_TEXT;
+				case CommonButtonText.Complete:
+					return COMPLETE_TEXT;
 				default:
 					throw new ArgumentOutOfRangeException( nameof( text ) );
 			}
@@ -49,6 +51,7 @@ namespace CommonUI.Language
 		const string RESET_TEXT = "重設";
 		const string PREVIEW_TEXT = "預覽";
 		const string CLOSE_TEXT = "關閉";
+		const string COMPLETE_TEXT = "完成";
 
 		// created on first use, after the UI language is set
 		static readonly Lazy<LanguageManager.LanguageManager> m_LanguageManager =

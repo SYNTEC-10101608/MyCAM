@@ -70,6 +70,7 @@ namespace EditorActionCheck
 		private static int RunCases( MainWindowDriver driver )
 		{
 			CaseList caseList = new CaseList();
+			ArchitectureCases.Add( caseList );
 			FeasibilityCases.Add( caseList, driver );
 			return caseList.RunAll();
 		}

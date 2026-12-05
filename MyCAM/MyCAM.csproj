@@ -126,6 +126,9 @@
     <Compile Include="Editor\Dialog\DesignSupportBracketDlg.Designer.cs">
       <DependentUpon>DesignSupportBracketDlg.cs</DependentUpon>
     </Compile>
+    <Compile Include="Editor\Dialog\ActionDialogBase.cs">
+      <SubType>Form</SubType>
+    </Compile>
     <Compile Include="Editor\Dialog\EditDialogBase.cs">
       <SubType>Form</SubType>
     </Compile>
@@ -340,6 +343,7 @@
     <Compile Include="Editor\Dialog\TraverseDlg.Designer.cs">
       <DependentUpon>TraverseDlg.cs</DependentUpon>
     </Compile>
+    <Compile Include="Editor\EditorContext.cs" />
     <Compile Include="Editor\IEditor.cs" />
     <Compile Include="Editor\Renderer\CAMRendererBase.cs" />
     <Compile Include="Editor\Renderer\CraftRenderer.cs" />
@@ -378,7 +382,10 @@
     <Compile Include="Editor\Action\CAD\AddPointAction.cs" />
     <Compile Include="Editor\Action\CAM\ToolVectorAction.cs" />
     <Compile Include="Editor\Action\SelectObjectAction.cs" />
+    <Compile Include="Editor\Action\EditActionBase.cs" />
     <Compile Include="Editor\Action\IEditorAction.cs" />
+    <Compile Include="Editor\Action\IViewerInputReceiver.cs" />
+    <Compile Include="Editor\Action\ViewerInputHook.cs" />
     <Compile Include="Editor\Action\CAD\ManualTransformAction.cs" />
     <Compile Include="Editor\Action\CAD\TransformHelper.cs" />
     <Compile Include="Editor\CADEditor.cs" />

@@ -551,8 +551,9 @@ namespace UICheck
 
 		// the main window is checked by screenshots; the remote screen only hosts the VNC view
 
-		// FormBase is the behavior base of the dialogs, not a screen
-		static readonly HashSet<string> SKIP_TYPE_LIST = new HashSet<string> { "StartupForm", "CNCDlg", "FormBase" };
+		// FormBase and ActionDialogBase are behavior bases of the dialogs, not screens
+		static readonly HashSet<string> SKIP_TYPE_LIST =
+			new HashSet<string> { "StartupForm", "CNCDlg", "FormBase", "ActionDialogBase" };
 
 		// embedded panels are hosted at their designer size, the smallest size the main window gives them;
 		// the sizes in the main window are checked by MainWindowRunner
