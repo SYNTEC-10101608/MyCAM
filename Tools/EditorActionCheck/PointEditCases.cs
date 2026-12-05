@@ -27,6 +27,8 @@ namespace EditorActionCheck
 			}
 			caseList.Add( "micro joint: a pick is written at once and shown without an event",
 				() => CheckMicroJoint( session ) );
+			caseList.Add( "point edit: a canvas click on a path point keeps the selection, a blank click clears it",
+				() => CheckCanvasPointClick( session ) );
 			caseList.Add( "start point: one path switches between picking and automatic, two cannot pick",
 				() => CheckModeSwitch( session, EditActionType.StartPoint, "m_rdoManualSelect", "m_rdoAutoSelect" ) );
 			caseList.Add( "G code: one path switches between control points and whole paths, two cannot",
@@ -319,6 +321,54 @@ namespace EditorActionCheck
 				CaseList.Check( driver.CurrentCAMAction == null, "Done did not end the action" );
 				CaseList.Check( craftData.MicroJointStartIdxMap.TryGetValue( 1, out double dLength ) && dLength == 4,
 					"the micro joint was not kept" );
+			}
+			finally {
+				RemovePaths( driver, pathIDArray );
+			}
+		}
+
+		// TEST-6: a real click goes to both the shared selection and the point selection; the shared one must not
+		// take a path point for a blank click
+		private static void CheckCanvasPointClick( TestSession session )
+		{
+			MainWindowDriver driver = session.Driver;
+			string[] pathIDArray = CreatePaths( driver );
+			try {
+				driver.Viewer.ZoomAllView();
+				MainWindowDriver.Wait( 100 );
+				driver.SelectPaths( pathIDArray[ 0 ] );
+				ActionEntry.CreateCAMEntries().First( entry => entry.ActionType == EditActionType.MicroJoint )
+					.Invoke( session );
+				IEditorAction action = driver.CurrentCAMAction;
+				ContourGeomData geomData = (ContourGeomData)( (ContourPathObject)driver.DataManager
+					.ObjectMap[ pathIDArray[ 0 ] ] ).GeomData;
+				OCC.gp.gp_Pnt point = geomData.CADPointList[ 1 ].Point;
+				OCC.gp.gp_Pnt opposite = geomData.CADPointList[ 3 ].Point;
+
+				// the square fills most of the canvas, so its middle lies beyond the pick tolerance of its corners
+				System.Drawing.Point cornerPixel = driver.ToCanvas( point.X(), point.Y(), point.Z() );
+				System.Drawing.Point oppositePixel = driver.ToCanvas( opposite.X(), opposite.Y(), opposite.Z() );
+				int nWidth = Math.Abs( cornerPixel.X - oppositePixel.X );
+				int nHeight = Math.Abs( cornerPixel.Y - oppositePixel.Y );
+				int nMargin = Math.Max( nWidth, nHeight ) / 2;
+				int nLeft = Math.Min( cornerPixel.X, oppositePixel.X );
+				int nTop = Math.Min( cornerPixel.Y, oppositePixel.Y );
+				driver.Viewer.WindowFitAll( nLeft - nMargin, nTop - nMargin, nLeft + nWidth + nMargin,
+					nTop + nHeight + nMargin );
+				MainWindowDriver.Wait( 100 );
+				driver.ClickCanvas( driver.ToCanvas( point.X(), point.Y(), point.Z() ) );
+				CaseList.Check( driver.GetSelectedPathIDList().SequenceEqual( new[] { pathIDArray[ 0 ] } ),
+					"a click on a path point changed the selection to ["
+					+ string.Join( ", ", driver.GetSelectedPathIDList() ) + "]" );
+				CaseList.Check( Reflect.Invoke<string>( action, "get_EditingPathID" ) == pathIDArray[ 0 ],
+					"a click on a path point ended the point edit" );
+				CaseList.Check( GetCraftData( pathIDArray[ 0 ] ).MicroJointStartIdxMap.ContainsKey( 1 ),
+					"the clicked point was not picked" );
+
+				// the middle of the square hits no path or point, which still clears the selection
+				driver.ClickCanvas( driver.ToCanvas( ( point.X() + opposite.X() ) / 2, ( point.Y() + opposite.Y() ) / 2,
+					point.Z() ) );
+				CaseList.Check( driver.GetSelectedPathIDList().Count == 0, "a blank click kept the selection" );
 			}
 			finally {
 				RemovePaths( driver, pathIDArray );

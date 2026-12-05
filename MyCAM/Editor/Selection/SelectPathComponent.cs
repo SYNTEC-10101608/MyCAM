@@ -4,6 +4,7 @@ using System.Linq;
 using System.Windows.Forms;
 using MyCAM.App;
 using MyCAM.Data;
+using OCC.TopoDS;
 using OCCViewer;
 
 namespace MyCAM.Editor
@@ -269,9 +270,11 @@ namespace MyCAM.Editor
 			get { return !isSingleSelectMode; }
 		}
 
-		// a path made unpickable has its points offered by the action instead, so a pick on them keeps the selection
-		protected override bool KeepsSelectionOnUnownedPick =>
-			m_Constraint != null && m_Constraint.UnpickableIDSet.Count > 0;
+		// the action picking points of a path tells which shapes are its points
+		protected override bool IsHostShape( TopoDS_Shape shape )
+		{
+			return m_Constraint != null && m_Constraint.IsHostShape( shape );
+		}
 
 		protected override void ViewerMouseUp( MouseEventArgs e )
 		{

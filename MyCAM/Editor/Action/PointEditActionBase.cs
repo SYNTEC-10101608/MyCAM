@@ -74,14 +74,20 @@ namespace MyCAM.Editor
 			DestroyPointSelection();
 			bool isEditable = m_IsPointMode && TargetIDList.Count == 1 && IsEnded == false;
 			if( isEditable == false ) {
-				SetUnpickablePaths( null );
+				SetUnpickablePaths( null, null );
 				return;
 			}
 			m_EditingPathID = TargetIDList[ 0 ];
-			SetUnpickablePaths( new List<string> { m_EditingPathID } );
+			SetUnpickablePaths( new List<string> { m_EditingPathID }, IsEditingPoint );
 			m_PointSelection = CreatePointSelection( m_EditingPathID );
 			m_PointSelection.IndexChanged += OnPointIndexChanged;
 			m_PointSelection.Start();
+		}
+
+		// the points are rebuilt after the constraint is applied, so the current point selection is asked each time
+		bool IsEditingPoint( TopoDS_Shape shape )
+		{
+			return m_PointSelection != null && m_PointSelection.IsPointShape( shape );
 		}
 
 		void DestroyPointSelection()

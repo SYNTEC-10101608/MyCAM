@@ -116,6 +116,16 @@ namespace MyCAM.Editor
 			IndexChanged?.Invoke( index.Value, selectedShape );
 		}
 
+		/// <summary>
+		/// Whether the shape is one of the points this component offers.
+		/// </summary>
+		public bool IsPointShape( TopoDS_Shape shape )
+		{
+			bool isVertex = shape != null && shape.IsNull() == false
+				&& shape.ShapeType() == TopAbs_ShapeEnum.TopAbs_VERTEX;
+			return isVertex && m_VertexMap != null && m_VertexMap.IsBound( TopoDS.ToVertex( shape ) );
+		}
+
 		protected int? GetSelectIndex( out TopoDS_Shape selectedShape )
 		{
 			selectedShape = new TopoDS_Shape();

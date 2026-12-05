@@ -2,6 +2,7 @@
 using System.Collections.Generic;
 using System.Linq;
 using MyCAM.App;
+using OCC.TopoDS;
 
 namespace MyCAM.Editor
 {
@@ -133,9 +134,13 @@ namespace MyCAM.Editor
 		/// <summary>
 		/// Paths that cannot be picked on the canvas but stay selected, e.g. the one whose points are being edited.
 		/// </summary>
-		protected void SetUnpickablePaths( IEnumerable<string> pathIDList )
+		/// <param name="pathIDList">The paths; null for none.</param>
+		/// <param name="isHostShape">Shapes the action picks itself in their place, e.g. the points; a pick of them
+		/// leaves the selection as it is. Null for none.</param>
+		protected void SetUnpickablePaths( IEnumerable<string> pathIDList, Func<TopoDS_Shape, bool> isHostShape )
 		{
 			m_UnpickableIDList = pathIDList?.ToList() ?? new List<string>();
+			m_IsHostShape = isHostShape;
 			ApplyConstraint();
 		}
 
@@ -153,7 +158,7 @@ namespace MyCAM.Editor
 			// only one constraint can be applied, so a new mode replaces the old constraint
 			m_ConstraintScope?.Dispose();
 			m_ConstraintScope = m_Selection.ApplyConstraint( new SelectionConstraint( m_Rule.IsSupported,
-				m_IsSingleSelect, m_UnpickableIDList ) );
+				m_IsSingleSelect, m_UnpickableIDList, m_IsHostShape ) );
 		}
 
 		void OnSelectionChange()
@@ -194,6 +199,7 @@ namespace MyCAM.Editor
 		bool m_IsSingleSelect;
 		List<string> m_TargetIDList = new List<string>();
 		List<string> m_UnpickableIDList = new List<string>();
+		Func<TopoDS_Shape, bool> m_IsHostShape;
 
 		const string PLEASE_SELECT_PATH = "[操作提醒]請選擇路徑";
 		const string PATH_CANNOT_SELECT = "[操作提醒]選取的路徑不支援此功能";

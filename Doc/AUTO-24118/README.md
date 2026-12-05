@@ -40,7 +40,7 @@
          6. TEST-11 的「收縮崩潰」改以法向補償讓法向朝外的圓形路徑崩潰：尺寸補償的崩潰沿用舊行為保留原輪廓，不會被拒絕（`TestLegacyFullyCollapsedSizeContour`）。
       4. STEP-8：
          1. `PointEditActionBase`：子類實作 `OnPointSelected( int nIndex, TopoDS_Shape selectedVertex )`（多帶點到的頂點供高亮，SPEC-6 寫的是 `OnPointSelected( int index )`）；以 `CreatePointSelection` 選擇 CAD 點或 CAM 點的選取元件（輪廓編輯、分割路徑用 CAM 點）；以 `SetPointMode` 開關路徑點模式。`PathTargetActionBase` 為此新增 `SetUnpickablePaths`（重套選取限制）與給中間基底用的 `OnTargetsTaken` 掛點。
-         2. 選取限制含畫布不可點的路徑時，點到不屬於任何物件的形狀（路徑點）不改變共用選取，該次點選交給路徑點選取元件；否則點路徑點會清空選取而結束編輯。
+         2. 點選只命中路徑點時不改變共用選取，該次點選交給路徑點選取元件；否則點路徑點會清空選取而結束編輯。是否為路徑點由路徑點選取元件以自己的頂點表判斷（與它點選路徑點用的判斷相同），經 `SelectionConstraint` 交給共用選取；點到零件或空白處照常清空。TEST-6 以真實畫布點擊驗證，並以拿掉此規則確認案例會失敗。
          3. R 角不再停用 Delete 鍵，依 one shot 規則先結束 Action 再刪除（SPEC-21）；規則待調整，見 TODO-7。分割路徑與輪廓編輯、起點、飛邊姿態的 dialog 原本沒有結束按鈕，依 SPEC-15 加「完成」；分割路徑的「分割」改為一般按鈕並左移。
          4. G 碼：已選路徑、在「控制點」位置但尚未點選點位時，位置選項可用（屬於路徑），點位的參數欄位停用（現況整個 dialog 停用到點選為止，與 Spec 第 1.5 節第 1 項不符）；選取變空再選回時維持原位置（Spec 第 1.3 節第 3 項）。
          5. 起點：進入時選一條為手動、其餘為自動（沿用現況，空選取進入為自動）；容差改以 `ToleranceChanged` 事件交給 Action，不再由 dialog 直接改參數物件。

@@ -224,37 +224,42 @@ namespace MyCAM.Editor
 		}
 
 		/// <summary>
-		/// Whether a pick that hits only shapes no object owns leaves the selection as it is; such shapes belong to
-		/// the selection of a host action, e.g. path points.
+		/// Whether the shape belongs to the selection a host action runs beside this one, e.g. a path point; a pick
+		/// of such shapes only is that selection's and leaves this one as it is.
 		/// </summary>
-		protected virtual bool KeepsSelectionOnUnownedPick => false;
+		protected virtual bool IsHostShape( TopoDS_Shape shape )
+		{
+			return false;
+		}
 
 		protected void SyncSelectionFromView()
 		{
 			HashSet<string> pickedIDSet = new HashSet<string>();
-			bool hasUnownedShape = false;
+			int nShapeCount = 0;
+			int nHostShapeCount = 0;
 
 			// get the selected ID
 			m_Viewer.GetAISContext().InitSelected();
 			while( m_Viewer.GetAISContext().MoreSelected() ) {
 				TopoDS_Shape selectedShape = m_Viewer.GetAISContext().SelectedShape();
 				if( selectedShape != null && !selectedShape.IsNull() ) {
+					nShapeCount++;
+					if( IsHostShape( selectedShape ) ) {
+						nHostShapeCount++;
+					}
 
 					// find the corresponding UID
 					string szUID = m_ViewManager.GetUIDByShape( selectedShape );
 					if( !string.IsNullOrEmpty( szUID ) ) {
 						pickedIDSet.Add( szUID );
 					}
-					else {
-						hasUnownedShape = true;
-					}
 				}
 				m_Viewer.GetAISContext().NextSelected();
 			}
 
-			// the pick is for the host action's selection, which handles the same click
-			bool isOtherSelectionPick = hasUnownedShape && pickedIDSet.Count == 0;
-			if( isOtherSelectionPick && KeepsSelectionOnUnownedPick ) {
+			// the host action's selection handles the same click
+			bool isHostPick = nShapeCount > 0 && nHostShapeCount == nShapeCount;
+			if( isHostPick ) {
 				return;
 			}
 			m_SelectedIDSet.Clear();
