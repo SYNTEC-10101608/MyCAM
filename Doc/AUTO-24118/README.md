@@ -41,8 +41,8 @@
       4. STEP-8：
          1. `PointEditActionBase`：子類實作 `OnPointSelected( int nIndex, TopoDS_Shape selectedVertex )`（多帶點到的頂點供高亮，SPEC-6 寫的是 `OnPointSelected( int index )`）；以 `CreatePointSelection` 選擇 CAD 點或 CAM 點的選取元件（輪廓編輯、分割路徑用 CAM 點）；以 `SetPointMode` 開關路徑點模式。`PathTargetActionBase` 為此新增 `SetUnpickablePaths`（重套選取限制）與給中間基底用的 `OnTargetsTaken` 掛點。
          2. 選取限制含畫布不可點的路徑時，點到不屬於任何物件的形狀（路徑點）不改變共用選取，該次點選交給路徑點選取元件；否則點路徑點會清空選取而結束編輯。
-         3. R 角不再停用 Delete 鍵，依 one shot 規則先結束 Action 再刪除（SPEC-21）。分割路徑與輪廓編輯、起點、飛邊姿態的 dialog 原本沒有結束按鈕，依 SPEC-15 加「完成」；分割路徑的「分割」改為一般按鈕並左移。
-         4. G 碼：在「控制點」位置但尚未點選點位時，位置選項仍可用，可切回其他位置（現況整個 dialog 停用到點選為止，與 Spec 第 1.5 節第 1 項不符）；選取變空再選回時維持原位置（Spec 第 1.3 節第 3 項）。
+         3. R 角不再停用 Delete 鍵，依 one shot 規則先結束 Action 再刪除（SPEC-21）；規則待調整，見 TODO-7。分割路徑與輪廓編輯、起點、飛邊姿態的 dialog 原本沒有結束按鈕，依 SPEC-15 加「完成」；分割路徑的「分割」改為一般按鈕並左移。
+         4. G 碼：已選路徑、在「控制點」位置但尚未點選點位時，位置選項可用（屬於路徑），點位的參數欄位停用（現況整個 dialog 停用到點選為止，與 Spec 第 1.5 節第 1 項不符）；選取變空再選回時維持原位置（Spec 第 1.3 節第 3 項）。
          5. 起點：進入時選一條為手動、其餘為自動（沿用現況，空選取進入為自動）；容差改以 `ToleranceChanged` 事件交給 Action，不再由 dialog 直接改參數物件。
          6. 輪廓編輯：「清除資料」以靜默設定歸零輸入框，只發一次事件；「重置資料」由 Action 回填歸零。現況 `ResetParam` 以非靜默方式歸零，防抖延遲後會在旗標解除後補發事件，已改為靜默設定。
          7. 飛邊姿態：角度編輯、保持、Z 向、還原、翻轉後的回填改由 Action 呼叫（現況由 dialog 自己重讀共用的參數物件）；`m_IsUpdatingUI` 由回填範圍取代。已設孔姿態的路徑不可選取（CAMActionRule），因此「恢復孔姿態」實際只會還原插值模式的姿態資料，TEST-3 以此驗證。
