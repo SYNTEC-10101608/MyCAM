@@ -19,13 +19,14 @@
 ## 交接
 
 1. 目前階段：規格審查已通過（2026-12-05，DEC-1～DEC-37 皆已反映於主文件）；接著進入階段 5 測試規劃。
-2. 下一步：撰寫 `Plan.md` 的測試（階段 5），再寫實作規劃（階段 6），到規劃審查停下。
+2. 下一步：以 issue skill 從階段 5 接續，撰寫 `Plan.md` 的測試（讀議題文件第 3.3、3.4 節與 `coding/testing.md` 第 3 節），再寫實作規劃（階段 6），到階段 7 規劃審查停下。尺寸補償非封閉演算法（SPEC-35）可評估沿用 `Tools/ContourCompensationCheck`；UI 行為可評估 `Tools/UICheck`。
 3. 注意：
    1. 本議題整體屬於重點對象清單第 3 類（實作架構異動），`Spec.md` 第 2 節開頭統一聲明需人工確認。
    2. **盤點異動必停（DEC-37）**：後續任何階段（規劃、施工、測試、review）發現 `Goal.md` 的現況盤點或 `Spec.md` 依據的現況有誤、有新的補充，都屬本議題重點：停下受影響的工作，在對話提出並寫入待討論，決定後把最終結果記錄到主文件與 `Discussion.md`。
    3. worktree 的 `FCLTool.dll`、`PostTool.dll`、`Custom/` 已就緒。
    4. 本議題先行，AUTO-22189 之後再 rebase 到本議題的成果上（DEC-14 修訂）；路徑排序規格見 `Spec.md` 第 1.6 節。
-   5. 這台電腦的 `python` 是 Windows Store 空殼，不能用來改檔。
+   5. 這台電腦的 `python` 是 Windows Store 空殼，不能用來改檔；Git Bash 的 `sed -i` 與 heredoc 會產生 LF，改完 `.md` 後執行 `unix2dos` 轉回 CRLF。
+   6. 尚未 push；push 前先問人 remote 與分支。
 
 ## 待討論
 
