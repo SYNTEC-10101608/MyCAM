@@ -52,6 +52,7 @@
 | DEC-48 | 路徑選取沿用現況不支援空白鍵切換顯示，只有零件選取支援 |
 | DEC-49 | 現況沒有重建飛切操作，選中已是飛切群組時建立飛切維持拒絕；重建的取代規則以異動範圍驗證 |
 | DEC-50 | 所有 dialog 的自訂回填旗標都改用回填範圍 |
+| DEC-51 | `PathTargetActionBase.IsTargetEdited` 保留到 STEP-8 完成；自我 review 時仍沒有 Action 使用就刪除並修改 SPEC-5 第 4 項 |
 
 ## DEC-1 分割路徑的操作規格
 
@@ -274,3 +275,7 @@ AI 對照現況補正（明顯錯誤，人確認）：現況刪除路徑、建�
 ## DEC-50 自訂回填旗標
 
 施工 STEP-7 時盤點補充（DEC-37）：SPEC-40 第 5 項只列 `LockMSAxisDlg`、`AxisTransformDlg` 的自訂回填旗標，查證後 `FlyCutDlg`、`ContourEditDlg`、`ExtendedGCodeDlg`、`StartPointDlg`、`OrderDialog` 也有。**照 AI 建議：一併改用回填範圍，同一 dialog 不並存兩套擋事件的機制；`OrderDialog` 隨 STEP-11 刪除。**
+
+## DEC-51 尚未修改狀態的去留
+
+施工 STEP-7 時 AI 提出：SPEC-5 第 4 項要求基底提供多選代表值的「尚未修改」狀態，實作為 `IsTargetEdited`；但每次參數事件都直接寫入整組值，STEP-7 的 Action 都不需要這個判斷。**照 AI 建議：保留到 STEP-8 完成（起點、G 碼的模式切換可能用到）；自我 review 時仍沒有 Action 使用，就刪除並修改 SPEC-5 第 4 項。**
