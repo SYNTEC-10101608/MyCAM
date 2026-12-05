@@ -20,9 +20,11 @@
 ## 交接
 
 1. 目前階段：階段 8 施工中。規劃審查已通過（2026-12-05），含審查中對已審查規格的修改：DEC-32 補正、DEC-42（三點校正、新增路徑整個 Action 期間禁用 tree）、DEC-43～DEC-46（路徑清單異動改由 `DataManager` 單一事件回報，`Goal.md` REQ-14 與第 1.9 節、`Spec.md` 第 2.14 節與 SPEC-45 認知異動、SPEC-23 改寫）。STEP-1 完成：`Tools/EditorActionCheck` 的三件事都可行，隱藏桌面與可見桌面都通過，TEST-1～TEST-11 維持自動測試。施工中新增 DEC-47（測試工具以 `InternalsVisibleTo` 存取 MyCAM 內部型別，`Spec.md` SPEC-39 第 4 項、`Plan.md` STEP-2 第 5 項）。
-2. 下一步：STEP-1～STEP-3 已完成，`EditorActionCheck` 35 個案例全數通過；接續 STEP-4，依 STEP 順序施工。規劃審查通過後已審查的項目照做，重點對象清單的項目文件沒有共識時煞車。待討論第 1 項只影響 TEST-7 的空白鍵檢查與路徑選取的鍵盤處理，其餘 STEP 不受影響。
+2. 下一步：STEP-1～STEP-4 已完成，`EditorActionCheck` 44 個案例全數通過；接續 STEP-5，依 STEP 順序施工。規劃審查通過後已審查的項目照做，重點對象清單的項目文件沒有共識時煞車。待討論第 1 項只影響 TEST-7 的空白鍵檢查與路徑選取的鍵盤處理，其餘 STEP 不受影響。
    1. 過渡期：尚未遷移的 Action（以舊建構子建立，`EditActionBase.IsLegacy`）由 Editor 沿用舊流程：進入前停止共用選取、不設定 tree，由 Action 自己啟停選取；TEST-2、TEST-7 的「選取不變」只檢查已遷移的 Action（舊起點、分割路徑進入時會清空選取）。STEP-11 刪除舊機制時一併移除。
-   2. 尚未遷移的 Action 執行中，主視窗仍會鎖住功能列（STEP-4 移除），所以 TEST-2 直接呼叫 Editor 的入口方法，不按按鈕。
+   2. TEST-2 直接呼叫 Editor 的入口方法，不按按鈕。
+   3. 尚未遷移的 Action 不能空選取進入，入口以 `ValidateEntry( type, false, … )` 要求選取（RCorner、分割路徑、孔姿態沿用現況允許空選取）；遷移到 `PathTargetActionBase` 時改為 `true`。尺寸補償入口的「只支援封閉路徑」檢查保留到 STEP-7。
+   4. 自動換行時只處理本次新增或改寫的方法；不要對整個檔案套用換行（STEP-3 曾誤改，STEP-4 已還原）。
 3. 注意：
    1. 本議題整體屬於重點對象清單第 3 類（實作架構異動），`Spec.md` 第 2 節開頭統一聲明需人工確認。
    2. **盤點異動必停（DEC-37）**：後續任何階段（規劃、施工、測試、review）發現 `Goal.md` 的現況盤點或 `Spec.md` 依據的現況有誤、有新的補充，都屬本議題重點：停下受影響的工作，在對話提出並寫入待討論，決定後把最終結果記錄到主文件與 `Discussion.md`。
