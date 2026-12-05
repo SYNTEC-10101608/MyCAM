@@ -42,6 +42,7 @@
     <Compile Include="DialogEventCounter.cs" />
     <Compile Include="EntryEnableCases.cs" />
     <Compile Include="FeasibilityCases.cs" />
+    <Compile Include="FeaturePickCases.cs" />
     <Compile Include="HandshakeCases.cs" />
     <Compile Include="HiddenDesktop.cs" />
     <Compile Include="ILReferenceScanner.cs" />

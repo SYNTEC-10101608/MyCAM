@@ -84,6 +84,7 @@ namespace EditorActionCheck
 			PathListCases.Add( caseList, session );
 			PathTargetCases.Add( caseList, session );
 			PointEditCases.Add( caseList, session );
+			FeaturePickCases.Add( caseList, session );
 			return caseList.RunAll();
 		}
 

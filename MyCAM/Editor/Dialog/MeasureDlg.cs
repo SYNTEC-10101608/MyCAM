@@ -1,9 +1,8 @@
 ﻿using System;
-using System.Windows.Forms;
 
 namespace MyCAM.Editor
 {
-	internal partial class MeasureDlg : EditDialogBase<EMeasureType>
+	internal partial class MeasureDlg : ActionDialogBase
 	{
 		public MeasureDlg()
 		{
@@ -12,24 +11,19 @@ namespace MyCAM.Editor
 			InitMethodComboBox();
 		}
 
-		public Action<EMeasureType> MeasureMethodChanged;
+		/// <summary>
+		/// The user chose another measure method.
+		/// </summary>
+		public event Action<EMeasureType> MeasureMethodChanged;
 
-		public void Initialize()
+		/// <summary>
+		/// Show the method without raising <see cref="MeasureMethodChanged"/>.
+		/// </summary>
+		public void SetMethod( EMeasureType type )
 		{
-			EMeasureType defaultType = EMeasureType.PointCoordinate;
-
-			// temporarily unsubscribe to prevent triggering event during initialization
-			m_cmbMethod.SelectedIndexChanged -= m_cmbMethod_SelectedIndexChanged;
-
-			m_cmbMethod.SelectedIndex = (int)defaultType;
-			m_lblGuide.Text = GetGuideText( defaultType );
-			m_txtResult.Text = string.Empty;
-
-			// re-subscribe event handler
-			m_cmbMethod.SelectedIndexChanged += m_cmbMethod_SelectedIndexChanged;
-
-			// trigger business logic once in a unified manner
-			MeasureMethodChanged?.Invoke( defaultType );
+			using( BeginFill() ) {
+				m_cmbMethod.SelectedIndex = (int)type;
+			}
 		}
 
 		public void ShowResult( string result )
@@ -40,15 +34,6 @@ namespace MyCAM.Editor
 		public void ClearResult()
 		{
 			m_txtResult.Text = string.Empty;
-		}
-
-		protected override bool ProcessCmdKey( ref Message msg, Keys keyData )
-		{
-			if( keyData == Keys.Escape ) {
-				Close();
-				return true;
-			}
-			return base.ProcessCmdKey( ref msg, keyData );
 		}
 
 		void InitMethodComboBox()
@@ -71,7 +56,12 @@ namespace MyCAM.Editor
 			ClearResult();
 
 			// notify action to switch measure mode
-			MeasureMethodChanged?.Invoke( type );
+			RaiseToAction( () => MeasureMethodChanged?.Invoke( type ) );
+		}
+
+		void m_btnComplete_Click( object sender, EventArgs e )
+		{
+			RequestClose();
 		}
 
 		string GetGuideText( EMeasureType type )

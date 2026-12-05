@@ -200,7 +200,7 @@ namespace MyCAM.Editor
 				return;
 			}
 			StartEditAction( actionType,
-				() => new AddPointAction( m_DataManager, m_Viewer, m_TreeView, m_ViewManager, type ) );
+				() => new AddPointAction( m_Context, type ) );
 		}
 
 		public void AddLine( AddLineType type )
@@ -210,7 +210,7 @@ namespace MyCAM.Editor
 			}
 			StartEditAction( EditActionType.AddLine, () =>
 			{
-				AddLineAction action = new AddLineAction( m_DataManager, m_Viewer, m_TreeView, m_ViewManager, type );
+				AddLineAction action = new AddLineAction( m_Context, type );
 				return action;
 			} );
 		}
@@ -268,7 +268,7 @@ namespace MyCAM.Editor
 
 			StartEditAction( EditActionType.Measure, () =>
 			{
-				MeasureAction action = new MeasureAction( m_DataManager, m_Viewer, m_TreeView, m_ViewManager );
+				MeasureAction action = new MeasureAction( m_Context );
 				return action;
 			} );
 		}
@@ -281,8 +281,7 @@ namespace MyCAM.Editor
 
 			StartEditAction( EditActionType.WireDiscreteVertex, () =>
 			{
-				WireDiscreteVertexAction action = new WireDiscreteVertexAction( m_DataManager, m_Viewer, m_TreeView,
-					m_ViewManager );
+				WireDiscreteVertexAction action = new WireDiscreteVertexAction( m_Context );
 				return action;
 			} );
 		}

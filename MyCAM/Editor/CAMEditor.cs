@@ -154,7 +154,7 @@ namespace MyCAM.Editor
 
 			StartEditAction( EditActionType.Measure, () =>
 			{
-				MeasureAction action = new MeasureAction( m_DataManager, m_Viewer, m_TreeView, m_ViewManager );
+				MeasureAction action = new MeasureAction( m_Context );
 				return action;
 			} );
 		}
