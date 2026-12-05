@@ -185,7 +185,7 @@ ActionDialogBase         dialog 行為基底，疊在 FormBase → DialogBase �
       2. dialog 編輯的連動：使用者修改參數後，Action 計算的連動值（如飛邊姿態改主從軸後回填 A、B）。
       3. 畫布操作的結果：使用者在畫布上操作後，Action 計算的結果（如軸向轉換拖曳操縱器、三點校正點選、微連拖曳）。
    4. **範圍外**：只顯示結果、不發出參數事件的欄位（量測結果、分割段數、狀態文字、補償總量）不受此規則限制。
-   5. **取代自訂旗標**：`LockMSAxisDlg`、`AxisTransformDlg` 自訂的回填旗標改用回填範圍。
+   5. **取代自訂旗標**：各 dialog 自訂的回填旗標（`LockMSAxisDlg`、`AxisTransformDlg`、`FlyCutDlg`、`ContourEditDlg`、`ExtendedGCodeDlg`、`StartPointDlg`）改用回填範圍（DEC-50）。
    `SPEC-40`
 
 ### 2.5 選取元件與輸入

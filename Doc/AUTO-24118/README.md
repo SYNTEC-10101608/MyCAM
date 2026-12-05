@@ -19,8 +19,8 @@
 
 ## 交接
 
-1. 目前階段：階段 8 施工中，STEP-1～STEP-7 已完成（2026-12-05 規劃審查通過）。施工中新增 DEC-47（測試工具以 `InternalsVisibleTo` 存取 MyCAM 內部型別）、DEC-48（路徑選取沿用現況不支援空白鍵切換顯示）、DEC-49（現況沒有重建飛切操作，取代規則以異動範圍驗證），已反映到 `Spec.md`、`Plan.md`。`EditorActionCheck` 66 個案例、`ContourCompensationCheck`（24 個案例，整批拒絕案例已移出）、Debug/Release 建置、UICheck 靜態與 `runtime` 全數通過。
-2. 下一步：待討論第 2 項（自訂回填旗標的盤點補充）決定後，從 STEP-8（編輯路徑點的 Action）接續；STEP-8 範圍大（新基底加 7 個 Action 與 dialog），可依 Action 分批 commit。依 STEP 順序施工到自我 review；已審查的項目照做，重點對象清單的項目文件沒有共識時煞車。
+1. 目前階段：階段 8 施工中，STEP-1～STEP-7 已完成（2026-12-05 規劃審查通過）。施工中新增 DEC-47（測試工具以 `InternalsVisibleTo` 存取 MyCAM 內部型別）、DEC-48（路徑選取沿用現況不支援空白鍵切換顯示）、DEC-49（現況沒有重建飛切操作，取代規則以異動範圍驗證）、DEC-50（所有 dialog 的自訂回填旗標都改用回填範圍），已反映到 `Spec.md`、`Plan.md`。`EditorActionCheck` 66 個案例、`ContourCompensationCheck`（24 個案例，整批拒絕案例已移出）、Debug/Release 建置、UICheck 靜態與 `runtime` 全數通過。
+2. 下一步：從 STEP-8（編輯路徑點的 Action）接續；STEP-8 範圍大（新基底加 7 個 Action 與 dialog），可依 Action 分批 commit。依 STEP 順序施工到自我 review；已審查的項目照做，重點對象清單的項目文件沒有共識時煞車。
 3. 注意：
    1. 本議題整體屬於重點對象清單第 3 類（實作架構異動），`Spec.md` 第 2 節開頭統一聲明需人工確認。
    2. **盤點異動必停（DEC-37）**：任何階段發現 `Goal.md` 的現況盤點或 `Spec.md` 依據的現況有誤或有新補充，停下受影響的工作，在對話提出並寫入待討論，決定後記錄到主文件與 `Discussion.md`。
@@ -51,10 +51,7 @@
    1. 問題：「每完成一段處理，簡述做了什麼」被 AI 誤讀為停點，規劃審查通過後仍在 STEP 之間停下詢問。
    2. 建議：在 `.github/copilot-instructions.md` 第 1.3.3 項補「簡述後直接繼續，不等回覆」；屬重點對象清單第 1 類，另開議題或由人直接修改。
    3. 另一可行選項：不改，依 `workflow/issue.md` 第 2 節第 3 項已足夠。
-2. **自訂回填旗標的盤點補充（DEC-37，STEP-8 受影響）**
-   1. 問題：`Goal.md` 第 1.2 節第 14 項與 SPEC-40 第 5 項寫「只有 `LockMSAxisDlg`、`AxisTransformDlg` 自訂回填旗標」；STEP-7 施工時查證，`FlyCutDlg`、`ContourEditDlg`、`ExtendedGCodeDlg`、`StartPointDlg`（`m_bSuppressValueChanged`）與 `OrderDialog` 也有。要決定這些是否一併改用回填範圍。
-   2. 建議：一併改用回填範圍，因為 SPEC-40 第 1 項已要求回填一律經回填範圍，自訂旗標與之重複；修正 `Goal.md`、SPEC-40 的清單。`FlyCutDlg` 已隨 STEP-7 改完（可否決後還原），`ContourEditDlg`、`ExtendedGCodeDlg`、`StartPointDlg` 隨 STEP-8，`OrderDialog` 隨 STEP-11 刪除。
-   3. 另一可行選項：只改 SPEC-40 列出的兩個，其餘保留自訂旗標（`FlyCutDlg` 還原）；回填範圍與自訂旗標並存，同一 dialog 有兩套擋事件的機制。
+
 
 ## DoD
 

@@ -30,7 +30,7 @@
     4. 所有 Action 以 `MyApp.MainForm` 作為 dialog 與檔案對話框的 owner。
 12. **第二層功能條殘留**：`StartupForm` 的 `m_tsbManualTransPlane_Click` 等 5 個處理函式已無控制項連接，`CADEditor.ApplyManualTransform` 只被這些函式呼叫；`EUIStatus` 已無第二、三層狀態。
 13. **其他**：`CalibrationREFAction` 沒有任何入口；手動排序與自動排序仍是兩個 Action。
-14. **程式回填會觸發參數事件**：只有數值框有 `SilentSetValue`；勾選框、下拉、單選鈕沒有共用的靜默機制，只有 `LockMSAxisDlg`、`AxisTransformDlg` 自訂旗標。`TraverseDlg`、`StartPointDlg`、`PatternSettingDlg` 等約 15 個 dialog 以 `.Value =`、`.Checked =`、`.SelectedIndex =` 回填時會發出事件；數值框以 `.Value =` 設定也會在防抖延遲後發出。現況因「確認才生效」而被掩蓋，改為隨改隨生效後會把回填值寫入資料（DEC-40）。
+14. **程式回填會觸發參數事件**：只有數值框有 `SilentSetValue`；勾選框、下拉、單選鈕沒有共用的靜默機制，只有 `LockMSAxisDlg`、`AxisTransformDlg`、`FlyCutDlg`、`ContourEditDlg`、`ExtendedGCodeDlg`、`StartPointDlg`、`OrderDialog` 自訂旗標（DEC-50 補充）。`TraverseDlg`、`StartPointDlg`、`PatternSettingDlg` 等約 15 個 dialog 以 `.Value =`、`.Checked =`、`.SelectedIndex =` 回填時會發出事件；數值框以 `.Value =` 設定也會在防抖延遲後發出。現況因「確認才生效」而被掩蓋，改為隨改隨生效後會把回填值寫入資料（DEC-40）。
 15. **Action 行為沒有自動測試**：Editor 層沒有自動測試，Action 的結束、插斷、入口與選取規則只能人工驗證（DEC-38）。
 16. **路徑清單異動的通知不完整**：`DataManager.PathRemoved` 從未發出，刪除、分割、飛切解除由呼叫端自行同步；飛行切割從外部代發 `PathAdded`；`AddPath` 的安靜版參數與 `AddPartAndPathsSilently` 把「不要驚動畫面」的考量放進資料層；`NeedOptimizedIK` 這種反應策略也由 `DataManager` 發出。Editor 因此無法依單一來源調整選取，逐處盤點見第 1.9 節（DEC-43）。
 

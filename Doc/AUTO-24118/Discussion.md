@@ -51,6 +51,7 @@
 | DEC-47 | 測試工具以 `InternalsVisibleTo` 直接存取 MyCAM 內部型別，本議題改到的測試工具一起調整 |
 | DEC-48 | 路徑選取沿用現況不支援空白鍵切換顯示，只有零件選取支援 |
 | DEC-49 | 現況沒有重建飛切操作，選中已是飛切群組時建立飛切維持拒絕；重建的取代規則以異動範圍驗證 |
+| DEC-50 | 所有 dialog 的自訂回填旗標都改用回填範圍 |
 
 ## DEC-1 分割路徑的操作規格
 
@@ -269,3 +270,7 @@ AI 對照現況補正（明顯錯誤，人確認）：現況刪除路徑、建�
 ## DEC-49 重建飛切
 
 施工 STEP-5 時盤點補充（DEC-37）：SPEC-23 與 TEST-6 寫「重建飛切」，查證後現況選中的對象已有飛切群組時，「建立飛切」會因非輪廓路徑拒絕，沒有重建操作。**照 AI 建議：維持現況的拒絕，不新增重建操作；舊群組 → 新群組的取代規則由 `DataManager` 的取代串接得出，TEST-6 改以異動範圍直接驗證。**
+
+## DEC-50 自訂回填旗標
+
+施工 STEP-7 時盤點補充（DEC-37）：SPEC-40 第 5 項只列 `LockMSAxisDlg`、`AxisTransformDlg` 的自訂回填旗標，查證後 `FlyCutDlg`、`ContourEditDlg`、`ExtendedGCodeDlg`、`StartPointDlg`、`OrderDialog` 也有。**照 AI 建議：一併改用回填範圍，同一 dialog 不並存兩套擋事件的機制；`OrderDialog` 隨 STEP-11 刪除。**
