@@ -34,7 +34,7 @@
 
 ### 1.3 選取
 
-1. 路徑在 tree 與畫布的選取，任何 Action 執行中都可操作（第 1.5 節的封鎖除外）；只有在 part 上選特徵或操作操縱器的 Action 禁用 tree：特徵點、兩點連線、建特徵點、三點轉換、工件對齊、量測、新增路徑的選面與選線步驟、三點校正的點選中、軸向轉換（DEC-5）。
+1. 路徑在 tree 與畫布的選取，任何 Action 執行中都可操作（第 1.5 節的封鎖除外）；只有在 part 上選特徵或操作操縱器的 Action 禁用 tree：特徵點、兩點連線、建特徵點、三點轉換、工件對齊、量測、新增路徑的選面與選線步驟、三點校正、軸向轉換（DEC-5、DEC-32）。
 2. 選取改變時，以選中路徑為對象的 Action 改以新選取為對象，dialog 重新顯示代表值（第 1.4 節）；重新顯示只改畫面，不改變任何路徑的資料，使用者修改參數後才寫入（DEC-40）。
 3. 選取變成空集合時（在畫布點空白處或在 tree 取消選取），所有以選中路徑為對象的 Action 一律同一套規則，無例外（DEC-22）：
    1. Action 不結束，dialog 的參數停用並提示「請選擇路徑」；路徑點 Action 收起路徑點，不再編輯原路徑。
@@ -204,7 +204,7 @@ ActionDialogBase         dialog 行為基底，疊在 FormBase → DialogBase �
    `EditActionType.SelectObject` 隨之刪除。`SPEC-21`
 2. **選取限制**：`SelectPathComponent.ApplyConstraint( SelectionConstraint )` 回傳 `IDisposable`，限制含 `IsSelectable`、單選旗標、畫布不可點的路徑；`Dispose` 完整還原，同時只允許一個限制，兩者都不改變選中路徑。取代 `AddLockedPaths`、`ExcludeFromSelection`、`RestoreFromExclusion`、`EnterSingleSelectMode`、`ExitSingleSelectMode`。`SPEC-22`
 3. **清單異動時的選取**：`DataManager` 的路徑異動事件帶出「被移除的路徑 → 取代者」，Editor 依第 1.3 節第 5 項調整選取（DEC-18）；Action 不呼叫 `ClearSelection`、`SelectPathByID`。`SPEC-23`
-4. **tree 禁用**：只由 Editor 依 `UsesPathSelection` 設定；刪除 `CAMEditor.OnEditActionStart`/`OnEditActionEnd` 與各 Action 內的 `TreeView.Enabled` 設定（三點校正點選中的暫時禁用改由同一機制處理）。`SimuEditor` 維持現狀（DEC-15）。`SPEC-24`
+4. **tree 禁用**：只由 Editor 依 `UsesPathSelection` 設定；刪除 `CAMEditor.OnEditActionStart`/`OnEditActionEnd` 與各 Action 內的 `TreeView.Enabled` 設定（三點校正由點選中暫時禁用改為整個 Action 期間禁用，DEC-32）。`SimuEditor` 維持現狀（DEC-15）。`SPEC-24`
 
 ### 2.8 主視窗交握
 

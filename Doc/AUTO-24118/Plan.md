@@ -119,7 +119,7 @@
 2. **通過條件**：
    1. 閒置與 `UsesPathSelection` 為真的 Action 執行中：tree 可用，選取可操作，鍵盤操作有效，Delete 先結束目前 Action 再刪除。
    2. `UsesPathSelection` 為假的 Action 執行中：tree 停用、共用選取停止；結束後兩者恢復，選取集合與進入前相同。
-   3. 三點校正整個 Action 期間 tree 停用（DEC-32；與 Spec 第 1.3 節第 1 項、SPEC-24 寫的「點選中」不一致，待人決定）。
+   3. 三點校正整個 Action 期間 tree 停用（DEC-32）。
 
 #### dialog 回填 `TEST-8`
 

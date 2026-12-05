@@ -31,10 +31,10 @@
 
 ## 待討論
 
-1. **三點校正的 tree 禁用範圍**
-   1. 問題：DEC-32 與 SPEC-8（三點校正歸 `FeaturePickActionBase`，`UsesPathSelection` 為假）是「整個 Action 期間禁用 tree」，但 `Spec.md` 第 1.3 節第 1 項與 SPEC-24 寫成「三點校正的點選中」，已審查的規格自相矛盾；影響 TEST-7 與 STEP-9。
-   2. 建議：以 DEC-32 為準，修正第 1.3 節第 1 項與 SPEC-24 的措辭為整個 Action 期間；理由是它與基底歸屬一致，不需要在 `FeaturePickActionBase` 之外另做暫時禁用。
-   3. 另一可行選項：維持現況只在點選中禁用，修訂 DEC-32 與 SPEC-8；取捨是要在 `UsesPathSelection` 之外為單一 Action 另做 tree 暫時禁用的機制。
+1. **新增路徑的 tree 禁用範圍**
+   1. 問題：與三點校正同類的不一致。SPEC-8 把新增路徑歸 `FeaturePickActionBase`（`UsesPathSelection` 為假，整個 Action 期間禁用 tree），但 `Spec.md` 第 1.3 節第 1 項寫「新增路徑的選面與選線步驟」；現況只在 `SelectFaceAction`、`SelectWireAction` 執行時禁用，選帽型/管型自動產生的階段不禁用。影響 TEST-7 與 STEP-9。
+   2. 建議：比照三點校正，整個 Action 期間禁用 tree，修正第 1.3 節第 1 項；新增路徑的對象是零件，選路徑在此期間沒有作用。
+   3. 另一可行選項：維持只在選面、選線步驟禁用，把新增路徑改歸直接繼承 `EditActionBase` 並由宿主在子步驟啟停；取捨是要修訂 SPEC-8，且 tree 的禁用不再只由 `UsesPathSelection` 決定。
 
 ## DoD
 
