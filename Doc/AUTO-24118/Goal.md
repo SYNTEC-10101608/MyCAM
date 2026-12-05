@@ -40,7 +40,7 @@
 | --- | --- | --- | --- |
 | 模型縫補 | `SewPartAction` | 有 | 無 |
 | 特徵點/兩點連線 | `AddPointAction`、`AddLineAction`；包圍盒中心為 one shot | 有 | 無 |
-| 建特徵點 | `WireDiscreteVertexAction` | 有 | 無（DEC-2） |
+| 建特徵點 | `WireDiscreteVertexAction` | 無（DEC-52） | 無（DEC-2） |
 | 夾具設計 | `DesignSupportBracketAction` | 有 | 無 |
 | 三點轉換 | `ThreePtTransformAction` | 有 | 同時接受 Esc |
 | 軸向轉換/工件對齊 | `AxisTransformAction`、`ManualTransformAction` | 無 | 現為確認/取消 |

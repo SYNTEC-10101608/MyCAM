@@ -24,8 +24,8 @@
 
 | 類別 | 功能 | 被中斷或關閉時 |
 | --- | --- | --- |
-| 有明確結束點 | 模型縫補、特徵點、兩點連線、建特徵點、夾具設計、三點轉換、新增路徑、三點校正 | 不更新資料（流程走完才生效） |
-| 無明確結束點 | 軸向轉換、工件對齊、分割路徑、標準圖元、路徑排序、飛行切割、起點、孔姿態、飛邊姿態、空移、進入/退出、引線、過切、微連、R 角、G 碼、尺寸補償、位置補償、輪廓編輯、量測 | 保留最後狀態（每次編輯即生效） |
+| 有明確結束點 | 模型縫補、特徵點、兩點連線、夾具設計、三點轉換、新增路徑、三點校正 | 不更新資料（流程走完才生效） |
+| 無明確結束點 | 建特徵點、軸向轉換、工件對齊、分割路徑、標準圖元、路徑排序、飛行切割、起點、孔姿態、飛邊姿態、空移、進入/退出、引線、過切、微連、R 角、G 碼、尺寸補償、位置補償、輪廓編輯、量測 | 保留最後狀態（每次編輯即生效） |
 
 1. 無明確結束點的 dialog 移除「確認」與「取消」按鈕，改為「完成」按鈕，行為與關閉視窗相同（結束 Action、保留最後狀態）（DEC-35）；需要使用者觸發的計算（例如起點自動模式的「套用」、工件對齊的「套用」）保留為一般編輯操作，按下即生效且不結束 Action。
 2. 軸向轉換：位移、旋轉以畫面快取即時預覽；Action 以任何方式結束（關閉、插斷）時，把累積的轉換寫入資料。「重設」把累積的轉換歸零。
@@ -176,7 +176,7 @@ ActionDialogBase         dialog 行為基底，疊在 FormBase → DialogBase �
 1. **事件交握**：dialog → Action 只發事件，事件參數用各 dialog 自己的型別（如 `ParamChanged( LeadParam )`、`ModeChanged`、`ApplyRequested`、`CompleteRequested`、`CloseRequested`）；Action → dialog 只呼叫方法（設定參數、停用編輯並提示、`CloseByAction()`）。dialog 不改資料、不自己關閉、不知道結束點（DEC-23）。`SPEC-12`
 2. **`ActionDialogBase`**：取代 `EditDialogBase<T>`，繼承 `FormBase`；使用者關閉（標題列 X 或「關閉」按鈕）時取消關閉並發出 `CloseRequested`，`CloseByAction()` 關閉時不發事件；提供 `SetEditEnabled( bool, string hint )` 統一「停用編輯並提示」。刪除 `EditDialogBase<T>` 與其 `Preview`、`Confirm`、`Cancel`、`Reset`、`m_ConfirmCheck`。`SPEC-13`
 3. **置中顯示**：保留 `DialogBase` 首次載入置中與 `FormBase.Show` 每次顯示置中（DEC-24）；新增路徑、三點校正的 dialog 由直接繼承 `DialogBase` 改為繼承 `ActionDialogBase`，軸向轉換、路徑排序的 dialog 由 `FormBase` 改為 `ActionDialogBase`。`SPEC-14`
-4. **按鈕**：無明確結束點的 dialog 刪除「確認」「取消」，新增「完成」，按下發出 `CloseRequested`，與關閉視窗相同（DEC-35）；有明確結束點的 dialog 以「完成」發出 `CompleteRequested`（DEC-9）。「完成」為共用按鈕文字：`CommonButtonText` 新增此值，字串放 `CommonUI` 語系檔，按鈕種類為 `Primary`（DEC-41）。**需人工確認**：UI 操作規格變更；`CommonUI` 共用列舉新增值（重點對象清單第 3 類）。`SPEC-15`
+4. **按鈕**：無明確結束點的 dialog 刪除「確認」「取消」，新增「完成」，按下發出 `CloseRequested`，與關閉視窗相同（DEC-35）；有明確結束點的 dialog 以「完成」發出 `CompleteRequested`（DEC-9），新增路徑、夾具設計以原有的功能按鈕（「生成路徑」「生成」與「儲存」「略過」）作為完成點；三點校正新增「完成」，沿用現況的儲存判斷與詢問後結束，標題列關閉與插斷都不寫入、不詢問（DEC-52）。「完成」為共用按鈕文字：`CommonButtonText` 新增此值，字串放 `CommonUI` 語系檔，按鈕種類為 `Primary`（DEC-41）。**需人工確認**：UI 操作規格變更；`CommonUI` 共用列舉新增值（重點對象清單第 3 類）。`SPEC-15`
 5. **程式回填**（DEC-40）：
    1. **回填範圍**：`ActionDialogBase` 提供回填範圍（如 `using( BeginFill() )`），範圍內 dialog 的所有控制項事件處理都不發出往 Action 的事件，數值框不例外；範圍可巢狀，最外層結束才恢復。
    2. **控制項的靜默設定照用**：範圍內數值框一律以 `SilentSetValue` 設定，因為數值框的事件在防抖延遲後才發出，只靠範圍擋不住；其他控制項沒有靜默設定，由範圍保護。本議題不改 `CommonUI` 控制項。
@@ -243,7 +243,7 @@ ActionDialogBase         dialog 行為基底，疊在 FormBase → DialogBase �
 2. **路徑排序**：刪除 `ManualOrderAction`、`AutoSortPathAction`、`OrderDialog`、`AutoSortPathDlg` 與其語系檔，新增 `PathOrderAction`（繼承 `EditActionBase`，`UsesPathSelection` 為真）與 `PathOrderDlg`，行為依第 1.6 節；入口合併為一個「路徑排序」按鈕，`EditActionType.ManualOrder`、`AutoSortPath` 合併為 `PathOrder`。排序演算法沿用 `PathSortHelper`。**需人工確認**：UI 操作規格變更（兩個入口合併）（DEC-14 修訂）。`SPEC-30`
 3. **無明確結束點的資料生效**：引線、過切、空移、位置補償、尺寸補償、標準圖元、進入/退出在 `ParamChanged` 即寫入資料；多選時依第 1.4 節各類別的寫入方式（DEC-9、DEC-36）。`SPEC-31`
 4. **快取預覽的 Action 結束時套用**：軸向轉換維持以 `SetLocalTransformation` 預覽（效能考量），`End` 不論原因都以 `TransformHelper` 把累積轉換寫入資料，累積轉換為單位矩陣時略過；工件對齊的「確認」改為「套用」，套用即寫入且不結束 Action。`SPEC-32`
-5. **有明確結束點的 Action**：模型縫補、特徵點、兩點連線、建特徵點、夾具設計、三點轉換、新增路徑、三點校正維持流程走完才寫入；被中斷時清除預覽、不寫入。`SPEC-33`
+5. **有明確結束點的 Action**：模型縫補、特徵點、兩點連線、夾具設計、三點轉換、新增路徑、三點校正維持流程走完才寫入；被中斷或關閉時清除預覽、不寫入。建特徵點每點即加入特徵點，屬無明確結束點（DEC-52）。`SPEC-33`
 6. **飛邊姿態特例**：保留擋已設孔姿態路徑與結束或換路徑時恢復孔姿態資料（第 1.5 節第 2 項，DEC-10）。`SPEC-34`
 
 ### 2.11 尺寸補償的非封閉支援

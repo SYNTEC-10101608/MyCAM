@@ -297,7 +297,7 @@
 #### 在 part 上選特徵的 Action `STEP-9`
 
 1. 新增 `FeaturePickActionBase`（`UsesPathSelection` 為假、`ViewerInputHook`、無 dialog 時 Esc 結束）。
-2. 遷移特徵點、兩點連線、建特徵點、三點轉換、軸向轉換、工件對齊、量測、新增路徑、夾具設計、三點校正與其 dialog；軸向轉換 `End` 一律套用累積轉換，`AxisTransformDlg` 的自訂旗標改用回填範圍；工件對齊改為「套用」；有明確結束點者中斷時清除預覽不寫入。
+2. 遷移特徵點、兩點連線、建特徵點、三點轉換、軸向轉換、工件對齊、量測、新增路徑、夾具設計、三點校正與其 dialog；軸向轉換 `End` 一律套用累積轉換，`AxisTransformDlg` 的自訂旗標改用回填範圍；工件對齊改為「套用」；三點校正加「完成」，關閉與插斷不寫入（DEC-52）；有明確結束點者中斷時清除預覽不寫入。
 3. 補對應的 TEST-2、TEST-3、TEST-7、TEST-8 案例。
 
 #### 直接繼承的 Action 與路徑排序 `STEP-10`

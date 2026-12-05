@@ -5,7 +5,7 @@
 | 分支 | `AUTO-24118_f_ActionHandshakeRefactor` |
 | 分支起點 | `3af58216`（RLS_0.50.0） |
 | 類型 | feature（重構，可接受規格與架構異動） |
-| 狀態 | 階段 8 程式實作（STEP-1～STEP-9 完成） |
+| 狀態 | 階段 8 程式實作（STEP-1～STEP-8 完成，STEP-9 剩三點校正「完成」按鈕） |
 
 ## 文件
 
@@ -19,8 +19,8 @@
 
 ## 交接
 
-1. 目前階段：階段 8 施工中，STEP-1～STEP-9 已完成（2026-12-05 規劃審查通過）；STEP-9 留下待討論第 2 項（盤點補充）。施工中新增 DEC-47（測試工具以 `InternalsVisibleTo` 存取 MyCAM 內部型別）、DEC-48（路徑選取沿用現況不支援空白鍵切換顯示）、DEC-49（現況沒有重建飛切操作，取代規則以異動範圍驗證）、DEC-50（所有 dialog 的自訂回填旗標都改用回填範圍）、DEC-51（`IsTargetEdited` 的去留留到自我 review 決定），已反映到 `Spec.md`、`Plan.md`。`EditorActionCheck` 126 個案例與 Debug 建置通過（STEP-9）；`ContourCompensationCheck`（24 個案例）、Release 建置、UICheck 靜態與 `runtime` 為 STEP-8 的結果，STEP-9 改了 6 個 dialog 的版面與按鈕，UICheck 留到階段 9 重跑。STEP-8 完成後人工檢視時新增 TODO-7（Delete 鍵在 Action 執行中的規則待調整）。
-2. 下一步：待討論第 2 項等人決定（結果只影響建特徵點是否點一個點就結束與 Spec 文字，不擋後續 STEP），從 STEP-10（直接繼承的 Action 與路徑排序）接續。依 STEP 順序施工到自我 review；已審查的項目照做，重點對象清單的項目文件沒有共識時煞車。
+1. 目前階段：階段 8 施工中，STEP-1～STEP-8 已完成（2026-12-05 規劃審查通過），STEP-9 的 10 個 Action 已遷移，剩 DEC-52 決定的三點校正「完成」按鈕未實作。施工中新增 DEC-47（測試工具以 `InternalsVisibleTo` 存取 MyCAM 內部型別）、DEC-48（路徑選取沿用現況不支援空白鍵切換顯示）、DEC-49（現況沒有重建飛切操作，取代規則以異動範圍驗證）、DEC-50（所有 dialog 的自訂回填旗標都改用回填範圍）、DEC-51（`IsTargetEdited` 的去留留到自我 review 決定）、DEC-52（建特徵點改列無明確結束點；新增路徑、夾具設計以功能按鈕為完成點；三點校正加「完成」），已反映到 `Spec.md`、`Plan.md`。`EditorActionCheck` 126 個案例與 Debug 建置通過（STEP-9）；`ContourCompensationCheck`（24 個案例）、Release 建置、UICheck 靜態與 `runtime` 為 STEP-8 的結果，STEP-9 改了 6 個 dialog 的版面與按鈕，UICheck 留到階段 9 重跑。STEP-8 完成後人工檢視時新增 TODO-7（Delete 鍵在 Action 執行中的規則待調整）。
+2. 下一步：先完成 STEP-9 剩下的三點校正「完成」按鈕（DEC-52，SPEC-15）：`CNCThreePointDlg` 加 `m_btnComplete`（共用文字 `Complete`、`Primary`，依 ui-style 第 5 節放按鈕列最右）與 `CompleteRequested`；`CNCThreePointAction` 把現在 `OnDialogCloseRequested` 的儲存判斷與詢問移到 `CompleteRequested` 的處理，`OnDialogCloseRequested` 回到基底行為（直接結束、不寫入、不詢問）；`FeaturePickCases` 的三點校正改為「完成」詢問答否維持、答是寫入並結束，標題列關閉直接結束且不寫入，`PickEntry` 的 `AsksOnClose` 改為對應的結束方式；UICheck `LayoutRunner` 的 `CNCThreePointDlg` 狀態若受按鈕列影響一併確認。完成後 commit（`(STEP-9)`），再從 STEP-10（直接繼承的 Action 與路徑排序）接續。依 STEP 順序施工到自我 review；已審查的項目照做，重點對象清單的項目文件沒有共識時煞車。
 3. 注意：
    1. 本議題整體屬於重點對象清單第 3 類（實作架構異動），`Spec.md` 第 2 節開頭統一聲明需人工確認。
    2. **盤點異動必停（DEC-37）**：任何階段發現 `Goal.md` 的現況盤點或 `Spec.md` 依據的現況有誤或有新補充，停下受影響的工作，在對話提出並寫入待討論，決定後記錄到主文件與 `Discussion.md`。
@@ -56,7 +56,7 @@
          5. 量測：`MeasureDlg` 加「完成」；初始量測方式由 Action 以回填範圍設定後自己切換。
          6. 新增路徑：`AddPathDlg` 回傳錯誤字串的回呼改為事件，錯誤由 Action 呼叫 `ShowError`，進入選線步驟由 Action 呼叫 `ShowSelectWireStep`；`SelectFaceComponent`、`SelectWireComponent` 不再設定 tree（SPEC-24，tree 由 Editor 在整個 Action 期間停用）。
          7. 夾具設計：dialog 的回填（`ApplyParams`、`ResetPositionListsFromBBox`）不再發 `ParameterChanged`，由 Action 回填後自己更新預覽（原本 Action 要求 dialog 發事件再回到 Action）；建構時把 Designer 設定的初值靜默重設一次（現況這些初值會在開啟後經防抖延遲發出 4 次 `ParameterChanged`，TEST-8 抓到）；Action 的 dialog 欄位改名 `m_BracketDlg`，以免與基底的 dialog 混淆。
-         8. 三點校正：`StartThreePointCalibration` 不再收 owner，dialog owner 取自 `EditorContext`；使用者關閉 dialog 由 `OnDialogCloseRequested` 執行原本的儲存判斷與詢問（答「否」維持開啟）；`CNCThreePointDlg` 的 `m_Loading` 改用回填範圍，`SetDrawingPoint`、`SetWorkpiecePoint` 不再自己發 `InputChanged`（由 Action 呼叫後自行處理），格式化回填工作點與容差不再清除計算結果。
+         8. 三點校正：`StartThreePointCalibration` 不再收 owner，dialog owner 取自 `EditorContext`；使用者關閉 dialog 目前暫由 `OnDialogCloseRequested` 執行原本的儲存判斷與詢問（答「否」維持開啟），依 DEC-52 改為「完成」執行（見下一步）；`CNCThreePointDlg` 的 `m_Loading` 改用回填範圍，`SetDrawingPoint`、`SetWorkpiecePoint` 不再自己發 `InputChanged`（由 Action 呼叫後自行處理），格式化回填工作點與容差不再清除計算結果。
          9. 測試：`ModalDialog`（自 `HandshakeCases` 抽出）回答模態訊息。夾具設計在測試零件上選面後按「下一步」會卡在縫合（`ShapeTool.SewShape`，本議題未改動，原因未查），自動案例只測到選面為止，生成流程列入 TEST-21 人工測試。
    6. `EditorActionCheck` 的執行方式（`README.md` 於 STEP-12 補）：先 `Build.bat <組態>`，再以 MSBuild 建置 `Tools\EditorActionCheck\EditorActionCheck.csproj`，執行 `bin\<組態>\EditorActionCheck.exe`（`-Visible` 改在可見桌面）。工具自行把 `reference` 下的 OCCT 與 `libccd\bin`（`FCLTool.dll` 的相依）加入 PATH；輸出中的 `wglMakeCurrent() has failed` 不影響結果；stderr 的 `RUN` 行可找出卡住的案例。UICheck `runtime` 的主視窗與部分 dialog 需要 OCCT，執行前把 `reference`、`reference\OCC7.6.0-vc14-64CompilationResults`、`reference\OCCT_3rdparty`、`reference\libccd\bin` 加入 PATH。
    7. 自動換行只處理本次新增或改寫的方法，不要對整個檔案套用（STEP-3 曾誤改，STEP-4 已還原）。
@@ -70,13 +70,6 @@
    1. 問題：「每完成一段處理，簡述做了什麼」被 AI 誤讀為停點，規劃審查通過後仍在 STEP 之間停下詢問。
    2. 建議：在 `.github/copilot-instructions.md` 第 1.3.3 項補「簡述後直接繼續，不等回覆」；屬重點對象清單第 1 類，另開議題或由人直接修改。
    3. 另一可行選項：不改，依 `workflow/issue.md` 第 2 節第 3 項已足夠。
-2. **STEP-9 盤點補充：有明確結束點的三個 Action 與現況不完全相符（DEC-37）**
-   1. 問題：
-      1. 建特徵點：Spec 第 1.2 節列為有明確結束點，現況是每點一個離散點就立即加入特徵點、Action 繼續，直到 Esc 才結束，沒有「流程走完自動結束」。
-      2. 結束按鈕：SPEC-15 寫有明確結束點的 dialog 以「完成」發出 `CompleteRequested`；新增路徑（「生成路徑」）、夾具設計（「生成」後「儲存」或「略過」）都以功能按鈕完成流程，三點校正沒有完成按鈕，使用者關閉 dialog 就是完成（依狀態儲存並在不確定時詢問），被其他入口插斷才不寫入。
-      3. 夾具設計在「下一步」就把選面結果快取到 `DataManager`（`RestoreSupportBracketShell`），生成前已寫入。
-   2. 建議：施工照現況實作（已完成）。修改 Spec 第 1.2 節把建特徵點移到無明確結束點（每點即生效、中斷保留已加入的點）；SPEC-15 補「功能按鈕即完成點者保留原按鈕，三點校正以關閉為完成」；快取屬於加速重進的內部資料，不算使用者資料，維持。
-   3. 另一可行選項：建特徵點改為點一個點就結束；三個 dialog 的完成按鈕統一改為「完成」（新增路徑、夾具設計失去功能名稱，三點校正要新增按鈕並區分關閉與完成）。
 
 
 ## DoD
