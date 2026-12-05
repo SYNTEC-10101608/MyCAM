@@ -1,0 +1,357 @@
+# 議題規劃
+
+本文件供規劃審查：只讀本文件即可掌握怎麼驗證、怎麼施工；與規格的對照見第 3 節，規格見 [Spec.md](Spec.md)。
+
+本議題整體屬於常駐重點對象清單第 3 類（實作架構異動），所有 TEST、STEP 均**需人工確認**；新增測試工具與異動現有測試工具另屬第 1 類，已於規格審查確認（SPEC-39、SPEC-41）。
+
+## 1. 測試
+
+### 1.1 怎樣算測過
+
+1. **檢查表**：以 diff 查出的必跑檢查全部通過：C# 程式（`Build.bat Debug`、`Build.bat Release`）、畫面（UICheck 靜態與 `runtime`，本議題新增 `PathOrderDlg` 並改動多個 dialog 版面）、使用者可見文字（四種語系同步）、指引與議題文件（`GuidelineCheck -Issue Doc\AUTO-24118`），以及本議題加入的 `MyCAM/Editor/**` 一列（`EditorActionCheck`，SPEC-41）。
+2. **TEST**：本節每個 TEST 都有最終一次的執行結果（第 1.4 節）。
+3. **六類測試條件的對應**：
+
+   | 條件 | 本議題的意義 | TEST |
+   | --- | --- | --- |
+   | 合理輸入 | 從入口進入各 Action、編輯參數、關閉、插斷；選中合理路徑 | TEST-2～TEST-10 |
+   | 不合理輸入 | 選中不合理路徑（非封閉、標準圖元、飛切、已設孔姿態）時的入口與封鎖；單選功能選多條；有 dialog 時按 Esc；補償參數讓幾何失效 | TEST-5、TEST-2、TEST-11 |
+   | 邊界 | 選取 0、1、2 條；排序的最前、最後與路徑少於 2 條；軸向轉換累積為單位矩陣；兩種模式剛好選一條時切換單選 | TEST-3、TEST-5、TEST-6、TEST-9 |
+   | 空值 | 沒有選取進入、Action 中選取變空再選回；沒有零件時的 CAD 入口；沒有 dialog 的 Action 再按入口 | TEST-2、TEST-5、TEST-6 |
+   | 例外與錯誤處理 | `End` 重複呼叫只執行一次；結束途中再插斷；補償失敗整批拒絕並寫 log；數值框防抖計時器在回填範圍結束後才觸發（UI 執行緒的延遲事件）；非同步轉出 NC 先結束目前 Action | TEST-2、TEST-8、TEST-10、TEST-11 |
+   | 資源釋放 | Action 結束後 dialog 已釋放、事件已解除（dialog、選取改變、畫布輸入）、選取限制已還原、路徑點選取元件已銷毀、tree 與共用選取已恢復、排序暫停的顯示已恢復 | TEST-2、TEST-6、TEST-7、TEST-9 |
+
+### 1.2 長期性測試
+
+議題結束後，修改 `MyCAM/Editor/**` 時都要執行，等於為專案加入的規則。TEST-1～TEST-11 是新工具 `Tools/EditorActionCheck` 的案例群組（SPEC-39，DEC-38）：在隱藏桌面建立主視窗，以程式放入測試資料，驅動入口、選取與 dialog 事件，檢查目前 Action、dialog、tree、選取、入口使能與資料；dialog 的使用者操作以發出 dialog 事件或設定控制項模擬，不經真實滑鼠。
+
+測試資料（各案例共用）：一個零件；路徑五類各至少兩條：封閉輪廓、非封閉輪廓、標準圖元、飛切群組、已設孔姿態的封閉輪廓。
+
+| TEST | 加入的規則 | 規則所在 | 本議題的執行方式 |
+| --- | --- | --- | --- |
+| TEST-1 | Action 依操作對象歸屬基底；選取元件不是 Action；建構子與 dialog owner | `coding/editor-action.md`；`EditorActionCheck` | 自動 |
+| TEST-2 | 結束方式與插斷 | 同上 | 自動 |
+| TEST-3 | 有無明確結束點決定資料生效 | 同上 | 自動 |
+| TEST-4 | 多選寫入的四種類別 | 同上 | 自動 |
+| TEST-5 | 入口使能與對象條件單一來源 | 同上 | 自動 |
+| TEST-6 | 選取只由 tree 與畫布改變；清單異動的選取規則 | 同上 | 自動 |
+| TEST-7 | tree 禁用與共用選取的啟停 | 同上 | 自動 |
+| TEST-8 | dialog 程式回填不發事件 | 同上 | 自動 |
+| TEST-9 | 路徑排序的操作規格 | `EditorActionCheck` | 自動 |
+| TEST-10 | Editor 與主視窗只以狀態事件交握 | `coding/editor-action.md`；`EditorActionCheck` | 自動 |
+| TEST-11 | 補償失效時整批拒絕並寫 log（自 `ContourCompensationCheck` 移入） | `EditorActionCheck` | 自動 |
+| TEST-12 | 非封閉尺寸補償的演算法 | `ContourCompensationCheck` | 自動 |
+| TEST-13 | UICheck 把 `ActionDialogBase` 的子類視為 dialog | `Tools/UICheck/`（`CheckStatic.ps1`、`LayoutRunner.cs`） | 自動 |
+
+#### 架構規則 `TEST-1`
+
+1. **方法**：以反射列出 `MyCAM.exe` 中實作 `IEditorAction` 的類別與選取元件。
+2. **通過條件**：
+   1. 每個 Action 的基底符合 Spec 第 2.2 節第 7 項的歸屬表，範圍外的檔案 Action 除外（DEC-3）。
+   2. 所有 Action 的公開建構子第一個參數為 `EditorContext`，建構子不帶路徑清單。
+   3. `SelectionComponentBase` 的子類不實作 `IEditorAction`；`EditActionType` 沒有 `SelectObject`、`ManualOrder`、`AutoSortPath`、`CalibrationREF`。
+   4. Action 與 dialog 的 IL 不引用 `MyApp.MainForm`、`StartupForm` 與 `TreeView.Enabled` 的 setter，Action 不呼叫 `ClearSelection`、`SelectPathByID`。
+
+#### 結束方式與插斷 `TEST-2`
+
+1. **方法**：對每個 Action 從入口進入後，分別執行：
+   1. 有 dialog：發出 `CloseRequested`；按「完成」；在畫布送 Esc；再按同一入口；按另一個 Action 入口；按 one shot 入口（方向、刪除路徑、工藝圖層、加工/不加工、Delete 鍵）。
+   2. 沒有 dialog：在畫布送 Esc；再按同一入口；按另一個入口。
+   3. 例外：對目前 Action 連續呼叫兩次 `End`；在 `EndAction` 回呼中再呼叫入口。
+2. **通過條件**：
+   1. 關閉、「完成」、Esc（無 dialog）、插斷、one shot 都使目前 Action 結束；結束後目前 Action 為 `null` 或新 Action，one shot 有執行。
+   2. 有 dialog 時 Esc 不結束；三點校正點選中的 Esc 只取消點選。
+   3. 再按同一入口：同一個 Action 實例仍在執行，有 dialog 時 dialog 未關閉且為前景視窗。
+   4. `End` 的結束處理只執行一次，巢狀呼叫不拋例外，最後只有一個 Action 在執行。
+   5. 資源：結束後 dialog 已 `IsDisposed`；再發出 dialog 事件、選取改變、畫布滑鼠鍵盤事件，已結束的 Action 都不會收到（以計數器檢查）。
+
+#### 資料生效 `TEST-3`
+
+1. **方法**：
+   1. 無明確結束點的 Action：修改參數（發出 `ParamChanged` 或對應操作）後立即讀資料；再分別以關閉、「完成」、插斷結束後讀資料。
+   2. 有明確結束點的 Action：在流程中途插斷與關閉後讀資料；走完流程後讀資料。
+   3. 軸向轉換：累積一段位移與旋轉後分別以關閉、插斷結束；另測累積後「重設」再結束。工件對齊：按「套用」後讀資料並確認 Action 仍在執行。
+   4. 飛邊姿態：在已有孔姿態資料、沒有控制點的路徑上進入後換路徑與結束。
+2. **通過條件**：
+   1. 無明確結束點：修改即寫入，任何結束方式都保留最後狀態，與修改後立即讀到的資料相同。
+   2. 有明確結束點：中途結束的資料與進入前相同，預覽已清除；走完流程才寫入並自動結束。
+   3. 軸向轉換結束時資料等於累積轉換；累積為單位矩陣時資料不變且沒有寫入。工件對齊套用即寫入、Action 不結束。
+   4. 飛邊姿態換路徑或結束時，沒有控制點的路徑恢復進入前的孔姿態資料。
+
+#### 多選寫入 `TEST-4`
+
+1. **方法**：各類別選兩條參數一致與兩條參數不一致的路徑進入，讀 dialog 顯示值，修改一個參數，再修改第二個參數，再改變選取。
+2. **通過條件**：
+   1. 整組覆寫（引線、過切、空移、標準圖元手動指定）：一致時顯示該值，不一致時顯示預設值或 0；進入與換選取時資料不變；第一次修改後所有選中路徑的整組參數都等於 dialog 上的值。
+   2. 增量（尺寸補償、位置補償）：增量欄位從 0 開始；每條路徑寫入「基準＋增量」，連續修改不累加；選「歸零」時基準為 0；換選取後以新選取當下的值為基準。
+   3. 逐欄位（孔姿態）：只有被修改的欄位寫入所有選中路徑，其他欄位各自不變。
+   4. 操作型（飛行切割、起點自動、G 碼非控制點、標準圖元自動辨識）：按下操作後每條路徑各自計算的結果與單獨對該路徑操作相同。
+
+#### 入口使能與對象條件 `TEST-5`
+
+1. **方法**：
+   1. 對五類路徑的單選、混合多選與空選取，記錄 `EntryEnableChanged` 的內容；另測非封閉路徑排在標準圖元之前的選取（現況 `break` 錯誤）。
+   2. 對每個以選中路徑為對象的入口：空選取按下；單選功能選兩條按下；one shot 空選取按下。
+   3. 進入後以 tree 與畫布的選取 API 嘗試選取不合理路徑；結束後再試一次。
+   4. CAD：沒有零件、有零件未選、選中零件時的入口使能。
+2. **通過條件**：
+   1. 每個入口的使能等於 Spec 第 1.5 節的表：選中含不合理對象即停用，只看合理與否不看數量；`CAMActionRule` 與表逐列一致。
+   2. 空選取可進入，dialog 參數停用並提示「請選擇路徑」；單選功能選多條提示「只能選擇一個路徑進行編輯」且不進入；one shot 空選取提示「請先選擇路徑」且不執行。
+   3. 進入後不合理路徑在 tree 與畫布都選不到，選中路徑不因套用限制而改變；結束後可再選取。
+   4. 模型縫補需選中零件，其餘 CAD 入口有零件即可用。
+
+#### 選取規則 `TEST-6`
+
+1. **方法**：
+   1. 以選中路徑為對象的 Action 中改變選取、清空選取、再選回。
+   2. 路徑點 Action（微連、R 角、輪廓編輯、飛邊姿態、分割路徑、起點手動、G 碼控制點）選中路徑後檢查路徑點選取元件與畫布可點性。
+   3. 起點、G 碼：選一條時切到多選再切回；選兩條時嘗試切回單選。
+   4. 清單異動：刪除選中路徑；把兩條選中路徑設為飛切群組；分割選中路徑；新增路徑；排序。
+2. **通過條件**：
+   1. 換選取後 Action 以新選取為對象且資料不變；清空時 Action 不結束、參數停用並提示、路徑點收起；選回後恢復編輯並顯示代表值。
+   2. 正在編輯點位的路徑在畫布點不到，但在 tree 與選取集合中仍選中；換路徑或清空時舊的路徑點選取元件已銷毀。
+   3. 一條時可來回切換；兩條時切回單選失敗、選取不變、選項停用。
+   4. 刪除：被刪路徑移出選取；飛切：選取改為群組；分割：選取改為含原起點的那一段；新增：選取不變；排序：選取不變。
+
+#### tree 與共用選取 `TEST-7`
+
+1. **方法**：閒置時、各 Action 執行中、結束後，檢查 `TreeView.Enabled`、共用選取元件是否運作（以 tree 與畫布 API 選取），以及 Delete、空白鍵、Ctrl+A、Ctrl+R。
+2. **通過條件**：
+   1. 閒置與 `UsesPathSelection` 為真的 Action 執行中：tree 可用，選取可操作，鍵盤操作有效，Delete 先結束目前 Action 再刪除。
+   2. `UsesPathSelection` 為假的 Action 執行中：tree 停用、共用選取停止；結束後兩者恢復，選取集合與進入前相同。
+   3. 三點校正整個 Action 期間 tree 停用（DEC-32；與 Spec 第 1.3 節第 1 項、SPEC-24 寫的「點選中」不一致，待人決定）。
+
+#### dialog 回填 `TEST-8`
+
+1. **方法**：對每個 dialog 計數往 Action 的參數事件，依序觸發三種回填時機：初始化（進入、換選取、清空選取）、dialog 編輯的連動（如飛邊姿態改主從軸）、畫布操作的結果（以模擬事件代替拖曳）；每次回填後等待超過數值框的防抖延遲。最後模擬一次使用者修改控制項。
+2. **通過條件**：三種回填都不發出參數事件、資料不變；使用者修改發出一次事件；回填範圍巢狀時，最外層結束前都不發出。
+
+#### 路徑排序 `TEST-9`
+
+1. **方法**：放入 5 條路徑，進入路徑排序：上移、下移、置頂（含已在最前與最後）；雙擊設旗標後以 Enter 連續插入；自動排序三種方法各套用一次；在只剩 1 條路徑的資料下進入；多選與空選取時操作手動按鈕；結束。
+2. **通過條件**：順序變化符合 Spec 第 1.6 節；最前或最後時無動作；旗標隨插入移動、自動排序後仍標在同一路徑；最短路徑以旗標路徑為起點；路徑少於 2 條時「套用」停用；多選與空選取時手動按鈕停用並提示；選取在所有操作後不變；結束時順序有變才執行一次軸向優化；暫停的顯示在結束後恢復。
+
+#### 主視窗交握 `TEST-10`
+
+1. **方法**：訂閱 Editor 的 `ActionStatusChanged`，進入與結束各 Action；在 Action 執行中讀主視窗功能列與模式選單的 `Enabled`；進入三點校正並點選；在 Action 執行中呼叫轉出 NC。
+2. **通過條件**：每次進入與結束各發出一次對應的狀態事件，主視窗對應按鈕的點亮狀態一致；功能列與模式選單在任何 Action 中都可用；三點校正不改變主視窗工具列；轉出 NC 前目前 Action 已結束。
+
+#### 補償失效整批拒絕 `TEST-11`
+
+1. **方法**：把 `ContourCompensationCheck` 的 `TestCompensationActionRejectsInvalidBatch`（含其中的標準圖元拒絕案例）改為從尺寸補償入口進入，選中含缺幾何、收縮崩潰、不支援標準圖元的批次，再發出參數事件。
+2. **通過條件**：與原案例相同：整批拒絕、log 筆數與內容相符、所有路徑的補償值與 `ContourCache` 不變；合法批次不被拒絕。
+
+#### 非封閉尺寸補償 `TEST-12`
+
+1. **方法**：`ContourCompensationCheck` 新增案例：直線、折線、含圓弧的非封閉輪廓各做正負尺寸補償與尺寸加法向補償；另測只有兩點與補償量使線段反向的輸入。
+2. **通過條件**：各點與原輪廓的距離等於補償量；首尾端點沿端點切線的法向偏移，沒有延伸或補角（DEC-20）；法向補償結果與封閉路徑規則相同；失效輸入依現有失效處理回報；原有 22 個案例仍通過。
+
+#### UICheck 認得 ActionDialogBase `TEST-13`
+
+1. **方法**：執行 `UICheck.bat` 與 `UICheck.bat runtime`。
+2. **通過條件**：全部通過；靜態檢查與 `LayoutRunner` 的 dialog 清單包含所有改繼承 `ActionDialogBase` 的 dialog（含 `PathOrderDlg`），`ActionDialogBase` 本身被略過。
+
+### 1.3 議題限定測試
+
+執行者「自動」為現有或新增的測試工具，「AI」為 AI 操作並判讀，「人工」需要人操作或目視。
+
+| TEST | 主題 | 時機 | 執行者 |
+| --- | --- | --- | --- |
+| TEST-14 | 舊機制移除 | 靜態 | AI |
+| TEST-15 | 重複程式整合與輸入掛接 | 靜態 | AI |
+| TEST-16 | 規範內容 | 靜態 | 自動＋AI |
+| TEST-17 | 語系與相容性 | 靜態 | AI |
+| TEST-18 | 測試工具說明 | 靜態 | AI |
+| TEST-19 | EditorActionCheck 抓得到錯誤 | 動態 | AI |
+| TEST-20 | 既有專案的 NC 輸出不變 | 動態 | AI |
+| TEST-21 | 真實滑鼠與目視操作 | 動態 | 人工 |
+
+現有測試的異動：`ContourCompensationCheck` 的 `TestCompensationActionRejectsInvalidBatch` 移到 `EditorActionCheck`（TEST-11），新增非封閉案例（TEST-12）；UICheck 的 dialog 基底判定與略過清單加入 `ActionDialogBase`（TEST-13）。
+
+#### 舊機制移除 `TEST-14`
+
+1. **方法**：在 `MyCAM/` 搜尋 `EditDialogBase`、`RaiseWithDlgActionStatusChange`、`OnCAMDlgActionStatusChange`、`EndActionIfNotDefault`、`IsSameAction`、`m_DefaultAction`、`m_IsConfirmed`、`CreateLockList`、`AddLockedPaths`、`ExcludeFromSelection`、`EnterSingleSelectMode`、`EditableInfo`、`PathPropertyChanged`、`PathShapeTypeChanged`、`CalibrationREF`、`ManualOrderAction`、`AutoSortPathAction`、`OrderDialog`、`AutoSortPathDlg`、`m_tsbManualTransPlane_Click`、`ApplyManualTransform`、`KeyMouseActionBase`；檢查 `StartThreePointCalibration` 的簽名與 `TreeView.Enabled` 的設定位置。
+2. **通過條件**：上列名稱都不存在；`StartThreePointCalibration` 不接收控制項；`TreeView.Enabled` 只在 `EditorBase` 與 `SimuEditor` 設定。
+
+#### 重複程式整合與輸入掛接 `TEST-15`
+
+1. **方法**：逐列對照 Spec 第 2.9 節的表，檢查整合位置與原位置；檢查 `SelectionComponentBase`、`FeaturePickActionBase` 透過 `ViewerInputHook` 掛接事件。
+2. **通過條件**：每列的重複碼只剩整合位置一份，原位置沒有殘留的相同邏輯；行為有差異而保留在各 Action 的部分有註明理由；畫布與 tree 的事件掛接只在 `ViewerInputHook`。
+
+#### 規範內容 `TEST-16`
+
+1. **方法**：執行 `GuidelineCheck.bat -Issue Doc\AUTO-24118`；通讀 `coding/editor-action.md`，對照 SPEC-36 列出的主題；檢查 `rules-by-file.md`、`ui-style.md`、`testing.md` 的異動。
+2. **通過條件**：工具 PASS；SPEC-36 的每個主題都有，選取元件的認知異動與飛邊姿態特例各為獨立一節，沒有重述本議題規格細節；規範表有 `MyCAM/Editor/**` 一列；`ui-style.md` 的行為基底與共用按鈕文字已更新；檢查表有 `EditorActionCheck` 一列；同一規則只寫一處。
+
+#### 語系與相容性 `TEST-17`
+
+1. **方法**：比對 `Language/` 四種語系的 XML 與刪除、新增的語系檔；檢查 `CommonUI` 語系檔的「完成」；以新版開啟一份含舊鍵的客製語系檔。
+2. **通過條件**：符合 Spec 第 3 節：刪除的語系檔不存在、新增的四種語系同步、主視窗排序按鈕只剩一組字串、「完成」只在 `CommonUI` 新增一次；含舊鍵的語系檔可正常啟動。
+
+#### 測試工具說明 `TEST-18`
+
+1. **方法**：依 `Tools/EditorActionCheck/README.md` 與 `Tools/ContourCompensationCheck/README.md` 的步驟，從乾淨的建置輸出執行一次。
+2. **通過條件**：照 README 即可建置與執行，結束碼與輸出說明相符；README 說明前置條件（建置、執行期檔案）、案例群組與失敗時的輸出。
+
+#### EditorActionCheck 抓得到錯誤 `TEST-19`
+
+1. **方法**：在暫存修改（不提交）中逐一植入錯誤後執行工具：`End` 不還原選取限制；某個 dialog 回填不經回填範圍；再按入口改回結束 Action；`CAMActionRule` 少擋飛切；無明確結束點的 Action 結束時還原資料。
+2. **通過條件**：每個植入的錯誤都使對應 TEST 失敗，輸出指出案例與差異；還原後全部通過。
+
+#### 既有專案的 NC 輸出不變 `TEST-20`
+
+1. **方法**：以 `master` 與本分支各開啟同一組既有專案檔（含引線、過切、微連、飛切、標準圖元、G 碼），不編輯直接轉出 NC，比對輸出；另各以相同參數在一條路徑上編輯引線與空移後轉出比對。
+2. **通過條件**：兩版 NC 相同。
+
+#### 真實滑鼠與目視操作 `TEST-21`
+
+1. **方法**：人依下表在主視窗操作。
+
+   | 項目 | 步驟 | 預期結果 | 實際結果 |
+   | --- | --- | --- | --- |
+   | 路徑點 | 微連、分割路徑、起點手動、G 碼控制點：在畫布點選路徑點並拖曳微連 | 點得到路徑點，正在編輯的路徑本身點不到；拖曳後 dialog 顯示結果 | |
+   | 特徵點選 | 特徵點、兩點連線、建特徵點、三點轉換、工件對齊、量測、新增路徑、夾具設計、三點校正：在零件上點選，按 Esc | 點選正常；tree 停用；無 dialog 的 Esc 結束，有 dialog 的 Esc 不結束 | |
+   | 軸向轉換 | 拖曳操縱器後按其他入口 | 畫面即時預覽；插斷後零件停在拖曳後的位置，存檔再開位置相同 | |
+   | dialog 前景與置中 | 開 dialog 後點主視窗，再按同一入口；開各 dialog | dialog 回到前景；每次顯示都置中 | |
+   | 「完成」按鈕 | 開各無明確結束點的 dialog | 沒有確認與取消，「完成」為主要按鈕樣式，四種語系文字正確 | |
+   | 路徑排序 | 在 tree 與畫布雙擊、按 Enter；自動排序後檢視順序號 | 旗標圖示正確移動；只顯示路徑與順序號，結束後恢復顯示 | |
+   | 非封閉尺寸補償 | 對非封閉路徑做正負尺寸補償 | 路徑往預期側偏移，端點不延伸 | |
+   | 主視窗 | 各 Action 執行中操作功能列與模式選單 | 不被禁用，按下即插斷 | |
+
+2. **通過條件**：每列實際結果與預期相符。
+
+### 1.4 執行結果
+
+| TEST | 結果 | 備註 |
+| --- | --- | --- |
+
+## 2. 實作
+
+### 2.1 施工順序
+
+1. 先驗證測試工具可行（DEC-38），不可行時停下回報，改以靜態檢查加人工測試。
+2. 再建基底與 Editor 流程，過渡期新舊介面並存，各 Action 依基底分組遷移，最後刪除舊機制。
+3. 每個 STEP 同時補上該範圍的 `EditorActionCheck` 案例；STEP 結束時 `Build.bat Debug` 成功，且當時已有的案例全部通過。
+4. 遷移中發現現況盤點有誤或有新補充時，依 DEC-37 停下受影響的 STEP，寫入待討論。
+
+### 2.2 實作步驟
+
+#### 測試工具可行性 `STEP-1`
+
+1. 建立 `Tools/EditorActionCheck`（獨立 csproj，參考 `MyCAM`，與 `ContourCompensationCheck` 相同，不加入 `MyCAM.sln`），在隱藏桌面依 `Program.Main` 的方式啟動主視窗。
+2. 驗證三件事：不靠零件以程式建立五類測試路徑（封閉、非封閉、標準圖元、飛切群組、已設孔姿態）；以 tree 與畫布的選取 API 改變選取；從現有的一個入口（引線）進入並讀到目前 Action 與 dialog。
+3. 三件事都可行才繼續；任一不可行時停下回報。
+
+#### 基底與 dialog 基底 `STEP-2`
+
+1. 新增 `EditorContext`、新版 `IEditorAction`（`Activate`、`UsesPathSelection`）、`EditActionBase`（防重入、dialog 持有）、`ViewerInputHook`、`ActionDialogBase`（`CloseRequested`、`CloseByAction`、`SetEditEnabled`、回填範圍）。
+2. `CommonButtonText` 新增「完成」，`CommonUI` 語系檔四種語系同步。
+3. UICheck 的 `CheckStatic.ps1`、`LayoutRunner.cs` 改認 `ActionDialogBase`。
+4. 舊的 `EditDialogBase<T>`、`KeyMouseActionBase` 暫留，供尚未遷移的 Action 使用。
+5. 補 TEST-1 的工具骨架與案例（遷移完成前只檢查已遷移的類別）。
+
+#### 選取元件與 Editor 流程 `STEP-3`
+
+1. 選取類 Action 改為 `…Component`，新增 `SelectionComponentBase`、`SelectObjectComponent` 的共用選取同步、`SelectionConstraint` 與 `ApplyConstraint`；舊的封鎖與單選 API 暫留。
+2. `EditorBase` 以 `m_SelectionComponent` 取代 `m_DefaultAction`，實作 `StartEditAction`（同類呼叫 `Activate`）、`RunOneShot`、依 `UsesPathSelection` 啟停共用選取與設定 tree；刪除 `EditActionType.SelectObject`。
+3. `CAMEditor`、`CADEditor` 各入口改走新流程，移除 `EndActionIfNotDefault` 與 `IsSameAction`。
+4. 補 TEST-2（結束、再按入口、插斷、one shot）與 TEST-7 的案例。
+
+#### 入口條件與主視窗交握 `STEP-4`
+
+1. 新增 `CAMActionRule`（Spec 第 1.5 節的表），`EditorBase` 計算並發出 `EntryEnableChanged`，入口驗證依規則合併到 `EditorBase`；CAD 入口條件。
+2. `ActionStatusChanged` 合併到 `EditorBase`；`StartupForm` 改以 `EditActionType` 對應按鈕的表處理狀態與使能，刪除 `EditableInfo`、`PathPropertyChanged`、`PathShapeTypeChanged` 的訂閱與禁用主視窗的處理（`RaiseWithDlgActionStatusChange`、`OnCAMDlgActionStatusChange`）。
+3. `StartThreePointCalibration` 不再接收控制項；刪除第二層功能條殘留與 `ApplyManualTransform`。
+4. 補 TEST-5、TEST-10 的案例。
+
+#### 清單異動的選取 `STEP-5`
+
+1. `DataManager` 的路徑異動事件帶出「被移除的路徑 → 取代者」；`EditorBase` 依 Spec 第 1.3 節第 5 項調整選取。
+2. 補 TEST-6 的清單異動案例。
+
+#### 非封閉尺寸補償 `STEP-6`
+
+1. `ContourOffsetHelper.ApplyOffset` 支援非封閉輪廓（DEC-20）。
+2. `ContourCompensationCheck` 新增 TEST-12 的案例，`README.md` 同步。
+
+#### 以選中路徑為對象的 Action `STEP-7`
+
+1. 新增 `PathTargetActionBase`（選取模式、限制套用與還原、`OnTargetsChanged`/`OnTargetsCleared`、代表值狀態、`PathDataChanged`、不可選取提示）。
+2. 遷移引線、過切、空移、尺寸補償、位置補償、標準圖元、飛行切割、孔姿態與其 dialog：改繼承新基底、刪除取消還原與「確認」「取消」、加「完成」、參數事件即寫入並依四類寫入、回填經回填範圍；尺寸補償刪除非封閉檢查；刪除各自的 `CreateLockList`、`TryChangePath`、`PropertyChanged` 與 tree 設定。
+3. 把 `TestCompensationActionRejectsInvalidBatch` 移到 `EditorActionCheck`（TEST-11），自 `ContourCompensationCheck` 刪除；補 TEST-3、TEST-4、TEST-6、TEST-8 的對應案例。
+
+#### 編輯路徑點的 Action `STEP-8`
+
+1. 新增 `PointEditActionBase`（路徑點選取元件的建立、重建、銷毀與畫布不可點）。
+2. 遷移微連、R 角、輪廓編輯、飛邊姿態、分割路徑、起點、G 碼與其 dialog；起點、G 碼的單選/多選切換改用 `TrySwitchToSingle`、`SwitchToMulti`；飛邊姿態保留特例（SPEC-34）；`LockMSAxisDlg` 的自訂旗標改用回填範圍。
+3. 補對應的 TEST-3、TEST-4、TEST-6、TEST-8 案例。
+
+#### 在 part 上選特徵的 Action `STEP-9`
+
+1. 新增 `FeaturePickActionBase`（`UsesPathSelection` 為假、`ViewerInputHook`、無 dialog 時 Esc 結束）。
+2. 遷移特徵點、兩點連線、建特徵點、三點轉換、軸向轉換、工件對齊、量測、新增路徑、夾具設計、三點校正與其 dialog；軸向轉換 `End` 一律套用累積轉換，`AxisTransformDlg` 的自訂旗標改用回填範圍；工件對齊改為「套用」；有明確結束點者中斷時清除預覽不寫入。
+3. 補對應的 TEST-2、TEST-3、TEST-7、TEST-8 案例。
+
+#### 直接繼承的 Action 與路徑排序 `STEP-10`
+
+1. 遷移模型縫補、進入/退出。
+2. 新增 `PathOrderAction`、`PathOrderDlg`（Spec 第 1.6 節）與語系檔；主視窗兩個排序按鈕合併為一個，`EditActionType.ManualOrder`、`AutoSortPath` 合併為 `PathOrder`。
+3. 補 TEST-9 的案例。
+
+#### 刪除舊機制 `STEP-11`
+
+1. 刪除 `ManualOrderAction`、`AutoSortPathAction`、`OrderDialog`、`AutoSortPathDlg`、`CalibrationREFAction`、`CalibrationREFDlg`、`CAMEditor.SetCalibrationREF` 與對應語系檔。
+2. 刪除 `EditDialogBase<T>`、`KeyMouseActionBase`、舊的封鎖與單選 API 與其他過渡期介面。
+3. TEST-1 改為檢查全部 Action。
+
+#### 規範與工具說明 `STEP-12`
+
+1. 新增 `.github/coding/editor-action.md`，規範表加 `MyCAM/Editor/**` 一列。
+2. `ui-style.md` 第 3 節第 2 項與共用按鈕文字清單；`testing.md` 檢查表加 `EditorActionCheck` 一列。
+3. `Tools/EditorActionCheck/README.md`。
+
+## 3. 對照
+
+| SPEC | TEST | STEP |
+| --- | --- | --- |
+| SPEC-1 主軸依操作對象繼承 | TEST-1 | STEP-2 |
+| SPEC-2 `IEditorAction` | TEST-1、TEST-2 | STEP-2 |
+| SPEC-3 `EditActionBase` | TEST-2 | STEP-2 |
+| SPEC-4 `EditorContext` | TEST-1 | STEP-2 |
+| SPEC-5 `PathTargetActionBase` | TEST-4、TEST-5、TEST-6 | STEP-7 |
+| SPEC-6 `PointEditActionBase` | TEST-6、TEST-21 | STEP-8 |
+| SPEC-7 `FeaturePickActionBase` | TEST-2、TEST-7、TEST-21 | STEP-9 |
+| SPEC-8 歸屬 | TEST-1 | STEP-7、STEP-8、STEP-9、STEP-10 |
+| SPEC-9 進入 Action 的單一流程 | TEST-2 | STEP-3 |
+| SPEC-10 one shot 入口 | TEST-2、TEST-7 | STEP-3 |
+| SPEC-11 移除禁用主視窗 | TEST-10、TEST-14 | STEP-4 |
+| SPEC-12 事件交握 | TEST-2 | STEP-2、STEP-7～STEP-10 |
+| SPEC-13 `ActionDialogBase` | TEST-2、TEST-14 | STEP-2、STEP-11 |
+| SPEC-14 置中顯示 | TEST-13、TEST-21 | STEP-2、STEP-9、STEP-10 |
+| SPEC-15 按鈕 | TEST-3、TEST-17、TEST-21 | STEP-2、STEP-7～STEP-10 |
+| SPEC-16 選取元件與 Action 分開 | TEST-1、TEST-14 | STEP-3 |
+| SPEC-17 共用的啟停與輸入掛接 | TEST-15 | STEP-2、STEP-3、STEP-9 |
+| SPEC-18 對象條件單一來源 | TEST-5 | STEP-4、STEP-7、STEP-8 |
+| SPEC-19 入口使能 | TEST-5 | STEP-4 |
+| SPEC-20 CAD 入口 | TEST-5 | STEP-4 |
+| SPEC-21 共用選取由 Editor 擁有 | TEST-7、TEST-14 | STEP-3 |
+| SPEC-22 選取限制 | TEST-5、TEST-6 | STEP-3、STEP-11 |
+| SPEC-23 清單異動時的選取 | TEST-6 | STEP-5 |
+| SPEC-24 tree 禁用 | TEST-7、TEST-14 | STEP-3、STEP-7、STEP-9 |
+| SPEC-25 Editor 對主視窗的事件 | TEST-10 | STEP-4 |
+| SPEC-26 三點校正 | TEST-10、TEST-14 | STEP-4、STEP-9 |
+| SPEC-27 第二層功能條殘留 | TEST-14 | STEP-4 |
+| SPEC-28 重複程式整合 | TEST-15 | STEP-2～STEP-11 |
+| SPEC-29 移除 CalibrationREFAction | TEST-14、TEST-17 | STEP-11 |
+| SPEC-30 路徑排序 | TEST-9、TEST-14、TEST-17、TEST-21 | STEP-10、STEP-11 |
+| SPEC-31 無明確結束點的資料生效 | TEST-3、TEST-4、TEST-11、TEST-20 | STEP-7、STEP-10 |
+| SPEC-32 快取預覽的 Action 結束時套用 | TEST-3、TEST-21 | STEP-9 |
+| SPEC-33 有明確結束點的 Action | TEST-3 | STEP-9、STEP-10 |
+| SPEC-34 飛邊姿態特例 | TEST-3 | STEP-8 |
+| SPEC-35 尺寸補償的非封閉支援 | TEST-12、TEST-21 | STEP-6、STEP-7 |
+| SPEC-36 Action 架構規範 | TEST-16 | STEP-12 |
+| SPEC-37 UI 風格規範 | TEST-16 | STEP-12 |
+| SPEC-38 選取從 Action 變成基底元件 | TEST-1 | STEP-3 |
+| SPEC-39 測試工具 | TEST-11、TEST-12、TEST-13、TEST-18、TEST-19 | STEP-1、STEP-2、STEP-6、STEP-7、STEP-12 |
+| SPEC-40 程式回填 | TEST-8 | STEP-2、STEP-7、STEP-8、STEP-9 |
+| SPEC-41 檢查表 | TEST-16 | STEP-12 |

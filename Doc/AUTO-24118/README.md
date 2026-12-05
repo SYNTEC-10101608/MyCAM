@@ -5,7 +5,7 @@
 | 分支 | `AUTO-24118_f_ActionHandshakeRefactor` |
 | 分支起點 | `3af58216`（RLS_0.50.0） |
 | 類型 | feature（重構，可接受規格與架構異動） |
-| 狀態 | 階段 5 測試規劃（規格修訂審查已通過） |
+| 狀態 | 階段 7 規劃審查（`Plan.md` 草案待審） |
 
 ## 文件
 
@@ -13,13 +13,14 @@
 | --- | --- |
 | [Goal.md](Goal.md) | 現況盤點、目標、範圍、需求（REQ） |
 | [Spec.md](Spec.md) | 操作規格、實作規格（SPEC）、相容性異動 |
+| [Plan.md](Plan.md) | 測試（TEST）、實作（STEP）、SPEC 對照 |
 | [Discussion.md](Discussion.md) | 討論決策（DEC） |
 | [FollowUp.md](FollowUp.md) | 後續處理（TODO） |
 
 ## 交接
 
-1. 目前階段：規格審查已通過（2026-12-05）；階段 5 測試規劃中的修訂（DEC-38～DEC-41：`Goal.md` REQ-12、REQ-13 與盤點補充，`Spec.md` SPEC-15、SPEC-36、SPEC-37 修訂與新增 SPEC-39～SPEC-41）也已再審通過（2026-12-05），DEC-1～DEC-41 皆已反映於主文件；尚未建立 `Plan.md`。
-2. 下一步：以 issue skill 從階段 5 接續，撰寫 `Plan.md` 的測試（讀議題文件第 3.3、3.4 節與 `coding/testing.md` 第 3 節），長期性測試以 `EditorActionCheck`（SPEC-39、SPEC-41）為主，非封閉尺寸補償放 `ContourCompensationCheck`，需要真實滑鼠或目視的操作寫人工測試表；再寫實作規劃（階段 6），第一個 STEP 驗證 `EditorActionCheck` 的可行性（DEC-38），到階段 7 規劃審查停下。
+1. 目前階段：規格審查已通過（2026-12-05，含 DEC-38～DEC-41 的修訂再審）；`Plan.md` 草案（TEST-1～TEST-21、STEP-1～STEP-12）已完成，停在階段 7 規劃審查，尚未通過。
+2. 下一步：等人決定待討論並審查 `Plan.md`；人明確表示「審查通過」後提議以 handoff 交接，再從 STEP-1（`EditorActionCheck` 可行性，DEC-38）開始施工。
 3. 注意：
    1. 本議題整體屬於重點對象清單第 3 類（實作架構異動），`Spec.md` 第 2 節開頭統一聲明需人工確認。
    2. **盤點異動必停（DEC-37）**：後續任何階段（規劃、施工、測試、review）發現 `Goal.md` 的現況盤點或 `Spec.md` 依據的現況有誤、有新的補充，都屬本議題重點：停下受影響的工作，在對話提出並寫入待討論，決定後把最終結果記錄到主文件與 `Discussion.md`。
@@ -30,7 +31,10 @@
 
 ## 待討論
 
-無。
+1. **三點校正的 tree 禁用範圍**
+   1. 問題：DEC-32 與 SPEC-8（三點校正歸 `FeaturePickActionBase`，`UsesPathSelection` 為假）是「整個 Action 期間禁用 tree」，但 `Spec.md` 第 1.3 節第 1 項與 SPEC-24 寫成「三點校正的點選中」，已審查的規格自相矛盾；影響 TEST-7 與 STEP-9。
+   2. 建議：以 DEC-32 為準，修正第 1.3 節第 1 項與 SPEC-24 的措辭為整個 Action 期間；理由是它與基底歸屬一致，不需要在 `FeaturePickActionBase` 之外另做暫時禁用。
+   3. 另一可行選項：維持現況只在點選中禁用，修訂 DEC-32 與 SPEC-8；取捨是要在 `UsesPathSelection` 之外為單一 Action 另做 tree 暫時禁用的機制。
 
 ## DoD
 
