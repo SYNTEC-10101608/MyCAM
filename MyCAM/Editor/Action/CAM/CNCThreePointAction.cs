@@ -24,7 +24,7 @@ namespace MyCAM.Editor
 	internal sealed class CNCThreePointAction : EditActionBase, IDisposable
 	{
 		public CNCThreePointAction( DataManager dataManager, Viewer viewer, TreeView treeView, ViewManager viewManager,
-			CncClient client, Form owner, params Control[] editingControls )
+			CncClient client, Form owner )
 			: base( dataManager )
 		{
 			m_Viewer = viewer;
@@ -33,7 +33,6 @@ namespace MyCAM.Editor
 			m_PointRenderer = new REFPointRenderer( m_Viewer, m_DataManager, bPointsSelectable: false );
 			m_Client = client;
 			m_Owner = owner;
-			m_EditingControls = editingControls;
 		}
 
 		public override EditActionType ActionType => EditActionType.ThreePointCalibration;
@@ -380,11 +379,6 @@ namespace MyCAM.Editor
 					throw new InvalidOperationException( Text( "Error_DrawingUnavailable", DRAWING_UNAVAILABLE ) );
 				}
 
-				m_EditingStates = m_EditingControls.Select( control => control.Enabled ).ToArray();
-				foreach( Control control in m_EditingControls ) {
-					control.Enabled = false;
-				}
-
 				m_TreeEnabled = m_TreeView.Enabled;
 				m_PickingStarted = true;
 				m_TreeView.Enabled = false;
@@ -422,14 +416,6 @@ namespace MyCAM.Editor
 					m_Viewer.KeyDown -= OnDrawingKeyDown;
 					m_TreeView.Enabled = m_TreeEnabled;
 					m_PickingStarted = false;
-				}
-				if( m_EditingStates != null ) {
-					for( int index = 0; index < m_EditingControls.Length; index++ ) {
-						if( !m_EditingControls[ index ].IsDisposed ) {
-							m_EditingControls[ index ].Enabled = m_EditingStates[ index ];
-						}
-					}
-					m_EditingStates = null;
 				}
 				RefreshDisplay();
 			}
@@ -703,14 +689,12 @@ namespace MyCAM.Editor
 		readonly ViewManager m_ViewManager;
 		readonly REFPointRenderer m_PointRenderer;
 		readonly Form m_Owner;
-		readonly Control[] m_EditingControls;
 		CNCThreePointDlg m_Dialog;
 		CalibrationData m_Original;
 		CalibrationData m_OriginalSnapshot;
 		CalibrationData m_Accepted;
 		CalibrationData m_PendingSave;
 		string[] m_Baseline;
-		bool[] m_EditingStates;
 		SynchronizationContext m_SyncContext;
 		CancellationTokenSource m_Operation;
 		double? m_CalibrationError;

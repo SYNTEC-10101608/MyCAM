@@ -18,60 +18,8 @@ using OCCViewer;
 
 namespace MyCAM.Editor
 {
-	internal class EditableInfo
-	{
-		public EditableInfo()
-		{
-			// all set true
-			IsStartPointEditable = true;
-			IsPathReverseEditable = true;
-			IsOverCutEditable = true;
-			IsLeadLineEditable = true;
-			IsToolVecEditable = true;
-			IsToolVecReverseEditable = true;
-			IsFixedToolVecEditable = true;
-			IsTraverseEditable = true;
-			IsFlyCutEditable = true;
-			IsAutoOrderEditable = true;
-			IsPathCompensateEditable = true;
-			IsMicroJointEditable = true;
-			IsExtendedGCodeEditable = true;
-			IsRCornerEditable = true;
-			IsContourEditable = true;
-			IsStandardPatternEditable = true;
-			IsPathEditEditable = true;
-		}
-
-		public bool IsStartPointEditable;
-		public bool IsPathReverseEditable;
-		public bool IsOverCutEditable;
-		public bool IsLeadLineEditable;
-		public bool IsToolVecEditable;
-		public bool IsToolVecReverseEditable;
-		public bool IsFixedToolVecEditable;
-		public bool IsTraverseEditable;
-		public bool IsFlyCutEditable;
-		public bool IsAutoOrderEditable;
-		public bool IsPathCompensateEditable;
-		public bool IsMicroJointEditable;
-		public bool IsExtendedGCodeEditable;
-		public bool IsRCornerEditable;
-		public bool IsContourEditable;
-		public bool IsStandardPatternEditable;
-		public bool IsPathEditEditable;
-	}
-
 	internal class CAMEditor : EditorBase
 	{
-		// to notice main form
-		public Action<EditableInfo> PathPropertyChanged;
-		public Action<EditActionType, EActionStatus> RaiseCAMActionStatusChange;
-		public Action<PathType> PathShapeTypeChanged;
-
-		// action with dialog need to disable main form
-		// because other action enterance might close this action, but without closing this form
-		public Action<EActionStatus> RaiseWithDlgActionStatusChange;
-
 		public CAMEditor( DataManager dataManager, Viewer viewer, TreeView treeView, ViewManager viewManager,
 			IWin32Window dialogOwner )
 			: base( dataManager, viewer, treeView, viewManager, dialogOwner )
@@ -170,17 +118,16 @@ namespace MyCAM.Editor
 			m_MarkerRenderer.Show( true );
 		}
 
-		public void StartThreePointCalibration( Form owner, params Control[] editingControls )
+		public void StartThreePointCalibration( Form owner )
 		{
 			if( m_DataManager.PartIDList.Count == 0 ) {
 				return;
 			}
-			if( m_CurrentAction is CNCThreePointAction current ) {
-				current.Activate();
+			if( TryActivate( EditActionType.ThreePointCalibration ) ) {
 				return;
 			}
-			StartEditAction( new CNCThreePointAction( m_DataManager, m_Viewer, m_TreeView, m_ViewManager,
-				CncManager.CncClient.Instance, owner, editingControls ) );
+			StartEditAction( EditActionType.ThreePointCalibration, () => new CNCThreePointAction( m_DataManager,
+				m_Viewer, m_TreeView, m_ViewManager, CncManager.CncClient.Instance, owner ) );
 		}
 
 		// add/ remove path API
@@ -193,8 +140,7 @@ namespace MyCAM.Editor
 
 			// no workpiece protect
 			if( m_DataManager.PartIDList.Count == 0 ) {
-				MyApp.Logger.ShowOnLogPanel( m_LanguageManager.TryGetString( "PleaseAddWorkpiece",
-					PLEASE_ADD_WORKPIECE ), MyApp.NoticeType.Hint );
+				MyApp.Logger.ShowOnLogPanel( m_LanguageManager.TryGetString( "PleaseAddWorkpiece", PLEASE_ADD_WORKPIECE ), MyApp.NoticeType.Hint );
 				return;
 			}
 			StartEditAction( EditActionType.AddPath,
@@ -217,28 +163,27 @@ namespace MyCAM.Editor
 		public void RemovePath()
 		{
 			// stop current action
-			if( !ValidateBeforeOneShotEdit( out List<string> szPathIDList, true ) ) {
-				return;
-			}
+			RunOneShot( EditActionType.RemovePath, szPathIDList =>
+			{
+				RemovePathCAMData( szPathIDList, false );
+				foreach( var item in szPathIDList ) {
+					string szPathID = item;
 
-			RemovePathCAMData( szPathIDList, false );
-			foreach( var item in szPathIDList ) {
-				string szPathID = item;
+					// remove from data manager
+					m_DataManager.RemovePath( szPathID );
 
-				// remove from data manager
-				m_DataManager.RemovePath( szPathID );
+					// remove from viewer
+					m_ViewManager.RemovePath( szPathID );
+				}
 
-				// remove from viewer
-				m_ViewManager.RemovePath( szPathID );
-			}
+				// remove path tree nodes
+				m_ViewManager.SyncPathTree( m_DataManager.GetPathTree() );
 
-			// remove path tree nodes
-			m_ViewManager.SyncPathTree( m_DataManager.GetPathTree() );
-
-			// clear selection after remove path
-			m_SelectionComponent.ClearSelection();
-			OptimizeIKContinuityData();
-			ShowAllCAMData();
+				// clear selection after remove path
+				m_SelectionComponent.ClearSelection();
+				OptimizeIKContinuityData();
+				ShowAllCAMData();
+			} );
 		}
 
 		#region Set CAM
@@ -307,7 +252,7 @@ namespace MyCAM.Editor
 			if( TryActivate( EditActionType.StartPoint ) ) {
 				return;
 			}
-			if( !ValidateBeforeActionEdit( out List<string> szPathIDList, true ) ) {
+			if( !ValidateEntry( EditActionType.StartPoint, false, out List<string> szPathIDList ) ) {
 				return;
 			}
 
@@ -323,18 +268,18 @@ namespace MyCAM.Editor
 		public void SetReverse()
 		{
 			// one shot edit, muti edit supported
-			if( !ValidateBeforeOneShotEdit( out List<string> szPathIDList, true ) ) {
-				return;
-			}
-			foreach( string szPathID in szPathIDList ) {
-				if( !DataGettingHelper.GetCraftDataByID( szPathID, out CraftData craftData ) ) {
-					continue;
-				}
+			RunOneShot( EditActionType.PathReverse, szPathIDList =>
+			{
+				foreach( string szPathID in szPathIDList ) {
+					if( !DataGettingHelper.GetCraftDataByID( szPathID, out CraftData craftData ) ) {
+						continue;
+					}
 
-				// toggle reverse state
-				craftData.IsPathReverse = !craftData.IsPathReverse;
-			}
-			ShowCAMData( szPathIDList );
+					// toggle reverse state
+					craftData.IsPathReverse = !craftData.IsPathReverse;
+				}
+				ShowCAMData( szPathIDList );
+			} );
 		}
 
 		public void SetOverCut()
@@ -343,7 +288,7 @@ namespace MyCAM.Editor
 			if( TryActivate( EditActionType.OverCut ) ) {
 				return;
 			}
-			if( !ValidateBeforeActionEdit( out List<string> szPathIDList, true ) ) {
+			if( !ValidateEntry( EditActionType.OverCut, false, out List<string> szPathIDList ) ) {
 				return;
 			}
 			StartEditAction( EditActionType.OverCut, () =>
@@ -360,7 +305,7 @@ namespace MyCAM.Editor
 			if( TryActivate( EditActionType.SetLead ) ) {
 				return;
 			}
-			if( !ValidateBeforeActionEdit( out List<string> szPathIDList, true ) ) {
+			if( !ValidateEntry( EditActionType.SetLead, false, out List<string> szPathIDList ) ) {
 				return;
 			}
 			StartEditAction( EditActionType.SetLead, () =>
@@ -377,7 +322,7 @@ namespace MyCAM.Editor
 			if( TryActivate( EditActionType.ToolVec ) ) {
 				return;
 			}
-			if( !ValidateBeforeActionEdit( out List<string> szPathIDList, false ) ) {
+			if( !ValidateEntry( EditActionType.ToolVec, false, out List<string> szPathIDList ) ) {
 				return;
 			}
 			StartEditAction( EditActionType.ToolVec, () =>
@@ -488,21 +433,20 @@ namespace MyCAM.Editor
 		public void SetToolVecReverse()
 		{
 			// one shot edit, multi edit supported
-			if( !ValidateBeforeOneShotEdit( out List<string> szPathIDList, true ) ) {
-				return;
-			}
+			RunOneShot( EditActionType.ToolVecReverse, szPathIDList =>
+			{
+				List<string> editablePathIDs = m_DataManager.GetEditablePathIDList( szPathIDList );
 
-			List<string> editablePathIDs = m_DataManager.GetEditablePathIDList( szPathIDList );
+				foreach( string szPathID in editablePathIDs ) {
+					if( !DataGettingHelper.GetCraftDataByID( szPathID, out CraftData craftData ) ) {
+						continue;
+					}
 
-			foreach( string szPathID in editablePathIDs ) {
-				if( !DataGettingHelper.GetCraftDataByID( szPathID, out CraftData craftData ) ) {
-					continue;
+					// toggle reverse state
+					craftData.SetToolVecReverse( !craftData.IsToolVecReverse );
 				}
-
-				// toggle reverse state
-				craftData.SetToolVecReverse( !craftData.IsToolVecReverse );
-			}
-			ShowCAMData( szPathIDList );
+				ShowCAMData( szPathIDList );
+			} );
 		}
 
 		public void SetFixedToolVec2()
@@ -534,7 +478,7 @@ namespace MyCAM.Editor
 			if( TryActivate( EditActionType.SetTraverse ) ) {
 				return;
 			}
-			if( !ValidateBeforeActionEdit( out List<string> szPathIDList, true ) ) {
+			if( !ValidateEntry( EditActionType.SetTraverse, false, out List<string> szPathIDList ) ) {
 				return;
 			}
 			StartEditAction( EditActionType.SetTraverse, () =>
@@ -551,7 +495,7 @@ namespace MyCAM.Editor
 			if( TryActivate( EditActionType.FlyCut ) ) {
 				return;
 			}
-			if( !ValidateBeforeActionEdit( out List<string> szPathIDList, true ) ) {
+			if( !ValidateEntry( EditActionType.FlyCut, false, out List<string> szPathIDList ) ) {
 				return;
 			}
 			StartEditAction( EditActionType.FlyCut, () =>
@@ -597,7 +541,7 @@ namespace MyCAM.Editor
 			if( TryActivate( EditActionType.SetPattern ) ) {
 				return;
 			}
-			if( !ValidateBeforeActionEdit( out List<string> szPathIDList, true ) ) {
+			if( !ValidateEntry( EditActionType.SetPattern, false, out List<string> szPathIDList ) ) {
 				return;
 			}
 
@@ -614,7 +558,7 @@ namespace MyCAM.Editor
 			if( TryActivate( EditActionType.PathEdit ) ) {
 				return;
 			}
-			if( !ValidateBeforeActionEdit( out List<string> szPathIDList, true ) ) {
+			if( !ValidateEntry( EditActionType.PathEdit, false, out List<string> szPathIDList ) ) {
 				return;
 			}
 
@@ -631,7 +575,7 @@ namespace MyCAM.Editor
 			if( TryActivate( EditActionType.PathCompensation ) ) {
 				return;
 			}
-			if( !ValidateBeforeActionEdit( out List<string> szPathIDList, true ) ) {
+			if( !ValidateEntry( EditActionType.PathCompensation, false, out List<string> szPathIDList ) ) {
 				return;
 			}
 			List<string> editablePathIDList = m_DataManager.GetEditablePathIDList( szPathIDList );
@@ -656,16 +600,10 @@ namespace MyCAM.Editor
 			if( TryActivate( EditActionType.ContourEdit ) ) {
 				return;
 			}
-			if( !ValidateBeforeActionEdit( out List<string> szPathIDList, false ) ) {
+			if( !ValidateEntry( EditActionType.ContourEdit, false, out List<string> szPathIDList ) ) {
 				return;
 			}
 			string szPathID = szPathIDList[ 0 ];
-			if( !DataGettingHelper.GetPathType( szPathID, out PathType pathType )
-				|| pathType != PathType.Contour ) {
-				MyApp.Logger.ShowOnLogPanel( m_LanguageManager.TryGetString( "OnlyContourPathSupported",
-					ONLY_CONTOUR_PATH_SUPPORTED ), MyApp.NoticeType.Hint );
-				return;
-			}
 			StartEditAction( EditActionType.ContourEdit, () =>
 			{
 				ContourEditAction action = new ContourEditAction( m_DataManager, m_Viewer, m_TreeView, m_ViewManager,
@@ -678,48 +616,47 @@ namespace MyCAM.Editor
 		public void SetProcessPath( bool isNeedProcess )
 		{
 			// one shot edit, multi edit supported
-			if( !ValidateBeforeOneShotEdit( out List<string> szPathIDList, true ) ) {
-				return;
-			}
-			foreach( string szPathID in szPathIDList ) {
-				if( !DataGettingHelper.GetCraftDataByID( szPathID, out CraftData craftData ) ) {
-					continue;
+			RunOneShot( EditActionType.ProcessPath, szPathIDList =>
+			{
+				foreach( string szPathID in szPathIDList ) {
+					if( !DataGettingHelper.GetCraftDataByID( szPathID, out CraftData craftData ) ) {
+						continue;
+					}
+					craftData.ProcessPath = isNeedProcess;
 				}
-				craftData.ProcessPath = isNeedProcess;
-			}
 
-			// will trigger showallcamdata, but tree node color dosen't change
-			AutoOptimizeIKContinuity();
+				// will trigger showallcamdata, but tree node color dosen't change
+				AutoOptimizeIKContinuity();
 
-			// update tree node color to reflect layer change
-			UpdatePathTreeNodeColors( szPathIDList );
+				// update tree node color to reflect layer change
+				UpdatePathTreeNodeColors( szPathIDList );
+			} );
 		}
 
 		public void SetPathLayer( int nTechLayer )
 		{
 			// one shot edit, multi edit supported
-			if( !ValidateBeforeOneShotEdit( out List<string> szPathIDList, true ) ) {
-				return;
-			}
-			foreach( string szPathID in szPathIDList ) {
-				if( !DataGettingHelper.GetPathType( szPathID, out PathType pathType ) ) {
-					continue;
+			RunOneShot( EditActionType.TechLayer, szPathIDList =>
+			{
+				foreach( string szPathID in szPathIDList ) {
+					if( !DataGettingHelper.GetPathType( szPathID, out PathType pathType ) ) {
+						continue;
+					}
+					if( !DataGettingHelper.GetCraftDataByID( szPathID, out CraftData craftData ) ) {
+						continue;
+					}
+					craftData.TechLayer = nTechLayer;
 				}
-				if( !DataGettingHelper.GetCraftDataByID( szPathID, out CraftData craftData ) ) {
-					continue;
-				}
-				craftData.TechLayer = nTechLayer;
-			}
 
-			m_ViewManager.UpdatePaths( szPathIDList );
-			m_MainPathRenderer.Show( szPathIDList );
+				m_ViewManager.UpdatePaths( szPathIDList );
+				m_MainPathRenderer.Show( szPathIDList );
+			} );
 		}
 
 		public void SetCalibrationREF()
 		{
 			if( m_DataManager.PartIDList.Count == 0 ) {
-				MyApp.Logger.ShowOnLogPanel( m_LanguageManager.TryGetString( "PleaseAddWorkpiece",
-					PLEASE_ADD_WORKPIECE ), MyApp.NoticeType.Hint );
+				MyApp.Logger.ShowOnLogPanel( m_LanguageManager.TryGetString( "PleaseAddWorkpiece", PLEASE_ADD_WORKPIECE ), MyApp.NoticeType.Hint );
 				return;
 			}
 
@@ -739,7 +676,7 @@ namespace MyCAM.Editor
 			if( TryActivate( EditActionType.MicroJoint ) ) {
 				return;
 			}
-			if( !ValidateBeforeActionEdit( out List<string> szPathIDList, false ) ) {
+			if( !ValidateEntry( EditActionType.MicroJoint, false, out List<string> szPathIDList ) ) {
 				return;
 			}
 			StartEditAction( EditActionType.MicroJoint, () =>
@@ -756,7 +693,7 @@ namespace MyCAM.Editor
 			if( TryActivate( EditActionType.ExtendedGCode ) ) {
 				return;
 			}
-			if( !ValidateBeforeActionEdit( out List<string> szPathIDList, true ) ) {
+			if( !ValidateEntry( EditActionType.ExtendedGCode, false, out List<string> szPathIDList ) ) {
 				return;
 			}
 			StartEditAction( EditActionType.ExtendedGCode, () =>
@@ -773,7 +710,7 @@ namespace MyCAM.Editor
 			if( TryActivate( EditActionType.RCorner ) ) {
 				return;
 			}
-			if( !ValidateBeforeActionEdit( out List<string> szPathIDList, false, true ) ) {
+			if( !ValidateEntry( EditActionType.RCorner, true, out List<string> szPathIDList ) ) {
 				return;
 			}
 			StartEditAction( EditActionType.RCorner, () =>
@@ -793,7 +730,7 @@ namespace MyCAM.Editor
 			if( TryActivate( EditActionType.SplitPath ) ) {
 				return;
 			}
-			if( !ValidateBeforeActionEdit( out List<string> pathIDList, false, true ) ) {
+			if( !ValidateEntry( EditActionType.SplitPath, true, out List<string> pathIDList ) ) {
 				return;
 			}
 			StartEditAction( EditActionType.SplitPath, () =>
@@ -865,7 +802,7 @@ namespace MyCAM.Editor
 		public void AutoOptimizeIKContinuity()
 		{
 			// one-shot action, no path selection required
-			RunOneShot( DoOptimizeIKContinuity );
+			RunOneShot( EditActionType.OptimizeIK, selectedIDList => DoOptimizeIKContinuity() );
 		}
 
 		// convert NC
@@ -895,30 +832,24 @@ namespace MyCAM.Editor
 				// transmit file
 				string szCncIP = MyApp.CNCIP;
 				if( string.IsNullOrWhiteSpace( szCncIP ) ) {
-					MyApp.Logger.ShowOnLogPanel( m_LanguageManager.TryGetString( "NCExportSuccessNoController",
-						NC_EXPORT_SUCCESS_NO_CONTROLLER ), MyApp.NoticeType.Warning, true );
+					MyApp.Logger.ShowOnLogPanel( m_LanguageManager.TryGetString( "NCExportSuccessNoController", NC_EXPORT_SUCCESS_NO_CONTROLLER ), MyApp.NoticeType.Warning, true );
 				}
 				else {
-					bool bTransmitSuccess = FTPTransmission.FileTransmit( szSaveFilePath, szCncIP, szFileName,
-						out string szTransmitErrorMessage );
+					bool bTransmitSuccess = FTPTransmission.FileTransmit( szSaveFilePath, szCncIP, szFileName, out string szTransmitErrorMessage );
 
 					if( bTransmitSuccess ) {
 						CncClient client = CncClient.Instance;
 						if( client.IsConnected && client.IP == szCncIP ) {
 							var assignment = await CncApi.AssignMainProgramAsync( szFileName, CancellationToken.None );
-							string szTransferMessage = m_LanguageManager.TryGetString( "NCExportAndTransferSuccess",
-								NC_EXPORT_AND_TRANSFER_SUCCESS );
+							string szTransferMessage = m_LanguageManager.TryGetString( "NCExportAndTransferSuccess", NC_EXPORT_AND_TRANSFER_SUCCESS );
 							string szAssignmentMessage = assignment.IsSuccess
-								? string.Format( m_LanguageManager.TryGetString( "MainProgramAssignSuccess",
-									MAIN_PROGRAM_ASSIGN_SUCCESS ), szFileName )
-								: string.Format( m_LanguageManager.TryGetString( "MainProgramAssignFailed",
-									MAIN_PROGRAM_ASSIGN_FAILED ), assignment.ErrorMessage );
+								? string.Format( m_LanguageManager.TryGetString( "MainProgramAssignSuccess", MAIN_PROGRAM_ASSIGN_SUCCESS ), szFileName )
+								: string.Format( m_LanguageManager.TryGetString( "MainProgramAssignFailed", MAIN_PROGRAM_ASSIGN_FAILED ), assignment.ErrorMessage );
 							MyApp.Logger.ShowOnLogPanel( szTransferMessage + Environment.NewLine + szAssignmentMessage,
 								assignment.IsSuccess ? MyApp.NoticeType.Hint : MyApp.NoticeType.Warning, true );
 							return;
 						}
-						MyApp.Logger.ShowOnLogPanel( m_LanguageManager.TryGetString( "NCExportAndTransferSuccess",
-							NC_EXPORT_AND_TRANSFER_SUCCESS ), MyApp.NoticeType.Hint, true );
+						MyApp.Logger.ShowOnLogPanel( m_LanguageManager.TryGetString( "NCExportAndTransferSuccess", NC_EXPORT_AND_TRANSFER_SUCCESS ), MyApp.NoticeType.Hint, true );
 					}
 					else {
 						MyApp.Logger.ShowOnLogPanel( string.Format( m_LanguageManager.TryGetString( "NCExportSuccessTransferFailed", NC_EXPORT_SUCCESS_TRANSFER_FAILED ), szTransmitErrorMessage ), MyApp.NoticeType.Warning, true );
@@ -980,81 +911,14 @@ namespace MyCAM.Editor
 		// selection changed
 		void OnPathSelectionChange()
 		{
-			if( m_CurrentAction != null ) {
-				return;
-			}
-			List<string> szPathIDList = GetSelectedIDList();
-			EditableInfo editableInfo = new EditableInfo();
-			editableInfo.IsPathCompensateEditable = !m_DataManager.GetEditablePathIDList( szPathIDList ).Any( szPathID =>
-				!DataGettingHelper.GetGeomDataByID( szPathID, out IGeomData geomData ) || !geomData.IsClosed );
-			if( szPathIDList.Any( id => DataGettingHelper.GetPathType( id,
-				out PathType type ) && type == PathType.FlyCutGroup ) ) {
-				editableInfo.IsStartPointEditable = false;
-				editableInfo.IsPathReverseEditable = false;
-				editableInfo.IsOverCutEditable = false;
-				editableInfo.IsLeadLineEditable = !szPathIDList.Any( id =>
-					DataGettingHelper.GetGeomDataByID( id, out IGeomData geomData ) && !geomData.IsClosed );
-				editableInfo.IsToolVecEditable = false;
-				editableInfo.IsMicroJointEditable = false;
-				editableInfo.IsExtendedGCodeEditable = false;
-				editableInfo.IsRCornerEditable = false;
-				editableInfo.IsContourEditable = false;
-				editableInfo.IsStandardPatternEditable = false;
-				PathPropertyChanged?.Invoke( editableInfo );
-				return;
-			}
-
-			// no multi edit: start point, tool vec, sort
-			if( szPathIDList.Count > 1 ) {
-				editableInfo.IsToolVecEditable = false;
-				editableInfo.IsMicroJointEditable = false;
-				editableInfo.IsRCornerEditable = false;
-				editableInfo.IsContourEditable = false;
-				editableInfo.IsAutoOrderEditable = false;
-			}
-
-			// closed path editable only: start point, overcut, lead line, change lead dir
-			foreach( string szPathID in szPathIDList ) {
-				if( !DataGettingHelper.GetGeomDataByID( szPathID, out IGeomData geomData ) ) {
-					continue;
-				}
-				if( !geomData.IsClosed ) {
-					editableInfo.IsStartPointEditable = false;
-					editableInfo.IsOverCutEditable = false;
-					editableInfo.IsLeadLineEditable = false;
-					break;
-				}
-
-				if( geomData.PathType != PathType.Contour ) {
-					editableInfo.IsPathReverseEditable = false;
-					editableInfo.IsToolVecEditable = false;
-					editableInfo.IsToolVecReverseEditable = false;
-					editableInfo.IsFixedToolVecEditable = false;
-					editableInfo.IsMicroJointEditable = false;
-					editableInfo.IsExtendedGCodeEditable = false;
-					editableInfo.IsRCornerEditable = false;
-					editableInfo.IsContourEditable = false;
-				}
-				if( IsSelectSpecialPath( szPathIDList ) ) {
-					editableInfo.IsToolVecEditable = false;
-				}
-			}
-			PathPropertyChanged?.Invoke( editableInfo );
-		}
-
-		bool IsSelectSpecialPath( List<string> szPathIDList )
-		{
-			// only valid while the editor is idle
-			if( m_CurrentAction != null ) {
-				return false;
-			}
-			return szPathIDList.Any( SelectPathComponent.IsSpecialPath );
+			// the entries depend on what is selected, also while an action runs
+			RaiseEntryEnableChanged();
 		}
 
 		void OnPathShapeTypeChange( PathType type, List<string> szPathIDList )
 		{
 			ShowCAMData( szPathIDList );
-			PathShapeTypeChanged?.Invoke( type );
+			RaiseEntryEnableChanged();
 		}
 
 		void DoOptimizeIKContinuity()
@@ -1065,8 +929,7 @@ namespace MyCAM.Editor
 			}
 			OptimizeIKContinuityData();
 			ShowAllCAMData();
-			MyApp.Logger.ShowOnLogPanel( m_LanguageManager.TryGetString( "CAMEditor_OptimizeIKContinuityCompleted",
-				OPTIMIZE_IK_CONTINUITY_COMPLETED ), MyApp.NoticeType.Hint );
+			MyApp.Logger.ShowOnLogPanel( m_LanguageManager.TryGetString( "CAMEditor_OptimizeIKContinuityCompleted", OPTIMIZE_IK_CONTINUITY_COMPLETED ), MyApp.NoticeType.Hint );
 		}
 
 		#region Show CAM
@@ -1224,47 +1087,36 @@ namespace MyCAM.Editor
 			return m_SelectionComponent.GetSelectedIDs();
 		}
 
-		bool ValidateBeforeActionEdit( out List<string> szIDList, bool isMutiEditable, bool isNoSelectable = false )
+		protected override void ShowEntryHint( EEntryHint hint )
 		{
-			szIDList = GetSelectedIDList();
-
-			// nothing selected
-			if( isNoSelectable == false && szIDList.Count == 0 ) {
-				MyApp.Logger.ShowOnLogPanel( m_LanguageManager.TryGetString( "PleaseSelectPath", PLEASE_SELECT_PATH ),
-					MyApp.NoticeType.Hint );
-				EndCurrentAction();
-				return false;
+			switch( hint ) {
+				case EEntryHint.SelectFirst:
+					MyApp.Logger.ShowOnLogPanel( m_LanguageManager.TryGetString( "PleaseSelectPath",
+						PLEASE_SELECT_PATH ),
+						MyApp.NoticeType.Hint );
+					break;
+				case EEntryHint.SingleOnly:
+					MyApp.Logger.ShowOnLogPanel(
+						m_LanguageManager.TryGetString( "OnlySinglePathEdit", ONLY_SINGLE_PATH_EDIT ),
+							MyApp.NoticeType.Hint );
+					break;
+				case EEntryHint.Unsupported:
+					MyApp.Logger.ShowOnLogPanel( m_LanguageManager.TryGetString( "UnsupportedPath", UNSUPPORTED_PATH ),
+						MyApp.NoticeType.Hint );
+					break;
+				default:
+					throw new ArgumentOutOfRangeException( nameof( hint ) );
 			}
-
-			// multiple selected but not allowed
-			else if( isMutiEditable == false && szIDList.Count > 1 ) {
-				MyApp.Logger.ShowOnLogPanel( m_LanguageManager.TryGetString( "OnlySinglePathEdit",
-					ONLY_SINGLE_PATH_EDIT ), MyApp.NoticeType.Hint );
-				EndCurrentAction();
-				return false;
-			}
-			return true;
 		}
 
-		bool ValidateBeforeOneShotEdit( out List<string> szIDList, bool isMutiEditable )
+		protected override Dictionary<EditActionType, bool> ComputeEntryEnables()
 		{
-			EndCurrentAction();
-			szIDList = GetSelectedIDList();
-
-			// nothing selected
-			if( szIDList.Count == 0 ) {
-				MyApp.Logger.ShowOnLogPanel( m_LanguageManager.TryGetString( "PleaseSelectPath", PLEASE_SELECT_PATH ),
-					MyApp.NoticeType.Hint );
-				return false;
+			List<string> selectedIDList = GetSelectedIDList();
+			Dictionary<EditActionType, bool> enableMap = new Dictionary<EditActionType, bool>();
+			foreach( EditActionType actionType in CAMActionRule.ActionTypes ) {
+				enableMap[ actionType ] = IsEntryEnabled( actionType, selectedIDList );
 			}
-
-			// multiple selected but not allowed
-			else if( isMutiEditable == false && szIDList.Count > 1 ) {
-				MyApp.Logger.ShowOnLogPanel( m_LanguageManager.TryGetString( "OnlySinglePathEdit",
-					ONLY_SINGLE_PATH_EDIT ), MyApp.NoticeType.Hint );
-				return false;
-			}
-			return true;
+			return enableMap;
 		}
 
 		// edit actions
@@ -1274,36 +1126,18 @@ namespace MyCAM.Editor
 			if( action.ActionType == EditActionType.ThreePointCalibration ) {
 				return;
 			}
-			if( action.ActionType == EditActionType.OverCut
+			// AUTO-24118: the editor sets the tree for migrated actions by UsesPathSelection
+			bool isLegacy = action is EditActionBase actionBase && actionBase.IsLegacy;
+			if( isLegacy && ( action.ActionType == EditActionType.OverCut
 				|| action.ActionType == EditActionType.SetLead
 				|| action.ActionType == EditActionType.SetTraverse
 				|| action.ActionType == EditActionType.SetPattern
 				|| action.ActionType == EditActionType.PathEdit
-				|| action.ActionType == EditActionType.PathCompensation
-				|| action.ActionType == EditActionType.ToolVec
-				|| action.ActionType == EditActionType.MicroJoint
-				|| action.ActionType == EditActionType.ExtendedGCode
-				|| action.ActionType == EditActionType.RCorner
-				|| action.ActionType == EditActionType.SplitPath
-				|| action.ActionType == EditActionType.ContourEdit ) {
-
-				// lock main form
-				RaiseWithDlgActionStatusChange?.Invoke( EActionStatus.Start );
-			}
-
-			if( action.ActionType == EditActionType.OverCut
-				|| action.ActionType == EditActionType.SetLead
-				|| action.ActionType == EditActionType.SetTraverse
-				|| action.ActionType == EditActionType.SetPattern
-				|| action.ActionType == EditActionType.PathEdit
-				|| action.ActionType == EditActionType.PathCompensation ) {
+				|| action.ActionType == EditActionType.PathCompensation ) ) {
 
 				// for the dlg edit which not support chaging path so far
 				m_TreeView.Enabled = false;
 			}
-
-			// change display
-			RaiseCAMActionStatusChange( action.ActionType, EActionStatus.Start );
 		}
 
 		protected override void OnEditActionEnd( IEditorAction action )
@@ -1312,43 +1146,26 @@ namespace MyCAM.Editor
 				base.OnEditActionEnd( action );
 				return;
 			}
-			// these action will show dialog, need to lock ui
-			if( action.ActionType == EditActionType.OverCut
+			// AUTO-24118: the editor sets the tree for migrated actions by UsesPathSelection
+			bool isLegacy = action is EditActionBase actionBase && actionBase.IsLegacy;
+			if( isLegacy && ( action.ActionType == EditActionType.OverCut
 				|| action.ActionType == EditActionType.SetLead
 				|| action.ActionType == EditActionType.SetTraverse
 				|| action.ActionType == EditActionType.SetPattern
 				|| action.ActionType == EditActionType.PathEdit
-				|| action.ActionType == EditActionType.PathCompensation
-				|| action.ActionType == EditActionType.ToolVec
-				|| action.ActionType == EditActionType.MicroJoint
-				|| action.ActionType == EditActionType.ExtendedGCode
-				|| action.ActionType == EditActionType.RCorner
-				|| action.ActionType == EditActionType.SplitPath
-				|| action.ActionType == EditActionType.ContourEdit ) {
-
-				// unlock main form
-				RaiseWithDlgActionStatusChange?.Invoke( EActionStatus.End );
-			}
-
-			if( action.ActionType == EditActionType.OverCut
-				|| action.ActionType == EditActionType.SetLead
-				|| action.ActionType == EditActionType.SetTraverse
-				|| action.ActionType == EditActionType.SetPattern
-				|| action.ActionType == EditActionType.PathEdit
-				|| action.ActionType == EditActionType.PathCompensation ) {
+				|| action.ActionType == EditActionType.PathCompensation ) ) {
 
 				// for the dlg edit which not support chaging path so far
 				m_TreeView.Enabled = true;
 			}
 
-			RaiseCAMActionStatusChange?.Invoke( action.ActionType, EActionStatus.End );
 			base.OnEditActionEnd( action );
 		}
 
 		const string PLEASE_ADD_WORKPIECE = "[操作提醒]請先新增工件";
 		const string PLEASE_SELECT_PATH = "[操作提醒]請先選擇路徑";
 		const string ONLY_SINGLE_PATH_EDIT = "[操作提醒]只能選擇一個路徑進行編輯";
-		const string ONLY_CONTOUR_PATH_SUPPORTED = "[操作提醒]此功能僅支援輪廓路徑";
+		const string UNSUPPORTED_PATH = "[操作提醒]選中的路徑不支援此功能";
 		const string ONLY_CLOSED_PATHS_SUPPORTED = "[操作提醒]此操作僅支援封閉路徑";
 		const string NC_EXPORT_FAILED_AND_TRANSFER_FAILED = "[NC轉出狀態]轉出NC失敗: {0}\n[檔案傳輸狀態]傳輸NC檔案失敗";
 		const string NC_EXPORT_SUCCESS_NO_CONTROLLER = "[NC轉出狀態]成功轉出NC\n[檔案傳輸狀態]未與控制器進行連線，檔案無法傳輸";

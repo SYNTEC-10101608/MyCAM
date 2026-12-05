@@ -341,7 +341,10 @@
     <Compile Include="Editor\Dialog\TraverseDlg.Designer.cs">
       <DependentUpon>TraverseDlg.cs</DependentUpon>
     </Compile>
+    <Compile Include="Editor\CAMActionRule.cs" />
     <Compile Include="Editor\EditorContext.cs" />
+    <Compile Include="Editor\EEntryHint.cs" />
+    <Compile Include="Editor\EPathSelectionMode.cs" />
     <Compile Include="Editor\IEditor.cs" />
     <Compile Include="Editor\Selection\CAMIndexSelectComponent.cs" />
     <Compile Include="Editor\Selection\IndexSelectComponent.cs" />

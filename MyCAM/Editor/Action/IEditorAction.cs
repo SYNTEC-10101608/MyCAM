@@ -52,6 +52,16 @@ namespace MyCAM.Editor
 		AddPath,
 		ThreePointCalibration,
 
+		// one shot entries: they edit at once and start no action, but have entry conditions
+		AddPoint_BoundingBoxCenter,
+		RemovePath,
+		PathReverse,
+		ToolVecReverse,
+		ProcessPath,
+		TechLayer,
+		OptimizeIK,
+		ConvertNC,
+
 		// File
 		ImportProjectFile,
 		SaveProjectFile,

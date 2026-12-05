@@ -75,9 +75,12 @@ namespace EditorActionCheck
 			CaseList caseList = new CaseList();
 			TestSession session = new TestSession( driver );
 			ArchitectureCases.Add( caseList );
+			EntryEnableCases.AddBeforeData( caseList, session );
 			FeasibilityCases.Add( caseList, session );
 			ActionFlowCases.Add( caseList, session );
 			SelectionStateCases.Add( caseList, session );
+			EntryEnableCases.Add( caseList, session );
+			HandshakeCases.Add( caseList, session );
 			return caseList.RunAll();
 		}
 

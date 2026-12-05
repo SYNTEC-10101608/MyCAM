@@ -101,6 +101,11 @@ namespace EditorActionCheck
 		}
 
 		/// <summary>
+		/// Messages shown on the log panel so far; a hint adds one.
+		/// </summary>
+		public int LogCount => Reflect.GetField<Panel>( MainForm, "m_pnlLog" ).Controls.Count;
+
+		/// <summary>
 		/// Visible dialogs owned by the main window.
 		/// </summary>
 		public List<Form> GetOwnedDialogs()

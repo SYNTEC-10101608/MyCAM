@@ -1,4 +1,6 @@
 ﻿using System;
+using System.Collections.Generic;
+using System.Linq;
 using System.Windows.Forms;
 using MyCAM.Data;
 using OCCViewer;
@@ -39,6 +41,16 @@ namespace MyCAM.Editor
 			m_Context = new EditorContext( dataManager, viewer, treeView, viewManager, dialogOwner );
 		}
 
+		/// <summary>
+		/// An action of this editor started or ended; the main window lights its entry.
+		/// </summary>
+		public event Action<EditActionType, EActionStatus> ActionStatusChanged;
+
+		/// <summary>
+		/// Which entries can be pressed changed: on selection change, action start and end, and path data change.
+		/// </summary>
+		public event Action<IReadOnlyDictionary<EditActionType, bool>> EntryEnableChanged;
+
 		public abstract EEditorType Type
 		{
 			get;
@@ -54,6 +66,7 @@ namespace MyCAM.Editor
 			m_CurrentAction = null;
 			m_SelectionComponent.Start();
 			m_SelectionComponent.ClearSelection();
+			RaiseEntryEnableChanged();
 		}
 
 		public virtual void EditEnd()
@@ -150,15 +163,112 @@ namespace MyCAM.Editor
 			oneShot?.Invoke();
 		}
 
+		/// <summary>
+		/// A one shot entry on the selected objects: the running action ends first, then the entry runs if the
+		/// selection suits it.
+		/// </summary>
+		protected void RunOneShot( EditActionType actionType, Action<List<string>> oneShot )
+		{
+			EndCurrentAction();
+			if( ValidateEntry( actionType, false, out List<string> selectedIDList ) ) {
+				oneShot?.Invoke( selectedIDList );
+			}
+		}
+
+		/// <summary>
+		/// Check the selection against the entry's rule before entering; shows why when the entry cannot run.
+		/// The running action is left as it is.
+		/// </summary>
+		/// <param name="actionType">The entry pressed.</param>
+		/// <param name="isEmptyAllowed">The action handles an empty selection itself (it asks for a selection).</param>
+		/// <param name="selectedIDList">The selected objects.</param>
+		protected bool ValidateEntry( EditActionType actionType, bool isEmptyAllowed, out List<string> selectedIDList )
+		{
+			selectedIDList = m_SelectionComponent.GetSelectedIDs();
+			if( TryGetEntryRule( actionType, out EPathSelectionMode selectionMode, out Func<string, bool> isSupported )
+				== false || selectionMode == EPathSelectionMode.None ) {
+				return true;
+			}
+
+			// an entry with an unsupported object selected is disabled; pressing it by other means does nothing
+			if( selectedIDList.Any( szID => isSupported( szID ) == false ) ) {
+				ShowEntryHint( EEntryHint.Unsupported );
+				return false;
+			}
+			if( selectedIDList.Count == 0 ) {
+				if( isEmptyAllowed ) {
+					return true;
+				}
+				ShowEntryHint( EEntryHint.SelectFirst );
+				return false;
+			}
+			if( selectionMode == EPathSelectionMode.Single && selectedIDList.Count > 1 ) {
+				ShowEntryHint( EEntryHint.SingleOnly );
+				return false;
+			}
+			return true;
+		}
+
+		/// <summary>
+		/// What an entry accepts; the CAM entries come from <see cref="CAMActionRule"/>.
+		/// </summary>
+		/// <returns>False for an entry without conditions.</returns>
+		protected virtual bool TryGetEntryRule( EditActionType actionType, out EPathSelectionMode selectionMode,
+			out Func<string, bool> isSupported )
+		{
+			if( CAMActionRule.TryGet( actionType, out CAMActionRule rule ) ) {
+				selectionMode = rule.SelectionMode;
+				isSupported = rule.IsSupported;
+				return true;
+			}
+			selectionMode = EPathSelectionMode.None;
+			isSupported = null;
+			return false;
+		}
+
+		/// <summary>
+		/// Tell the user why an entry did not run.
+		/// </summary>
+		protected virtual void ShowEntryHint( EEntryHint hint )
+		{
+		}
+
+		/// <summary>
+		/// Which entries can be pressed now.
+		/// </summary>
+		protected virtual Dictionary<EditActionType, bool> ComputeEntryEnables()
+		{
+			return new Dictionary<EditActionType, bool>();
+		}
+
+		/// <summary>
+		/// Whether every selected object suits the entry; the count is checked when the entry is pressed.
+		/// </summary>
+		protected bool IsEntryEnabled( EditActionType actionType, List<string> selectedIDList )
+		{
+			if( TryGetEntryRule( actionType, out EPathSelectionMode selectionMode, out Func<string, bool> isSupported )
+				== false || selectionMode == EPathSelectionMode.None ) {
+				return true;
+			}
+			return selectedIDList.All( szID => isSupported( szID ) );
+		}
+
+		protected void RaiseEntryEnableChanged()
+		{
+			EntryEnableChanged?.Invoke( ComputeEntryEnables() );
+		}
+
 		protected virtual void OnEditActionStart( IEditorAction action )
 		{
-			// currently for notifying main form
+			ActionStatusChanged?.Invoke( action.ActionType, EActionStatus.Start );
+			RaiseEntryEnableChanged();
 		}
 
 		protected virtual void OnEditActionEnd( IEditorAction action )
 		{
 			action.StartAction -= OnEditActionStart;
 			action.EndAction -= OnEditActionEnd;
+			ActionStatusChanged?.Invoke( action.ActionType, EActionStatus.End );
 
 			// an action started from this callback is already the current one
 			if( m_CurrentAction != action ) {
@@ -168,6 +278,7 @@ namespace MyCAM.Editor
 			if( m_IsNextAction == false ) {
 				RestoreSelectionState();
 			}
+			RaiseEntryEnableChanged();
 		}
 
 		// the shared selection keeps running for an action that uses it; otherwise it stops and the tree is disabled
