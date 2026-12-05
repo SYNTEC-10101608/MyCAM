@@ -223,9 +223,16 @@ namespace MyCAM.Editor
 		{
 		}
 
+		/// <summary>
+		/// Whether a pick that hits only shapes no object owns leaves the selection as it is; such shapes belong to
+		/// the selection of a host action, e.g. path points.
+		/// </summary>
+		protected virtual bool KeepsSelectionOnUnownedPick => false;
+
 		protected void SyncSelectionFromView()
 		{
-			m_SelectedIDSet.Clear();
+			HashSet<string> pickedIDSet = new HashSet<string>();
+			bool hasUnownedShape = false;
 
 			// get the selected ID
 			m_Viewer.GetAISContext().InitSelected();
@@ -236,11 +243,22 @@ namespace MyCAM.Editor
 					// find the corresponding UID
 					string szUID = m_ViewManager.GetUIDByShape( selectedShape );
 					if( !string.IsNullOrEmpty( szUID ) ) {
-						m_SelectedIDSet.Add( szUID );
+						pickedIDSet.Add( szUID );
+					}
+					else {
+						hasUnownedShape = true;
 					}
 				}
 				m_Viewer.GetAISContext().NextSelected();
 			}
+
+			// the pick is for the host action's selection, which handles the same click
+			bool isOtherSelectionPick = hasUnownedShape && pickedIDSet.Count == 0;
+			if( isOtherSelectionPick && KeepsSelectionOnUnownedPick ) {
+				return;
+			}
+			m_SelectedIDSet.Clear();
+			m_SelectedIDSet.UnionWith( pickedIDSet );
 			ValidateSelection( false );
 			SyncSelectionFromSet();
 		}

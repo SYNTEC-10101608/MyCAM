@@ -83,6 +83,7 @@ namespace EditorActionCheck
 			HandshakeCases.Add( caseList, session );
 			PathListCases.Add( caseList, session );
 			PathTargetCases.Add( caseList, session );
+			PointEditCases.Add( caseList, session );
 			return caseList.RunAll();
 		}
 

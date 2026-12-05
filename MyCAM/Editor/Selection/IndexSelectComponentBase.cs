@@ -105,7 +105,8 @@ namespace MyCAM.Editor
 
 		protected override void ViewerMouseClick( MouseEventArgs e )
 		{
-			if( e.Button != MouseButtons.Left ) {
+			// a component ended by an earlier handler of the same click still receives it
+			if( e.Button != MouseButtons.Left || IsRunning == false ) {
 				return;
 			}
 			int? index = GetSelectIndex( out TopoDS_Shape selectedShape );

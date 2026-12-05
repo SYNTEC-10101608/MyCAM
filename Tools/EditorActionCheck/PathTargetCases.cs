@@ -1,7 +1,6 @@
 ﻿using System;
 using System.Collections.Generic;
 using System.Linq;
-using System.Linq.Expressions;
 using System.Reflection;
 using System.Windows.Forms;
 using CommonUI.Controls;
@@ -265,7 +264,7 @@ namespace EditorActionCheck
 				CaseList.Check( action != null && action.ActionType == entry.ActionType,
 					"the entry did not start its action" );
 				ActionDialogBase dialog = GetDialog( driver );
-				EventCounter counter = CountEvents( dialog );
+				DialogEventCounter counter = DialogEventCounter.Listen( dialog );
 				string szSnapshot = Snapshot( pathIDArray );
 
 				// the three fills of a selection change, then longer than the numeric inputs' debounce
@@ -285,7 +284,8 @@ namespace EditorActionCheck
 				driver.CAMEditor.EndCurrentAction();
 				MainWindowDriver.Wait( 100 );
 				CaseList.Check( dialog.IsDisposed, "the dialog was not disposed" );
-				CaseList.Check( HasEventSubscriber( dialog ) == false, "the dialog still has subscribers" );
+				CaseList.Check( DialogEventCounter.HasActionSubscriber( dialog ) == false,
+					"the dialog still has subscribers" );
 				SelectPathComponent selection =
 					Reflect.GetField<SelectPathComponent>( driver.CAMEditor, "m_SelectionComponent" );
 				bool isListening = selection.SelectionChange.GetInvocationList().Any( item => item.Target == action );
@@ -306,7 +306,7 @@ namespace EditorActionCheck
 				driver.SelectPaths( pathIDArray[ 0 ] );
 				GetEntry( EditActionType.SetLead ).Invoke( session );
 				ActionDialogBase dialog = GetDialog( driver );
-				EventCounter counter = CountEvents( dialog );
+				DialogEventCounter counter = DialogEventCounter.Listen( dialog );
 				CheckBox flip = Reflect.GetField<CheckBox>( dialog, "m_chkFlip" );
 				IDisposable outerScope = dialog.BeginFill();
 				IDisposable innerScope = dialog.BeginFill();
@@ -546,56 +546,6 @@ namespace EditorActionCheck
 			return string.Join( ";", partList );
 		}
 
-		// counts every event the dialog raises to its action; closing is not one of them
-		private static EventCounter CountEvents( ActionDialogBase dialog )
-		{
-			EventCounter counter = new EventCounter();
-			MethodInfo increment = typeof( EventCounter ).GetMethod( nameof( EventCounter.Increment ) );
-			foreach( EventInfo eventInfo in GetActionEvents( dialog ) ) {
-				ParameterExpression[] parameterArray = eventInfo.EventHandlerType.GetMethod( "Invoke" )
-					.GetParameters().Select( parameter => Expression.Parameter( parameter.ParameterType ) ).ToArray();
-				Delegate handler = Expression.Lambda( eventInfo.EventHandlerType,
-					Expression.Call( Expression.Constant( counter ), increment ), parameterArray ).Compile();
-				eventInfo.AddEventHandler( dialog, handler );
-			}
-			return counter;
-		}
-
-		// field-like events keep their handlers in a field of the same name
-		private static bool HasEventSubscriber( ActionDialogBase dialog )
-		{
-			foreach( EventInfo eventInfo in GetActionEvents( dialog ) ) {
-				FieldInfo field = dialog.GetType().GetField( eventInfo.Name, PRIVATE_INSTANCE );
-				Delegate handlerList = field?.GetValue( dialog ) as Delegate;
-				bool isActionListening = handlerList != null
-					&& handlerList.GetInvocationList().Any( item => item.Target is IEditorAction );
-				if( isActionListening ) {
-					return true;
-				}
-			}
-			return false;
-		}
-
-		private static IEnumerable<EventInfo> GetActionEvents( ActionDialogBase dialog )
-		{
-			return dialog.GetType().GetEvents( BindingFlags.Instance | BindingFlags.Public
-				| BindingFlags.DeclaredOnly );
-		}
-
-		private sealed class EventCounter
-		{
-			public int Count
-			{
-				get;
-				private set;
-			}
-
-			public void Increment()
-			{
-				Count++;
-			}
-		}
-
 		private sealed class UnsupportedPatternGeomData : StdPatternGeomDataBase
 		{
 			public override PathType PathType => PathType.Circle;
@@ -605,8 +555,6 @@ namespace EditorActionCheck
 				return new UnsupportedPatternGeomData();
 			}
 		}
-
-		private const BindingFlags PRIVATE_INSTANCE = BindingFlags.Instance | BindingFlags.NonPublic;
 
 		// the radial path lies beyond the other test paths, still on the part
 		private const double RADIAL_CENTER_X = 545;

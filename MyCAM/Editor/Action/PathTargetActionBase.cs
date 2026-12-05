@@ -81,6 +81,14 @@ namespace MyCAM.Editor
 		{
 		}
 
+		/// <summary>
+		/// For the bases built on this one: the targets were taken, before <see cref="OnTargetsChanged"/> or
+		/// <see cref="OnTargetsCleared"/>.
+		/// </summary>
+		protected virtual void OnTargetsTaken()
+		{
+		}
+
 		protected override void OnEnd()
 		{
 			m_Selection.SelectionChange -= OnSelectionChange;
@@ -123,6 +131,15 @@ namespace MyCAM.Editor
 		}
 
 		/// <summary>
+		/// Paths that cannot be picked on the canvas but stay selected, e.g. the one whose points are being edited.
+		/// </summary>
+		protected void SetUnpickablePaths( IEnumerable<string> pathIDList )
+		{
+			m_UnpickableIDList = pathIDList?.ToList() ?? new List<string>();
+			ApplyConstraint();
+		}
+
+		/// <summary>
 		/// The value all targets agree on, otherwise the fallback, which only represents them.
 		/// </summary>
 		protected static TValue GetRepresentative<TValue>( IEnumerable<TValue> valueList, TValue fallback )
@@ -136,7 +153,7 @@ namespace MyCAM.Editor
 			// only one constraint can be applied, so a new mode replaces the old constraint
 			m_ConstraintScope?.Dispose();
 			m_ConstraintScope = m_Selection.ApplyConstraint( new SelectionConstraint( m_Rule.IsSupported,
-				m_IsSingleSelect ) );
+				m_IsSingleSelect, m_UnpickableIDList ) );
 		}
 
 		void OnSelectionChange()
@@ -152,6 +169,7 @@ namespace MyCAM.Editor
 			HashSet<string> selectedIDSet = new HashSet<string>( m_Selection.GetSelectedIDs() );
 			m_TargetIDList = m_DataManager.PathIDList.Where( selectedIDSet.Contains ).ToList();
 			IsTargetEdited = false;
+			OnTargetsTaken();
 			if( m_TargetIDList.Count == 0 ) {
 				Dialog?.SetEditEnabled( false,
 					m_LanguageManager.TryGetString( "PleaseSelectPath", PLEASE_SELECT_PATH ) );
@@ -175,6 +193,7 @@ namespace MyCAM.Editor
 		IDisposable m_ConstraintScope;
 		bool m_IsSingleSelect;
 		List<string> m_TargetIDList = new List<string>();
+		List<string> m_UnpickableIDList = new List<string>();
 
 		const string PLEASE_SELECT_PATH = "[操作提醒]請選擇路徑";
 		const string PATH_CANNOT_SELECT = "[操作提醒]選取的路徑不支援此功能";

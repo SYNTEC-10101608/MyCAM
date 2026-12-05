@@ -39,6 +39,7 @@
     <Compile Include="ArchitectureCases.cs" />
     <Compile Include="CaseList.cs" />
     <Compile Include="CheckRunner.cs" />
+    <Compile Include="DialogEventCounter.cs" />
     <Compile Include="EntryEnableCases.cs" />
     <Compile Include="FeasibilityCases.cs" />
     <Compile Include="HandshakeCases.cs" />
@@ -47,6 +48,7 @@
     <Compile Include="MainWindowDriver.cs" />
     <Compile Include="PathListCases.cs" />
     <Compile Include="PathTargetCases.cs" />
+    <Compile Include="PointEditCases.cs" />
     <Compile Include="Program.cs" />
     <Compile Include="Reflect.cs" />
     <Compile Include="SelectionStateCases.cs" />

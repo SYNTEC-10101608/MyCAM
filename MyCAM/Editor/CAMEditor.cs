@@ -604,16 +604,10 @@ namespace MyCAM.Editor
 			if( TryActivate( EditActionType.MicroJoint ) ) {
 				return;
 			}
-			if( !ValidateEntry( EditActionType.MicroJoint, false, out List<string> szPathIDList ) ) {
+			if( !ValidateEntry( EditActionType.MicroJoint, true, out _ ) ) {
 				return;
 			}
-			StartEditAction( EditActionType.MicroJoint, () =>
-			{
-				MicroJointAction action = new MicroJointAction( m_DataManager, m_Viewer, m_TreeView, m_ViewManager,
-					szPathIDList.First(), m_SelectionComponent as SelectPathComponent );
-				action.PropertyChanged += ShowCAMData;
-				return action;
-			} );
+			StartEditAction( EditActionType.MicroJoint, () => new MicroJointAction( m_Context ) );
 		}
 
 		public void SetExtendedGCode()
@@ -638,16 +632,10 @@ namespace MyCAM.Editor
 			if( TryActivate( EditActionType.RCorner ) ) {
 				return;
 			}
-			if( !ValidateEntry( EditActionType.RCorner, true, out List<string> szPathIDList ) ) {
+			if( !ValidateEntry( EditActionType.RCorner, true, out _ ) ) {
 				return;
 			}
-			StartEditAction( EditActionType.RCorner, () =>
-			{
-				RCornerAction action = new RCornerAction( m_DataManager, m_Viewer, m_TreeView, m_ViewManager,
-					szPathIDList.FirstOrDefault(), m_SelectionComponent as SelectPathComponent );
-				action.PropertyChanged += ShowCAMData;
-				return action;
-			} );
+			StartEditAction( EditActionType.RCorner, () => new RCornerAction( m_Context ) );
 		}
 
 		#endregion
@@ -658,15 +646,10 @@ namespace MyCAM.Editor
 			if( TryActivate( EditActionType.SplitPath ) ) {
 				return;
 			}
-			if( !ValidateEntry( EditActionType.SplitPath, true, out List<string> pathIDList ) ) {
+			if( !ValidateEntry( EditActionType.SplitPath, true, out _ ) ) {
 				return;
 			}
-			StartEditAction( EditActionType.SplitPath, () =>
-			{
-				return new SplitPathAction(
-					m_DataManager, m_Viewer, m_TreeView, m_ViewManager,
-					pathIDList.FirstOrDefault(), m_SelectionComponent as SelectPathComponent );
-			} );
+			StartEditAction( EditActionType.SplitPath, () => new SplitPathAction( m_Context ) );
 		}
 
 		// sort API

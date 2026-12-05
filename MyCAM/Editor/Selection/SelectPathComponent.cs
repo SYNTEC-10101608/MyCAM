@@ -269,6 +269,10 @@ namespace MyCAM.Editor
 			get { return !isSingleSelectMode; }
 		}
 
+		// a path made unpickable has its points offered by the action instead, so a pick on them keeps the selection
+		protected override bool KeepsSelectionOnUnownedPick =>
+			m_Constraint != null && m_Constraint.UnpickableIDSet.Count > 0;
+
 		protected override void ViewerMouseUp( MouseEventArgs e )
 		{
 			if( isSingleSelectMode ) {

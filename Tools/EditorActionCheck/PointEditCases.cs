@@ -1,0 +1,334 @@
+﻿using System;
+using System.Collections.Generic;
+using System.Linq;
+using System.Windows.Forms;
+using CommonUI.Controls;
+using MyCAM.Data;
+using MyCAM.Editor;
+using OCC.BRepBuilderAPI;
+using OCC.TopoDS;
+
+namespace EditorActionCheck
+{
+	// Actions editing the points of one selected path.
+	// TEST-6: the points follow the single target, the edited path cannot be picked but stays selected, and the
+	// old point selection is ended when the target changes or is cleared.
+	// TEST-8: filling the dialog raises nothing to the action; a user change raises once.
+	// TEST-3: a point edit is written at once and kept when the action ends.
+	internal static class PointEditCases
+	{
+		public static void Add( CaseList caseList, TestSession session )
+		{
+			foreach( PointEntry pointEntry in CreatePointEntries() ) {
+				caseList.Add( "point edit: the points follow the single target: " + pointEntry.Entry.Name,
+					() => CheckPointsFollowTarget( session, pointEntry ) );
+				caseList.Add( "point edit dialog fill raises nothing, a user change once: " + pointEntry.Entry.Name,
+					() => CheckFill( session, pointEntry ) );
+			}
+			caseList.Add( "micro joint: a pick is written at once and shown without an event",
+				() => CheckMicroJoint( session ) );
+		}
+
+		// TEST-6
+		private static void CheckPointsFollowTarget( TestSession session, PointEntry pointEntry )
+		{
+			MainWindowDriver driver = session.Driver;
+			string[] pathIDArray = CreatePaths( driver );
+			try {
+				driver.SelectPaths( pathIDArray[ 0 ] );
+				pointEntry.Start( session );
+				IEditorAction action = driver.CurrentCAMAction;
+				CaseList.Check( action != null && action.ActionType == pointEntry.Entry.ActionType,
+					"the entry did not start its action" );
+				SelectionComponentBase firstPoints = CheckEditing( driver, action, pathIDArray[ 0 ], "entering" );
+
+				// another path: the old points end, the new path is edited
+				driver.SelectPaths( pathIDArray[ 1 ] );
+				CaseList.Check( firstPoints.IsRunning == false, "the points of the old path still run" );
+				SelectionComponentBase secondPoints = CheckEditing( driver, action, pathIDArray[ 1 ], "another path" );
+				CaseList.Check( IsUnpickable( driver, pathIDArray[ 0 ] ) == false, "the old path stays unpickable" );
+
+				// nothing selected: no points, editing disabled, the action stays
+				driver.SelectPaths();
+				CaseList.Check( driver.CurrentCAMAction == action, "an empty selection ended the action" );
+				CaseList.Check( secondPoints.IsRunning == false, "the points stay without a target" );
+				CaseList.Check( GetPointSelection( action ) == null, "a point selection exists without a target" );
+				CaseList.Check( GetUnpickableIDSet( driver ).Count == 0, "a path stays unpickable without a target" );
+				Control completeButton = Reflect.GetField<Control>( GetDialog( action ), "m_btnComplete" );
+				CaseList.Check( completeButton.Enabled, "Done is disabled without a selection" );
+				CaseList.Check( GetDialogControls( GetDialog( action ) ).Any( control => control != completeButton
+					&& control.Enabled ) == false, "editing is enabled without a selection" );
+
+				// selecting again resumes
+				driver.SelectPaths( pathIDArray[ 0 ] );
+				SelectionComponentBase lastPoints = CheckEditing( driver, action, pathIDArray[ 0 ], "selecting again" );
+
+				// the end releases the points and the constraint
+				driver.CAMEditor.EndCurrentAction();
+				MainWindowDriver.Wait( 100 );
+				CaseList.Check( lastPoints.IsRunning == false, "the points run after the end" );
+				CaseList.Check( GetConstraint( driver ) == null, "the selection constraint stayed after the end" );
+			}
+			finally {
+				RemovePaths( driver, pathIDArray );
+			}
+		}
+
+		// the action edits the points of the path, which stays selected but cannot be picked on the canvas
+		private static SelectionComponentBase CheckEditing( MainWindowDriver driver, IEditorAction action,
+			string szPathID, string szStep )
+		{
+			CaseList.Check( Reflect.Invoke<string>( action, "get_EditingPathID" ) == szPathID,
+				szStep + ": the path is not edited" );
+			SelectionComponentBase points = GetPointSelection( action );
+			CaseList.Check( points != null && points.IsRunning, szStep + ": the points cannot be picked" );
+			CaseList.Check( IsUnpickable( driver, szPathID ), szStep + ": the edited path can be picked" );
+			CaseList.Check( GetUnpickableIDSet( driver ).Count == 1, szStep + ": other paths cannot be picked" );
+			CaseList.Check( driver.GetSelectedPathIDList().SequenceEqual( new[] { szPathID } ),
+				szStep + ": the edited path is not selected" );
+			CaseList.Check( driver.TreeView.SelectedNodes.Cast<TreeNode>().Any( node => (string)node.Tag == szPathID ),
+				szStep + ": the edited path is not selected on the tree" );
+			return points;
+		}
+
+		// TEST-8 and TEST-2 (resources)
+		private static void CheckFill( TestSession session, PointEntry pointEntry )
+		{
+			MainWindowDriver driver = session.Driver;
+			string[] pathIDArray = CreatePaths( driver );
+			try {
+				driver.SelectPaths( pathIDArray[ 0 ] );
+				pointEntry.Start( session );
+				IEditorAction action = driver.CurrentCAMAction;
+				ActionDialogBase dialog = GetDialog( action );
+				DialogEventCounter counter = DialogEventCounter.Listen( dialog );
+				string szSnapshot = Snapshot( pathIDArray );
+
+				// the fills of a selection change, then longer than the numeric inputs' debounce
+				driver.SelectPaths( pathIDArray[ 1 ] );
+				driver.SelectPaths();
+				driver.SelectPaths( pathIDArray[ 0 ] );
+				MainWindowDriver.Wait( DEBOUNCE_WAIT_MS );
+				CaseList.Check( counter.Count == 0, "filling raised " + counter.Count + " events" );
+				CaseList.Check( Snapshot( pathIDArray ) == szSnapshot, "filling changed data" );
+
+				// a user change raises once
+				pointEntry.UserChange( dialog );
+				MainWindowDriver.Wait( DEBOUNCE_WAIT_MS );
+				CaseList.Check( counter.Count == 1, "a user change raised " + counter.Count + " events" );
+
+				// the ended action is released from its dialog and the shared selection
+				driver.CAMEditor.EndCurrentAction();
+				MainWindowDriver.Wait( 100 );
+				CaseList.Check( dialog.IsDisposed, "the dialog was not disposed" );
+				CaseList.Check( DialogEventCounter.HasActionSubscriber( dialog ) == false,
+					"the dialog still has subscribers" );
+				SelectPathComponent selection =
+					Reflect.GetField<SelectPathComponent>( driver.CAMEditor, "m_SelectionComponent" );
+				bool isListening = selection.SelectionChange.GetInvocationList().Any( item => item.Target == action );
+				CaseList.Check( isListening == false, "the ended action still follows the selection" );
+				CaseList.Check( selection.isSingleSelectMode == false, "the selection mode was not restored" );
+			}
+			finally {
+				RemovePaths( driver, pathIDArray );
+			}
+		}
+
+		// TEST-3, TEST-8 (canvas result): a new point adds a micro joint at once; picking it again shows its length
+		// without an event; the length change is written and kept after Done
+		private static void CheckMicroJoint( TestSession session )
+		{
+			MainWindowDriver driver = session.Driver;
+			string[] pathIDArray = CreatePaths( driver );
+			try {
+				driver.SelectPaths( pathIDArray[ 0 ] );
+				ActionEntry.CreateCAMEntries().First( entry => entry.ActionType == EditActionType.MicroJoint )
+					.Invoke( session );
+				IEditorAction action = driver.CurrentCAMAction;
+				ActionDialogBase dialog = GetDialog( action );
+				CraftData craftData = GetCraftData( pathIDArray[ 0 ] );
+				PickPoint( driver, action, pathIDArray[ 0 ], 1 );
+				CaseList.Check( craftData.MicroJointStartIdxMap.ContainsKey( 1 ), "the pick was not written at once" );
+
+				// the length the pick shows is a fill
+				craftData.AddMicroJointStartIdx( 1, 3.5 );
+				DialogEventCounter counter = DialogEventCounter.Listen( dialog );
+				PickPoint( driver, action, pathIDArray[ 0 ], 1 );
+				MainWindowDriver.Wait( DEBOUNCE_WAIT_MS );
+				CaseList.Check( counter.Count == 0, "showing the picked length raised " + counter.Count + " events" );
+				CaseList.Check( Reflect.GetField<NumericUpDown>( dialog, "m_numMicroJointLength" ).Value == 3.5m,
+					"the picked length is not shown" );
+
+				SetUserValue( dialog, "m_numMicroJointLength", 4 );
+				CaseList.Check( craftData.MicroJointStartIdxMap[ 1 ] == 4, "the length change was not written" );
+				Reflect.GetField<ThemedButton>( dialog, "m_btnComplete" ).PerformClick();
+				MainWindowDriver.Wait( 200 );
+				CaseList.Check( driver.CurrentCAMAction == null, "Done did not end the action" );
+				CaseList.Check( craftData.MicroJointStartIdxMap.TryGetValue( 1, out double dLength ) && dLength == 4,
+					"the micro joint was not kept" );
+			}
+			finally {
+				RemovePaths( driver, pathIDArray );
+			}
+		}
+
+		// the point selection reporting a pick, as a click on the vertex does
+		private static void PickPoint( MainWindowDriver driver, IEditorAction action, string szPathID, int nIndex )
+		{
+			ContourGeomData geomData = (ContourGeomData)( (ContourPathObject)driver.DataManager.ObjectMap[ szPathID ] )
+				.GeomData;
+			TopoDS_Shape vertex = new BRepBuilderAPI_MakeVertex( geomData.CADPointList[ nIndex ].Point ).Vertex();
+			IndexSelectComponentBase points = (IndexSelectComponentBase)GetPointSelection( action );
+			points.IndexChanged( nIndex, vertex );
+			MainWindowDriver.Wait( 100 );
+		}
+
+		private static SelectionComponentBase GetPointSelection( IEditorAction action )
+		{
+			return Reflect.Invoke<SelectionComponentBase>( action, "get_PointSelection" );
+		}
+
+		private static object GetConstraint( MainWindowDriver driver )
+		{
+			SelectPathComponent selection =
+				Reflect.GetField<SelectPathComponent>( driver.CAMEditor, "m_SelectionComponent" );
+			return Reflect.GetField<SelectionConstraint>( selection, "m_Constraint" );
+		}
+
+		private static IReadOnlyCollection<string> GetUnpickableIDSet( MainWindowDriver driver )
+		{
+			SelectionConstraint constraint = (SelectionConstraint)GetConstraint( driver );
+			return constraint == null ? new string[ 0 ] : constraint.UnpickableIDSet;
+		}
+
+		private static bool IsUnpickable( MainWindowDriver driver, string szPathID )
+		{
+			return GetUnpickableIDSet( driver ).Contains( szPathID );
+		}
+
+		private static ActionDialogBase GetDialog( IEditorAction action )
+		{
+			ActionDialogBase dialog = Reflect.GetField<ActionDialogBase>( action, "m_Dlg" );
+			CaseList.Check( dialog != null && dialog.Visible, "the action shows no dialog" );
+			return dialog;
+		}
+
+		private static IEnumerable<Control> GetDialogControls( Control parent )
+		{
+			foreach( Control child in parent.Controls ) {
+				yield return child;
+				foreach( Control grandChild in GetDialogControls( child ) ) {
+					yield return grandChild;
+				}
+			}
+		}
+
+		// the user typing a value: the input raises its change after the debounce
+		private static void SetUserValue( ActionDialogBase dialog, string szName, double dValue )
+		{
+			Reflect.GetField<NumericUpDown>( dialog, szName ).Value = (decimal)dValue;
+			MainWindowDriver.Wait( DEBOUNCE_WAIT_MS );
+		}
+
+		// the user clicking a button, also one disabled for the current target
+		private static void ClickButton( ActionDialogBase dialog, string szName )
+		{
+			Reflect.Invoke( dialog, szName + "_Click", null, EventArgs.Empty );
+		}
+
+		private static CraftData GetCraftData( string szPathID )
+		{
+			CaseList.Check( DataGettingHelper.GetCraftDataByID( szPathID, out CraftData craftData ),
+				szPathID + " has no craft data" );
+			return craftData;
+		}
+
+		// two closed paths the case may change freely
+		private static string[] CreatePaths( MainWindowDriver driver )
+		{
+			driver.ResetCAM();
+			string[] pathIDArray = {
+				TestPathFactory.AddDisposablePath( driver.DataManager ),
+				TestPathFactory.AddDisposablePath( driver.DataManager, 1 )
+			};
+			MainWindowDriver.Wait( 100 );
+			return pathIDArray;
+		}
+
+		private static void RemovePaths( MainWindowDriver driver, string[] pathIDArray )
+		{
+			driver.ResetCAM();
+			driver.SelectPaths( pathIDArray.Where( driver.DataManager.PathIDList.Contains ).ToArray() );
+			driver.CAMEditor.RemovePath();
+			driver.ResetCAM();
+		}
+
+		// the data the point edit actions write, to tell whether any of it changed
+		private static string Snapshot( IEnumerable<string> pathIDList )
+		{
+			List<string> partList = new List<string>();
+			foreach( string szPathID in pathIDList ) {
+				CraftData craftData = GetCraftData( szPathID );
+				partList.Add( string.Join( ",", szPathID,
+					string.Join( " ", craftData.MicroJointStartIdxMap.Select( pair => pair.Key + ":" + pair.Value ) ),
+					craftData.RCornerMap.Count ) );
+			}
+			return string.Join( ";", partList );
+		}
+
+		private static List<PointEntry> CreatePointEntries()
+		{
+			Dictionary<EditActionType, ActionEntry> entryMap =
+				ActionEntry.CreateCAMEntries().ToDictionary( entry => entry.ActionType );
+			return new List<PointEntry>
+			{
+				new PointEntry( entryMap[ EditActionType.MicroJoint ], null,
+					dialog => SetUserValue( dialog, "m_numMicroJointLength", 3 ) ),
+				new PointEntry( entryMap[ EditActionType.RCorner ], null,
+					dialog => ClickButton( dialog, "m_btnDelete" ) ),
+				new PointEntry( entryMap[ EditActionType.SplitPath ], null,
+					dialog => ClickButton( dialog, "m_btnSplit" ) )
+			};
+		}
+
+		// longer than the debounce of the numeric inputs
+		private const int DEBOUNCE_WAIT_MS = 400;
+
+		// a point edit entry, how to reach its point mode and one user change in its dialog
+		private sealed class PointEntry
+		{
+			public PointEntry( ActionEntry entry, Action<IEditorAction> enterPointMode,
+				Action<ActionDialogBase> userChange )
+			{
+				Entry = entry;
+				m_EnterPointMode = enterPointMode;
+				UserChange = userChange;
+			}
+
+			public ActionEntry Entry
+			{
+				get;
+			}
+
+			public Action<ActionDialogBase> UserChange
+			{
+				get;
+			}
+
+			/// <summary>
+			/// Press the entry and switch the action to its point mode.
+			/// </summary>
+			public void Start( TestSession session )
+			{
+				Entry.Invoke( session );
+				IEditorAction action = session.Driver.CurrentCAMAction;
+				if( m_EnterPointMode != null && action != null ) {
+					m_EnterPointMode( action );
+					MainWindowDriver.Wait( 100 );
+				}
+			}
+
+			private readonly Action<IEditorAction> m_EnterPointMode;
+		}
+	}
+}

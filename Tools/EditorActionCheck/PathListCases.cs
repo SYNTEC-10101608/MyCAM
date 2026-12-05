@@ -298,9 +298,9 @@ namespace EditorActionCheck
 			EditActionBase action = (EditActionBase)driver.CurrentCAMAction;
 			foreach( int nIndex in new[] { ( nStartIndex + 1 ) % nPointCount, ( nStartIndex + 3 ) % nPointCount } ) {
 				gp_Pnt point = path.GeomData.CADPointList[ nIndex ].Point;
-				Reflect.Invoke( action, "OnPointIndexChanged", nIndex, new BRepBuilderAPI_MakeVertex( point ).Vertex() );
+				Reflect.Invoke( action, "OnPointSelected", nIndex, new BRepBuilderAPI_MakeVertex( point ).Vertex() );
 			}
-			Reflect.Invoke( action, "OnSplit" );
+			Reflect.Invoke( action, "OnSplitRequested" );
 			MainWindowDriver.Wait( 100 );
 
 			CheckSingle( changeList, "split" );
@@ -321,12 +321,11 @@ namespace EditorActionCheck
 				"the segments are not where the path was" );
 			CheckViewMatchesData( driver );
 
-			// AUTO-24118: the old split action drops the path it edits from the selection, so nothing passes on yet
-			if( action.IsLegacy == false ) {
-				CheckSelection( driver, new[] { successorIDList[ 0 ] }, "split" );
-				CaseList.Check( Reflect.GetField<string>( action, "m_szPathID" ) == successorIDList[ 0 ],
-					"split does not go on with the start segment" );
-			}
+			CheckSelection( driver, new[] { successorIDList[ 0 ] }, "split" );
+			CaseList.Check( Reflect.Invoke<string>( action, "get_EditingPathID" ) == successorIDList[ 0 ],
+				"split does not go on with the start segment" );
+			CaseList.Check( Reflect.Invoke<object>( action, "get_PointSelection" ) != null,
+				"the points of the start segment cannot be picked to split again" );
 			StopListening( driver, changeList );
 
 			driver.CAMEditor.EndCurrentAction();

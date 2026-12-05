@@ -391,6 +391,7 @@
     <Compile Include="Editor\Action\CAM\ToolVectorAction.cs" />
     <Compile Include="Editor\Action\EditActionBase.cs" />
     <Compile Include="Editor\Action\PathTargetActionBase.cs" />
+    <Compile Include="Editor\Action\PointEditActionBase.cs" />
     <Compile Include="Editor\Action\IEditorAction.cs" />
     <Compile Include="Editor\Action\IViewerInputReceiver.cs" />
     <Compile Include="Editor\Action\ViewerInputHook.cs" />
