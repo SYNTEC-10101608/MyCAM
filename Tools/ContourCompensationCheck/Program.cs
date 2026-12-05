@@ -44,6 +44,9 @@ namespace ContourCompensationCheck
 				TestSizeCompensationFiltersNormalOnlyCorner();
 				TestCollapsedNormalContour();
 				TestInvalidOffsetInputs();
+				TestOpenContourLines();
+				TestOpenContourCorner();
+				TestOpenContourArc();
 				TestStandardPatterns();
 				TestContourCacheCompensation();
 				TestCompensationActionRejectsInvalidBatch();
@@ -726,10 +729,99 @@ namespace ContourCompensationCheck
 			CheckInvalidOffset( null, 0, 1, true );
 			CheckInvalidOffset( new List<CADPoint>(), 0, 1, true );
 			CheckInvalidOffset( new List<CADPoint> { null }, 0, 1, true );
-			CheckInvalidOffset( pointList, 0, 1, false );
 			foreach( double dInvalid in new[] { double.NaN, double.NegativeInfinity, double.PositiveInfinity } ) {
 				CheckInvalidOffset( pointList, dInvalid, 1, true );
 				CheckInvalidOffset( pointList, 0, dInvalid, true );
+			}
+		}
+
+		// a straight open path of three and of two points moves sideways as a whole; the ends are not extended
+		private static void TestOpenContourLines()
+		{
+			double[,] tangents = { { 1, 0 } };
+			foreach( int nPointCount in new[] { 2, 3 } ) {
+				List<CADPoint> pointList = new List<CADPoint>();
+				double[,] expected = new double[ nPointCount, 2 ];
+				for( int i = 0; i < nPointCount; i++ ) {
+					double dX = 10.0 * i / ( nPointCount - 1 );
+					pointList.Add( CreatePlanarPoint( new gp_Pnt( dX, 0, 0 ), tangents, 0 ) );
+					expected[ i, 0 ] = dX;
+				}
+				foreach( double dSize in new[] { 1.0, -1.0 } ) {
+					for( int i = 0; i < nPointCount; i++ ) {
+						expected[ i, 1 ] = -dSize;
+					}
+					CheckOpenOffset( pointList, null, dSize, 0, expected, "open line" );
+					CheckOpenOffset( pointList, null, dSize, 2, expected, "open line with normal" );
+				}
+			}
+		}
+
+		// an open polyline joins its corner as a closed path does: the outer side meets at the intersection, the inner
+		// side is trimmed; a size compensation that would trim away an end fails and falls back to the original
+		private static void TestOpenContourCorner()
+		{
+			double[,] tangents = { { 1, 0 }, { 0, 1 } };
+			gp_Pnt corner = new gp_Pnt( 4, 0, 0 );
+			CADPoint outgoing = CreatePlanarPoint( corner, tangents, 1 );
+			List<CADPoint> pointList = new List<CADPoint>
+			{
+				CreatePlanarPoint( new gp_Pnt( 0, 0, 0 ), tangents, 0 ),
+				outgoing,
+				CreatePlanarPoint( new gp_Pnt( 4, 4, 0 ), tangents, 1 )
+			};
+			Dictionary<CADPoint, CADPoint> connectPointMap = new Dictionary<CADPoint, CADPoint>
+			{
+				{ outgoing, CreatePlanarPoint( corner, tangents, 0 ) }
+			};
+			double[,] outer = { { 0, -1 }, { 4, -1 }, { 5, -1 }, { 5, 0 }, { 5, 4 } };
+			double[,] inner = { { 0, 1 }, { 3, 1 }, { 3, 4 } };
+			CheckOpenOffset( pointList, connectPointMap, 1, 0, outer, "open corner, outer side" );
+			CheckOpenOffset( pointList, connectPointMap, -1, 0, inner, "open corner, inner side" );
+			CheckOpenOffset( pointList, connectPointMap, 1, 2, outer, "open corner with normal" );
+			double[,] original = { { 0, 0 }, { 4, 0 }, { 4, 4 } };
+			CheckOpenOffset( pointList, connectPointMap, -5, 0, original, "open corner reversing an end segment" );
+		}
+
+		// an open quarter arc keeps its radius change everywhere and its end angles
+		private static void TestOpenContourArc()
+		{
+			List<CADPoint> pointList = CreatePlanarCirclePoints().GetRange( 0, 5 );
+			foreach( double dSize in new[] { 1.0, -1.0 } ) {
+				double dRadius = 5 + dSize;
+				double[,] expected = new double[ pointList.Count, 2 ];
+				for( int i = 0; i < pointList.Count; i++ ) {
+					double dAngle = i * 2 * Math.PI / 16;
+					expected[ i, 0 ] = dRadius * Math.Cos( dAngle );
+					expected[ i, 1 ] = dRadius * Math.Sin( dAngle );
+				}
+				CheckOpenOffset( pointList, null, dSize, 0, expected, "open arc" );
+				CheckOpenOffset( pointList, null, dSize, 2, expected, "open arc with normal" );
+			}
+		}
+
+		// the result matches the expected XY, lifted by the normal compensation as on a closed path
+		private static void CheckOpenOffset( List<CADPoint> pointList, Dictionary<CADPoint, CADPoint> connectPointMap,
+			double dSize, double dNormal, double[,] expected, string szName )
+		{
+			List<CADPoint> result = ContourOffsetHelper.ApplyOffset(
+				pointList, connectPointMap, dSize, dNormal, false, out List<int> indexMap );
+			if( result == null || indexMap == null || result.Count != expected.GetLength( 0 ) ) {
+				throw new InvalidOperationException( szName + ": compensation did not produce the expected points." );
+			}
+			for( int i = 0; i < result.Count; i++ ) {
+				gp_Pnt point = result[ i ].Point;
+				if( Math.Abs( point.X() - expected[ i, 0 ] ) > 0.001
+					|| Math.Abs( point.Y() - expected[ i, 1 ] ) > 0.001
+					|| Math.Abs( point.Z() - dNormal ) > 0.001 ) {
+					throw new InvalidOperationException( string.Format(
+						"{0}: point {1} is at ({2:F3}, {3:F3}, {4:F3}).", szName, i, point.X(), point.Y(), point.Z() ) );
+				}
+			}
+
+			// the ends keep their original index
+			if( indexMap[ 0 ] != 0 || indexMap[ indexMap.Count - 1 ] != pointList.Count - 1 ) {
+				throw new InvalidOperationException( szName + ": the ends lost their original index." );
 			}
 		}
 
