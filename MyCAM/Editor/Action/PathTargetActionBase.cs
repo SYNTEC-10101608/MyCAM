@@ -155,10 +155,22 @@ namespace MyCAM.Editor
 
 		void ApplyConstraint()
 		{
+			// applying goes over every path on the canvas, so an unchanged constraint is kept
+			bool isUnchanged = m_ConstraintScope != null && m_AppliedConstraint != null
+				&& m_AppliedConstraint.IsSingleSelect == m_IsSingleSelect
+				&& m_AppliedUnpickableIDSet.SetEquals( m_UnpickableIDList )
+				&& Equals( m_AppliedHostShape, m_IsHostShape );
+			if( isUnchanged ) {
+				return;
+			}
+
 			// only one constraint can be applied, so a new mode replaces the old constraint
 			m_ConstraintScope?.Dispose();
-			m_ConstraintScope = m_Selection.ApplyConstraint( new SelectionConstraint( m_Rule.IsSupported,
-				m_IsSingleSelect, m_UnpickableIDList, m_IsHostShape ) );
+			m_AppliedConstraint = new SelectionConstraint( m_Rule.IsSupported, m_IsSingleSelect, m_UnpickableIDList,
+				m_IsHostShape );
+			m_AppliedHostShape = m_IsHostShape;
+			m_AppliedUnpickableIDSet = new HashSet<string>( m_UnpickableIDList );
+			m_ConstraintScope = m_Selection.ApplyConstraint( m_AppliedConstraint );
 		}
 
 		void OnSelectionChange()
@@ -196,6 +208,9 @@ namespace MyCAM.Editor
 		readonly SelectPathComponent m_Selection;
 		CAMActionRule m_Rule;
 		IDisposable m_ConstraintScope;
+		SelectionConstraint m_AppliedConstraint;
+		Func<TopoDS_Shape, bool> m_AppliedHostShape;
+		HashSet<string> m_AppliedUnpickableIDSet = new HashSet<string>();
 		bool m_IsSingleSelect;
 		List<string> m_TargetIDList = new List<string>();
 		List<string> m_UnpickableIDList = new List<string>();
