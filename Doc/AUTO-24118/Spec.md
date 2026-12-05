@@ -270,7 +270,7 @@ ActionDialogBase         dialog 行為基底，疊在 FormBase → DialogBase �
 
 1. **單一事件**：`DataManager.PathListChanged( PathListChange )` 取代 `PathAdded`、`PathRemoved`；`PathListChange` 含 `Added`、`Removed`、`Replacement`（被移除的路徑 → 取代者，一對多，依清單順序）、`IsReordered`、`IsReset`。`DataManager` 每個改變路徑清單的公開方法都經由它通知，沒有安靜版：刪除 `AddPath` 的 `shouldTriggerEvent`、`shouldNotify` 參數，`AddPartAndPathsSilently` 改名為 `AddPartAndPaths` 並照常通知（DEC-43）。`SPEC-42`
 2. **異動範圍與組合操作**：
-   1. `BeginPathListChange()` 回傳 `IDisposable`，範圍內的異動累積，最外層結束時只發一次合併後的淨變化；範圍可巢狀；先新增後移除同一路徑互相抵銷，取代關係串接（甲 → 乙、乙 → 丙合併為甲 → 丙，甲 → 乙、乙 → 甲抵銷），淨變化為空時不發事件；範圍因例外結束時，照常回報已發生的淨變化。範圍外的單一操作自成一個範圍。
+   1. `BeginPathListChange()` 回傳 `IDisposable`，只包住一次操作的程式呼叫（如按一次「建立飛切」、完成一次分割），不跨使用者操作，與 Action 或 dialog 的生命週期無關；範圍內的異動累積，最外層結束時只發一次合併後的淨變化；範圍可巢狀；先新增後移除同一路徑互相抵銷，取代關係串接（甲 → 乙、乙 → 丙合併為甲 → 丙，甲 → 乙、乙 → 甲抵銷），淨變化為空時不發事件；範圍因例外結束時，照常回報已發生的淨變化。範圍外的單一操作自成一個範圍。
    2. 取代關係只由 `DataManager` 的組合操作記錄：`AddFlyCutGroup`（成員 → 群組）、`RemovePath( 群組 )`（群組 → 成員）、新增 `ReplacePath( 原路徑, 分段幾何 )`（原路徑 → 分段；分段在路徑清單中的順序沿用現況，取代關係另由呼叫端指定含原起點的分段為接續第一順位；取代 `SplitPathAction.ReplacePath`）。`Replacement` 的取代者依接續順序排列，與路徑清單順序分開。
    3. 重排只經由 `SetSortedPathIDList` 與新增的 `MovePath( 路徑, 位置 )`；`PathInsert`、`PathRemoveAt` 改為私有。
    4. 呼叫端不得代發事件：刪除 `FlyCutAction` 外部呼叫 `PathAdded` 的寫法；飛切的解除、重建、失敗回滾與多條刪除各包在一個範圍內。
