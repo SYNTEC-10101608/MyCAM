@@ -30,6 +30,8 @@
     4. 所有 Action 以 `MyApp.MainForm` 作為 dialog 與檔案對話框的 owner。
 12. **第二層功能條殘留**：`StartupForm` 的 `m_tsbManualTransPlane_Click` 等 5 個處理函式已無控制項連接，`CADEditor.ApplyManualTransform` 只被這些函式呼叫；`EUIStatus` 已無第二、三層狀態。
 13. **其他**：`CalibrationREFAction` 沒有任何入口；手動排序與自動排序仍是兩個 Action。
+14. **程式回填會觸發參數事件**：只有數值框有 `SilentSetValue`；勾選框、下拉、單選鈕沒有共用的靜默機制，只有 `LockMSAxisDlg`、`AxisTransformDlg` 自訂旗標。`TraverseDlg`、`StartPointDlg`、`PatternSettingDlg` 等約 15 個 dialog 以 `.Value =`、`.Checked =`、`.SelectedIndex =` 回填時會發出事件；數值框以 `.Value =` 設定也會在防抖延遲後發出。現況因「確認才生效」而被掩蓋，改為隨改隨生效後會把回填值寫入資料（DEC-40）。
+15. **Action 行為沒有自動測試**：Editor 層沒有自動測試，Action 的結束、插斷、入口與選取規則只能人工驗證（DEC-38）。
 
 ### 1.3 功能與 Action 對照
 
@@ -127,6 +129,12 @@
    2. `EditDialogBase<T>`：早期參數編程功能的機制，以 `Preview(T)`、`Confirm(T)`、`Reset(T)` 回傳整組參數並在確認時自己關閉；8 個 dialog 的型別參數只是 `<object>`，實際走自訂事件。
    3. 另有新增路徑、三點校正的 dialog 直接繼承 `DialogBase`，沒有關閉語意。
 5. **重複程式**：dialog 開關與防重入（25 個 Action）、換路徑（8 個）、封鎖清單（9 個）、路徑點選取（7 個）、取消還原（7 個）、tree 禁用（12 個）等行為相同的程式碼分散各處，整合清單見 `Spec.md` 第 2.9 節。
+6. **共用按鈕文字**：`ui-style.md` 規定確定、取消、重設、預覽、關閉以 `ThemedButton.CommonText` 指定、集中在 `CommonUI` 語系檔；`CommonButtonText` 沒有「完成」（DEC-41）。
+
+### 1.8 測試工具現況
+
+1. **`ContourCompensationCheck`**：22 個案例中 21 個測補償演算法、序列化相容、標準圖元、`ContourCache` 與 NC 輸出；`TestCompensationActionRejectsInvalidBatch` 以舊建構子 `( DataManager, List<string> )` 反射建立 `PathCompensationAction` 並呼叫 `IsGeomConstraintExceedsLimit`，基底重整後會失敗（DEC-39）。
+2. **UICheck**：`CheckStatic.ps1` 以基底名稱 `DialogBase|FormBase|EditDialogBase<.+>` 判定 dialog；`LayoutRunner` 的略過清單只有 `FormBase`；改用 `ActionDialogBase` 後兩者會誤報（DEC-39）。
 
 ## 2. 目標
 
@@ -147,6 +155,8 @@
 5. Action、Dialog 基底與建構的重整，以及行為相同的重複程式整合（DEC-25～DEC-27）。
 6. 尺寸補償的非封閉支援，含 `ContourOffsetHelper` 演算法（DEC-13）。
 7. 以單一 MR 完成（DEC-6）。
+8. dialog 程式回填的事件阻擋與回填時機（DEC-40），以及「完成」共用按鈕文字（DEC-41）。
+9. Action 行為的長期性自動測試工具，與現有測試工具的配合異動（DEC-38、DEC-39）。
 
 ### 3.2 範圍外
 
@@ -220,3 +230,13 @@
 2. Action 與 dialog 一律以事件交握：dialog 只回報事件，流程由 Action 決定（DEC-23）；保留 dialog 置中顯示（DEC-24）。
 3. 選取元件與使用者功能 Action 分開：選取從執行中的 Action 變成由 Editor 或宿主 Action 啟停的基底元件，屬架構認知的重大異動，須在議題文件與規範中特別說明（DEC-26、DEC-28）。
 4. 行為完全相同的重複程式碼整合到單一位置（DEC-27）。
+
+### Dialog 程式回填 `REQ-12`
+
+1. 程式回填 dialog 控制項不發出參數事件，只有使用者修改才發出；阻擋由 dialog 基底統一提供，控制項已有的靜默設定照用（DEC-40）。
+2. 程式只在初始化、dialog 編輯的連動、畫布操作的結果三種時機回填可編輯控制項（DEC-40）。
+
+### Action 行為的自動測試 `REQ-13`
+
+1. Action 的結束方式、資料生效、入口使能、選取、tree 與回填規則有可重複執行的自動測試，修改 Editor 時執行（DEC-38）。
+2. 現有測試工具配合本議題的介面異動，保留原有的檢查範圍（DEC-39）。

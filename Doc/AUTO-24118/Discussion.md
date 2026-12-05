@@ -39,6 +39,10 @@
 | DEC-35 | 無明確結束點的 dialog 提供「完成」按鈕，行為與關閉視窗相同 |
 | DEC-36 | 多選寫入分整組覆寫、增量、逐欄位、操作型四類；孔姿態維持逐欄位；後續依此歸類 |
 | DEC-37 | 後續階段發現現況盤點有誤或新補充，一律停下提出討論，最終結果記錄於文件 |
+| DEC-38 | 新增長期性自動測試工具 `EditorActionCheck` 驗證 Action 行為，檢查表加一列 |
+| DEC-39 | `ContourCompensationCheck` 保留，碰到 Action 的案例移到新工具；UICheck 改認 `ActionDialogBase` |
+| DEC-40 | dialog 程式回填雙層保護（回填範圍＋控制項靜默設定），回填時機只有三種 |
+| DEC-41 | 「完成」按鈕列為共用按鈕文字 |
 
 ## DEC-1 分割路徑的操作規格
 
@@ -193,3 +197,25 @@ AI 盤點一版合併規格，其中多選移動、置底、旗標插入按鈕�
 ## DEC-37 盤點異動的處理
 
 人觀察到每一輪盤點都可能發現先前講錯或有新的補充。**後續任何階段（含規劃、施工、測試、review）發現現況盤點有異動，對本議題都屬於重點：停下來提出討論，並把最終結果記錄在文件上。**此要求寫入 `README.md` 交接，確保換 session 後仍會遵守。
+
+## DEC-38 Action 行為的測試方式
+
+測試規劃時 AI 盤點：本議題約 30 個 Action 的結束方式、資料生效、入口使能、選取、tree、多選寫入與回填要驗證，組合上百種，專案沒有 Editor 層的自動測試，人工測試表無法回歸。**照 AI 建議：新增長期性自動測試工具 `Tools/EditorActionCheck`，在隱藏桌面建立主視窗、以程式放入各類路徑並驅動入口、選取與 dialog，檢查 Action、dialog、tree、選取、入口使能與資料；需要真實滑鼠或目視的操作留人工測試表。`coding/testing.md` 檢查表加一列「修改 `MyCAM/Editor/**` 時執行」。**可行性（路徑能否脫離零件建立、隱藏桌面中的選取 API）在施工第一步驗證，不可行時停下回報，改以靜態檢查加人工測試。
+
+## DEC-39 現有測試工具的配合異動
+
+盤點補充（DEC-37）：`ContourCompensationCheck` 的 `TestCompensationActionRejectsInvalidBatch` 以舊建構子反射建立 `PathCompensationAction`；UICheck 的 `CheckStatic.ps1` 以 `DialogBase|FormBase|EditDialogBase<.+>` 判定 dialog，`LayoutRunner` 只略過 `FormBase`。施工後兩者會失敗。人提議若 `ContourCompensationCheck` 與新測試內容一致就整合刪除；查證後 22 個案例中 21 個測補償演算法、序列化相容、標準圖元、`ContourCache` 與 NC 輸出，與 Action 無關。**照 AI 建議：`ContourCompensationCheck` 保留，碰到 Action 的案例移到 `EditorActionCheck`，原工具新增非封閉尺寸補償的演算法測試；UICheck 改認 `ActionDialogBase` 並略過它本身。**
+
+## DEC-40 dialog 程式回填不觸發事件
+
+人提出：dialog 控制項的值分使用者觸發與程式回填，程式回填不應發出參數改變事件。盤點補充（DEC-37）：只有數值框有 `SilentSetValue`；勾選框、下拉、單選鈕沒有共用機制，只有 `LockMSAxisDlg`、`AxisTransformDlg` 自訂旗標；`TraverseDlg`、`StartPointDlg`、`PatternSettingDlg` 等約 15 個 dialog 回填會觸發事件。SPEC-31 改為事件即寫入、多選整組覆寫後，換選取的回填會把代表值寫入所有選中路徑，因此必須處理。
+
+人提議兩種都做。**最終決策：**
+
+1. **雙層保護：`ActionDialogBase` 提供回填範圍，範圍內所有控制項（含數值框，不設特例）的事件都不往 Action 發；控制項已有的靜默設定照用。數值框的事件是防抖延遲發出，範圍結束後才觸發，所以數值框兩層都必須用。本議題只改 dialog，不改 `CommonUI` 控制項；日後新增的控制項需要時自行提供靜默設定。**
+2. **回填時機只有三種：初始化（Action 進入、選取改變含變空）、dialog 編輯的連動（如飛邊姿態改主從軸後回填 A、B）、畫布操作的結果（如軸向轉換拖曳操縱器、三點校正點選、微連拖曳）。**人原列前兩種，第三種為 AI 盤點補充。只顯示結果的欄位不在此規則內。
+3. 日後的 undo 可視為以備份參數做一次初始化回填再寫入資料，規範只註記不展開。
+
+## DEC-41 「完成」按鈕的共用文字
+
+盤點補充（DEC-37）：`ui-style.md` 規定共用按鈕文字以 `ThemedButton.CommonText` 指定並集中在 `CommonUI` 語系檔，`Spec.md` 原寫成各 dialog 各自新增「完成」字串，與規範衝突。**照 AI 建議：`CommonButtonText` 新增「完成」，按鈕為 `Primary`，`ui-style.md` 的共用文字清單加入「完成」。**不沿用「確定」，因為「確定」常帶有「套用」的意味，與「結束且保留最後狀態」不符。

@@ -35,7 +35,7 @@
 ### 1.3 選取
 
 1. 路徑在 tree 與畫布的選取，任何 Action 執行中都可操作（第 1.5 節的封鎖除外）；只有在 part 上選特徵或操作操縱器的 Action 禁用 tree：特徵點、兩點連線、建特徵點、三點轉換、工件對齊、量測、新增路徑的選面與選線步驟、三點校正的點選中、軸向轉換（DEC-5）。
-2. 選取改變時，以選中路徑為對象的 Action 改以新選取為對象，dialog 重新顯示代表值（第 1.4 節）。
+2. 選取改變時，以選中路徑為對象的 Action 改以新選取為對象，dialog 重新顯示代表值（第 1.4 節）；重新顯示只改畫面，不改變任何路徑的資料，使用者修改參數後才寫入（DEC-40）。
 3. 選取變成空集合時（在畫布點空白處或在 tree 取消選取），所有以選中路徑為對象的 Action 一律同一套規則，無例外（DEC-22）：
    1. Action 不結束，dialog 的參數停用並提示「請選擇路徑」；路徑點 Action 收起路徑點，不再編輯原路徑。
    2. 不保留原對象、不切換為其他類型（例如 G 碼不退回「路徑頭」、孔姿態不另等待挑選）。
@@ -172,7 +172,17 @@ ActionDialogBase         dialog 行為基底，疊在 FormBase → DialogBase �
 1. **事件交握**：dialog → Action 只發事件，事件參數用各 dialog 自己的型別（如 `ParamChanged( LeadParam )`、`ModeChanged`、`ApplyRequested`、`CompleteRequested`、`CloseRequested`）；Action → dialog 只呼叫方法（設定參數、停用編輯並提示、`CloseByAction()`）。dialog 不改資料、不自己關閉、不知道結束點（DEC-23）。`SPEC-12`
 2. **`ActionDialogBase`**：取代 `EditDialogBase<T>`，繼承 `FormBase`；使用者關閉（標題列 X 或「關閉」按鈕）時取消關閉並發出 `CloseRequested`，`CloseByAction()` 關閉時不發事件；提供 `SetEditEnabled( bool, string hint )` 統一「停用編輯並提示」。刪除 `EditDialogBase<T>` 與其 `Preview`、`Confirm`、`Cancel`、`Reset`、`m_ConfirmCheck`。`SPEC-13`
 3. **置中顯示**：保留 `DialogBase` 首次載入置中與 `FormBase.Show` 每次顯示置中（DEC-24）；新增路徑、三點校正的 dialog 由直接繼承 `DialogBase` 改為繼承 `ActionDialogBase`，軸向轉換、路徑排序的 dialog 由 `FormBase` 改為 `ActionDialogBase`。`SPEC-14`
-4. **按鈕**：無明確結束點的 dialog 刪除「確認」「取消」，新增「完成」，按下發出 `CloseRequested`，與關閉視窗相同（DEC-35）；有明確結束點的 dialog 以「完成」發出 `CompleteRequested`（DEC-9）。**需人工確認**：UI 操作規格變更。`SPEC-15`
+4. **按鈕**：無明確結束點的 dialog 刪除「確認」「取消」，新增「完成」，按下發出 `CloseRequested`，與關閉視窗相同（DEC-35）；有明確結束點的 dialog 以「完成」發出 `CompleteRequested`（DEC-9）。「完成」為共用按鈕文字：`CommonButtonText` 新增此值，字串放 `CommonUI` 語系檔，按鈕種類為 `Primary`（DEC-41）。**需人工確認**：UI 操作規格變更；`CommonUI` 共用列舉新增值（重點對象清單第 3 類）。`SPEC-15`
+5. **程式回填**（DEC-40）：
+   1. **回填範圍**：`ActionDialogBase` 提供回填範圍（如 `using( BeginFill() )`），範圍內 dialog 的所有控制項事件處理都不發出往 Action 的事件，數值框不例外；範圍可巢狀，最外層結束才恢復。
+   2. **控制項的靜默設定照用**：範圍內數值框一律以 `SilentSetValue` 設定，因為數值框的事件在防抖延遲後才發出，只靠範圍擋不住；其他控制項沒有靜默設定，由範圍保護。本議題不改 `CommonUI` 控制項。
+   3. **時機只有三種**：dialog 只在下列時機回填可編輯控制項，皆由 Action 呼叫 dialog 的方法並經過回填範圍：
+      1. 初始化：Action 進入、選取改變（含選取變空時填代表值並停用編輯）。
+      2. dialog 編輯的連動：使用者修改參數後，Action 計算的連動值（如飛邊姿態改主從軸後回填 A、B）。
+      3. 畫布操作的結果：使用者在畫布上操作後，Action 計算的結果（如軸向轉換拖曳操縱器、三點校正點選、微連拖曳）。
+   4. **範圍外**：只顯示結果、不發出參數事件的欄位（量測結果、分割段數、狀態文字、補償總量）不受此規則限制。
+   5. **取代自訂旗標**：`LockMSAxisDlg`、`AxisTransformDlg` 自訂的回填旗標改用回填範圍。
+   `SPEC-40`
 
 ### 2.5 選取元件與輸入
 
@@ -238,8 +248,17 @@ ActionDialogBase         dialog 行為基底，疊在 FormBase → DialogBase �
 
 ### 2.12 規範
 
-1. **Action 架構規範**：新增 `.github/coding/editor-action.md`，只寫不易從程式碼看出的原則：基底分類依操作對象與組合部件的分工、**選取是由 Editor 或宿主 Action 啟停的元件而不是 Action（獨立一節說明這項認知異動）**、Action 結束方式與插斷、明確結束點與資料生效、dialog 事件交握、共用選取由 Editor 擁有與 `SelectionConstraint` 的還原責任、入口條件單一來源與入口的兩種表現、可禁用 tree 的條件、空選取與清單異動時的選取規則、多選寫入的四種類別與歸類原則，以及**飛邊姿態與孔姿態互斥的特例**（獨立一節標明為特例與其原因）；在規範表加一列 `MyCAM/Editor/**`（DEC-7）。**需人工確認**：新增規範（重點對象清單第 1 類）。`SPEC-36`
-2. **UI 風格規範**：`ui-style.md` 第 3 節第 2 項的行為基底由 `FormBase`、`EditDialogBase<T>` 改為 `FormBase`、`ActionDialogBase`。**需人工確認**：異動現有規範（重點對象清單第 1 類）。`SPEC-37`
+1. **Action 架構規範**：新增 `.github/coding/editor-action.md`，只寫不易從程式碼看出的原則：基底分類依操作對象與組合部件的分工、**選取是由 Editor 或宿主 Action 啟停的元件而不是 Action（獨立一節說明這項認知異動）**、Action 結束方式與插斷、明確結束點與資料生效、dialog 事件交握、共用選取由 Editor 擁有與 `SelectionConstraint` 的還原責任、入口條件單一來源與入口的兩種表現、可禁用 tree 的條件、空選取與清單異動時的選取規則、多選寫入的四種類別與歸類原則、dialog 程式回填的雙層保護與三種時機（註記日後 undo 可視為以備份參數做一次初始化回填再寫入資料），以及**飛邊姿態與孔姿態互斥的特例**（獨立一節標明為特例與其原因）；在規範表加一列 `MyCAM/Editor/**`（DEC-7）。**需人工確認**：新增規範（重點對象清單第 1 類）。`SPEC-36`
+2. **UI 風格規範**：`ui-style.md` 第 3 節第 2 項的行為基底由 `FormBase`、`EditDialogBase<T>` 改為 `FormBase`、`ActionDialogBase`；共用按鈕文字清單加入「完成」（DEC-41）。**需人工確認**：異動現有規範（重點對象清單第 1 類）。`SPEC-37`
+3. **檢查表**：`coding/testing.md` 第 1 節檢查表新增一列：修改 `MyCAM/Editor/**` 時執行 `Tools\EditorActionCheck`，全部通過（DEC-38）。**需人工確認**：異動現有規範（重點對象清單第 1 類）。`SPEC-41`
+
+### 2.13 測試工具
+
+1. **新增 `EditorActionCheck`**：長期性自動測試工具，在隱藏桌面建立主視窗，以程式放入各類路徑，驅動入口、選取與 dialog，檢查目前 Action、dialog、tree、選取、入口使能與資料；附 `README.md`。需要真實滑鼠或目視的操作不在工具內，以人工測試補足。可行性在施工第一步驗證，不可行時停下回報（DEC-38）。
+2. **`ContourCompensationCheck`**：保留；`TestCompensationActionRejectsInvalidBatch` 移到 `EditorActionCheck`，改從 Action 入口驗證缺幾何時整批拒絕並寫 log；新增非封閉尺寸補償的演算法測試（SPEC-35，DEC-13）；`README.md` 同步（DEC-39）。
+3. **UICheck**：`CheckStatic.ps1` 的 dialog 基底判定改為 `DialogBase|FormBase|ActionDialogBase`；`LayoutRunner` 的略過清單加入 `ActionDialogBase`（DEC-39）。
+
+**需人工確認**：新增測試工具、異動現有測試工具（重點對象清單第 1 類）。`SPEC-39`
 
 ## 3. 相容性異動
 
@@ -247,7 +266,7 @@ ActionDialogBase         dialog 行為基底，疊在 FormBase → DialogBase �
 
 輸出：
 
-1. **語系檔**：刪除 `CalibrationREFAction`、`CalibrationREFDlg`、`ManualOrderAction`、`AutoSortPathAction`、`OrderDialog`、`AutoSortPathDlg` 的語系檔，新增 `PathOrderAction`、`PathOrderDlg`；主視窗兩個排序按鈕的字串合併為一個；各 dialog 刪除「確認」「取消」字串、新增「完成」字串（四種語系同步）；舊字串不再使用，客製語系檔中的舊鍵無作用、不影響執行。
+1. **語系檔**：刪除 `CalibrationREFAction`、`CalibrationREFDlg`、`ManualOrderAction`、`AutoSortPathAction`、`OrderDialog`、`AutoSortPathDlg` 的語系檔，新增 `PathOrderAction`、`PathOrderDlg`；主視窗兩個排序按鈕的字串合併為一個；各 dialog 刪除「確認」「取消」按鈕的字串，「完成」為共用按鈕文字，只在 `CommonUI` 語系檔新增一次（四種語系同步，DEC-41）；舊字串不再使用，客製語系檔中的舊鍵無作用、不影響執行。
 
 ## 4. REQ 對照
 
@@ -264,3 +283,5 @@ ActionDialogBase         dialog 行為基底，疊在 FormBase → DialogBase �
 | REQ-9 功能操作規格 | SPEC-8、SPEC-18、SPEC-34、SPEC-35 |
 | REQ-10 Action 架構規範 | SPEC-36、SPEC-37 |
 | REQ-11 基底整合與重複程式整合 | SPEC-1～SPEC-8、SPEC-13、SPEC-16、SPEC-17、SPEC-28、SPEC-38 |
+| REQ-12 Dialog 程式回填 | SPEC-15、SPEC-36、SPEC-40 |
+| REQ-13 Action 行為的自動測試 | SPEC-39、SPEC-41 |
