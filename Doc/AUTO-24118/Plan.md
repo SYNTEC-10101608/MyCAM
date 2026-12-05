@@ -106,7 +106,7 @@
    1. 以選中路徑為對象的 Action 中改變選取、清空選取、再選回。
    2. 路徑點 Action（微連、R 角、輪廓編輯、飛邊姿態、分割路徑、起點手動、G 碼控制點）選中路徑後檢查路徑點選取元件與畫布可點性。
    3. 起點、G 碼：選一條時切到多選再切回；選兩條時嘗試切回單選。
-   4. 清單異動：刪除一條與多條選中路徑；把兩條選中路徑設為飛切群組；解除飛切（多選與單選功能各一次）；重建飛切；讓飛切建立失敗而回滾；分割選中路徑；新增路徑；排序（`MovePath`、`SetSortedPathIDList`）；讀專案檔（`ResetDataManger`）。每次記錄 `PathListChanged` 的次數與內容。
+   4. 清單異動：刪除一條與多條選中路徑；把兩條選中路徑設為飛切群組；解除飛切（多選與單選功能各一次）；以異動範圍解除再建立飛切（重建，現況沒有此操作，DEC-49）；讓飛切建立失敗而回滾；分割選中路徑；新增路徑；排序（`MovePath`、`SetSortedPathIDList`）；讀專案檔（`ResetDataManger`）。每次記錄 `PathListChanged` 的次數與內容。
    5. CAD 模式下以環形件或 DXF 匯入新增路徑、刪除選中路徑以外的資料後切回 CAM。
 2. **通過條件**：
    1. 換選取後 Action 以新選取為對象且資料不變；清空時 Action 不結束、參數停用並提示、路徑點收起；選回後恢復編輯並顯示代表值。
@@ -272,7 +272,7 @@
 #### 路徑清單異動與選取 `STEP-5`
 
 1. `DataManager`：新增 `PathListChanged`、`PathListChange`、`BeginPathListChange`（淨變化合併、取代串接與抵銷）、`ReplacePath`、`MovePath`；`AddFlyCutGroup`、`RemovePath( 群組 )` 記錄取代關係；刪除 `PathAdded`、`PathRemoved`、`NeedOptimizedIK` 與安靜版參數，`AddPartAndPathsSilently` 改名；`PathInsert`、`PathRemoveAt` 改為私有。
-2. 呼叫端：`CAMEditor.RemovePath`、`FlyCutAction`（建立、解除、重建、回滾包在範圍內，刪除代發 `PathAdded`）、`SplitPathAction`（改用 `ReplacePath`，刪除 `SplitCompleted`）、`ManualOrderAction`（改用 `MovePath`，STEP-11 隨該 Action 刪除）、自動排序；檔案 Action 只改呼叫 `DataManager` 的地方（DEC-44）。
+2. 呼叫端：`CAMEditor.RemovePath`、`FlyCutAction`（建立、解除、回滾包在範圍內，刪除代發 `PathAdded`）、`SplitPathAction`（改用 `ReplacePath`，刪除 `SplitCompleted`）、`ManualOrderAction`（改用 `MovePath`，STEP-11 隨該 Action 刪除）、自動排序；檔案 Action 只改呼叫 `DataManager` 的地方（DEC-44）。
 3. `CAMEditor`：`EditStart` 訂閱、`EditEnd` 解除並在 `EditStart` 剔除選取中不存在的路徑；依事件同步 tree 與畫面、清渲染資料、依 SPEC-23 調整選取、含新增或取代時做 IK 優化。
 4. 補 TEST-6 的清單異動案例；`ContourCompensationCheck` 若用到被改名或刪除的成員一併調整。
 

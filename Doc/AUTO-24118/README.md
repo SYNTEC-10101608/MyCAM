@@ -30,7 +30,7 @@
       3. TEST-2、TEST-7 的「選取不變」只檢查已遷移的 Action（舊起點、分割路徑進入時會清空選取）；TEST-1 只檢查已遷移的 Action，`ArchitectureCases` 的 `TRANSITIONAL_SET` 於 STEP-11 清空。
       4. 舊 `SplitPathAction` 以舊排除 API 把正在編輯的路徑移出選取集合，分割後 Editor 沒有可接續的選取；`PathListCases` 的分割案例對舊 Action 只檢查事件內容與第一順位分段，選取接續與繼續分割於 STEP-8 遷移後檢查。
    4. 實作已定、可由人否決的細節：`ActionDialogBase.SetEditEnabled` 與入口的提示都顯示在 log 面板；入口驗證失敗時不再結束目前 Action（Spec「提示並不進入」）；`EditorActionCheck` 以 `MyCAM\bin\<組態>` 為應用程式目錄的 AppDomain 執行、UI 執行緒切到隱藏桌面，案例結束直接結束程序（關閉主視窗會跳存檔詢問）。
-      1. STEP-5：`PathListChange` 的 `Added`、`Removed` 不含取代關係的兩端（取代另列於 `Replacement`），另提供 `HasMembershipChange`；`ReplacePath` 多一個參數指定第一順位分段的索引；`SelectObjectComponent` 新增 `SetSelectedIDs` 供 Editor 依清單異動重設選取（tree 重建後也靠它重新同步）；飛切建立後的 IK 優化改由事件觸發，不再顯示「已完成起點旋轉軸自動優化」；自動排序後不再改選第一條路徑（第 1.3 節第 5 項「重排」，原屬 STEP-10 的規格提前生效）；`EditStart` 剔除不存在的選取由既有的清空選取達成。
+      1. STEP-5：`PathListChange` 的 `Added`、`Removed` 不含取代關係的兩端（取代另列於 `Replacement`），另提供 `HasMembershipChange`；`ReplacePath` 多一個參數指定第一順位分段的索引；`SelectObjectComponent` 新增 `SetSelectedIDs` 供 Editor 依清單異動重設選取（tree 重建後也靠它重新同步）；路徑清單異動（新增、刪除、分割、飛切建立與解除）後的 IK 優化一律由 Editor 依事件靜默執行，飛切建立與解除因此不再顯示「已完成起點旋轉軸自動優化」（人工按「優化軸向」、排序、鎖定 AB、刀向編輯仍顯示）；自動排序後不再改選第一條路徑（第 1.3 節第 5 項「重排」，原屬 STEP-10 的規格提前生效）；`EditStart` 剔除不存在的選取由既有的清空選取達成。
       2. STEP-6：非封閉輪廓的角點解算在端點側以端點切線作為線段；修剪會吃掉端點時視為尺寸補償失效，沿用現有失效處理退回原輪廓（`TestFailedSizeCompensationFallsBack` 的行為），不回傳 null。`TestInvalidOffsetInputs` 刪除「非封閉輸入應被拒絕」一行（SPEC-35 改變此行為），其餘 22 個原案例不變。
    5. `EditorActionCheck` 的執行方式（`README.md` 於 STEP-12 補）：先 `Build.bat <組態>`，再以 MSBuild 建置 `Tools\EditorActionCheck\EditorActionCheck.csproj`，執行 `bin\<組態>\EditorActionCheck.exe`（`-Visible` 改在可見桌面）。工具自行把 `reference` 下的 OCCT 與 `libccd\bin`（`FCLTool.dll` 的相依）加入 PATH；輸出中的 `wglMakeCurrent() has failed` 不影響結果；stderr 的 `RUN` 行可找出卡住的案例。
    6. 自動換行只處理本次新增或改寫的方法，不要對整個檔案套用（STEP-3 曾誤改，STEP-4 已還原）。
@@ -44,10 +44,6 @@
    1. 問題：「每完成一段處理，簡述做了什麼」被 AI 誤讀為停點，規劃審查通過後仍在 STEP 之間停下詢問。
    2. 建議：在 `.github/copilot-instructions.md` 第 1.3.3 項補「簡述後直接繼續，不等回覆」；屬重點對象清單第 1 類，另開議題或由人直接修改。
    3. 另一可行選項：不改，依 `workflow/issue.md` 第 2 節第 3 項已足夠。
-2. **盤點補充：現況沒有「重建飛切」操作（DEC-37）**
-   1. 問題：`Spec.md` 第 1.3 節第 5.6 項與 TEST-6 方法第 4 項寫「重建飛切」；施工 STEP-5 查證，`FlyCutAction` 選中群組時「建立飛切」會因非輪廓路徑拒絕，`AddFlyCutGroup` 只有建立一處呼叫，沒有重建這個操作。
-   2. 建議：規則保留（舊群組 → 新群組由 `DataManager` 的取代串接自然得出），TEST-6 的重建改寫為「以異動範圍直接驗證舊群組 → 新群組」，已在 `PathListCases` 以此方式驗證；不新增重建操作。
-   3. 另一可行選項：在 `FlyCutAction` 新增「選中群組時重建」的操作，屬操作規格擴大，需另議。
 
 ## DoD
 
