@@ -19,7 +19,7 @@
 
 ## 交接
 
-1. 目前階段：階段 8 施工中，STEP-1～STEP-8 已完成（2026-12-05 規劃審查通過）。施工中新增 DEC-47（測試工具以 `InternalsVisibleTo` 存取 MyCAM 內部型別）、DEC-48（路徑選取沿用現況不支援空白鍵切換顯示）、DEC-49（現況沒有重建飛切操作，取代規則以異動範圍驗證）、DEC-50（所有 dialog 的自訂回填旗標都改用回填範圍）、DEC-51（`IsTargetEdited` 的去留留到自我 review 決定），已反映到 `Spec.md`、`Plan.md`。`EditorActionCheck` 86 個案例、`ContourCompensationCheck`（24 個案例，整批拒絕案例已移出）、Debug/Release 建置、UICheck 靜態與 `runtime` 全數通過（`ContourCompensationCheck` 為 STEP-7 的結果，STEP-8 未動到它）。
+1. 目前階段：階段 8 施工中，STEP-1～STEP-8 已完成（2026-12-05 規劃審查通過）。施工中新增 DEC-47（測試工具以 `InternalsVisibleTo` 存取 MyCAM 內部型別）、DEC-48（路徑選取沿用現況不支援空白鍵切換顯示）、DEC-49（現況沒有重建飛切操作，取代規則以異動範圍驗證）、DEC-50（所有 dialog 的自訂回填旗標都改用回填範圍）、DEC-51（`IsTargetEdited` 的去留留到自我 review 決定），已反映到 `Spec.md`、`Plan.md`。`EditorActionCheck` 87 個案例、`ContourCompensationCheck`（24 個案例，整批拒絕案例已移出）、Debug/Release 建置、UICheck 靜態與 `runtime` 全數通過（`ContourCompensationCheck` 為 STEP-7 的結果，STEP-8 未動到它）。STEP-8 完成後人工檢視時新增 TODO-7（Delete 鍵在 Action 執行中的規則待調整）。
 2. 下一步：從 STEP-9（在 part 上選特徵的 Action）接續；STEP-9 範圍大（新基底加 10 個 Action 與 dialog），可依 Action 分批 commit。依 STEP 順序施工到自我 review；已審查的項目照做，重點對象清單的項目文件沒有共識時煞車。
 3. 注意：
    1. 本議題整體屬於重點對象清單第 3 類（實作架構異動），`Spec.md` 第 2 節開頭統一聲明需人工確認。
@@ -47,6 +47,7 @@
          6. 輪廓編輯：「清除資料」以靜默設定歸零輸入框，只發一次事件；「重置資料」由 Action 回填歸零。現況 `ResetParam` 以非靜默方式歸零，防抖延遲後會在旗標解除後補發事件，已改為靜默設定。
          7. 飛邊姿態：角度編輯、保持、Z 向、還原、翻轉後的回填改由 Action 呼叫（現況由 dialog 自己重讀共用的參數物件）；`m_IsUpdatingUI` 由回填範圍取代。已設孔姿態的路徑不可選取（CAMActionRule），因此「恢復孔姿態」實際只會還原插值模式的姿態資料，TEST-3 以此驗證。
          8. `CoordIconRenderer.Remove` 在尚未顯示時不再拋例外（輪廓編輯在第一次取得對象前會清除座標圖示）。
+         9. `PathTargetActionBase` 的選取限制內容（單選、畫布不可點的路徑、路徑點判斷）不變時不重套，因為重套會逐條啟停畫布上全部路徑的點選。自我 review 時確認：Action 執行中新增的路徑（分割、飛切建立）在畫布上的可點性是否跟著限制；目前新增的路徑都是該 Action 可選的類型，沒有發現實際問題。
    6. `EditorActionCheck` 的執行方式（`README.md` 於 STEP-12 補）：先 `Build.bat <組態>`，再以 MSBuild 建置 `Tools\EditorActionCheck\EditorActionCheck.csproj`，執行 `bin\<組態>\EditorActionCheck.exe`（`-Visible` 改在可見桌面）。工具自行把 `reference` 下的 OCCT 與 `libccd\bin`（`FCLTool.dll` 的相依）加入 PATH；輸出中的 `wglMakeCurrent() has failed` 不影響結果；stderr 的 `RUN` 行可找出卡住的案例。UICheck `runtime` 的主視窗與部分 dialog 需要 OCCT，執行前把 `reference`、`reference\OCC7.6.0-vc14-64CompilationResults`、`reference\OCCT_3rdparty`、`reference\libccd\bin` 加入 PATH。
    7. 自動換行只處理本次新增或改寫的方法，不要對整個檔案套用（STEP-3 曾誤改，STEP-4 已還原）。
    8. worktree 的 `FCLTool.dll`、`PostTool.dll`、`Custom/` 已就緒。這台電腦的 `python` 是 Windows Store 空殼；Git Bash 的 `sed -i`、heredoc、perl 改檔可能改成 LF，改完執行 `unix2dos`（`.cs` 加 `-m` 保留 BOM）；perl 處理中文時不要加 `-CSD`。
