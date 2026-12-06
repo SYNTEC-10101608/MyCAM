@@ -137,7 +137,8 @@ namespace MyCAM.Editor
 				m_SelectFaceAction = null;
 			}
 
-			m_SelectWireAction = new SelectWireComponent( m_DataManager, m_Viewer, m_TreeView, m_ViewManager, m_SelectedFaceGroupList );
+			m_SelectWireAction = new SelectWireComponent( m_DataManager, m_Viewer, m_TreeView, m_ViewManager,
+				m_SelectedFaceGroupList );
 			m_SelectWireAction.SelectionChanged += OnWireSelectionChanged;
 			m_SelectWireAction.Start();
 			m_AddPathDlg.ShowSelectWireStep();

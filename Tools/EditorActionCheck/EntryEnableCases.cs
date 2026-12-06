@@ -58,7 +58,8 @@ namespace EditorActionCheck
 						continue;
 					}
 					if( isEnabled != isExpected ) {
-						problemList.Add( selection.Key + ": " + rule.Key + " is " + ( isEnabled ? "enabled" : "disabled" ) );
+						string szState = isEnabled ? "enabled" : "disabled";
+						problemList.Add( selection.Key + ": " + rule.Key + " is " + szState );
 					}
 				}
 			}
@@ -124,7 +125,8 @@ namespace EditorActionCheck
 			try {
 				Dictionary<EditActionType, bool> enableMap = CaptureEnables( driver.CADEditor,
 					() => driver.Click( "m_tsmiCAD" ) );
-				List<string> disabledList = enableMap.Where( entry => entry.Value == false && entry.Key != EditActionType.SewPart )
+				List<string> disabledList = enableMap
+					.Where( entry => entry.Value == false && entry.Key != EditActionType.SewPart )
 					.Select( entry => entry.Key.ToString() ).ToList();
 				CaseList.Check( disabledList.Count == 0, "disabled with a part: " + string.Join( ", ", disabledList ) );
 				CaseList.Check( enableMap[ EditActionType.SewPart ] == false, "sewing is enabled without a selection" );

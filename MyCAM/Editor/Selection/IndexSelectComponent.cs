@@ -17,7 +17,8 @@ namespace MyCAM.Editor
 {
 	internal sealed class IndexSelectComponent : IndexSelectComponentBase
 	{
-		public IndexSelectComponent( DataManager dataManager, Viewer viewer, TreeView treeView, ViewManager viewManager, string pathID )
+		public IndexSelectComponent( DataManager dataManager, Viewer viewer, TreeView treeView,
+			ViewManager viewManager, string pathID )
 			: base( dataManager, viewer, treeView, viewManager, pathID )
 		{
 		}
@@ -33,7 +34,8 @@ namespace MyCAM.Editor
 				if( !DataGettingHelper.GetPathCacheByID( szPathID, out IPathCache pathCache ) ) {
 					return new List<gp_Pnt>();
 				}
-				return ( pathCache as ContourCache )?.TrsfCADPointList.Select( p => p.Point ).ToList() ?? new List<gp_Pnt>();
+				return ( pathCache as ContourCache )?.TrsfCADPointList.Select( p => p.Point ).ToList()
+					?? new List<gp_Pnt>();
 			}
 
 			if( DataGettingHelper.IsStdPattern( pathType ) ) {

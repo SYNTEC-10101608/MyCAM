@@ -17,7 +17,8 @@ namespace MyCAM.Editor
 {
 	internal sealed class CAMIndexSelectComponent : IndexSelectComponentBase
 	{
-		public CAMIndexSelectComponent( DataManager dataManager, Viewer viewer, TreeView treeView, ViewManager viewManager, string pathID )
+		public CAMIndexSelectComponent( DataManager dataManager, Viewer viewer, TreeView treeView,
+			ViewManager viewManager, string pathID )
 			: base( dataManager, viewer, treeView, viewManager, pathID )
 		{
 		}

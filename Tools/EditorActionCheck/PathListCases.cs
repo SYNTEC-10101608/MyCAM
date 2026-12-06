@@ -76,7 +76,8 @@ namespace EditorActionCheck
 			changeList.Clear();
 			List<string> orderList = dataManager.PathIDList.ToList();
 			using( dataManager.BeginPathListChange() ) {
-				FlyCutGroupPathObject group = dataManager.AddFlyCutGroup( new List<string> { szSegmentID, szSecondID } );
+				List<string> rollbackMemberIDList = new List<string> { szSegmentID, szSecondID };
+				FlyCutGroupPathObject group = dataManager.AddFlyCutGroup( rollbackMemberIDList );
 				dataManager.RemovePath( group.UID );
 				dataManager.SetSortedPathIDList( orderList );
 			}
@@ -159,8 +160,9 @@ namespace EditorActionCheck
 			driver.SelectPaths( removeIDList[ 1 ], szThirdID );
 			driver.CAMEditor.RemovePath();
 			CheckSingle( changeList, "remove two" );
-			CaseList.Check( new HashSet<string>( changeList[ 0 ].Removed ).SetEquals( new[] { removeIDList[ 1 ], szThirdID } ),
-				"remove two is not reported as removed" );
+			bool isRemovedReported = new HashSet<string>( changeList[ 0 ].Removed )
+				.SetEquals( new[] { removeIDList[ 1 ], szThirdID } );
+			CaseList.Check( isRemovedReported, "remove two is not reported as removed" );
 			CaseList.Check( driver.GetSelectedPathIDList().Count == 0, "removed paths are still selected" );
 			CheckViewMatchesData( driver );
 			StopListening( driver, changeList );
@@ -231,7 +233,8 @@ namespace EditorActionCheck
 			MainWindowDriver.Wait( 100 );
 			CheckSingle( changeList, "release fly cut" );
 			CaseList.Check( new HashSet<string>( changeList[ 0 ].Replacement[ szGroupID ] )
-				.SetEquals( new[] { szFirstID, szSecondID } ), "release is not reported as the group replaced by members" );
+				.SetEquals( new[] { szFirstID, szSecondID } ),
+				"release is not reported as the group replaced by members" );
 			CheckSelection( driver, new[] { szFirstID, szSecondID }, "release fly cut" );
 			CheckViewMatchesData( driver );
 
@@ -240,7 +243,8 @@ namespace EditorActionCheck
 			changeList.Clear();
 			List<string> orderList = driver.DataManager.PathIDList.ToList();
 			using( driver.DataManager.BeginPathListChange() ) {
-				FlyCutGroupPathObject group = driver.DataManager.AddFlyCutGroup( new List<string> { szFirstID, szSecondID } );
+				List<string> memberIDList = new List<string> { szFirstID, szSecondID };
+				FlyCutGroupPathObject group = driver.DataManager.AddFlyCutGroup( memberIDList );
 				driver.DataManager.RemovePath( group.UID );
 				driver.DataManager.SetSortedPathIDList( orderList );
 			}
@@ -453,10 +457,12 @@ namespace EditorActionCheck
 			CaseList.Check( nodeIDList.SequenceEqual( pathIDList ), "the tree does not match the path list" );
 			List<string> missingShapeIDList = pathIDList
 				.Where( pathID => driver.ViewManager.ViewObjectMap.ContainsKey( pathID ) == false ).ToList();
-			CaseList.Check( missingShapeIDList.Count == 0, "paths without a shape: " + string.Join( ",", missingShapeIDList ) );
+			CaseList.Check( missingShapeIDList.Count == 0,
+				"paths without a shape: " + string.Join( ",", missingShapeIDList ) );
 			List<string> leftShapeIDList = driver.ViewManager.ViewObjectMap.Keys
 				.Where( szID => szID.StartsWith( PATH_PREFIX ) && pathIDList.Contains( szID ) == false ).ToList();
-			CaseList.Check( leftShapeIDList.Count == 0, "shapes of removed paths: " + string.Join( ",", leftShapeIDList ) );
+			CaseList.Check( leftShapeIDList.Count == 0,
+				"shapes of removed paths: " + string.Join( ",", leftShapeIDList ) );
 		}
 
 		private static SelectPathComponent GetSharedSelection( MainWindowDriver driver )

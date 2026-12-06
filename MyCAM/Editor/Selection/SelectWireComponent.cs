@@ -342,6 +342,7 @@ namespace MyCAM.Editor
 		public bool HasSelection => GetSelectedEdge().Size() > 0;
 
 		const string NO_PATH_SELECTED = "[操作提醒]未選取任何路徑";
-		readonly LanguageManager.LanguageManager m_LanguageManager = new LanguageManager.LanguageManager( "SelectWireComponent" );
+		readonly LanguageManager.LanguageManager m_LanguageManager =
+			new LanguageManager.LanguageManager( "SelectWireComponent" );
 	}
 }

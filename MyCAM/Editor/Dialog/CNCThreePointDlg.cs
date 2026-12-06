@@ -36,8 +36,10 @@ namespace MyCAM.Editor.Dialog
 			ThemedButton[] resetButtons = { m_btnReset1, m_btnReset2, m_btnReset3 };
 			for( int point = 0; point < m_WorkpieceFields.GetLength( 0 ); point++ ) {
 				int index = point;
-				captureButtons[ point ].Click += ( sender, e ) => RaiseToAction( () => WorkpiecePointCaptureRequested?.Invoke( index ) );
-				resetButtons[ point ].Click += ( sender, e ) => RaiseToAction( () => DrawingPointResetRequested?.Invoke( index ) );
+				captureButtons[ point ].Click +=
+					( sender, e ) => RaiseToAction( () => WorkpiecePointCaptureRequested?.Invoke( index ) );
+				resetButtons[ point ].Click +=
+					( sender, e ) => RaiseToAction( () => DrawingPointResetRequested?.Invoke( index ) );
 				for( int axis = 0; axis < m_WorkpieceFields.GetLength( 1 ); axis++ ) {
 					int axisIndex = axis;
 					WireInput( m_WorkpieceFields[ point, axis ],

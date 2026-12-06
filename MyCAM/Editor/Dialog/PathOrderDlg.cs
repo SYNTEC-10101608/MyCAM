@@ -55,8 +55,10 @@ namespace MyCAM.Editor.Dialog
 		// texts shared by several controls and combo box items, localized at runtime
 		void InitLocalizedTexts()
 		{
-			m_lblExtrusionBandwidth.Text = m_LanguageManager.TryGetString( "m_lblBandwidth", m_lblExtrusionBandwidth.Text );
-			m_lblRotationBandwidth.Text = m_LanguageManager.TryGetString( "m_lblBandwidth", m_lblRotationBandwidth.Text );
+			m_lblExtrusionBandwidth.Text =
+				m_LanguageManager.TryGetString( "m_lblBandwidth", m_lblExtrusionBandwidth.Text );
+			m_lblRotationBandwidth.Text =
+				m_LanguageManager.TryGetString( "m_lblBandwidth", m_lblRotationBandwidth.Text );
 			FillItems( m_cmbSortMethod, 0,
 				m_LanguageManager.TryGetString( "SortMethod_ShortestPath", SORT_METHOD_SHORTEST_PATH ),
 				m_LanguageManager.TryGetString( "SortMethod_CylinderVertical", SORT_METHOD_CYLINDER_VERTICAL ),
@@ -107,7 +109,8 @@ namespace MyCAM.Editor.Dialog
 			m_lblRotationDir.Visible = m_cmbRotationDir.Visible = isVertical;
 
 			// the horizontal sort groups by extrusion (mm), the vertical one by rotation (degree)
-			m_lblExtrusionBandwidth.Visible = m_numExtrusionBandwidth.Visible = m_lblExtrusionUnit.Visible = isHorizontal;
+			m_lblExtrusionBandwidth.Visible = m_numExtrusionBandwidth.Visible = isHorizontal;
+			m_lblExtrusionUnit.Visible = isHorizontal;
 			m_lblRotationBandwidth.Visible = m_numRotationBandwidth.Visible = m_lblRotationUnit.Visible = isVertical;
 			m_picPreview.Visible = isCylinder;
 			UpdateImage();

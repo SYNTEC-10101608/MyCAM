@@ -149,7 +149,8 @@ namespace EditorActionCheck
 		private static void CheckEdgeMidPoint( TestSession session )
 		{
 			MainWindowDriver driver = session.Driver;
-			PickEntry entry = CreatePickEntries().First( item => item.ActionType == EditActionType.AddPoint_EdgeMidPoint );
+			PickEntry entry = CreatePickEntries()
+				.First( item => item.ActionType == EditActionType.AddPoint_EdgeMidPoint );
 			EditorBase editor = entry.Enter( session );
 			try {
 				int nPartCount = driver.DataManager.PartIDList.Count;
@@ -556,9 +557,11 @@ namespace EditorActionCheck
 				ActionDialogBase dialog = GetDialog( action );
 
 				// Esc on the canvas only cancels the picking
-				CaseList.Check( Reflect.GetField<bool>( action, "m_Picking" ), "the calibration did not start picking" );
+				bool isPicking = Reflect.GetField<bool>( action, "m_Picking" );
+				CaseList.Check( isPicking, "the calibration did not start picking" );
 				driver.PressCanvasKey( Keys.Escape );
-				CaseList.Check( Reflect.GetField<bool>( action, "m_Picking" ) == false, "Esc did not cancel the picking" );
+				isPicking = Reflect.GetField<bool>( action, "m_Picking" );
+				CaseList.Check( isPicking == false, "Esc did not cancel the picking" );
 				CaseList.Check( editor.CurrentAction == action, "Esc ended the calibration" );
 
 				// without drawing points Done asks

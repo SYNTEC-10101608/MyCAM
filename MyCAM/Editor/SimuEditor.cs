@@ -184,7 +184,7 @@ namespace MyCAM.Editor
 			m_NonProcessPathScope?.Dispose();
 			m_NonProcessPathScope = ( m_SelectionComponent as SelectPathComponent ).ApplyConstraint( constraint );
 
-			// will trigger m_SelectionComponent.Start() to set none process decative on viewer, so need to be call at last
+			// starts the selection component, which deactivates the non-process paths on the viewer, so it goes last
 			base.EditStart();
 		}
 

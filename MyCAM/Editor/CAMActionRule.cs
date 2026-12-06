@@ -90,7 +90,7 @@ namespace MyCAM.Editor
 
 		readonly Func<string, bool> m_IsSupported;
 
-		// Spec 1.5: the start point and G code enter with several paths and switch to one inside the action
+		// the start point and G code enter with several paths and switch to one inside the action
 		static readonly Dictionary<EditActionType, CAMActionRule> m_RuleMap =
 			new Dictionary<EditActionType, CAMActionRule>
 		{

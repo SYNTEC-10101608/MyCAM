@@ -19,7 +19,8 @@ namespace MyCAM.Editor
 	{
 		public Action<int, TopoDS_Shape> IndexChanged;
 
-		public IndexSelectComponentBase( DataManager dataManager, Viewer viewer, TreeView treeView, ViewManager viewManager, string pathID )
+		public IndexSelectComponentBase( DataManager dataManager, Viewer viewer, TreeView treeView,
+			ViewManager viewManager, string pathID )
 			: base( dataManager, viewer, treeView, viewManager )
 		{
 			if( string.IsNullOrEmpty( pathID ) ) {

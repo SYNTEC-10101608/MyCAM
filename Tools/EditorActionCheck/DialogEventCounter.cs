@@ -26,7 +26,8 @@ namespace EditorActionCheck
 				ParameterExpression[] parameterArray = eventInfo.EventHandlerType.GetMethod( "Invoke" )
 					.GetParameters().Select( parameter => Expression.Parameter( parameter.ParameterType ) ).ToArray();
 				System.Delegate handler = Expression.Lambda( eventInfo.EventHandlerType,
-					Expression.Call( Expression.Constant( counter ), increment, Expression.Constant( eventInfo.Name ) ), parameterArray ).Compile();
+					Expression.Call( Expression.Constant( counter ), increment, Expression.Constant( eventInfo.Name ) ),
+					parameterArray ).Compile();
 				eventInfo.AddEventHandler( dialog, handler );
 			}
 			return counter;

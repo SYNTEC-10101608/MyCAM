@@ -415,7 +415,9 @@ namespace MyCAM.Editor
 			if( HasExistingOutputFile( outputDir ) ) {
 				string title = m_LanguageManager.TryGetString( "m_dlgOverwrite_Title", DefaultOverwriteTitle );
 				string message = m_LanguageManager.TryGetString( "m_dlgOverwrite_Message", DefaultOverwriteMessage );
-				if( MessageBox.Show( m_BracketDlg, message, title, MessageBoxButtons.YesNo, MessageBoxIcon.Warning ) != DialogResult.Yes ) {
+				DialogResult answer = MessageBox.Show( m_BracketDlg, message, title, MessageBoxButtons.YesNo,
+					MessageBoxIcon.Warning );
+				if( answer != DialogResult.Yes ) {
 					// stay on the save step so the user can pick a different folder and retry
 					return;
 				}

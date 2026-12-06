@@ -178,7 +178,9 @@ namespace MyCAM.Editor
 		void TempRemoveSpecialToolVecData()
 		{
 			m_BackupData = m_CraftData.SpecialToolVecData.Clone();
-			if( m_CraftData.SpecialToolVecData != null && m_CraftData.SpecialToolVecData.Mode != ToolVecMode.Interpolate ) {
+			bool isSpecialMode = m_CraftData.SpecialToolVecData != null
+				&& m_CraftData.SpecialToolVecData.Mode != ToolVecMode.Interpolate;
+			if( isSpecialMode ) {
 				m_CraftData.SetSpecialToolVecData( new SpecialToolVecData() );
 			}
 		}

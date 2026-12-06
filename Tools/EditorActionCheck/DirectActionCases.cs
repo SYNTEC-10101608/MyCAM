@@ -308,7 +308,8 @@ namespace EditorActionCheck
 		private static void CheckIndex( MainWindowDriver driver, string szPathID, int nExpectedIndex, string szStep )
 		{
 			int nIndex = driver.DataManager.PathIndexOf( szPathID );
-			CaseList.Check( nIndex == nExpectedIndex, szStep + " left the path at " + nIndex + ", not " + nExpectedIndex );
+			CaseList.Check( nIndex == nExpectedIndex,
+				szStep + " left the path at " + nIndex + ", not " + nExpectedIndex );
 		}
 
 		private static void CheckSelection( MainWindowDriver driver, string szPathID )

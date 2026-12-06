@@ -808,7 +808,8 @@ namespace ContourCompensationCheck
 					|| Math.Abs( point.Y() - expected[ i, 1 ] ) > 0.001
 					|| Math.Abs( point.Z() - dNormal ) > 0.001 ) {
 					throw new InvalidOperationException( string.Format(
-						"{0}: point {1} is at ({2:F3}, {3:F3}, {4:F3}).", szName, i, point.X(), point.Y(), point.Z() ) );
+						"{0}: point {1} is at ({2:F3}, {3:F3}, {4:F3}).", szName, i,
+						point.X(), point.Y(), point.Z() ) );
 				}
 			}
 

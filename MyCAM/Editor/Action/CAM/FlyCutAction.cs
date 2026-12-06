@@ -207,8 +207,7 @@ namespace MyCAM.Editor
 
 			TryGetPlaneCoordinate( out m_PlaneCoordinate );
 			if( !TrySortPath( out List<string> sortedMembers, out Dictionary<string, int> groupIndexByPathID ) ) {
-				MyApp.Logger.ShowOnLogPanel( m_LanguageManager.TryGetString( "CannotBuildFlyCut", CANNOT_BUILD_FLYCUT ),
-					MyApp.NoticeType.Warning );
+				ShowCannotBuildHint();
 				return;
 			}
 
@@ -216,8 +215,7 @@ namespace MyCAM.Editor
 			using( m_DataManager.BeginPathListChange() ) {
 				FlyCutGroupPathObject group = m_DataManager.AddFlyCutGroup( sortedMembers );
 				if( group == null ) {
-					MyApp.Logger.ShowOnLogPanel( m_LanguageManager.TryGetString( "CannotBuildFlyCut", CANNOT_BUILD_FLYCUT ),
-						MyApp.NoticeType.Warning );
+					ShowCannotBuildHint();
 					return;
 				}
 
@@ -228,10 +226,15 @@ namespace MyCAM.Editor
 					m_DataManager.RemovePath( group.UID );
 					m_DataManager.SetSortedPathIDList( originalOrder );
 					TryChangePath( originalIDs );
-					MyApp.Logger.ShowOnLogPanel( m_LanguageManager.TryGetString( "CannotBuildFlyCut", CANNOT_BUILD_FLYCUT ),
-						MyApp.NoticeType.Warning );
+					ShowCannotBuildHint();
 				}
 			}
+		}
+
+		void ShowCannotBuildHint()
+		{
+			string szMessage = m_LanguageManager.TryGetString( "CannotBuildFlyCut", CANNOT_BUILD_FLYCUT );
+			MyApp.Logger.ShowOnLogPanel( szMessage, MyApp.NoticeType.Warning );
 		}
 
 		bool TrySortPath( out List<string> sortedMembers, out Dictionary<string, int> groupIndexByPathID )
