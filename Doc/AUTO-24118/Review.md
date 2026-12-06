@@ -8,6 +8,7 @@
 | 第 2 回合 | 2 | 依人的決定：1 項已修正（回溯至 SPEC-3、SPEC-4、SPEC-8、SPEC-44，DEC-53），1 項列後續（TODO-8）；Release 版 `EditorActionCheck` 為人接受的環境限制 |
 | 第 3 回合 | 18 | 委託 GitHub Copilot CLI（gpt-6.2-astra、high）final review：18 項已修正（待人確認），STEP-14 |
 | 第 4 回合 | 14 | 委託 GitHub Copilot CLI（gpt-6.2-astra、high）增量複審：處置方向人已於 2026-12-06 決定，2 項不修正（REV-29、REV-30），12 項已修正（待人確認），STEP-14 |
+| 第 5 回合 | 8 | 委託 GitHub Copilot CLI（gpt-6.2-astra、high）增量複審：只涉及測試嚴謹度、XML 註解與決策紀錄，修正中 |
 
 ## 第 1 回合
 
@@ -196,3 +197,28 @@
 | REV-42 | 6 文件 | 建議 | `Doc\AUTO-24118\README.md:23`、`Doc\AUTO-24118\README.md:26` | 交接已更新成 149 個案例，卻仍寫「final review 尚未開始」，下一步也是首次委託；實際上第 3 回合已受審且 STEP-14 已提交，接手者可能重審整個分支。建議寫明目前是增量複審、人工門檻未過，並保留 TEST-20、TEST-21 的責任與記錄位置。 | 已修正（待人確認） |
 
 **其餘核對結果：** `FollowSelection` 對純重排不再截斷既有多選，`IsOrderChanged` 比對進入與目前的 ID 順序，重複套用相同排序、手動移回原位都有對應案例。四個檔案 Action 的完成通知已移入防重入的 `OnEnd`；引線、過切與尺寸補償的新增案例會查空態、無寫回及重選基準。DEC-1 修訂的按鈕提交與切點下限、DEC-54 的有效可見性、DEC-55 的正常進度窗與結果訊息順序，都有對應規格及實作；發版草稿已分開說明排序起點、飛切提示及 NC 進度條。工具 README 已刪除 helper 清單，保留執行組態與共享狀態的說明。此結論只涵蓋 STEP-14 增量，不是合併核准。
+
+## 第 5 回合
+
+| 項目 | 內容 |
+| --- | --- |
+| 議題 | AUTO-24118 |
+| 分支 | `AUTO-24118_f_ActionHandshakeRefactor` |
+| 比對基準 | 分支起點 `3af58216`；本回合只審 `97ec8609` → 受審 HEAD `03115383` |
+| 工具與模型 | GitHub Copilot CLI、gpt-6.2-astra、推理強度 high |
+| 日期 | 2026-12-06 |
+
+**門檻未通過。** 依 `Plan.md` 第 1.4 節的施工紀錄，Debug、Release 建置成功，Debug `EditorActionCheck` 155 個案例通過；UICheck 靜態 33 個 Designer 無問題，未改畫面，runtime 沿用前次繁簡中文各 44 個畫面的結果；`GuidelineCheck -Issue Doc\AUTO-24118` 為 PASS。本回合依委託未重跑。TEST-20（既有專案 NC 比對）與 TEST-21（真實輸入、目視與控制器）仍待人工；Release 版工具無法對 Release 版 MyCAM 執行是已接受的環境限制，不列為通過。
+
+| REV | 段 | 嚴重度 | 位置 | 說明 | 處置 |
+| --- | --- | --- | --- | --- | --- |
+| REV-43 | 3 功能／5 測試隔離 | 必修 | `Tools\EditorActionCheck\LanguageCases.cs:28`、`Tools\EditorActionCheck\LanguageCases.cs:40`、`Tools\EditorActionCheck\LanguageCases.cs:65` | 兩次執行雖用不同桌面，卻檢查、寫入及刪除同一組客製檔；`File.Exists` 到 `WriteAllText` 之間若有另一方建立檔案，就會覆寫它，`finally` 甚至會刪掉本次尚未建立的新檔。建議讓案例使用獨立的暫存應用程式目錄；若必須共用，應以 `FileMode.CreateNew` 取得各檔的所有權，只清理本次成功建立的檔案，並驗證同時執行不會改動別人的檔案。 | 待修正（施工方同意，待人確認） |
+| REV-44 | 1 門檻／3 功能 | 必修 | `Tools\EditorActionCheck\LanguageCases.cs:34`、`Doc\AUTO-24118\Plan.md:256` | TEST-17 的結果寫「仍讀產品字串」，實際只斷言「不等於舊客製字串」；產品 XML 漏掉 `NoPathSelected` 時，`GetString` 回傳空字串也會通過，下一步又可單靠新客製檔取得正確值。建議從目前語系的產品檔取得該鍵的非空預期值，舊檔名情境比對完整值，新檔名情境再比對客製值。 | 待修正（施工方同意，待人確認） |
+| REV-45 | 3 功能／4 契約 | 提問 | `MyCAM\Editor\Action\EditActionBase.cs:49`、`MyCAM\Editor\Action\EditActionBase.cs:67`、`Tools\EditorActionCheck\ActionFlowCases.cs:228` | REV-31 採用巢狀 `finally` 後，即使關窗失敗也會呼叫 `EndAction`；但雙重失敗時，呼叫端只收到關窗例外，拿不到最初的 `OnEnd` 例外，新案例接受任一訊息，因此不能佐證 REV-17 所記的「保留原例外」。建議保留第一個例外的堆疊並記錄後續失敗，案例明確區分兩者；若決定只保證通知、由最後一個例外往外拋，則明訂這個契約，XML 也應區分「嘗試關窗」與「已關閉」。 | 待修正（施工方同意，待人確認） |
+| REV-46 | 1 門檻／3 功能 | 建議 | `Tools\EditorActionCheck\HandshakeCases.cs:198`、`Tools\EditorActionCheck\HandshakeCases.cs:203`、`Tools\EditorActionCheck\HandshakeCases.cs:243` | 存檔取消後改按讀檔，案例只查存檔的 `End` 次數；即使插斷漏發或重發 `ActionCompleted` 仍會通過，且所有讀存檔案例都是對話框出現後才開始聽完成事件。建議在收到開始通知時即訂閱，分別斷言取消時尚無結束或完成、讀檔開始前存檔兩者各一次，再對保留的舊 Action 呼叫 `End()` 確認不重發；不改 DEC-53 的取消行為。 | 待修正（施工方同意，待人確認） |
+| REV-47 | 1 門檻／3 功能 | 建議 | `Tools\EditorActionCheck\HandshakeCases.cs:94`、`Tools\EditorActionCheck\HandshakeCases.cs:99`、`Tools\EditorActionCheck\HandshakeCases.cs:134` | 無控制器轉出的案例已能辨認檔案、log 內容與寫入時機，卻把所有非檔案對話框一律關閉，不檢查結果訊息框是否出現。只移除成功分支的訊息框、保留同一筆 log，案例仍會通過，與 SPEC-47 所採的「沿用結果訊息與訊息框」不符；建議辨認並計數預期的結果框，其他框視為失敗。 | 待修正（施工方同意，待人確認） |
+| REV-48 | 5 測試隔離 | 建議 | `Tools\EditorActionCheck\HandshakeCases.cs:146`、`Tools\EditorActionCheck\HandshakeCases.cs:157`、`Tools\EditorActionCheck\HandshakeCases.cs:161` | 存檔案例先刪暫存檔，才結束 CAD Action、還原標題並切回 CAM；若檔案因未釋放而刪除失敗，後續共用主視窗的案例會留在 CAD 模式，連帶失敗。建議把模式切換放進受保護的區段，並讓 UI 還原不依賴刪檔成功，同時保留刪檔失敗的診斷。 | 待修正（施工方同意，待人確認） |
+| REV-49 | 4 XML 註解 | 建議 | `MyCAM\Editor\Selection\IndexSelectComponentBase.cs:28`、`MyCAM\Editor\Selection\IndexSelectComponentBase.cs:230` | 新的 `GetIndexMap` 註解把每一項都稱為會回報的原始 CAD 索引，但 CAD 補償對照表可以包含生成點標記 `-2`，點選時會略過；`-1` 則是 CAM 點清單另外加上的封閉終點，不是每份封閉輪廓的 CAD 對照表都有。建議分開描述對照表能存哪些值，以及 `IndexChanged` 實際會送出哪些值，避免宿主把生成點標記當索引。 | 待修正（施工方同意，待人確認） |
+| REV-50 | 2 追溯／6 文件 | 建議 | `Doc\AUTO-24118\Spec.md:49`、`Doc\AUTO-24118\Plan.md:216` | REV-33 已決定微連長度是工具參數，Spec 也寫了換路徑不重設；但這項跨路徑行為只在處置欄有決策紀錄，既有微連案例與人工測項都只核對同一路徑。建議在 DEC 補記既有決定並由 Spec 引用，補「取 A 既有長度 → 清空 → 在 B 新增」的預期值；Release Note 的換路徑說明可一併提醒此欄會沿用，不需改產品行為。 | 待修正（施工方同意，待人確認） |
+
+**其餘核對結果：** 兩個提交分別記錄第 4 回合處置與 STEP-14 修正，六個新案例都能對回計畫。`LockABAction` 在取得或清空對象時重設比較基準，寫入後用與飛邊姿態入口相同的判斷比較 ID 集合；新增案例同時確認角度確實寫入而未多發通知，兩個方向的模式切換各通知一次。是否有畫面閃動仍由 TEST-21 確認。選線 `SelectDone` 的 XML 已區分「已提交」與「確有新增」；架構規範保留兩種姿態互斥與避免重繪的理由，不再推論其他 Action。DEC-56、Spec 相容性清單及 Release Note 的舊檔名遷移方向一致；README 已交代增量範圍與人工接手項目。本回合完成靜態複審，不代表 final review 通過。
