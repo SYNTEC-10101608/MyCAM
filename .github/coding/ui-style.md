@@ -34,7 +34,7 @@
 | 對話框 | `DialogBase` | 自己 | Designer 固定座標 |
 
 1. 三類只差在上表三項；卡片、按鈕、數值框等元件在三類中規格與實作相同。
-2. 外觀基底只有外觀，行為基底（`FormBase`、`EditDialogBase<T>`）只有行為，疊在 `DialogBase` 之上。
+2. 外觀基底只有外觀，行為基底（`FormBase`、`ActionDialogBase`）只有行為，疊在 `DialogBase` 之上。
 3. 對話框的外框統一為工具視窗：不可改大小、不出現在工作列。
 
 ## 4. 控制項與命名
@@ -95,7 +95,7 @@
    2. 嵌入式面板與主視窗：套用語系的方法中最先呼叫（建構時與切換語系時）。
 2. 多個控制項共用、或執行時才決定的文字：在程式中以 `TryGetString` 取得，ID 不可等於任何控制項名稱，
    並在 `ApplyLanguage` 之後設定。
-3. 共用的按鈕文字（確定、取消、重設、預覽、關閉）以 `ThemedButton.CommonText` 指定，集中在 `CommonUI` 的語系檔。
+3. 共用的按鈕文字（確定、取消、重設、預覽、關閉、完成）以 `ThemedButton.CommonText` 指定，集中在 `CommonUI` 的語系檔。
 4. Designer 上的文字寫 zh-TW；語系檔的位置與同步規則見[通用規範的多語系](general.md#多語系)。
 
 ## 8. 共識的特例

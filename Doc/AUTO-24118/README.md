@@ -5,7 +5,7 @@
 | 分支 | `AUTO-24118_f_ActionHandshakeRefactor` |
 | 分支起點 | `3af58216`（RLS_0.50.0） |
 | 類型 | feature（重構，可接受規格與架構異動） |
-| 狀態 | 階段 8 程式實作（STEP-1～STEP-11 完成，下一步 STEP-12） |
+| 狀態 | 階段 8 程式實作（STEP-1～STEP-12 完成，下一步階段 9 測試驗證） |
 
 ## 文件
 
@@ -19,8 +19,8 @@
 
 ## 交接
 
-1. 目前階段：階段 8 施工中，STEP-1～STEP-11 已完成（2026-12-05 規劃審查通過）。施工中新增 DEC-47（測試工具以 `InternalsVisibleTo` 存取 MyCAM 內部型別）、DEC-48（路徑選取沿用現況不支援空白鍵切換顯示）、DEC-49（現況沒有重建飛切操作，取代規則以異動範圍驗證）、DEC-50（所有 dialog 的自訂回填旗標都改用回填範圍）、DEC-51（`IsTargetEdited` 的去留留到自我 review 決定）、DEC-52（建特徵點改列無明確結束點；新增路徑、夾具設計以功能按鈕為完成點；三點校正加「完成」），已反映到 `Spec.md`、`Plan.md`。`EditorActionCheck` 133 個案例、Debug 建置與 UICheck 靜態通過（STEP-11）；`ContourCompensationCheck`（24 個案例）、Release 建置與 UICheck `runtime` 為 STEP-8 的結果，STEP-9、STEP-10 改了多個 dialog 的版面與按鈕並新增 `PathOrderDlg`，`runtime` 留到階段 9 重跑。STEP-8 完成後人工檢視時新增 TODO-7（Delete 鍵在 Action 執行中的規則待調整）。
-2. 下一步：STEP-12（規範與工具說明），之後階段 9、10。施工方式依 `CLAUDE.local.md`「長時間施工（試行）」：每個 STEP 交給子 agent，主 session 驗證後 commit。待討論第 2 項（STEP-11 煞車）不影響後續 STEP，程式維持現狀。依 STEP 順序施工到自我 review；已審查的項目照做，重點對象清單的項目文件沒有共識時煞車。
+1. 目前階段：階段 8 施工中，STEP-1～STEP-12 已完成（2026-12-05 規劃審查通過）。施工中新增 DEC-47（測試工具以 `InternalsVisibleTo` 存取 MyCAM 內部型別）、DEC-48（路徑選取沿用現況不支援空白鍵切換顯示）、DEC-49（現況沒有重建飛切操作，取代規則以異動範圍驗證）、DEC-50（所有 dialog 的自訂回填旗標都改用回填範圍）、DEC-51（`IsTargetEdited` 的去留留到自我 review 決定）、DEC-52（建特徵點改列無明確結束點；新增路徑、夾具設計以功能按鈕為完成點；三點校正加「完成」），已反映到 `Spec.md`、`Plan.md`。`EditorActionCheck` 133 個案例、Debug 建置與 UICheck 靜態通過（STEP-11）；`ContourCompensationCheck`（24 個案例）、Release 建置與 UICheck `runtime` 為 STEP-8 的結果，STEP-9、STEP-10 改了多個 dialog 的版面與按鈕並新增 `PathOrderDlg`，`runtime` 留到階段 9 重跑。STEP-8 完成後人工檢視時新增 TODO-7（Delete 鍵在 Action 執行中的規則待調整）。
+2. 下一步：階段 9 測試驗證（以 diff 查檢查表、執行 Plan 的每個 TEST，含 Release 建置與 UICheck `runtime`），之後階段 10 自我 review。施工方式依 `CLAUDE.local.md`「長時間施工（試行）」：每個 STEP 交給子 agent，主 session 驗證後 commit。待討論第 2 項（STEP-11 煞車）不影響後續 STEP，程式維持現狀。依 STEP 順序施工到自我 review；已審查的項目照做，重點對象清單的項目文件沒有共識時煞車。
 3. 注意：
    1. 本議題整體屬於重點對象清單第 3 類（實作架構異動），`Spec.md` 第 2 節開頭統一聲明需人工確認。
    2. **盤點異動必停（DEC-37）**：任何階段發現 `Goal.md` 的現況盤點或 `Spec.md` 依據的現況有誤或有新補充，停下受影響的工作，在對話提出並寫入待討論，決定後記錄到主文件與 `Discussion.md`。
@@ -68,6 +68,11 @@
          2. `SimuEditor` 是 `AddLockedPaths` 唯一呼叫端，改為 `EditStart` 以 `ApplyConstraint` 套用不加工路徑的限制（進入時取一次清單），`EditEnd` 的 `base.EditEnd()` 之後釋放，行為不變；`CreatLockList` 改名 `GetNonProcessPathIDList`。
          3. `DataManager.ResetWithNewPart` 的私有參數 `shouldTriggerEvent`（控制 `PartChanged`，與路徑清單無關）改名 `isPartChangedRaised`，以通過 TEST-14 的靜態搜尋。
          4. TEST-1 新增「選取元件不是 Action」案例（Plan TEST-1 通過條件第 3 項），`TRANSITIONAL_SET` 刪除，`OUT_OF_SCOPE_SET` 保留。
+      8. STEP-12（指引異動與理由見 SPEC-36、SPEC-37、SPEC-41；GuidelineCheck PASS）：
+         1. `editor-action.md` 的適用範圍以中性說法寫明讀檔、存檔、DXF 匯入、環形件的檔案 Action 尚未依本架構重整、不受建構規則約束；待討論第 2 項若決定遷移，刪除這句。
+         2. 整份檔案限定 MyCAM，比照 `ui-style.md` 不另包「專案：MyCAM」章節；飛邊姿態特例以「AUTO-24118 TODO-2」指向後續處理。
+         3. 第 5 節第 3 項另寫入「dialog 不向 Action 查詢（不持有回呼）」，依據 STEP-7 的實作，SPEC-36 未明列。
+         4. `Tools/EditorActionCheck/README.md` 的新增案例一節加「案例結束時恢復共用狀態，或註明後續案例依賴它留下的狀態」。
    6. `EditorActionCheck` 的執行方式（`README.md` 於 STEP-12 補）：先 `Build.bat <組態>`，再以 MSBuild 建置 `Tools\EditorActionCheck\EditorActionCheck.csproj`，執行 `bin\<組態>\EditorActionCheck.exe`（`-Visible` 改在可見桌面）。工具自行把 `reference` 下的 OCCT 與 `libccd\bin`（`FCLTool.dll` 的相依）加入 PATH；輸出中的 `wglMakeCurrent() has failed` 不影響結果；stderr 的 `RUN` 行可找出卡住的案例。UICheck `runtime` 的主視窗與部分 dialog 需要 OCCT，執行前把 `reference`、`reference\OCC7.6.0-vc14-64CompilationResults`、`reference\OCCT_3rdparty`、`reference\libccd\bin` 加入 PATH。
    7. 自動換行只處理本次新增或改寫的方法，不要對整個檔案套用（STEP-3 曾誤改，STEP-4 已還原）。
    8. worktree 的 `FCLTool.dll`、`PostTool.dll`、`Custom/` 已就緒。這台電腦的 `python` 是 Windows Store 空殼；Git Bash 的 `sed -i`、heredoc、perl 改檔可能改成 LF，改完執行 `unix2dos`（`.cs` 加 `-m` 保留 BOM）；perl 處理中文時不要加 `-CSD`。
