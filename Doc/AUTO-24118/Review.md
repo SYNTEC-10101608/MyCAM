@@ -7,6 +7,7 @@
 | 第 1 回合 | 8 | 自我 review：6 項已修正，2 項不修正（附理由），人於 2026-12-06 確認；門檻待 TEST-20、TEST-21 |
 | 第 2 回合 | 2 | 依人的決定：1 項已修正（回溯至 SPEC-3、SPEC-4、SPEC-8、SPEC-44，DEC-53），1 項列後續（TODO-8）；Release 版 `EditorActionCheck` 為人接受的環境限制 |
 | 第 3 回合 | 18 | 委託 GitHub Copilot CLI（gpt-6.2-astra、high）final review：18 項已修正（待人確認），STEP-14 |
+| 第 4 回合 | 14 | 委託 GitHub Copilot CLI（gpt-6.2-astra、high）增量複審：處置方向人已於 2026-12-06 決定，2 項不修正（REV-29、REV-30），其餘修正中 |
 
 ## 第 1 回合
 
@@ -164,3 +165,34 @@
 5. **設計品質**：保留由資料層報事實、Editor 接續選取與執行 IK 的單一責任。需要修正的是同一按鈕由兩處無條件賦值、純重排與取代共用最後截斷、以及一次性結束未保障例外收尾，不必重寫整個交握架構。
 6. **文件／驗收**：TEST-20 由人提供既有專案，使用相同設定與後處理比對基準及受審版輸出；TEST-21 依計畫補真實滑鼠、對話框前景、縫補完成、夾具生成、排序不足兩條及控制器等場景，先釐清微連測項。Release 環境限制沿用人已接受的結論；使用手冊也沿用前回合 TODO-8，不另開發現。
 7. **Final review**：本回合完成指定範圍的靜態檢查，並非核准合併。人工項目及上表發現尚未處置完成。
+
+## 第 4 回合
+
+| 項目 | 內容 |
+| --- | --- |
+| 議題 | AUTO-24118 |
+| 分支 | `AUTO-24118_f_ActionHandshakeRefactor` |
+| 比對基準 | 分支起點 `3af58216`；本回合只審 `5e100c64` → 受審 HEAD `97ec8609` |
+| 工具與模型 | GitHub Copilot CLI、gpt-6.2-astra、推理強度 high |
+| 日期 | 2026-12-06 |
+
+**門檻未通過。** 依 `Plan.md` 第 1.4 節的施工紀錄，Debug、Release 建置成功，Debug `EditorActionCheck` 149 案例通過，UICheck 靜態 33 個 Designer、runtime 繁簡中文各 44 個畫面通過，GuidelineCheck PASS。本回合依委託未重跑；Release 工具無法驗證 Release 版 MyCAM 是已接受的環境限制，不計為通過。TEST-20（既有專案 NC 比對）、TEST-21（真實輸入、目視與控制器）仍待人工，TEST-17 的遷移紀錄另見下表。
+
+| REV | 段 | 嚴重度 | 位置 | 說明 | 處置 |
+| --- | --- | --- | --- | --- | --- |
+| REV-29 | 3 功能 | 建議 | `MyCAM\Editor\CAMEditor.cs:648`、`MyCAM\LoadingManager\LoadingBarManager.cs:95`、`MyCAM\LoadingManager\LoadingBarManager.cs:99` | `ShowNCExport` 沒有回報是否成功；若建立或顯示進度窗失敗，`Show` 只記 trace 並釋放，呼叫端仍會產生 NC、傳檔並等待控制器，此時主視窗沒有被停用。應讓未取得主視窗停用保護的轉出在寫檔前中止並回報錯誤；保留 DEC-55 選定的進度條，不需要另設忙碌旗標。 | 不修正（人決定，2026-12-06；嚴重度調降為建議）：與既有匯入類功能相同，進度窗建立失敗只在 UI 環境異常時發生，後果是可能重複轉出而非資料損壞；中止轉出反而使進度條故障時無法轉出 |
+| REV-30 | 3 功能／5 設計 | 提問 | `MyCAM\Editor\Action\EditActionBase.cs:61`、`MyCAM\Editor\Action\CAD\AxisTransformAction.cs:74`、`MyCAM\Editor\Action\FeaturePickActionBase.cs:30` | REV-17 的修正能在 `OnEnd` 失敗後關窗並通知 Editor，但軸向轉換若在提交或恢復顯示時拋錯，就到不了第 92 行的 `base.OnEnd()`；舊操縱器與輸入 hook 可能和下一個 Action 同時接收滑鼠事件。新增的失敗案例直接繼承 `EditActionBase`，沒有掛輸入；建議讓解除輸入與移除操縱器不依賴提交成功，並驗證換下一功能後舊接收者不再被呼叫。 | 不修正（人決定，2026-12-06）：REV-17 已保證 Editor 狀態；讓每個子類的清理都能防例外屬擴大範圍，清理拋例外本身是缺陷，於發生處修正 |
+| REV-31 | 3 功能 | 提問 | `MyCAM\Editor\Action\EditActionBase.cs:64`、`MyCAM\Editor\Action\EditActionBase.cs:127` | REV-17 的「保留原例外」只在後續清理成功時成立：`CloseByAction()` 若在關窗或 `Dispose` 時拋錯，同一個 `finally` 的 `EndAction` 就不會執行；原本的 `OnEnd` 例外也會被蓋掉，再次 `End()` 則直接返回。建議將關窗與通知分開保護，保留第一個例外並記錄後續失敗，補「提交與關窗都失敗」的案例。 | 待修正（人同意，2026-12-06）：關閉 dialog 與結束通知各自以 finally 保護 |
+| REV-32 | 3 功能／5 設計 | 建議 | `MyCAM\Editor\Action\CAM\LockABAction.cs:141`、`MyCAM\Editor\CAMEditor.cs:859`、`MyCAM\Editor\CAMEditor.cs:909` | 孔姿態的入口現在會刷新，但每次修改角度也會先走一般重繪：開啟順序號且工件姿態非原位時，`ShowCAMData` 先按未轉換座標重建順序號並 `UpdateView`，隨後 `RefreshSimuResult` 才按姿態重畫；若模擬提早返回，第二次重畫甚至不會發生。建議讓使能刷新不強迫一般重繪，或在同一畫面更新中完成；TEST-21 可打開順序號核對這個情境。 | 待修正（人同意，2026-12-06）：只在路徑是否為孔姿態改變時通知 Editor，改角度不觸發一般重繪 |
+| REV-33 | 3 功能 | 提問 | `MyCAM\Editor\Action\PathTargetActionBase.cs:82`、`MyCAM\Editor\Action\CAM\MicroJointAction.cs:44`、`MyCAM\Editor\Action\CAM\MicroJointAction.cs:63` | REV-19 的空選取預設回填不會經過微連自己的覆寫：點選 A 的既有微連後清空，停用的長度欄仍顯示 A 的值；改選 B 並點尚無微連的點，會直接把該值寫入 B。建議用這個跨路徑案例確認：若依 DEC-22 的空態規則，就靜默重設長度；若長度要當作連續新增用的工具參數，應區分它與「所選微連的長度」，並寫明預期。 | 待修正（人同意，2026-12-06）：維持現況，長度欄定位為新增微連用的工具參數（分支起點同一路徑內即如此），在 Spec 寫明 |
+| REV-34 | 1 門檻／3 功能 | 必修 | `Doc\AUTO-24118\Plan.md:230`、`MyCAM\StartupForm.cs:811`、`MyCAM\StartupForm.cs:835` | 新增的人工測項要求讀檔、存檔開始時按鈕亮起，但兩者都不在 `m_CADEntryButtonMap`，`LightEntry` 查不到即返回；新增 `base.Start()` 能送出狀態事件，不能達成這個畫面預期。請對齊測項與產品：若要求亮鈕就補映射；若只要求生命週期，就直接計數開始、結束與 `ActionCompleted`，並保留 DEC-53 已接受的存檔取消語意。 | 待修正（人同意，2026-12-06）：刪除 TEST-21 讀檔與存檔列，改以自動案例計數開始、結束與完成事件 |
+| REV-35 | 1 門檻／6 文件 | 提問 | `Doc\AUTO-24118\Plan.md:257`、`Doc\AUTO-24118\Spec.md:315` | REV-15 處置後本增量又刪了 `EditDialogBase`，所以相對分支起點每語系實際刪 **6** 檔，不是 TEST-17 寫的 5 檔；其餘為新增 3、改名 3。舊版 133 案例能啟動也不能辨別翻譯來源，建議更正計數，並以例如 `SelectWireComponent.NoPathSelected` 的可辨識客製字串記錄改名前回退、改名後讀回的結果，不更動已接受的檔名。 | 待修正（人同意，2026-12-06）：刪除檔數更正為 6，可行時補客製字串改名後讀取的實際驗證 |
+| REV-36 | 1 門檻 | 建議 | `Tools\EditorActionCheck\HandshakeCases.cs:74`、`Tools\EditorActionCheck\HandshakeCases.cs:85`、`Tools\EditorActionCheck\HandshakeCases.cs:92` | 無控制器的正常轉出和「產生 NC 失敗」都會新增一筆 log；案例只檢查筆數與 `Task.IsCompleted`（失敗的 Task 也為真），且在斷言前已刪檔，所以即使轉出從未產生 NC 仍可能通過。建議取回 Task 結果，並在清理暫存檔前斷言已寫出非空 NC、訊息是「成功轉出、未連線」，顯示結果時主視窗已恢復且進度窗已關。 | 待修正（人同意，2026-12-06） |
+| REV-37 | 5 設計／測試 | 建議 | `Tools\EditorActionCheck\HandshakeCases.cs:60`、`Tools\EditorActionCheck\HandshakeCases.cs:74` | 30 秒期限在呼叫 `ConvertNCAsync()` **返回後**才建立，但存檔對話框在第一個 `await` 前就阻塞；若自動填名沒有成功，計時器又已把該視窗標成回答過，隱藏桌面的整套檢查會無限等待。建議在開窗前設截止時間，讓處理模態訊息的計時器到期時取消對話框並將案例判為失敗。 | 待修正（人同意，2026-12-06） |
+| REV-38 | 4 規範／6 文件 | 建議 | `.github\coding\editor-action.md:125`、`Doc\AUTO-24118\Spec.md:101`、`MyCAM\Editor\Action\CAM\PatternAction.cs:199` | 新增的「其他 Action 寫入的資料不影響入口條件，通知只為重繪」有反例：標準圖元能在同一 ID 上將輪廓換成標準圖元，方向、微連等入口的條件也跟著改變。保留 DEC-10 所要求的兩種姿態互斥理由即可，刪掉對其他 Action 的通則，避免日後把必要的使能刷新拿掉。 | 待修正（人同意，2026-12-06） |
+| REV-39 | 4 規範 | 建議 | `MyCAM\Editor\Selection\IndexSelectComponentBase.cs:25`、`MyCAM\Editor\Selection\IndexSelectComponentBase.cs:172`、`MyCAM\Editor\Action\CAM\SplitPathAction.cs:94` | `IndexChanged` 新註解說索引是子類點清單的 0-based 位置，但有對照表時實際送出原始 CAD 索引，其中封閉輪廓的結尾可以是 `CLOSED_POINT_INDEX`（−1），不是可直接取用的陣列位置。建議分別寫明無對照表、有對照表及封閉端點的回傳值，保留生成點不回報的規則。 | 待修正（人同意，2026-12-06） |
+| REV-40 | 4 規範 | 建議 | `MyCAM\Editor\Selection\SelectWireComponent.cs:221`、`MyCAM\Editor\Selection\SelectWireComponent.cs:244`、`MyCAM\Data\DataManager.cs:657` | `SelectDone` 的新 XML 把 `null` 寫成已新增路徑，但 `AddPath` 逐組驗證，無效邊組可全被略過；呼叫端仍結束元件並回傳 `null`。建議將契約寫成「有選邊即提交、結束；不保證新增筆數」，以免宿主拿 `null` 當作已產生路徑的證據。 | 待修正（人同意，2026-12-06） |
+| REV-41 | 2 追溯 | 建議 | `Doc\AUTO-24118\Spec.md:317`、`Doc\AUTO-24118\Discussion.md:163` | 語系遷移清單已補齊，但 DEC-26 只決定「選取元件與 Action 分開」，沒有記錄已接受三組客製語系舊檔名不再生效的相容性決定；目前明確的接受紀錄在 REV-15 的處置。建議把這個既有決定補入 DEC 並由相容性表引用，不必重新決定或再改檔名。 | 待修正（人同意，2026-12-06） |
+| REV-42 | 6 文件 | 建議 | `Doc\AUTO-24118\README.md:23`、`Doc\AUTO-24118\README.md:26` | 交接已更新成 149 個案例，卻仍寫「final review 尚未開始」，下一步也是首次委託；實際上第 3 回合已受審且 STEP-14 已提交，接手者可能重審整個分支。建議寫明目前是增量複審、人工門檻未過，並保留 TEST-20、TEST-21 的責任與記錄位置。 | 待修正（人同意，2026-12-06） |
+
+**其餘核對結果：** `FollowSelection` 對純重排不再截斷既有多選，`IsOrderChanged` 比對進入與目前的 ID 順序，重複套用相同排序、手動移回原位都有對應案例。四個檔案 Action 的完成通知已移入防重入的 `OnEnd`；引線、過切與尺寸補償的新增案例會查空態、無寫回及重選基準。DEC-1 修訂的按鈕提交與切點下限、DEC-54 的有效可見性、DEC-55 的正常進度窗與結果訊息順序，都有對應規格及實作；發版草稿已分開說明排序起點、飛切提示及 NC 進度條。工具 README 已刪除 helper 清單，保留執行組態與共享狀態的說明。此結論只涵蓋 STEP-14 增量，不是合併核准。
