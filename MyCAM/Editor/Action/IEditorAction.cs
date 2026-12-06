@@ -1,8 +1,4 @@
 ﻿using System;
-using System.Collections.Generic;
-using System.Windows.Forms;
-using MyCAM.Data;
-using OCCViewer;
 
 namespace MyCAM.Editor
 {
@@ -40,7 +36,6 @@ namespace MyCAM.Editor
 		SetPattern,
 		PathEdit,
 		PathCompensation,
-		CalibrationREF,
 		ContourEdit,
 		MicroJoint,
 		ExtendedGCode,
@@ -103,97 +98,5 @@ namespace MyCAM.Editor
 		{
 			get; set;
 		}
-	}
-
-	internal abstract class KeyMouseActionBase : EditActionBase
-	{
-		protected KeyMouseActionBase( DataManager dataManager, Viewer viewer, TreeView treeView, ViewManager viewManager )
-			: base( dataManager )
-		{
-			if( viewer == null || treeView == null || viewManager == null ) {
-				throw new ArgumentNullException( "KeyMouseActionBase constructing argument null" );
-			}
-			m_Viewer = viewer;
-			m_TreeView = treeView;
-			m_ViewManager = viewManager;
-		}
-
-		public override abstract EditActionType ActionType
-		{
-			get;
-		}
-
-		public override void Start()
-		{
-			base.Start();
-
-			// Register events
-			m_Viewer.MouseDown += ViewerMouseDown;
-			m_Viewer.MouseMove += ViewerMouseMove;
-			m_Viewer.MouseUp += ViewerMouseUp;
-			m_Viewer.MouseClick += ViewerMouseClick;
-			m_Viewer.MouseDoubleClick += ViewerMouseDoubleClick;
-			m_Viewer.KeyDown += ViewerKeyDown;
-			m_TreeView.AfterSelect += TreeViewAfterSelect;
-			m_TreeView.KeyDown += TreeViewKeyDown;
-		}
-
-		public override void End()
-		{
-			// Unregister events
-			m_Viewer.MouseDown -= ViewerMouseDown;
-			m_Viewer.MouseMove -= ViewerMouseMove;
-			m_Viewer.MouseUp -= ViewerMouseUp;
-			m_Viewer.MouseClick -= ViewerMouseClick;
-			m_Viewer.MouseDoubleClick -= ViewerMouseDoubleClick;
-			m_Viewer.KeyDown -= ViewerKeyDown;
-			m_TreeView.AfterSelect -= TreeViewAfterSelect;
-			m_TreeView.KeyDown -= TreeViewKeyDown;
-			base.End();
-		}
-
-		protected virtual void ViewerMouseDown( MouseEventArgs e )
-		{
-			// do nothing and wait for hook
-		}
-
-		protected virtual void ViewerMouseMove( MouseEventArgs e )
-		{
-			// do nothing and wait for hook
-		}
-
-		protected virtual void ViewerMouseUp( MouseEventArgs e )
-		{
-			// do nothing and wait for hook
-		}
-
-		protected virtual void ViewerMouseClick( MouseEventArgs e )
-		{
-			// do nothing and wait for hook
-		}
-
-		protected virtual void ViewerMouseDoubleClick( MouseEventArgs e )
-		{
-			// do nothing and wait for hook
-		}
-
-		protected virtual void ViewerKeyDown( KeyEventArgs e )
-		{
-			// do nothing and wait for hook
-		}
-
-		protected virtual void TreeViewAfterSelect( object sender, TreeViewEventArgs e )
-		{
-			// do nothing and wait for hook
-		}
-
-		protected virtual void TreeViewKeyDown( object sender, KeyEventArgs e )
-		{
-			// do nothing and wait for hook
-		}
-
-		protected Viewer m_Viewer;
-		protected TreeView m_TreeView;
-		protected ViewManager m_ViewManager;
 	}
 }

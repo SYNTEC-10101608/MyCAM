@@ -95,7 +95,6 @@
     <Compile Include="Editor\Action\CAD\PlaceRingShapeAction.cs" />
     <Compile Include="Editor\Action\CAD\WireDiscreteVertexAction.cs" />
     <Compile Include="Editor\Action\CAM\AddPathAction.cs" />
-    <Compile Include="Editor\Action\CAM\CalibrationREFAction.cs" />
     <Compile Include="Editor\Action\CAM\ContourEditAction.cs" />
     <Compile Include="Editor\Action\CAM\ExtendedGCodeAction.cs" />
     <Compile Include="Editor\Action\CAM\LockABAction.cs" />
@@ -113,12 +112,6 @@
     <Compile Include="Editor\Dialog\AddPathDlg.Designer.cs">
       <DependentUpon>AddPathDlg.cs</DependentUpon>
     </Compile>
-    <Compile Include="Editor\Dialog\CalibrationREFDlg.cs">
-      <SubType>Form</SubType>
-    </Compile>
-    <Compile Include="Editor\Dialog\CalibrationREFDlg.Designer.cs">
-      <DependentUpon>CalibrationREFDlg.cs</DependentUpon>
-    </Compile>
     <Compile Include="Editor\Dialog\DesignSupportBracketDlg.cs">
       <SubType>Form</SubType>
     </Compile>
@@ -126,9 +119,6 @@
       <DependentUpon>DesignSupportBracketDlg.cs</DependentUpon>
     </Compile>
     <Compile Include="Editor\Dialog\ActionDialogBase.cs">
-      <SubType>Form</SubType>
-    </Compile>
-    <Compile Include="Editor\Dialog\EditDialogBase.cs">
       <SubType>Form</SubType>
     </Compile>
     <Compile Include="Editor\Dialog\FlyCutDlg.cs">
@@ -469,9 +459,6 @@
     </EmbeddedResource>
     <EmbeddedResource Include="Editor\Dialog\AxisTransformDlg.resx">
       <DependentUpon>AxisTransformDlg.cs</DependentUpon>
-    </EmbeddedResource>
-    <EmbeddedResource Include="Editor\Dialog\CalibrationREFDlg.resx">
-      <DependentUpon>CalibrationREFDlg.cs</DependentUpon>
     </EmbeddedResource>
     <EmbeddedResource Include="Editor\Dialog\CNCDlg.resx">
       <DependentUpon>CNCDlg.cs</DependentUpon>

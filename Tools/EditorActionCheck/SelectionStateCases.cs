@@ -68,15 +68,12 @@ namespace EditorActionCheck
 				entry.SelectOnly( session );
 				HashSet<string> selectedSet = new HashSet<string>( driver.GetSelectedPathIDList() );
 				entry.Invoke( session );
-				EditActionBase action = driver.CurrentCAMAction as EditActionBase;
 				driver.CAMEditor.EndCurrentAction();
 				MainWindowDriver.Wait( 100 );
 				if( driver.TreeView.Enabled == false || GetSharedSelection( driver ).IsRunning == false ) {
 					problemList.Add( entry.Name + ": tree or selection not restored" );
 				}
-				// AUTO-24118: actions not yet migrated may still change the selection themselves
-				bool isLegacy = action != null && action.IsLegacy;
-				if( selectedSet.SetEquals( driver.GetSelectedPathIDList() ) == false && isLegacy == false ) {
+				if( selectedSet.SetEquals( driver.GetSelectedPathIDList() ) == false ) {
 					problemList.Add( entry.Name + ": selection changed" );
 				}
 			}

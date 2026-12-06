@@ -17,7 +17,7 @@ namespace MyCAM.Editor
 			m_DataManager = context.DataManager;
 		}
 
-		// AUTO-24118: constructor of the actions not yet built on EditorContext, removed once all are migrated
+		// AUTO-24118: the file actions are left out of the action refactor and keep this constructor
 		protected EditActionBase( DataManager dataManager )
 		{
 			if( dataManager == null ) {
@@ -33,7 +33,7 @@ namespace MyCAM.Editor
 
 		public virtual bool UsesPathSelection => true;
 
-		// AUTO-24118: built on the old constructor; the editor keeps the old selection flow for it until migrated
+		// AUTO-24118: a file action, built without EditorContext; the editor keeps its old selection flow
 		internal bool IsLegacy => m_Context == null;
 
 		public Action<IEditorAction> EndAction

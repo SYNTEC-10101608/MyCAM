@@ -104,6 +104,9 @@ namespace MyCAM.Editor
 		MachineRenderBase m_MachineRender;
 		CoordIconRenderer m_CoordIconRender;
 
+		// keeps the none process paths out of the selection while simulating
+		IDisposable m_NonProcessPathScope;
+
 		// speed should refer to which defined in SimuData
 		int m_SpeedLevel = INIT_SPEED_LEVEL;
 
@@ -174,8 +177,12 @@ namespace MyCAM.Editor
 			m_CoordIconRender.Show( position );
 			BuildSimuPathIDList();
 
-			// none process path do not need to be simulated, sot lock it on tree and viewer
-			( m_SelectionComponent as SelectPathComponent ).AddLockedPaths( CreatLockList() );
+			// none process path do not need to be simulated, so it cannot be selected on tree and viewer
+			HashSet<string> nonProcessIDSet = new HashSet<string>( GetNonProcessPathIDList() );
+			SelectionConstraint constraint =
+				new SelectionConstraint( szID => !nonProcessIDSet.Contains( szID ), false );
+			m_NonProcessPathScope?.Dispose();
+			m_NonProcessPathScope = ( m_SelectionComponent as SelectPathComponent ).ApplyConstraint( constraint );
 
 			// will trigger m_SelectionComponent.Start() to set none process decative on viewer, so need to be call at last
 			base.EditStart();
@@ -193,6 +200,10 @@ namespace MyCAM.Editor
 				treeView.isAllowMultiSelect = true;
 			}
 			base.EditEnd();
+
+			// release after the selection stopped, so the released paths are not activated on the viewer
+			m_NonProcessPathScope?.Dispose();
+			m_NonProcessPathScope = null;
 		}
 
 		#region Play Simulation
@@ -841,19 +852,19 @@ namespace MyCAM.Editor
 			}
 		}
 
-		IEnumerable<string> CreatLockList()
+		List<string> GetNonProcessPathIDList()
 		{
-			List<string> lockList = new List<string>();
+			List<string> nonProcessIDList = new List<string>();
 			foreach( string pathID in m_DataManager.PathIDList ) {
 
 				// is none process path, lock it
 				if( DataGettingHelper.GetCraftDataByID( pathID, out CraftData craftData ) ) {
 					if( craftData.ProcessPath == false ) {
-						lockList.Add( pathID );
+						nonProcessIDList.Add( pathID );
 					}
 				}
 			}
-			return lockList;
+			return nonProcessIDList;
 		}
 
 		#endregion

@@ -20,14 +20,26 @@ namespace EditorActionCheck
 			caseList.Add( "actions derive from the base of their target", CheckActionBases );
 			caseList.Add( "actions are constructed with EditorContext only", CheckActionConstructors );
 			caseList.Add( "actions and dialogs leave the main window, tree and selection alone", CheckReferences );
+			caseList.Add( "selection components are not actions", CheckSelectionComponents );
+		}
+
+		private static void CheckSelectionComponents()
+		{
+			List<string> problemList = GetMyCAMTypes()
+				.Where( type => type.IsSubclassOf( typeof( SelectionComponentBase ) )
+					&& typeof( IEditorAction ).IsAssignableFrom( type ) )
+				.Select( type => type.Name + " is an action" ).ToList();
+			string[] actionTypeNameArray = Enum.GetNames( typeof( EditActionType ) );
+			problemList.AddRange( REMOVED_ACTION_TYPE_ARRAY.Where( szName => actionTypeNameArray.Contains( szName ) )
+				.Select( szName => "EditActionType still has " + szName ) );
+			CaseList.Check( problemList.Count == 0, string.Join( "; ", problemList ) );
 		}
 
 		private static void CheckKnownActions()
 		{
 			List<string> unknownList = GetActionTypes()
 				.Where( type => EXPECTED_BASE_MAP.ContainsKey( type.Name ) == false
-					&& OUT_OF_SCOPE_SET.Contains( type.Name ) == false
-					&& TRANSITIONAL_SET.Contains( type.Name ) == false )
+					&& OUT_OF_SCOPE_SET.Contains( type.Name ) == false )
 				.Select( type => type.Name ).ToList();
 			CaseList.Check( unknownList.Count == 0,
 				"actions missing from the architecture table: " + string.Join( ", ", unknownList ) );
@@ -36,7 +48,7 @@ namespace EditorActionCheck
 		private static void CheckActionBases()
 		{
 			List<string> problemList = new List<string>();
-			foreach( Type type in GetMigratedActionTypes() ) {
+			foreach( Type type in GetCheckedActionTypes() ) {
 				if( EXPECTED_BASE_MAP.TryGetValue( type.Name, out string szExpectedBase ) == false ) {
 					continue;
 				}
@@ -51,7 +63,7 @@ namespace EditorActionCheck
 		private static void CheckActionConstructors()
 		{
 			List<string> problemList = new List<string>();
-			foreach( Type type in GetMigratedActionTypes() ) {
+			foreach( Type type in GetCheckedActionTypes() ) {
 				foreach( ConstructorInfo constructor in type.GetConstructors() ) {
 					ParameterInfo[] parameterArray = constructor.GetParameters();
 					if( parameterArray.Length == 0 || parameterArray[ 0 ].ParameterType != typeof( EditorContext ) ) {
@@ -69,7 +81,7 @@ namespace EditorActionCheck
 
 		private static void CheckReferences()
 		{
-			List<Type> checkedTypeList = GetMigratedActionTypes().ToList();
+			List<Type> checkedTypeList = GetCheckedActionTypes().ToList();
 			checkedTypeList.AddRange(
 				GetMyCAMTypes().Where( type => type.IsSubclassOf( typeof( ActionDialogBase ) ) ) );
 			List<string> problemList = new List<string>();
@@ -137,17 +149,11 @@ namespace EditorActionCheck
 				&& typeof( IEditorAction ).IsAssignableFrom( type ) );
 		}
 
-		// AUTO-24118: an action is migrated once it is built on EditorContext; all are after the old bases are removed
-		private static IEnumerable<Type> GetMigratedActionTypes()
+		// every action except the file actions, which keep their structure
+		private static IEnumerable<Type> GetCheckedActionTypes()
 		{
-			return GetActionTypes().Where( type => type.GetConstructors( ALL_INSTANCE ).Any( constructor =>
-			{
-				ParameterInfo[] parameterArray = constructor.GetParameters();
-				return parameterArray.Length > 0 && parameterArray[ 0 ].ParameterType == typeof( EditorContext );
-			} ) );
+			return GetActionTypes().Where( type => OUT_OF_SCOPE_SET.Contains( type.Name ) == false );
 		}
-
-		private const BindingFlags ALL_INSTANCE = BindingFlags.Instance | BindingFlags.Public | BindingFlags.NonPublic;
 
 		// the base each action belongs to, by what it operates on
 		private static readonly Dictionary<string, string> EXPECTED_BASE_MAP = new Dictionary<string, string>
@@ -188,11 +194,10 @@ namespace EditorActionCheck
 			"ReadProjectFileAction", "SaveProjectFileAction", "GlassDXFImportAction", "PlaceRingShapeAction"
 		};
 
-		// AUTO-24118: selection actions become components and the calibration reference action is removed during the refactor
-		private static readonly HashSet<string> TRANSITIONAL_SET = new HashSet<string>
+		// selection is a component, the two sort entries are one, the calibration reference action is gone
+		private static readonly string[] REMOVED_ACTION_TYPE_ARRAY =
 		{
-			"SelectPathAction", "SelectPartAction", "IndexSelectAction", "CAMIndexSelectAction", "SelectFaceAction",
-			"SelectWireAction", "CalibrationREFAction"
+			"SelectObject", "ManualOrder", "AutoSortPath", "CalibrationREF"
 		};
 	}
 }

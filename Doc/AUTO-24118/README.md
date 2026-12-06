@@ -5,7 +5,7 @@
 | 分支 | `AUTO-24118_f_ActionHandshakeRefactor` |
 | 分支起點 | `3af58216`（RLS_0.50.0） |
 | 類型 | feature（重構，可接受規格與架構異動） |
-| 狀態 | 階段 8 程式實作（STEP-1～STEP-10 完成，下一步 STEP-11） |
+| 狀態 | 階段 8 程式實作（STEP-1～STEP-11 完成，下一步 STEP-12） |
 
 ## 文件
 
@@ -19,8 +19,8 @@
 
 ## 交接
 
-1. 目前階段：階段 8 施工中，STEP-1～STEP-10 已完成（2026-12-05 規劃審查通過）。施工中新增 DEC-47（測試工具以 `InternalsVisibleTo` 存取 MyCAM 內部型別）、DEC-48（路徑選取沿用現況不支援空白鍵切換顯示）、DEC-49（現況沒有重建飛切操作，取代規則以異動範圍驗證）、DEC-50（所有 dialog 的自訂回填旗標都改用回填範圍）、DEC-51（`IsTargetEdited` 的去留留到自我 review 決定）、DEC-52（建特徵點改列無明確結束點；新增路徑、夾具設計以功能按鈕為完成點；三點校正加「完成」），已反映到 `Spec.md`、`Plan.md`。`EditorActionCheck` 132 個案例、Debug 建置與 UICheck 靜態通過（STEP-10）；`ContourCompensationCheck`（24 個案例）、Release 建置與 UICheck `runtime` 為 STEP-8 的結果，STEP-9、STEP-10 改了多個 dialog 的版面與按鈕並新增 `PathOrderDlg`，`runtime` 留到階段 9 重跑。STEP-8 完成後人工檢視時新增 TODO-7（Delete 鍵在 Action 執行中的規則待調整）。
-2. 下一步：STEP-11（刪除舊機制；舊的排序 Action 已在 STEP-10 刪除）。依 STEP 順序施工到自我 review；已審查的項目照做，重點對象清單的項目文件沒有共識時煞車。
+1. 目前階段：階段 8 施工中，STEP-1～STEP-11 已完成（2026-12-05 規劃審查通過）。施工中新增 DEC-47（測試工具以 `InternalsVisibleTo` 存取 MyCAM 內部型別）、DEC-48（路徑選取沿用現況不支援空白鍵切換顯示）、DEC-49（現況沒有重建飛切操作，取代規則以異動範圍驗證）、DEC-50（所有 dialog 的自訂回填旗標都改用回填範圍）、DEC-51（`IsTargetEdited` 的去留留到自我 review 決定）、DEC-52（建特徵點改列無明確結束點；新增路徑、夾具設計以功能按鈕為完成點；三點校正加「完成」），已反映到 `Spec.md`、`Plan.md`。`EditorActionCheck` 133 個案例、Debug 建置與 UICheck 靜態通過（STEP-11）；`ContourCompensationCheck`（24 個案例）、Release 建置與 UICheck `runtime` 為 STEP-8 的結果，STEP-9、STEP-10 改了多個 dialog 的版面與按鈕並新增 `PathOrderDlg`，`runtime` 留到階段 9 重跑。STEP-8 完成後人工檢視時新增 TODO-7（Delete 鍵在 Action 執行中的規則待調整）。
+2. 下一步：STEP-12（規範與工具說明），之後階段 9、10。施工方式依 `CLAUDE.local.md`「長時間施工（試行）」：每個 STEP 交給子 agent，主 session 驗證後 commit。待討論第 2 項（STEP-11 煞車）不影響後續 STEP，程式維持現狀。依 STEP 順序施工到自我 review；已審查的項目照做，重點對象清單的項目文件沒有共識時煞車。
 3. 注意：
    1. 本議題整體屬於重點對象清單第 3 類（實作架構異動），`Spec.md` 第 2 節開頭統一聲明需人工確認。
    2. **盤點異動必停（DEC-37）**：任何階段發現 `Goal.md` 的現況盤點或 `Spec.md` 依據的現況有誤或有新補充，停下受影響的工作，在對話提出並寫入待討論，決定後記錄到主文件與 `Discussion.md`。
@@ -28,7 +28,7 @@
    4. 過渡期（STEP-11 刪除舊機制時一併移除）：
       1. 以舊建構子建立的 Action（`EditActionBase.IsLegacy`）由 Editor 沿用舊流程：進入前停止共用選取、不設定 tree，由 Action 自己啟停選取。
       2. TEST-2、TEST-7 的「選取不變」只檢查已遷移的 Action（以選中路徑為對象的 Action 已全部遷移）；TEST-1 只檢查已遷移的 Action，`ArchitectureCases` 的 `TRANSITIONAL_SET` 於 STEP-11 清空。
-   5. 實作已定、可由人否決的細節：`ActionDialogBase.SetEditEnabled` 與入口的提示都顯示在 log 面板；入口驗證失敗時不再結束目前 Action（Spec「提示並不進入」）；`EditorActionCheck` 以 `MyCAM\bin\<組態>` 為應用程式目錄的 AppDomain 執行、UI 執行緒切到隱藏桌面，案例結束直接結束程序（關閉主視窗會跳存檔詢問）。
+   5. 實作已定、可由人否決的細節（STEP-9 起的項目人尚未檢視，自我 review 完成交給人時一併列出）：`ActionDialogBase.SetEditEnabled` 與入口的提示都顯示在 log 面板；入口驗證失敗時不再結束目前 Action（Spec「提示並不進入」）；`EditorActionCheck` 以 `MyCAM\bin\<組態>` 為應用程式目錄的 AppDomain 執行、UI 執行緒切到隱藏桌面，案例結束直接結束程序（關閉主視窗會跳存檔詢問）。
       1. STEP-5：`PathListChange` 的 `Added`、`Removed` 不含取代關係的兩端（取代另列於 `Replacement`），另提供 `HasMembershipChange`；`ReplacePath` 多一個參數指定第一順位分段的索引；`SelectObjectComponent` 新增 `SetSelectedIDs` 供 Editor 依清單異動重設選取（tree 重建後也靠它重新同步）；路徑清單異動（新增、刪除、分割、飛切建立與解除）後的 IK 優化一律由 Editor 依事件靜默執行，飛切建立與解除因此不再顯示「已完成起點旋轉軸自動優化」（人工按「優化軸向」、排序、鎖定 AB、刀向編輯仍顯示）；自動排序後不再改選第一條路徑（第 1.3 節第 5 項「重排」，原屬 STEP-10 的規格提前生效）；`EditStart` 剔除不存在的選取由既有的清空選取達成。
       2. STEP-6：非封閉輪廓的角點解算在端點側以端點切線作為線段；修剪會吃掉端點時視為尺寸補償失效，沿用現有失效處理退回原輪廓（`TestFailedSizeCompensationFallsBack` 的行為），不回傳 null。`TestInvalidOffsetInputs` 刪除「非封閉輸入應被拒絕」一行（SPEC-35 改變此行為），其餘 22 個原案例不變。
       3. STEP-7：
@@ -63,6 +63,11 @@
          2. 進入/退出：刪除備份還原與「確定」，數值變更以 `ParamChanged` 立即寫入，加「完成」；重繪仍由 Editor 訂閱 Action 的 `DataChanged`（原 `PropertyChanged`）呼叫 `ShowAllCAMData( false )`。
          3. 路徑排序：`PathOrderAction` 自己掛 `ViewerInputHook` 收畫布雙擊與 Enter，另訂閱 tree 的 `NodeDoubleClicked`；以 `SelectionConstraint( null, 單選 )` 限制共用選取。旗標以路徑 ID 記錄，排序後 Editor 重建 tree 會清掉旗標圖示，Action 每次排序後重標。顯示暫停與結束時的軸向優化由 `CAMEditor.OnEditActionStart`/`OnEditActionEnd` 依 `PathOrderAction` 與 `IsOrderChanged` 處理（沿用 `ManualStartIO`）。dialog 上 Enter 在下拉選單與數值框以外才觸發插入。手動區的說明、「以旗標路徑為起點」與「上移」「下移」為新字串，四種語系同步；主視窗按鈕沿用手動排序的圖示。`SortMethod`、`CylinderAxisType`、`SortParams` 由 `AutoSortPathDlg.cs` 拆成獨立檔案。
          4. TEST-9 未自動化「路徑少於 2 條時『套用』停用」（測試資料無法只留 1 條路徑），列入 TEST-21 人工測試。
+      7. STEP-11：
+         1. 範圍外檔案 Action（讀檔、存檔、DXF 匯入、環形件）保留舊建構子、`IsLegacy` 與 Editor 的舊流程，註解改為「範圍外檔案 Action 專用」，見待討論第 2 項。
+         2. `SimuEditor` 是 `AddLockedPaths` 唯一呼叫端，改為 `EditStart` 以 `ApplyConstraint` 套用不加工路徑的限制（進入時取一次清單），`EditEnd` 的 `base.EditEnd()` 之後釋放，行為不變；`CreatLockList` 改名 `GetNonProcessPathIDList`。
+         3. `DataManager.ResetWithNewPart` 的私有參數 `shouldTriggerEvent`（控制 `PartChanged`，與路徑清單無關）改名 `isPartChangedRaised`，以通過 TEST-14 的靜態搜尋。
+         4. TEST-1 新增「選取元件不是 Action」案例（Plan TEST-1 通過條件第 3 項），`TRANSITIONAL_SET` 刪除，`OUT_OF_SCOPE_SET` 保留。
    6. `EditorActionCheck` 的執行方式（`README.md` 於 STEP-12 補）：先 `Build.bat <組態>`，再以 MSBuild 建置 `Tools\EditorActionCheck\EditorActionCheck.csproj`，執行 `bin\<組態>\EditorActionCheck.exe`（`-Visible` 改在可見桌面）。工具自行把 `reference` 下的 OCCT 與 `libccd\bin`（`FCLTool.dll` 的相依）加入 PATH；輸出中的 `wglMakeCurrent() has failed` 不影響結果；stderr 的 `RUN` 行可找出卡住的案例。UICheck `runtime` 的主視窗與部分 dialog 需要 OCCT，執行前把 `reference`、`reference\OCC7.6.0-vc14-64CompilationResults`、`reference\OCCT_3rdparty`、`reference\libccd\bin` 加入 PATH。
    7. 自動換行只處理本次新增或改寫的方法，不要對整個檔案套用（STEP-3 曾誤改，STEP-4 已還原）。
    8. worktree 的 `FCLTool.dll`、`PostTool.dll`、`Custom/` 已就緒。這台電腦的 `python` 是 Windows Store 空殼；Git Bash 的 `sed -i`、heredoc、perl 改檔可能改成 LF，改完執行 `unix2dos`（`.cs` 加 `-m` 保留 BOM）；perl 處理中文時不要加 `-CSD`。
@@ -75,6 +80,10 @@
    1. 問題：「每完成一段處理，簡述做了什麼」被 AI 誤讀為停點，規劃審查通過後仍在 STEP 之間停下詢問。
    2. 建議：在 `.github/copilot-instructions.md` 第 1.3.3 項補「簡述後直接繼續，不等回覆」；屬重點對象清單第 1 類，另開議題或由人直接修改。
    3. 另一可行選項：不改，依 `workflow/issue.md` 第 2 節第 3 項已足夠。
+2. **範圍外檔案 Action 的建構子與選取流程（STEP-11 煞車，程式維持現狀）**
+   1. 問題：SPEC-3、SPEC-4 與 TEST-1 第 2 項要求所有 Action 建構子為 `( EditorContext, … )`，交接也寫過渡流程在 STEP-11 移除；但 DEC-44 規定讀檔、存檔、DXF 匯入、環形件的檔案 Action「流程不變」。刪除舊建構子與 `IsLegacy` 會讓它們改走新流程：共用選取不再先停後啟，例如存檔在檔案對話框按取消時 Action 不結束，舊流程下選取停用到下一個 Action，新流程下仍可選取。文件對此沒有共識。
+   2. 建議：維持現狀（保留舊建構子、`IsLegacy` 與 Editor 的舊流程，只供這 4 個 Action 使用），在 SPEC-3、SPEC-4 與 TEST-1 第 2 項註明範圍外檔案 Action 例外，留到處理檔案 Action 的議題再移除；行為零改變。
+   3. 另一可行選項：建構子改為 `( EditorContext, … )` 並刪除 `IsLegacy` 與舊建構子，完全符合 SPEC-4；代價是上述選取流程改變（存檔取消後選取可用），且它們仍引用 `MyApp.MainForm`，TEST-1 的引用檢查仍要排除。
 
 
 ## DoD

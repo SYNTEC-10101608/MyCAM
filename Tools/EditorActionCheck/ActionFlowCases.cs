@@ -55,10 +55,9 @@ namespace EditorActionCheck
 			driver.CAMEditor.EndCurrentAction();
 			MainWindowDriver.Wait( 100 );
 			CaseList.Check( driver.CurrentCAMAction == null, "the editor is not idle after ending" );
-			// AUTO-24118: actions not yet migrated may still change the selection themselves
 			bool isSelectionKept =
 				new HashSet<string>( selectedBeforeList ).SetEquals( driver.GetSelectedPathIDList() );
-			CaseList.Check( isSelectionKept || IsLegacy( action ), "the selection changed across the action" );
+			CaseList.Check( isSelectionKept, "the selection changed across the action" );
 		}
 
 		private static void CheckOneShot( TestSession session )
@@ -147,11 +146,6 @@ namespace EditorActionCheck
 				get;
 				set;
 			}
-		}
-
-		private static bool IsLegacy( IEditorAction action )
-		{
-			return action is EditActionBase actionBase && actionBase.IsLegacy;
 		}
 
 		private static string Describe( IEditorAction action )

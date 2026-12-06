@@ -1,5 +1,4 @@
 ﻿using System;
-using System.Collections.Generic;
 using System.Linq;
 using System.Windows.Forms;
 using MyCAM.App;
@@ -56,54 +55,6 @@ namespace MyCAM.Editor
 			return new ConstraintScope( this );
 		}
 
-		// AUTO-24118: lock, exclusion and single select APIs of the actions not yet built on ApplyConstraint
-		// must be called before Start(); locked paths are cleared automatically on End().
-		public void AddLockedPaths( IEnumerable<string> pathIDs )
-		{
-			if( pathIDs == null ) {
-				return;
-			}
-
-			// reset List before restart
-			m_LockedIDSet.Clear();
-			foreach( string pathID in pathIDs ) {
-				if( string.IsNullOrEmpty( pathID ) ) {
-					continue;
-				}
-
-				// silently ignore unknown paths
-				if( !m_DataManager.PathIDList.Contains( pathID ) ) {
-					continue;
-				}
-				m_LockedIDSet.Add( pathID );
-			}
-		}
-
-		public void EnterSingleSelectMode()
-		{
-			if( m_SingleSelectMode ) {
-				// already in single select mode, no action needed
-				return;
-			}
-
-			// clear any existing multi-selection before switching mode
-			ClearSelection();
-
-			// switch to single select mode
-			isSingleSelectMode = true;
-		}
-
-		public void ExitSingleSelectMode()
-		{
-			if( !m_SingleSelectMode ) {
-				// already in multi-select mode, no action needed
-				return;
-			}
-
-			// switch back to multi-select mode
-			isSingleSelectMode = false;
-		}
-
 		public void SelectPathByID( string pathID )
 		{
 			if( !IsSelectable( pathID ) ) {
@@ -119,37 +70,6 @@ namespace MyCAM.Editor
 				m_SelectedIDSet.Add( pathID );
 				SyncSelectionFromSet();
 			}
-		}
-
-		public void ExcludeFromSelection( string pathID )
-		{
-			if( string.IsNullOrEmpty( pathID ) ) {
-				return;
-			}
-			if( m_ExcludedIDSet == null ) {
-				m_ExcludedIDSet = new HashSet<string>();
-			}
-			m_ExcludedIDSet.Add( pathID );
-			m_SelectedIDSet.Remove( pathID );
-
-			// deactivate excluded path on viewer
-			m_ViewManager.DeactivePath( pathID );
-		}
-
-		public void RestoreFromExclusion( string pathID )
-		{
-			if( string.IsNullOrEmpty( pathID ) || m_ExcludedIDSet == null ) {
-				return;
-			}
-			m_ExcludedIDSet.Remove( pathID );
-
-			// enforce single select: don't auto-add to selection
-			if( !isSingleSelectMode ) {
-				m_SelectedIDSet.Add( pathID );
-			}
-
-			// re-activate restored path on viewer
-			m_ViewManager.ActivePath( pathID );
 		}
 
 		public static bool IsStdPatternPath( string pathID )
@@ -185,19 +105,8 @@ namespace MyCAM.Editor
 		{
 			base.OnStart();
 
-			// enforce locked paths: deactivate on viewer and drop from current selection
-			foreach( string pathID in m_LockedIDSet ) {
-				m_SelectedIDSet.Remove( pathID );
-			}
+			// the constraint outlives a restart, so the paths it rejects are deactivated again
 			UpdateCanvasPickability();
-		}
-
-		protected override void OnEnd()
-		{
-			base.OnEnd();
-
-			// base.OnEnd() has already deactivated all paths; just release the lock list
-			m_LockedIDSet.Clear();
 		}
 
 		protected override void ActivateObject()
@@ -215,11 +124,7 @@ namespace MyCAM.Editor
 			if( string.IsNullOrEmpty( pathID ) ) {
 				return false;
 			}
-			if( m_ExcludedIDSet != null && m_ExcludedIDSet.Contains( pathID ) ) {
-				return false;
-			}
-			bool isRejected = m_LockedIDSet.Contains( pathID )
-				|| ( m_Constraint != null && m_Constraint.IsSelectable( pathID ) == false );
+			bool isRejected = m_Constraint != null && m_Constraint.IsSelectable( pathID ) == false;
 			if( isRejected ) {
 				WithPathCantSelect?.Invoke();
 				return false;
@@ -306,11 +211,8 @@ namespace MyCAM.Editor
 				return;
 			}
 			foreach( string pathID in m_DataManager.PathIDList ) {
-				bool isAllowedByConstraint = m_Constraint == null
+				bool isPickable = m_Constraint == null
 					|| ( m_Constraint.IsSelectable( pathID ) && !m_Constraint.UnpickableIDSet.Contains( pathID ) );
-				bool isPickable = !m_LockedIDSet.Contains( pathID )
-					&& ( m_ExcludedIDSet == null || !m_ExcludedIDSet.Contains( pathID ) )
-					&& isAllowedByConstraint;
 				if( isPickable ) {
 					m_ViewManager.ActivePath( pathID );
 				}
@@ -330,8 +232,6 @@ namespace MyCAM.Editor
 		bool m_SingleSelectMode = false;
 		bool m_WasSingleSelectMode;
 		SelectionConstraint m_Constraint;
-		HashSet<string> m_ExcludedIDSet;
-		readonly HashSet<string> m_LockedIDSet = new HashSet<string>();
 		readonly LanguageManager.LanguageManager m_LanguageManager =
 			new LanguageManager.LanguageManager( "SelectPathComponent" );
 		const string LOG_MULTI_SELECT_ERROR_VIEW = "[選取異常] 路徑單選模式下偵測到多重選取 ({0} 個項目)，已自動清除";

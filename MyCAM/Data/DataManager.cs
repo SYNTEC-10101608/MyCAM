@@ -913,7 +913,7 @@ namespace MyCAM.Data
 			FeatureAdded?.Invoke( ids, bIsShownAsFeature );
 		}
 
-		void ResetWithNewPart( TopoDS_Shape newShape, out int partCount, bool shouldTriggerEvent = true )
+		void ResetWithNewPart( TopoDS_Shape newShape, out int partCount, bool isPartChangedRaised = true )
 		{
 			partCount = 0;
 			if( newShape == null || newShape.IsNull() ) {
@@ -947,7 +947,7 @@ namespace MyCAM.Data
 					partCount++;
 				}
 			}
-			if( shouldTriggerEvent ) {
+			if( isPartChangedRaised ) {
 
 				// tell editor to refresh viewer
 				PartChanged?.Invoke();

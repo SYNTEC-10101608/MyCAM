@@ -10,7 +10,7 @@ namespace CommonUI.Forms
 {
 	/// <summary>
 	/// Appearance layer of every dialog: frame, font, colors, no auto scaling, centering and language texts.
-	/// It adds no behavior; behavior belongs to the derived bases (FormBase, EditDialogBase).
+	/// It adds no behavior; behavior belongs to the derived bases (FormBase, ActionDialogBase).
 	/// The appearance properties are fixed here and hidden from the designer, so derived .Designer.cs files
 	/// never contain them while the designer still shows them.
 	/// </summary>

@@ -566,24 +566,6 @@ namespace MyCAM.Editor
 			} );
 		}
 
-		public void SetCalibrationREF()
-		{
-			if( m_DataManager.PartIDList.Count == 0 ) {
-				MyApp.Logger.ShowOnLogPanel( m_LanguageManager.TryGetString( "PleaseAddWorkpiece", PLEASE_ADD_WORKPIECE ), MyApp.NoticeType.Hint );
-				return;
-			}
-
-			if( TryActivate( EditActionType.CalibrationREF ) ) {
-				return;
-			}
-			StartEditAction( EditActionType.CalibrationREF, () =>
-			{
-				CalibrationREFAction action = new CalibrationREFAction( m_DataManager, m_Viewer, m_TreeView,
-					m_ViewManager );
-				return action;
-			} );
-		}
-
 		public void SetMicroJoint()
 		{
 			if( TryActivate( EditActionType.MicroJoint ) ) {
