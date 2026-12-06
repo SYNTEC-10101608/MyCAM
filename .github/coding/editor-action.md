@@ -26,7 +26,7 @@
 1. 選取元件不實作 `IEditorAction`、不使用 `EditActionType`，不會成為 Editor 的目前 Action。
 2. 由誰啟停：共用選取（CAD 為零件，CAM 與模擬為路徑）由 Editor 持有並啟停；路徑點、面、線的選取由宿主 Action 建立、啟停與銷毀。
 3. Editor 閒置時沒有目前 Action，畫布與 tree 的選取由 Editor 持有的共用選取提供。
-4. 新的選取方式寫成選取元件，畫布與 tree 的事件經 `ViewerInputHook` 掛接與解除，不寫成 Action。
+4. 新的選取方式寫成選取元件，不寫成 Action；畫布的滑鼠與鍵盤、tree 的鍵盤事件經 `ViewerInputHook` 掛接與解除，tree 的選取改變、雙擊等專用事件由需要的元件或 Action 直接訂閱，結束時解除。
 
 ## 3. 結束方式與插斷
 
