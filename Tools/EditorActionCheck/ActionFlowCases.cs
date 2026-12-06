@@ -32,9 +32,9 @@ namespace EditorActionCheck
 			caseList.Add( "an entry pressed while the action ends leaves one action",
 				() => CheckEntryWhileEnding( session ) );
 			caseList.Add( "a failing clean-up still closes the dialog and ends the action",
-				() => CheckFailingEnd( session, new EmptyDialog() ) );
+				() => CheckFailingEnd( session, new EmptyDialog(), FailingEndAction.FAILURE_TEXT ) );
 			caseList.Add( "a failing clean-up and a failing close still end the action",
-				() => CheckFailingEnd( session, new FailingCloseDialog() ) );
+				() => CheckFailingEnd( session, new FailingCloseDialog(), FailingCloseDialog.FAILURE_TEXT ) );
 		}
 
 		private static void CheckEntryFlow( TestSession session, ActionEntry entry )
@@ -211,7 +211,8 @@ namespace EditorActionCheck
 
 		// a clean-up that throws still closes the dialog, a close that throws too still tells the editor, and an
 		// exception reaches the caller; the next entry then starts as usual
-		private static void CheckFailingEnd( TestSession session, ActionDialogBase dialog )
+		// when several steps fail, the caller gets the last step's exception
+		private static void CheckFailingEnd( TestSession session, ActionDialogBase dialog, string szExpectedText )
 		{
 			MainWindowDriver driver = session.Driver;
 			driver.ResetCAM();
@@ -221,16 +222,16 @@ namespace EditorActionCheck
 				Reflect.Invoke( driver.CAMEditor, "StartEditAction", (IEditorAction)action );
 				CaseList.Check( driver.CurrentCAMAction == action, "the test action did not start" );
 				EndCounter endCounter = CountEnds( action );
-				bool isThrown = false;
+				string szThrownText = null;
 				try {
 					driver.CAMEditor.EndCurrentAction();
 				}
-				catch( InvalidOperationException ex ) when( ex.Message == FailingEndAction.FAILURE_TEXT
-					|| ex.Message == FailingCloseDialog.FAILURE_TEXT ) {
-					isThrown = true;
+				catch( InvalidOperationException ex ) {
+					szThrownText = ex.Message;
 				}
 				MainWindowDriver.Wait( 100 );
-				CaseList.Check( isThrown, "the clean-up exception did not reach the caller" );
+				CaseList.Check( szThrownText == szExpectedText, "the caller got \"" + szThrownText
+					+ "\" instead of \"" + szExpectedText + "\"" );
 				CaseList.Check( action.ShownDialog.IsDisposed, "the dialog stayed open" );
 				CaseList.Check( endCounter.Count == 1, "the end was told " + endCounter.Count + " times" );
 				CaseList.Check( driver.CurrentCAMAction == null, "the editor still runs " + Describe( action ) );

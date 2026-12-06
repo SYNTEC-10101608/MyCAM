@@ -4,7 +4,7 @@ using MyCAM.Data;
 namespace MyCAM.Editor
 {
 	/// <summary>
-	/// Life cycle shared by all actions: ends once, owns at most one dialog and closes it on end.
+	/// Life cycle shared by all actions: ends once, owns at most one dialog and attempts to close it on end.
 	/// </summary>
 	internal abstract class EditActionBase : IEditorAction
 	{
@@ -46,10 +46,13 @@ namespace MyCAM.Editor
 		}
 
 		/// <summary>
-		/// End the action; calls while ending or after it ended do nothing. The dialog is closed even when
-		/// <see cref="OnEnd"/> throws, and <see cref="EndAction"/> raised even when closing the dialog throws too; the
-		/// exception then reaches the caller.
+		/// End the action; calls while ending or after it ended do nothing. Closing the dialog is always attempted,
+		/// even when <see cref="OnEnd"/> throws, and <see cref="EndAction"/> is always raised, even when closing the
+		/// dialog throws too; a failed close may leave the dialog open. Only the guarantee to attempt the close and
+		/// to raise the end is kept, not every exception.
 		/// </summary>
+		/// <exception cref="Exception">A step failed; when several fail, the last one's exception is thrown and the
+		/// earlier ones are lost.</exception>
 		public virtual void End()
 		{
 			if( m_isEnded ) {
@@ -57,8 +60,8 @@ namespace MyCAM.Editor
 			}
 			m_isEnded = true;
 
-			// a failing clean-up still closes the dialog, and a failing close still tells the editor; the exception
-			// goes on to the caller
+			// a failing clean-up still attempts to close the dialog, and a failing close still tells the editor; an
+			// exception thrown in a finally replaces the one before it, so the caller gets the last one
 			try {
 				OnEnd();
 			}

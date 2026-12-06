@@ -46,7 +46,7 @@
    1. Action 不結束，dialog 的參數停用並提示「請選擇路徑」；路徑點 Action 收起路徑點，不再編輯原路徑。
    2. 不保留原對象、不切換為其他類型（例如 G 碼不退回「路徑頭」、孔姿態不另等待挑選）。
    3. 重新選取後，以新選取為對象恢復編輯，dialog 依第 1.4 節顯示代表值。
-   4. 微連的長度欄是新增微連用的工具參數，選取變空與換路徑時都不重設：點既有微連時帶出該微連的長度，點尚無微連的點時以欄位的值新增（分支起點在同一路徑內即如此）。這與第 2 項的不保留原對象不衝突，因為長度不是任何對象的資料。
+   4. 微連的長度欄是新增微連用的工具參數，選取變空與換路徑時都不重設：點既有微連時帶出該微連的長度，點尚無微連的點時以欄位的值新增（分支起點在同一路徑內即如此）。這與第 2 項的不保留原對象不衝突，因為長度不是任何對象的資料（DEC-57：長度欄定位為工具參數，跨路徑沿用）。
 4. 編輯路徑點的 Action，正在編輯點位的路徑在畫布上不可被再次點選（以免點不到路徑點），但仍維持選中狀態，tree 上也維持選中。
 5. Action 不主動新增、修改、刪除選中路徑；只有清單異動時由 Editor 依下列規則調整選取（DEC-18）：
    1. 刪除：被刪除的路徑移出選取。
@@ -162,7 +162,7 @@ ActionDialogBase         dialog 行為基底，疊在 FormBase → DialogBase �
 ### 2.2 Action 基底
 
 1. **`IEditorAction`**：`ActionType`、`Start`、`End`、`Activate`（再按同一入口時呼叫）、`UsesPathSelection`（為假時 Editor 停止共用選取並禁用 tree），以及 `StartAction`、`EndAction` 回呼。`SPEC-2`
-2. **`EditActionBase`**：建構子只收 `EditorContext`，刪除只收 `DataManager` 的舊建構子，Editor 對所有 Action 走同一流程，沒有舊流程的分支（DEC-53）；`End` 只執行一次（統一防重入）；持有至多一個 `ActionDialogBase`，`Activate` 預設把它帶到前景，`End` 時以 `CloseByAction()` 關閉。`SPEC-3`
+2. **`EditActionBase`**：建構子只收 `EditorContext`，刪除只收 `DataManager` 的舊建構子，Editor 對所有 Action 走同一流程，沒有舊流程的分支（DEC-53）；`End` 只執行一次（統一防重入）；持有至多一個 `ActionDialogBase`，`Activate` 預設把它帶到前景，`End` 時以 `CloseByAction()` 關閉。`End` 的清理（`OnEnd`）失敗時仍嘗試關閉 dialog，關閉也失敗時仍發出結束通知（dialog 可能未關閉）；多個步驟失敗時往外拋最後一個例外，先前的例外不保留。`SPEC-3`
 3. **`EditorContext`**：打包 `DataManager`、`Viewer`、`TreeView`、`ViewManager`、dialog owner（`IWin32Window`）與 Editor 的共用選取元件；所有 Action 建構子統一為 `( EditorContext context, <該 Action 專屬參數> )`，Action 不再引用 `MyApp.MainForm`（DEC-25，取代 DEC-19）；讀檔、存檔、DXF 匯入、環形件的檔案 Action 也是，檔案對話框、DXF 參數 dialog 與載入進度條的 owner 取自 `EditorContext`（DEC-53）。`SPEC-4`
 4. **`PathTargetActionBase`**：
    1. 以 `CAMActionRule` 取得自己的選取模式與 `IsSupported`，`Start` 時向共用選取套用限制（`SelectionConstraint`），`End` 時還原。

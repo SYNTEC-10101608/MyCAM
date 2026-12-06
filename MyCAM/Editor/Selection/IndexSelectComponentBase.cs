@@ -24,9 +24,10 @@ namespace MyCAM.Editor
 		/// <summary>
 		/// A point was clicked while running: its index and the vertex clicked. Without an index map (see
 		/// <see cref="GetIndexMap"/>) the index is the 0-based position in the subclass's point list. With one, as for
-		/// a contour, it is the original CAD point index the map gives, not a position in the point list: the closing
-		/// end of a closed contour is <see cref="SpecialPointIndex.CLOSED_POINT_INDEX"/> (-1), and the points the cache
-		/// generated are not reported.
+		/// a contour, it is the map's value for the point, not a position in the point list: an original CAD point
+		/// index (0 or more), or <see cref="SpecialPointIndex.CLOSED_POINT_INDEX"/> (-1) for the closing end when the
+		/// map has one. A point mapped to a generated-point mark
+		/// (<see cref="SpecialPointIndex.IsGeneratedPointIndex"/>) is not reported.
 		/// </summary>
 		public Action<int, TopoDS_Shape> IndexChanged;
 
@@ -227,8 +228,12 @@ namespace MyCAM.Editor
 		protected abstract List<gp_Pnt> GetPathPointList( string szPathID );
 
 		/// <summary>
-		/// The original CAD point index of each point in the point list, which <see cref="IndexChanged"/> reports; null
-		/// when the positions in the point list are reported as they are.
+		/// The index to report for each point in the point list; null when the positions in the point list are
+		/// reported as they are. A value is an original CAD point index (0 or more) or a mark of
+		/// <see cref="SpecialPointIndex"/>: the CAD points of an offset contour include the points the offset generated
+		/// (<see cref="SpecialPointIndex.OFFSET_GENERATED_POINT_INDEX"/>, -2), which are never reported; the CAM points
+		/// of a closed contour end with the closing point (<see cref="SpecialPointIndex.CLOSED_POINT_INDEX"/>, -1),
+		/// which the CAD points do not have.
 		/// </summary>
 		protected abstract List<int> GetIndexMap( string szPathID );
 

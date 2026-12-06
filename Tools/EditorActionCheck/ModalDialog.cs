@@ -62,6 +62,27 @@ namespace EditorActionCheck
 		}
 
 		/// <summary>
+		/// Whether the dialog is a message box with the title showing the message, both compared in full.
+		/// </summary>
+		public static bool IsMessageBox( IntPtr hDialog, string szTitle, string szMessage )
+		{
+			if( GetText( hDialog ) != szTitle ) {
+				return false;
+			}
+
+			// a message box shows its message in a static control
+			bool isFound = false;
+			EnumChildWindows( hDialog, ( hWnd, lParam ) =>
+			{
+				StringBuilder className = new StringBuilder( 64 );
+				GetClassName( hWnd, className, className.Capacity );
+				isFound = className.ToString() == STATIC_CLASS_NAME && GetText( hWnd ) == szMessage;
+				return isFound == false;
+			}, IntPtr.Zero );
+			return isFound;
+		}
+
+		/// <summary>
 		/// Type the file name into a file dialog and confirm it, as the user pressing Save does.
 		/// </summary>
 		public static void ConfirmFileName( IntPtr hDialog, string szFilePath )
@@ -106,8 +127,16 @@ namespace EditorActionCheck
 			return hFound;
 		}
 
+		private static string GetText( IntPtr hWnd )
+		{
+			StringBuilder text = new StringBuilder( GetWindowTextLength( hWnd ) + 1 );
+			GetWindowText( hWnd, text, text.Capacity );
+			return text.ToString();
+		}
+
 		private const string DIALOG_CLASS_NAME = "#32770";
 		private const string EDIT_CLASS_NAME = "Edit";
+		private const string STATIC_CLASS_NAME = "Static";
 		private const uint WM_SETTEXT = 0x000C;
 		private const uint WM_CLOSE = 0x0010;
 		private const uint WM_COMMAND = 0x0111;
@@ -126,6 +155,12 @@ namespace EditorActionCheck
 
 		[DllImport( "user32.dll", CharSet = CharSet.Unicode )]
 		private static extern int GetClassName( IntPtr hWnd, StringBuilder lpClassName, int nMaxCount );
+
+		[DllImport( "user32.dll", CharSet = CharSet.Unicode )]
+		private static extern int GetWindowText( IntPtr hWnd, StringBuilder lpString, int nMaxCount );
+
+		[DllImport( "user32.dll", CharSet = CharSet.Unicode )]
+		private static extern int GetWindowTextLength( IntPtr hWnd );
 
 		[DllImport( "user32.dll" )]
 		private static extern bool IsWindowVisible( IntPtr hWnd );

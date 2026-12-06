@@ -69,11 +69,14 @@ namespace EditorActionCheck
 				isRestoredAtResult &= driver.MainForm.Enabled && IsLoadingBarOpen() == false;
 			};
 
-			// the save dialog gets the file name, the result's message box is closed; a dialog still closing after its
-			// answer is not counted again. The deadline starts before the save dialog, which blocks the call: past it
-			// any dialog is cancelled, so a file name that did not take cannot hang the run
+			// the save dialog gets the file name, the result's message box is counted and closed, any other dialog
+			// fails the case; a dialog still closing after its answer is not counted again. The deadline starts before
+			// the save dialog, which blocks the call: past it any dialog is cancelled, so a file name that did not take
+			// cannot hang the run
 			DateTime deadline = DateTime.Now.AddMilliseconds( EXPORT_TIMEOUT_MS );
 			bool isTimedOut = false;
+			int nResultBoxCount = 0;
+			int nOtherDialogCount = 0;
 			IntPtr hAnswered = IntPtr.Zero;
 			Timer timer = new Timer { Interval = 100 };
 			timer.Tick += ( sender, e ) =>
@@ -95,7 +98,12 @@ namespace EditorActionCheck
 					nFileDialogCount++;
 					ModalDialog.ConfirmFileName( hDialog, szFilePath );
 				}
+				else if( ModalDialog.IsMessageBox( hDialog, LOG_MESSAGE_BOX_TITLE, szExpectedLog ) ) {
+					nResultBoxCount++;
+					ModalDialog.Close( hDialog );
+				}
 				else {
+					nOtherDialogCount++;
 					ModalDialog.Close( hDialog );
 				}
 			};
@@ -123,6 +131,8 @@ namespace EditorActionCheck
 				File.Delete( szFilePath );
 			}
 			CaseList.Check( nFileDialogCount == 1, "the save dialog showed " + nFileDialogCount + " times" );
+			CaseList.Check( nResultBoxCount == 1, "the result's message box showed " + nResultBoxCount + " times" );
+			CaseList.Check( nOtherDialogCount == 0, "converting NC showed " + nOtherDialogCount + " other dialogs" );
 			CaseList.Check( isHeldByLoading, "the main window was not disabled under a loading bar" );
 			CaseList.Check( isEntryUsable == false, "the convert NC entry was usable during the export" );
 			CaseList.Check( driver.MainForm.Enabled && IsLoadingBarOpen() == false,
@@ -143,24 +153,59 @@ namespace EditorActionCheck
 			string szFilePath = Path.Combine( Path.GetTempPath(), "EditorActionCheck_" + Guid.NewGuid() + ".sfa" );
 			string szTitleFileName = Reflect.GetField<string>( driver.MainForm, "m_currentImportedFileName" );
 			FileActionLog log = new FileActionLog( driver );
+			bool isBodyPassed = false;
+			string szDeleteError = null;
 			driver.Click( "m_tsmiCAD" );
 			try {
-				RunFileEntry( driver, "m_tsbSaveProjectFile", log,
+				RunFileEntry( driver, "m_tsbSaveProjectFile",
 					hDialog => ModalDialog.ConfirmFileName( hDialog, szFilePath ) );
 				FileInfo projectFile = new FileInfo( szFilePath );
 				CaseList.Check( projectFile.Exists && projectFile.Length > 0, "no project file was written" );
 				log.CheckOnce( EditActionType.SaveProjectFile );
 				CaseList.Check( driver.CADEditor.CurrentAction == null, "the save did not end" );
+				isBodyPassed = true;
 			}
 			finally {
 				log.Dispose();
-				File.Delete( szFilePath );
 
-				// the saved file named the main window; give it back its name
+				// the later cases share the main window, so it is restored whether the file goes or not
+				try {
+					RestoreAfterSave( driver, szTitleFileName );
+				}
+				finally {
+					szDeleteError = TryDeleteFile( szFilePath );
+
+					// when the case already failed, its own failure is reported, so the delete's one is only printed
+					if( szDeleteError != null && isBodyPassed == false ) {
+						Console.WriteLine( "      " + szDeleteError );
+					}
+				}
+			}
+			CaseList.Check( szDeleteError == null, szDeleteError );
+		}
+
+		// the saved file named the main window; give it back its name, and go back to CAM even when that fails
+		private static void RestoreAfterSave( MainWindowDriver driver, string szTitleFileName )
+		{
+			try {
 				driver.CADEditor.EndCurrentAction();
 				Reflect.SetField( driver.MainForm, "m_currentImportedFileName", szTitleFileName );
 				Reflect.Invoke( driver.MainForm, "UpdateFormTitle" );
+			}
+			finally {
 				driver.Click( "m_tsmiCAM" );
+			}
+		}
+
+		// returns why the file could not be deleted, or null when it is gone
+		private static string TryDeleteFile( string szFilePath )
+		{
+			try {
+				File.Delete( szFilePath );
+				return null;
+			}
+			catch( Exception ex ) when( ex is IOException || ex is UnauthorizedAccessException ) {
+				return "the temporary file " + szFilePath + " could not be deleted: " + ex.Message;
 			}
 		}
 
@@ -172,7 +217,7 @@ namespace EditorActionCheck
 			FileActionLog log = new FileActionLog( driver );
 			driver.Click( "m_tsmiCAD" );
 			try {
-				RunFileEntry( driver, "m_tsbReadProjectFile", log, ModalDialog.Close );
+				RunFileEntry( driver, "m_tsbReadProjectFile", ModalDialog.Close );
 				log.CheckOnce( EditActionType.ImportProjectFile );
 				CaseList.Check( driver.CADEditor.CurrentAction == null, "the read did not end" );
 			}
@@ -191,19 +236,31 @@ namespace EditorActionCheck
 			FileActionLog log = new FileActionLog( driver );
 			driver.Click( "m_tsmiCAD" );
 			try {
-				RunFileEntry( driver, "m_tsbSaveProjectFile", log, ModalDialog.Close );
+				RunFileEntry( driver, "m_tsbSaveProjectFile", ModalDialog.Close );
 				IEditorAction saveAction = driver.CADEditor.CurrentAction;
 				CaseList.Check( saveAction != null && saveAction.ActionType == EditActionType.SaveProjectFile,
 					"the cancelled save did not keep running" );
 				CaseList.Check( log.Count( EditActionType.SaveProjectFile, FileActionLog.START ) == 1
+					&& log.Count( EditActionType.SaveProjectFile, FileActionLog.END ) == 0
 					&& log.Count( EditActionType.SaveProjectFile, FileActionLog.COMPLETED ) == 0,
 					"the cancelled save reported " + log );
 
-				RunFileEntry( driver, "m_tsbReadProjectFile", log, ModalDialog.Close );
-				CaseList.Check( log.Count( EditActionType.SaveProjectFile, FileActionLog.END ) == 1,
-					"the next function did not end the save once: " + log );
+				// the read interrupts the save: the save ends and completes once before the read starts
+				RunFileEntry( driver, "m_tsbReadProjectFile", ModalDialog.Close );
+				int nReadStartIndex = log.IndexOf( EditActionType.ImportProjectFile, FileActionLog.START );
+				CaseList.Check( nReadStartIndex >= 0, "the read did not start: " + log );
+				bool isSaveEndedOnce =
+					log.Count( EditActionType.SaveProjectFile, FileActionLog.END, nReadStartIndex ) == 1
+					&& log.Count( EditActionType.SaveProjectFile, FileActionLog.COMPLETED, nReadStartIndex ) == 1;
+				CaseList.Check( isSaveEndedOnce, "the save did not end and complete once before the read: " + log );
 				log.CheckOnce( EditActionType.ImportProjectFile );
 				CaseList.Check( driver.CADEditor.CurrentAction == null, "the read did not end" );
+
+				// the ended save reports nothing again
+				saveAction.End();
+				CaseList.Check( log.Count( EditActionType.SaveProjectFile, FileActionLog.END ) == 1
+					&& log.Count( EditActionType.SaveProjectFile, FileActionLog.COMPLETED ) == 1,
+					"the save reported again after it ended: " + log );
 			}
 			finally {
 				log.Dispose();
@@ -214,7 +271,7 @@ namespace EditorActionCheck
 
 		// press a file entry and answer its file dialog; any other dialog is closed and fails the case, and past the
 		// deadline every dialog is cancelled so the run cannot hang
-		private static void RunFileEntry( MainWindowDriver driver, string szButtonName, FileActionLog log,
+		private static void RunFileEntry( MainWindowDriver driver, string szButtonName,
 			Action<IntPtr> answerFileDialog )
 		{
 			DateTime deadline = DateTime.Now.AddMilliseconds( FILE_TIMEOUT_MS );
@@ -240,7 +297,6 @@ namespace EditorActionCheck
 					hAnswered = hDialog;
 					if( ModalDialog.IsFileDialog( hDialog ) && nFileDialogCount == 0 ) {
 						nFileDialogCount++;
-						log.Listen( driver.CADEditor.CurrentAction );
 						answerFileDialog( hDialog );
 						return;
 					}
@@ -256,7 +312,8 @@ namespace EditorActionCheck
 			CaseList.Check( nOtherDialogCount == 0, szButtonName + " showed " + nOtherDialogCount + " other dialogs" );
 		}
 
-		// the start, end and completion of the file actions, in order
+		// the start, end and completion of the file actions, in order; the completion is listened to from the start,
+		// so one raised before the file dialog shows is logged too
 		private sealed class FileActionLog : IDisposable
 		{
 			public FileActionLog( MainWindowDriver driver )
@@ -265,19 +322,21 @@ namespace EditorActionCheck
 				m_Editor.ActionStatusChanged += OnStatusChanged;
 			}
 
-			public void Listen( IEditorAction action )
-			{
-				if( action is SaveProjectFileAction saveAction ) {
-					saveAction.ActionCompleted += () => Add( action.ActionType, COMPLETED );
-				}
-				else if( action is ReadProjectFileAction readAction ) {
-					readAction.ActionCompleted += () => Add( action.ActionType, COMPLETED );
-				}
-			}
-
 			public int Count( EditActionType actionType, string szEvent )
 			{
-				return m_EventList.Count( szLogged => szLogged == szEvent + " " + actionType );
+				return Count( actionType, szEvent, m_EventList.Count );
+			}
+
+			// counts only the events logged before the given index
+			public int Count( EditActionType actionType, string szEvent, int nEndIndex )
+			{
+				return m_EventList.Take( nEndIndex ).Count( szLogged => szLogged == szEvent + " " + actionType );
+			}
+
+			// the index of the first such event; -1 when none is logged
+			public int IndexOf( EditActionType actionType, string szEvent )
+			{
+				return m_EventList.IndexOf( szEvent + " " + actionType );
 			}
 
 			public void CheckOnce( EditActionType actionType )
@@ -297,9 +356,20 @@ namespace EditorActionCheck
 				return string.Join( ", ", m_EventList );
 			}
 
+			// the editor makes the action current before starting it
 			private void OnStatusChanged( EditActionType actionType, EActionStatus status )
 			{
 				Add( actionType, status == EActionStatus.Start ? START : END );
+				if( status != EActionStatus.Start ) {
+					return;
+				}
+				IEditorAction action = m_Editor.CurrentAction;
+				if( action is SaveProjectFileAction saveAction ) {
+					saveAction.ActionCompleted += () => Add( action.ActionType, COMPLETED );
+				}
+				else if( action is ReadProjectFileAction readAction ) {
+					readAction.ActionCompleted += () => Add( action.ActionType, COMPLETED );
+				}
 			}
 
 			private void Add( EditActionType actionType, string szEvent )
@@ -465,6 +535,9 @@ namespace EditorActionCheck
 
 		private const int EXPORT_TIMEOUT_MS = 30000;
 		private const int FILE_TIMEOUT_MS = 30000;
+
+		// the title of the message boxes the log panel shows with a message
+		private const string LOG_MESSAGE_BOX_TITLE = "Message";
 
 		private static readonly string[] TOOL_BAR_NAME_ARRAY =
 		{

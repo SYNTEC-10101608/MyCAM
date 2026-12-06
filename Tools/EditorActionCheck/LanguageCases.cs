@@ -1,4 +1,7 @@
-﻿using System.IO;
+﻿using System;
+using System.Collections.Generic;
+using System.IO;
+using System.Linq;
 using System.Reflection;
 using System.Text;
 using MyCAM.Editor;
@@ -15,31 +18,44 @@ namespace EditorActionCheck
 				() => CheckCustomFileName( session ) );
 		}
 
-		// the files are put in the custom directory the language manager reads and removed afterwards
+		// the files are put in the custom directory the language manager reads; another run may share it, so only
+		// the files this run created are removed
 		private static void CheckCustomFileName( TestSession session )
 		{
 			MainWindowDriver driver = session.Driver;
 			object languageManager = Reflect.GetField<object>( CreateWireComponent( driver ), "m_LanguageManager" );
-			string szLanguage = (string)languageManager.GetType().GetProperty( "CurrentUILanguage" ).GetValue( null );
-			string szCustomDir = (string)languageManager.GetType()
-				.GetField( "CUSTOM_XML_DIR", BindingFlags.Static | BindingFlags.NonPublic ).GetValue( null );
-			string szOldFilePath = Path.Combine( szCustomDir, "SelectWireAction_" + szLanguage + ".xml" );
-			string szNewFilePath = Path.Combine( szCustomDir, "SelectWireComponent_" + szLanguage + ".xml" );
-			CaseList.Check( File.Exists( szOldFilePath ) == false && File.Exists( szNewFilePath ) == false,
-				"a customized file is already there, left as it is" );
+			Type managerType = languageManager.GetType();
+			string szLanguage = (string)managerType.GetProperty( "CurrentUILanguage" ).GetValue( null );
+			string szCustomDir = GetStaticDirectory( managerType, "CUSTOM_XML_DIR" );
+			string szProductDir = GetStaticDirectory( managerType, "XML_DIR" );
+			string szProductText = ReadProductNoPathSelected( languageManager, szProductDir, szLanguage );
+			CaseList.Check( string.IsNullOrEmpty( szProductText ) == false,
+				"the product language file has no NoPathSelected in " + szLanguage );
+			string szOldFilePath = Path.Combine( szCustomDir, OLD_FILE_NAME + "_" + szLanguage + ".xml" );
+			string szNewFilePath = Path.Combine( szCustomDir, NEW_FILE_NAME + "_" + szLanguage + ".xml" );
+			CaseList.Check( File.Exists( szNewFilePath ) == false,
+				"a customized file is already there, left as it is: " + szNewFilePath );
 			bool isDirCreated = Directory.Exists( szCustomDir ) == false;
 			Directory.CreateDirectory( szCustomDir );
+			List<string> createdFileList = new List<string>();
 			try {
-				WriteCustomFile( szOldFilePath, OLD_NAME_TEXT );
-				CaseList.Check( ReadNoPathSelected( driver ) != OLD_NAME_TEXT, "the old file name is still read" );
-				WriteCustomFile( szNewFilePath, NEW_NAME_TEXT );
-				string szRead = ReadNoPathSelected( driver );
-				CaseList.Check( szRead == NEW_NAME_TEXT, "the new file name is not read, the string is " + szRead );
+				CreateCustomFile( szOldFilePath, OLD_NAME_TEXT, createdFileList );
+				string szOldNameRead = ReadNoPathSelected( driver );
+				CaseList.Check( szOldNameRead == szProductText,
+					"under the old file name the product string is not read, the string is " + szOldNameRead );
+				CreateCustomFile( szNewFilePath, NEW_NAME_TEXT, createdFileList );
+				string szNewNameRead = ReadNoPathSelected( driver );
+				CaseList.Check( szNewNameRead == NEW_NAME_TEXT,
+					"the new file name is not read, the string is " + szNewNameRead );
 			}
 			finally {
-				File.Delete( szOldFilePath );
-				File.Delete( szNewFilePath );
-				if( isDirCreated ) {
+				foreach( string szFilePath in createdFileList ) {
+					File.Delete( szFilePath );
+				}
+
+				// another run may have put its files in the directory meanwhile
+				bool isDirEmpty = Directory.EnumerateFileSystemEntries( szCustomDir ).Any() == false;
+				if( isDirCreated && isDirEmpty ) {
 					Directory.Delete( szCustomDir );
 				}
 			}
@@ -52,19 +68,53 @@ namespace EditorActionCheck
 				null );
 		}
 
+		private static string GetStaticDirectory( Type managerType, string szFieldName )
+		{
+			return (string)managerType.GetField( szFieldName, BindingFlags.Static | BindingFlags.NonPublic )
+				.GetValue( null );
+		}
+
+		// parsed by the language manager itself, so the expected string is what it reads from the product file
+		private static string ReadProductNoPathSelected( object languageManager, string szProductDir,
+			string szLanguage )
+		{
+			string szFilePath = Path.Combine( szProductDir, NEW_FILE_NAME + "_" + szLanguage + ".xml" );
+			Dictionary<string, string> resourceMap = new Dictionary<string, string>();
+			Reflect.Invoke<bool>( languageManager, "LoadXmlIntoMap", szFilePath, NEW_FILE_NAME, szLanguage,
+				resourceMap );
+			string szText;
+			return resourceMap.TryGetValue( "NoPathSelected", out szText ) ? szText : null;
+		}
+
 		private static string ReadNoPathSelected( MainWindowDriver driver )
 		{
 			object languageManager = Reflect.GetField<object>( CreateWireComponent( driver ), "m_LanguageManager" );
 			return Reflect.Invoke<string>( languageManager, "GetString", "NoPathSelected" );
 		}
 
-		private static void WriteCustomFile( string szFilePath, string szText )
+		// CreateNew takes the file only when nobody has it, so a file already there is never overwritten
+		private static void CreateCustomFile( string szFilePath, string szText, List<string> createdFileList )
 		{
+			FileStream stream;
+			try {
+				stream = new FileStream( szFilePath, FileMode.CreateNew, FileAccess.Write );
+			}
+			catch( IOException ) when( File.Exists( szFilePath ) ) {
+				CaseList.Check( false, "a customized file is already there, left as it is: " + szFilePath );
+				return;
+			}
+
+			// owned from here on, so it is removed even when writing fails
+			createdFileList.Add( szFilePath );
 			string szContent = "<?xml version=\"1.0\" encoding=\"utf-8\"?>\r\n<ResMap>\r\n"
 				+ "\t<Message ID=\"NoPathSelected\" Content=\"" + szText + "\" />\r\n</ResMap>\r\n";
-			File.WriteAllText( szFilePath, szContent, new UTF8Encoding( true ) );
+			using( StreamWriter writer = new StreamWriter( stream, new UTF8Encoding( true ) ) ) {
+				writer.Write( szContent );
+			}
 		}
 
+		private const string OLD_FILE_NAME = "SelectWireAction";
+		private const string NEW_FILE_NAME = "SelectWireComponent";
 		private const string OLD_NAME_TEXT = "EditorActionCheck custom text under the old file name";
 		private const string NEW_NAME_TEXT = "EditorActionCheck custom text under the new file name";
 	}

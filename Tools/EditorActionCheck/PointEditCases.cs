@@ -27,6 +27,8 @@ namespace EditorActionCheck
 			}
 			caseList.Add( "micro joint: a pick is written at once and shown without an event",
 				() => CheckMicroJoint( session ) );
+			caseList.Add( "micro joint: the length shown on one path adds the next micro joint on another",
+				() => CheckMicroJointLengthAcrossPaths( session ) );
 			caseList.Add( "point edit: a canvas click on a path point keeps the selection, a blank click clears it",
 				() => CheckCanvasPointClick( session ) );
 			caseList.Add( "start point: one path switches between picking and automatic, two cannot pick",
@@ -327,6 +329,41 @@ namespace EditorActionCheck
 			}
 		}
 
+		// TEST-6 (DEC-57): the length is a parameter for adding micro joints, not data of the target, so clearing the
+		// selection and taking another path keep it
+		private static void CheckMicroJointLengthAcrossPaths( TestSession session )
+		{
+			MainWindowDriver driver = session.Driver;
+			string[] pathIDArray = CreatePaths( driver );
+			try {
+				driver.SelectPaths( pathIDArray[ 0 ] );
+				ActionEntry.CreateCAMEntries().First( entry => entry.ActionType == EditActionType.MicroJoint )
+					.Invoke( session );
+				IEditorAction action = driver.CurrentCAMAction;
+				ActionDialogBase dialog = GetDialog( action );
+
+				// a micro joint of the first path, its length differing from the dialog's default
+				GetCraftData( pathIDArray[ 0 ] ).AddMicroJointStartIdx( 1, MICRO_JOINT_LENGTH );
+				PickPoint( driver, action, pathIDArray[ 0 ], 1 );
+				decimal shownLength = Reflect.GetField<NumericUpDown>( dialog, "m_numMicroJointLength" ).Value;
+				CaseList.Check( shownLength == (decimal)MICRO_JOINT_LENGTH, "the picked length is not shown" );
+
+				driver.SelectPaths();
+				driver.SelectPaths( pathIDArray[ 1 ] );
+				CraftData otherCraftData = GetCraftData( pathIDArray[ 1 ] );
+				CaseList.Check( otherCraftData.MicroJointStartIdxMap.ContainsKey( 1 ) == false,
+					"the other path already has a micro joint" );
+				PickPoint( driver, action, pathIDArray[ 1 ], 1 );
+				bool isAdded = otherCraftData.MicroJointStartIdxMap.TryGetValue( 1, out double dLength );
+				CaseList.Check( isAdded && dLength == MICRO_JOINT_LENGTH,
+					"the other path's new micro joint is " + ( isAdded ? dLength.ToString() : "missing" ) + ", not "
+					+ MICRO_JOINT_LENGTH );
+			}
+			finally {
+				RemovePaths( driver, pathIDArray );
+			}
+		}
+
 		// TEST-6: a real click goes to both the shared selection and the point selection; the shared one must not
 		// take a path point for a blank click
 		private static void CheckCanvasPointClick( TestSession session )
@@ -520,6 +557,9 @@ namespace EditorActionCheck
 
 		// longer than the debounce of the numeric inputs
 		private const int DEBOUNCE_WAIT_MS = 400;
+
+		// differs from the micro joint dialog's default length
+		private const double MICRO_JOINT_LENGTH = 3.5;
 
 		// a point edit entry, how to reach its point mode and one user change in its dialog
 		private sealed class PointEntry

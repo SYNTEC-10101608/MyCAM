@@ -233,27 +233,27 @@
 
 ### 1.4 執行結果
 
-日期皆為 2026-12-06。`EditorActionCheck` 指 `Tools\EditorActionCheck\bin\Debug\EditorActionCheck.exe`（155 個案例，0 失敗）。
+日期皆為 2026-12-06。`EditorActionCheck` 指 `Tools\EditorActionCheck\bin\Debug\EditorActionCheck.exe`（156 個案例，0 失敗）。
 
 | TEST | 結果 | 備註 |
 | --- | --- | --- |
 | TEST-1 | 通過 | `EditorActionCheck` `ArchitectureCases` 6 個案例，涵蓋全部 32 個 Action（含 STEP-13 遷移的 4 個檔案 Action，沒有排除）；暫時讓 `SaveProjectFileAction` 引用 `MyApp.MainForm`，引用檢查案例失敗並指出該類別，還原後通過；暫時把 `FlyCutParam` 改回 `public`，「editor types are not public」失敗並指出該型別，還原後通過 |
-| TEST-2 | 通過 | `EditorActionCheck` `ActionFlowCases` 28 個案例（one shot 含方向、刪除路徑、Delete 鍵、工藝圖層、加工/不加工；含 `OnEnd` 拋例外時仍關閉 dialog 並結束 Action，例外照常拋出，REV-17；`OnEnd` 與關閉 dialog 都拋例外時仍結束 Action，REV-31，暫時把關閉與結束通知改回同一個 `finally`，此案例失敗、結束通知 0 次，還原後通過），另含 `FeaturePickCases` 的結束方式；dialog 前景未自動檢查（TEST-21） |
+| TEST-2 | 通過 | `EditorActionCheck` `ActionFlowCases` 28 個案例（one shot 含方向、刪除路徑、Delete 鍵、工藝圖層、加工/不加工；含 `OnEnd` 拋例外時仍關閉 dialog 並結束 Action，呼叫端收到 `OnEnd` 的例外，REV-17；`OnEnd` 與關閉 dialog 都拋例外時仍結束 Action，呼叫端收到最後一個、即關閉 dialog 的例外，REV-31、REV-45，暫時把關閉與結束通知改回同一個 `finally`，此案例失敗、結束通知 0 次，暫時吞掉關閉的例外，此案例因收到 `OnEnd` 的例外而失敗，還原後通過），另含 `FeaturePickCases` 的結束方式；dialog 前景未自動檢查（TEST-21） |
 | TEST-3 | 通過 | `EditorActionCheck` `PathTargetCases`、`FeaturePickCases`、`DirectActionCases`、`PointEditCases` 的資料生效案例；模型縫補「完成」、夾具設計生成列 TEST-21 |
 | TEST-4 | 通過 | `EditorActionCheck` 多選寫入 3 個案例與起點、G 碼的操作型案例 |
 | TEST-5 | 通過 | `EditorActionCheck` `EntryEnableCases` 6 個案例；`PathTargetCases` 的孔姿態切換模式後飛邊姿態入口隨之更新、選取不變（REV-14）；孔姿態改角度不通知 Editor、切換模式各通知一次（REV-32），暫時改回每次寫入都通知，此案例失敗，還原後通過 |
-| TEST-6 | 通過 | `EditorActionCheck` `PathListCases` 8 個案例與 `PointEditCases`；`PathTargetCases` 的引線、過切、尺寸補償各 1 個空選取案例：顯示預設值並釋放原對象，重選另一條時以新對象為基準（REV-19）；IK 優化次數以共用路徑的 `CAMFactorChanged` 計數，整份替換直接送事件給 `CAMEditor` 檢查 |
+| TEST-6 | 通過 | `EditorActionCheck` `PathListCases` 8 個案例與 `PointEditCases`；`PathTargetCases` 的引線、過切、尺寸補償各 1 個空選取案例：顯示預設值並釋放原對象，重選另一條時以新對象為基準（REV-19）；`PointEditCases` 的微連長度跨路徑沿用：點選路徑 A 的既有微連帶出其長度，清空選取後在路徑 B 尚無微連的點新增，新微連的長度等於 A 的長度（DEC-57，REV-50），暫時在選取變空時把長度欄重設為預設值，此案例失敗，還原後通過；IK 優化次數以共用路徑的 `CAMFactorChanged` 計數，整份替換直接送事件給 `CAMEditor` 檢查 |
 | TEST-7 | 通過 | `EditorActionCheck` `SelectionStateCases` 6 個案例、`ActionFlowCases` 的 Delete 鍵案例與 `FeaturePickCases` |
 | TEST-8 | 通過 | `EditorActionCheck` 各 dialog 的回填案例與巢狀範圍案例 |
 | TEST-9 | 通過 | `EditorActionCheck` `DirectActionCases` 路徑排序 7 個案例，含多選進入後重排、選取不變（REV-12）與順序移回原位時結束不優化（REV-13）；路徑少於 2 條列 TEST-21 |
-| TEST-10 | 通過 | `EditorActionCheck` `HandshakeCases` 7 個案例；暫時拿掉 `ConvertNCAsync` 顯示進度條的呼叫，轉出 NC 進度條案例失敗（主視窗沒有在進度條下停用），還原後通過。轉出 NC 案例取回 Task 結果，刪暫存檔前檢查 NC 檔非空，比對 log 為 `NCExportSuccessNoController` 的字串，並在結果寫入 log 時檢查進度條已關、主視窗已恢復（REV-36）；以下植入各使它失敗、還原後通過：結果移到進度條關閉前顯示、產生 NC 失敗、改用傳輸成功的訊息、轉出拋例外（案例顯示該例外）。期限改在開存檔對話框前開始（REV-37），暫時不填檔名時案例在 30 秒期限關閉對話框並失敗，後續案例照常執行。讀檔（取消對話框）、存檔（寫出暫存專案檔）、存檔取消後讀檔 3 個案例（REV-34）：開始、結束、`ActionCompleted` 各一次，存檔取消時不結束、不發 `ActionCompleted`，讀檔時才結束；暫時拿掉讀檔、存檔 `Start` 的 `base.Start()`，或讓存檔取消時結束，對應案例失敗，還原後通過；有控制器時的傳輸與指定加工檔階段列 TEST-21 |
+| TEST-10 | 通過 | `EditorActionCheck` `HandshakeCases` 7 個案例；暫時拿掉 `ConvertNCAsync` 顯示進度條的呼叫，轉出 NC 進度條案例失敗（主視窗沒有在進度條下停用），還原後通過。轉出 NC 案例取回 Task 結果，刪暫存檔前檢查 NC 檔非空，比對 log 為 `NCExportSuccessNoController` 的字串，並在結果寫入 log 時檢查進度條已關、主視窗已恢復（REV-36）；以標題與完整訊息辨認結果訊息框並計數恰一次，其他非檔案對話框判為失敗（REV-47）；以下植入各使它失敗、還原後通過：結果移到進度條關閉前顯示、產生 NC 失敗、改用傳輸成功的訊息、轉出拋例外（案例顯示該例外）、無控制器時不跳訊息框（訊息框 0 次）。期限改在開存檔對話框前開始（REV-37），暫時不填檔名時案例在 30 秒期限關閉對話框並失敗，後續案例照常執行。讀檔（取消對話框）、存檔（寫出暫存專案檔）、存檔取消後讀檔 3 個案例（REV-34）：收到 Action 開始通知時即訂閱 `ActionCompleted`（REV-46），開始、結束、`ActionCompleted` 各一次；存檔取消時尚無結束與完成，讀檔開始前存檔的結束與完成各恰一次，之後對舊存檔 Action 再呼叫 `End` 不重發；暫時拿掉讀檔、存檔 `Start` 的 `base.Start()`、讓存檔取消時結束、取消時發出 `ActionCompleted`、或只在存檔寫完時發出 `ActionCompleted`（插斷時漏發），對應案例失敗，還原後通過。存檔案例的結束 CAD Action、還原標題、切回 CAM 放在不依賴刪檔的 `finally`，刪檔失敗記入失敗訊息（REV-48）；暫時讓案例鎖住暫存檔，存檔案例以刪檔失敗的訊息失敗，後續案例照常通過；有控制器時的傳輸與指定加工檔階段列 TEST-21 |
 | TEST-11 | 通過 | `EditorActionCheck` 「size compensation refuses a batch any path cannot take」 |
 | TEST-12 | 通過 | `ContourCompensationCheck`（Debug）24 個案例，含非封閉直線、折線、圓弧、兩點與線段反向 |
 | TEST-13 | 通過 | `UICheck.bat runtime`：靜態 33 個 Designer 0 問題；zh-TW、zh-CN 各 44 個畫面 0 問題，含全部 25 個 `ActionDialogBase` 子類（含 `PathOrderDlg`）；REV-21 改為 `internal` 後重跑結果相同 |
 | TEST-14 | 通過 | 原始碼搜尋 28 個名稱皆不存在（只剩 `bin` 中舊的建置輸出語系檔）；其餘位置與存取層級符合 |
 | TEST-15 | 通過 | 保留的 `FlyCutAction.TryChangePath` 有註明理由；tree 的 `SelectionChanged`（`SelectObjectComponent`）與 `NodeDoubleClicked`（`PathOrderAction`）為各自專用事件，未經 `ViewerInputHook` |
 | TEST-16 | 通過 | `GuidelineCheck -Issue Doc\AUTO-24118` PASS；`editor-action.md` 涵蓋 SPEC-36 各主題，規範表、`ui-style.md`、檢查表已更新 |
-| TEST-17 | 通過 | `Language/` 102 組四語系鍵值一致（刪除 `EditDialogBase` 四個檔後；`LoadingProgress` 新增的 4 個轉出 NC 鍵四種語系同步）；以 `git diff -M 3af58216` 核對，刪除 6 個（含 `EditDialogBase`）、新增 3 個、改名 3 個語系檔（各四種語系）與增刪的鍵都符合 Spec 第 3 節，四種語系的鍵異動相同，主視窗排序按鈕只剩 `m_tsbPathOrder` 一組，「完成」只在 `CommonUI` 新增；以分支起點的 48 個舊版語系檔覆蓋 `MyCAM\bin\Debug` 後執行 `EditorActionCheck` 133 個案例通過；`EditorActionCheck` `LanguageCases` 在 `MyCAM\bin\Debug\Custom\Language` 放入舊檔名 `SelectWireAction_<目前語系>.xml` 時選線元件仍讀產品字串，放入新檔名 `SelectWireComponent_<目前語系>.xml` 時讀到客製的 `NoPathSelected`，案例結束刪除放入的檔案（REV-35）；暫時把選線元件的語系檔名改回 `SelectWireAction`，此案例失敗，還原後通過 |
+| TEST-17 | 通過 | `Language/` 102 組四語系鍵值一致（刪除 `EditDialogBase` 四個檔後；`LoadingProgress` 新增的 4 個轉出 NC 鍵四種語系同步）；以 `git diff -M 3af58216` 核對，刪除 6 個（含 `EditDialogBase`）、新增 3 個、改名 3 個語系檔（各四種語系）與增刪的鍵都符合 Spec 第 3 節，四種語系的鍵異動相同，主視窗排序按鈕只剩 `m_tsbPathOrder` 一組，「完成」只在 `CommonUI` 新增；以分支起點的 48 個舊版語系檔覆蓋 `MyCAM\bin\Debug` 後執行 `EditorActionCheck` 133 個案例通過；`EditorActionCheck` `LanguageCases` 在 `MyCAM\bin\Debug\Custom\Language` 放入舊檔名 `SelectWireAction_<目前語系>.xml` 時選線元件讀到的字串與產品語系檔的非空 `NoPathSelected` 完全相同，放入新檔名 `SelectWireComponent_<目前語系>.xml` 時讀到客製的 `NoPathSelected`（REV-35、REV-44）；客製檔以 `FileMode.CreateNew` 建立，已有同名檔時不覆寫並判失敗，結束只刪除本次建立的檔案（REV-43）；暫時把選線元件的語系檔名改回 `SelectWireAction`、刪除產品語系檔的 `NoPathSelected`、預先放入舊檔名或新檔名的客製檔，此案例各自失敗，預先放入的檔案內容不變，還原後通過 |
 | TEST-18 | 通過 | 刪除兩個工具的 `bin`、`obj` 後依 README 建置與執行，結束碼 0，輸出與說明相符 |
 | TEST-19 | 通過 | 5 種植入錯誤各自使案例失敗（選取限制未還原 69 個、標準圖元回填不經範圍 1 個、再按入口結束 32 個、引線少擋飛切 1 個、引線結束還原 1 個），還原後 133 個案例通過 |
 | TEST-20 | 待人工 | 專案檔由人自備（TODO-5） |
@@ -263,11 +263,11 @@
 
 | 必跑檢查 | 結果 |
 | --- | --- |
-| `Build.bat Debug`、`Build.bat Release` | 建置成功（Review 第 4 回合修正後重跑） |
-| `UICheck.bat`、`UICheck.bat runtime` | 全部通過（REV-21 改了 dialog 的可見性後重跑 `runtime`：zh-TW、zh-CN 各 44 個畫面 0 問題；Review 第 4 回合修正後重跑靜態：33 個 Designer 0 問題） |
+| `Build.bat Debug`、`Build.bat Release` | 建置成功（Review 第 5 回合修正後重跑） |
+| `UICheck.bat`、`UICheck.bat runtime` | 全部通過（REV-21 改了 dialog 的可見性後重跑 `runtime`：zh-TW、zh-CN 各 44 個畫面 0 問題；Review 第 5 回合修正後重跑靜態：33 個 Designer 0 問題） |
 | 四種語系同步 | 一致（102 組；`EditDialogBase` 已刪除） |
-| `GuidelineCheck -Issue Doc\AUTO-24118` | PASS（Review 第 4 回合修正後重跑）；抽查未見重複條文 |
-| `EditorActionCheck` | Debug 155 個案例通過（Review 第 4 回合修正後重跑）；Release 建置的工具對 Debug 版 MyCAM 133 個案例通過（階段 9，當時的案例數）；`MyCAM\bin\Release` 缺 `FCLTool.dll`、`PostTool.dll`，對 Release 版 MyCAM 無法執行（啟動即停住，無輸出），環境限制，人於 2026-12-06 接受 |
+| `GuidelineCheck -Issue Doc\AUTO-24118` | PASS（Review 第 5 回合修正後重跑）；抽查未見重複條文 |
+| `EditorActionCheck` | Debug 156 個案例通過（Review 第 5 回合修正後重跑，執行後 `MyCAM\bin\Debug\Custom\Language` 沒有殘留檔案）；Release 建置的工具對 Debug 版 MyCAM 133 個案例通過（階段 9，當時的案例數）；`MyCAM\bin\Release` 缺 `FCLTool.dll`、`PostTool.dll`，對 Release 版 MyCAM 無法執行（啟動即停住，無輸出），環境限制，人於 2026-12-06 接受 |
 
 ## 2. 實作
 
@@ -364,23 +364,24 @@
 3. `EditorActionCheck` 的 `ArchitectureCases` 刪除 `OUT_OF_SCOPE_SET` 與相關排除，4 個 Action 列入 `EXPECTED_BASE_MAP`，歸屬 `EditActionBase`。
 4. `editor-action.md` 刪除檔案 Action 不受建構規則約束的說明。
 
-#### Review 第 3、4 回合修正 `STEP-14`
+#### Review 第 3～5 回合修正 `STEP-14`
 
 1. 程式：
    1. `CAMEditor` 依清單異動調整選取時，只在有取代關係時依選取模式限制數量，重排與刪除不截斷選取；`PathOrderAction.IsOrderChanged` 改為比較進入時與目前的路徑順序（第 1.3 節第 5 項、第 1.6 節第 7 項）。
    2. `LockABAction` 寫入姿態資料後，只在選中路徑是否為孔姿態（`SelectPathComponent.IsSpecialPath`，與 `CAMActionRule` 的判斷相同）有改變時發出 `PathDataChanged`，Editor 刷新入口；換對象時記下各對象的狀態，改角度等寫入不通知，避免 Editor 的重繪與孔姿態的模擬先後重畫（SPEC-34，REV-32）。
    3. 讀檔、存檔的 `Start` 呼叫基底，四個檔案 Action 的 `ActionCompleted` 移到 `OnEnd`；檔案處理流程不變（SPEC-3、DEC-53）。
-   4. `EditActionBase.End` 以巢狀 `finally` 分別保護關閉 dialog 與結束通知：`OnEnd` 拋例外時仍關閉 dialog，關閉也拋例外時仍發出 `EndAction`，例外照常往外拋（SPEC-3，REV-31）。
+   4. `EditActionBase.End` 以巢狀 `finally` 分別保護關閉 dialog 與結束通知：`OnEnd` 拋例外時仍嘗試關閉 dialog，關閉也拋例外時仍發出 `EndAction`；XML 與註解明訂契約只保證嘗試關閉與發出結束通知（關閉失敗時 dialog 可能未關閉），多個步驟失敗時往外拋最後一個例外，先前的例外不保留（SPEC-3，REV-31、REV-45）。
    5. `PathTargetActionBase.OnTargetsCleared` 預設以空清單呼叫 `OnTargetsChanged`，選取變空時以預設值回填並釋放原對象的資料；空移、尺寸/位置補償、標準圖元配合空清單顯示預設值，刪除只清畫面不回填的覆寫（第 1.3 節第 3 項）。
-   6. 本議題新增的底層 API 補 XML 註解（`EditorContext`、`EditActionBase`、`PathTargetActionBase`、`IViewerInputReceiver`、`ViewerInputHook`、選取元件與 `SelectionConstraint`、`PathListChange`、`CAMActionRule`、`PathOrderDlg`、`CommonButtonText.Complete`），不改行為。`IndexSelectComponentBase.IndexChanged` 分別寫明無對照表時的點清單位置、有對照表時的原始 CAD 索引與封閉輪廓結尾的 `CLOSED_POINT_INDEX`，生成點不回報（REV-39）；`SelectWireComponent.SelectDone` 寫明有選邊即交給 `DataManager.AddPath` 並結束，逐組驗證、不保證有新增（REV-40）。
+   6. 本議題新增的底層 API 補 XML 註解（`EditorContext`、`EditActionBase`、`PathTargetActionBase`、`IViewerInputReceiver`、`ViewerInputHook`、選取元件與 `SelectionConstraint`、`PathListChange`、`CAMActionRule`、`PathOrderDlg`、`CommonButtonText.Complete`），不改行為。`IndexSelectComponentBase` 的 `GetIndexMap` 與 `IndexChanged` 分開描述：對照表能存原始 CAD 索引與 `SpecialPointIndex` 的標記（CAD 點的偏移生成點 −2、CAM 點封閉輪廓結尾的 −1，CAD 點沒有 −1）；`IndexChanged` 送出無對照表時的點清單位置，或有對照表時的原始 CAD 索引與 −1，生成點不送出（REV-39、REV-49）；`SelectWireComponent.SelectDone` 寫明有選邊即交給 `DataManager.AddPath` 並結束，逐組驗證、不保證有新增（REV-40）。
    7. 刪除孤立的 `Language/EditDialogBase_*.xml`（四種語系）：`EditDialogBase` 已隨 SPEC-13 刪除，沒有程式讀取；`CopyRef.bat` 以整個資料夾同步語系檔，csproj 與建置腳本都沒有逐檔列出，不需修改（Spec 第 3 節）。
    8. `MyCAM.Editor` 命名空間的公開型別改為 `internal`（SPEC-46，REV-21，DEC-54）：`MyCAM/Editor/**` 的 35 個頂層型別（`ActionDialogBase`、`FormBase`、`CNCDlg`、`GlassDXFImportDlg` 與其他 dialog、dialog 的參數型別、`PathEditAction` 的 `RefCoordinateType`、`PathEditData`、`MarkerRenderer.cs` 的 7 個型別），以及宣告在 `MyCAM.Editor.Dialog` 的 `MyCAM/CNC/ConnectDlg`。外層改為 `internal` 後巢狀的 `PathCompensateDlg.CompensationData` 不再對外可見，不另改；Editor 以外的型別不需連帶調整（建置沒有可存取性不一致）。
    9. 轉出 NC 改用進度條（SPEC-47，REV-11，DEC-55）：`CAMEditor.ConvertNCAsync` 拆出 `AskNCFilePath` 與 `ExportAndTransmitNCAsync`，存檔確認後以 `LoadingBarManager.ShowNCExport` 顯示進度條並在 `finally` 釋放，結果訊息在釋放後顯示；`LoadingWorkflow.NCExport`、三個 `LoadingStep` 與 `LoadingHelper` 的定義與預設文字，`LoadingProgress` 語系檔四種語系新增 4 個鍵；`StartupForm.m_tsbConvertNC_Click` 刪除按鈕 `Enabled` 的切換。
-2. 測試：`EditorActionCheck` 新增 7 個案例（第 1.4 節 TEST-2、TEST-5、TEST-6、TEST-9 的備註）；另新增 2 個：`ArchitectureCases` 的「editor types are not public」（TEST-1 通過條件第 5 項）、`HandshakeCases` 的「converting NC holds the main window under a loading bar」（TEST-10），`ModalDialog` 新增在存檔對話框填入檔名並確認的方法。第 4 回合新增 6 個：`ActionFlowCases` 的「a failing clean-up and a failing close still end the action」（TEST-2）、`PathTargetCases` 的孔姿態改角度不通知（TEST-5）、`HandshakeCases` 的讀檔、存檔與存檔取消 3 個（TEST-10，取代 TEST-21 的讀檔與存檔列）、新檔 `LanguageCases` 的客製語系檔名（TEST-17）；轉出 NC 進度條案例改為取回 Task 結果、檢查 NC 檔與結果訊息，期限在開存檔對話框前開始（REV-36、REV-37）；`Reflect` 新增 `SetField`（存檔案例還原主視窗標題用的欄位）。
+2. 測試：`EditorActionCheck` 新增 7 個案例（第 1.4 節 TEST-2、TEST-5、TEST-6、TEST-9 的備註）；另新增 2 個：`ArchitectureCases` 的「editor types are not public」（TEST-1 通過條件第 5 項）、`HandshakeCases` 的「converting NC holds the main window under a loading bar」（TEST-10），`ModalDialog` 新增在存檔對話框填入檔名並確認的方法。第 4 回合新增 6 個：`ActionFlowCases` 的「a failing clean-up and a failing close still end the action」（TEST-2）、`PathTargetCases` 的孔姿態改角度不通知（TEST-5）、`HandshakeCases` 的讀檔、存檔與存檔取消 3 個（TEST-10，取代 TEST-21 的讀檔與存檔列）、新檔 `LanguageCases` 的客製語系檔名（TEST-17）；轉出 NC 進度條案例改為取回 Task 結果、檢查 NC 檔與結果訊息，期限在開存檔對話框前開始（REV-36、REV-37）；`Reflect` 新增 `SetField`（存檔案例還原主視窗標題用的欄位）。第 5 回合新增 1 個：`PointEditCases` 的微連長度跨路徑沿用（TEST-6，DEC-57，REV-50）；改強既有案例：語系案例以 `FileMode.CreateNew` 取得客製檔、只刪除本次建立的檔案，並與產品語系檔的字串完整比對（REV-43、REV-44）；`End` 雙重失敗案例斷言收到關閉 dialog 的例外（REV-45）；讀存檔案例在 Action 開始通知時即訂閱 `ActionCompleted`，存檔取消案例分別斷言取消後、讀檔開始前與再呼叫 `End` 後的結束與完成次數（REV-46）；轉出 NC 案例辨認並計數結果訊息框，其他對話框判失敗，`ModalDialog` 新增以標題與訊息辨認訊息框的方法（REV-47）；存檔案例的 UI 還原放在不依賴刪檔的 `finally`，刪檔失敗記入失敗訊息（REV-48）。
 3. 指引：
    1. `editor-action.md` 第 13 節特例加入入口刷新：孔姿態的寫入讓路徑成為或不再是孔姿態時通知 Editor，只改角度不通知；理由只寫兩種姿態互斥，不寫其他 Action 的通則，因為標準圖元等其他 Action 寫入的資料也會改變入口條件（REV-38）；結尾由「唯一的特例」改為「這三條只適用於這兩種姿態」（SPEC-34、SPEC-36）。
    2. `editor-action.md` 第 1 節基底表的直接繼承由「不依選取」改為「不隨選取改變對象；需要時自行讀取選取」：模型縫補與路徑排序都會讀選取，原措辭與程式不符（SPEC-1）。
    3. `Tools/EditorActionCheck/README.md` 刪除共用部件表、案例檔案表只留主題與 TEST 對照：檔案用途看程式即可得知，重列容易與程式不同步。案例檔案表加 `LanguageCases.cs`（TEST-17），第 3 節加會寫入檔案的案例與清除方式。
+4. 議題文件：補記 DEC-57（微連長度欄是工具參數，跨路徑沿用），`Spec.md` 第 1.3 節微連一項引用，Release Note 第 5 項提醒長度欄沿用；SPEC-3 寫明 `End` 的例外契約（REV-45、REV-50）。
 
 ## 3. 對照
 
