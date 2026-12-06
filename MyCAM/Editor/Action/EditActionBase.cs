@@ -49,9 +49,15 @@ namespace MyCAM.Editor
 				return;
 			}
 			m_isEnded = true;
-			OnEnd();
-			CloseDialog();
-			EndAction?.Invoke( this );
+
+			// a failing clean-up still closes the dialog and tells the editor; the exception goes on to the caller
+			try {
+				OnEnd();
+			}
+			finally {
+				CloseDialog();
+				EndAction?.Invoke( this );
+			}
 		}
 
 		/// <summary>

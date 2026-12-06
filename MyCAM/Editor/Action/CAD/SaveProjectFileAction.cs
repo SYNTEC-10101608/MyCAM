@@ -39,6 +39,7 @@ namespace MyCAM.Editor
 
 		public override void Start()
 		{
+			base.Start();
 			if( m_DataManager.PartIDList.Count == 0 ) {
 				MyApp.Logger.ShowOnLogPanel( m_LanguageManager.TryGetString( "NoWorkpieceToExport", NO_WORKPIECE_TO_EXPORT ), MyApp.NoticeType.Warning );
 				End();
@@ -78,10 +79,10 @@ namespace MyCAM.Editor
 			End();
 		}
 
-		public override void End()
+		protected override void OnEnd()
 		{
 			ActionCompleted?.Invoke();
-			base.End();
+			base.OnEnd();
 		}
 
 		string GetProjectFileInfo()

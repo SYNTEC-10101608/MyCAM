@@ -48,6 +48,7 @@ namespace MyCAM.Editor
 			if( m_IsRunning ) {
 				return;
 			}
+			base.Start();
 			m_IsRunning = true;
 			try {
 				// get file path
@@ -102,12 +103,12 @@ namespace MyCAM.Editor
 			}
 		}
 
-		public override void End()
+		protected override void OnEnd()
 		{
 			m_LoadingBarManager?.Dispose();
 			m_LoadingBarManager = null;
 			ActionCompleted?.Invoke();
-			base.End();
+			base.OnEnd();
 		}
 
 		void UpdateAllViewData()

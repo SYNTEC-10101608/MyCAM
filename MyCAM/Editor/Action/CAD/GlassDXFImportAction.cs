@@ -77,12 +77,12 @@ namespace MyCAM.Editor
 			}
 		}
 
-		public override void End()
+		protected override void OnEnd()
 		{
 			m_LoadingBarManager?.Dispose();
 			m_LoadingBarManager = null;
 			ActionCompleted?.Invoke();
-			base.End();
+			base.OnEnd();
 		}
 
 		void ExecuteImport( string szFileName, double radius, double height )

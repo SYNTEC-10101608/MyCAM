@@ -134,6 +134,13 @@ namespace MyCAM.Editor
 			SyncDialog();
 		}
 
+		// special case: the hole posture and the tool vector edit exclude each other, so a written posture can turn
+		// the tool vector entry on or off and the editor is told to refresh the entries
+		void NotifyPostureWritten()
+		{
+			RaisePathDataChanged( TargetIDList );
+		}
+
 		void OnModeChanged( bool isNormal )
 		{
 			if( IsNoPathSelected() ) {
@@ -159,6 +166,7 @@ namespace MyCAM.Editor
 			}
 			SetMode();
 			SyncDialog();
+			NotifyPostureWritten();
 			RefreshSimuResult();
 		}
 
@@ -507,6 +515,7 @@ namespace MyCAM.Editor
 			}
 			m_Dlg.ShowMAngleAsAssignMode( isAssigned );
 			m_Dlg.ResetMachiningDir( EMachiningDir.None );
+			NotifyPostureWritten();
 			RefreshSimuResult();
 		}
 
@@ -527,6 +536,7 @@ namespace MyCAM.Editor
 			}
 			m_Dlg.ShowSAngleAsAssignMode( isAssigned );
 			m_Dlg.ResetMachiningDir( EMachiningDir.None );
+			NotifyPostureWritten();
 			RefreshSimuResult();
 		}
 
@@ -554,6 +564,7 @@ namespace MyCAM.Editor
 			}
 			SetMSSilent();
 			m_Dlg.ResetMachiningDir( EMachiningDir.None );
+			NotifyPostureWritten();
 			RefreshSimuResult();
 		}
 
@@ -580,6 +591,7 @@ namespace MyCAM.Editor
 			}
 			SetMSSilent();
 			m_Dlg.ResetMachiningDir( EMachiningDir.None );
+			NotifyPostureWritten();
 			RefreshSimuResult();
 		}
 
@@ -598,6 +610,7 @@ namespace MyCAM.Editor
 				craftData.SpecialToolVecData.SlaveAngle_deg = flipedMSAngle_deg.Item2;
 				craftData.SpecialToolVecData.MasterAngle_deg = flipedMSAngle_deg.Item1;
 				SyncDialog();
+				NotifyPostureWritten();
 				RefreshSimuResult();
 			}
 		}
@@ -618,6 +631,7 @@ namespace MyCAM.Editor
 
 			}
 			SyncDialog();
+			NotifyPostureWritten();
 			RefreshSimuResult();
 		}
 

@@ -71,8 +71,10 @@ namespace MyCAM.Editor
 			ShowSafeBoundary( shownData );
 		}
 
+		// the dialog shows the values of no target, without a safe boundary to preview
 		protected override void OnTargetsCleared()
 		{
+			m_Dlg.SetParam( GetRepresentativeTraverse( new List<TraverseData>() ) );
 			RemoveSafeBoundaryVisualization();
 			m_Viewer.UpdateView();
 		}

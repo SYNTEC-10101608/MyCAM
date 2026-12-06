@@ -744,18 +744,24 @@ namespace MyCAM.Editor
 			bool isSingleSelect = m_SelectionComponent is SelectPathComponent selectPath
 				&& selectPath.isSingleSelectMode;
 			List<string> followedIDList = new List<string>();
+			bool isReplaced = false;
 			foreach( string pathID in selectedIDList ) {
 				if( change.Replacement.TryGetValue( pathID, out IReadOnlyList<string> successorIDList ) ) {
-					followedIDList.AddRange( isSingleSelect ? successorIDList.Take( 1 ) : successorIDList );
+					followedIDList.AddRange( successorIDList );
+					isReplaced = true;
 				}
 				else if( !change.Removed.Contains( pathID ) ) {
 					followedIDList.Add( pathID );
 				}
 			}
-
-			// a single select function keeps the first one only
 			List<string> distinctIDList = followedIDList.Distinct().ToList();
-			return isSingleSelect ? distinctIDList.Take( 1 ).ToList() : distinctIDList;
+
+			// only successors can bring more paths than a single select function allows, and it keeps the first
+			// one; a reorder or removal leaves the rest of the selection as it is, also several paths
+			if( isReplaced && isSingleSelect ) {
+				return distinctIDList.Take( 1 ).ToList();
+			}
+			return distinctIDList;
 		}
 
 		// selection changed

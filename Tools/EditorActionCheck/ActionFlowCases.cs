@@ -31,6 +31,8 @@ namespace EditorActionCheck
 			caseList.Add( "End twice ends the action once", () => CheckEndTwice( session ) );
 			caseList.Add( "an entry pressed while the action ends leaves one action",
 				() => CheckEntryWhileEnding( session ) );
+			caseList.Add( "a failing clean-up still closes the dialog and ends the action",
+				() => CheckFailingEnd( session ) );
 		}
 
 		private static void CheckEntryFlow( TestSession session, ActionEntry entry )
@@ -205,6 +207,49 @@ namespace EditorActionCheck
 			driver.ResetCAM();
 		}
 
+		// a clean-up that throws still closes the dialog and tells the editor, and the exception reaches the caller;
+		// the next entry then starts as usual
+		private static void CheckFailingEnd( TestSession session )
+		{
+			MainWindowDriver driver = session.Driver;
+			driver.ResetCAM();
+			EditorContext context = Reflect.GetField<EditorContext>( driver.CAMEditor, "m_Context" );
+			FailingEndAction action = new FailingEndAction( context );
+			try {
+				Reflect.Invoke( driver.CAMEditor, "StartEditAction", (IEditorAction)action );
+				CaseList.Check( driver.CurrentCAMAction == action, "the test action did not start" );
+				EndCounter endCounter = CountEnds( action );
+				bool isThrown = false;
+				try {
+					driver.CAMEditor.EndCurrentAction();
+				}
+				catch( InvalidOperationException ex ) when( ex.Message == FailingEndAction.FAILURE_TEXT ) {
+					isThrown = true;
+				}
+				MainWindowDriver.Wait( 100 );
+				CaseList.Check( isThrown, "the clean-up exception did not reach the caller" );
+				CaseList.Check( action.ShownDialog.IsDisposed, "the dialog stayed open" );
+				CaseList.Check( endCounter.Count == 1, "the end was told " + endCounter.Count + " times" );
+				CaseList.Check( driver.CurrentCAMAction == null, "the editor still runs " + Describe( action ) );
+
+				driver.SelectPaths( session.RequirePathSet().ClosedIDList[ 0 ] );
+				driver.CAMEditor.SetLeadLine();
+				IEditorAction next = driver.CurrentCAMAction;
+				CaseList.Check( next != null && next.ActionType == EditActionType.SetLead,
+					"the next entry started " + Describe( next ) );
+			}
+			finally {
+				// without the protection the failed action stays; release it for the next cases
+				if( action.ShownDialog != null && action.ShownDialog.IsDisposed == false ) {
+					action.ShownDialog.CloseByAction();
+				}
+				if( driver.CurrentCAMAction == action ) {
+					Reflect.Invoke( driver.CAMEditor, "OnEditActionEnd", (IEditorAction)action );
+				}
+				driver.ResetCAM();
+			}
+		}
+
 		private static List<string> SelectFor( TestSession session, ActionEntry entry )
 		{
 			entry.SelectOnly( session );
@@ -224,6 +269,41 @@ namespace EditorActionCheck
 			EndCounter counter = new EndCounter();
 			action.EndAction += ended => counter.Count++;
 			return counter;
+		}
+
+		// an action with a dialog whose clean-up fails
+		private sealed class FailingEndAction : EditActionBase
+		{
+			public FailingEndAction( EditorContext context )
+				: base( context )
+			{
+			}
+
+			public override EditActionType ActionType => EditActionType.Measure;
+
+			public ActionDialogBase ShownDialog
+			{
+				get;
+				private set;
+			}
+
+			public override void Start()
+			{
+				base.Start();
+				ShownDialog = new EmptyDialog();
+				OpenDialog( ShownDialog );
+			}
+
+			protected override void OnEnd()
+			{
+				throw new InvalidOperationException( FAILURE_TEXT );
+			}
+
+			public const string FAILURE_TEXT = "the clean-up failed on purpose";
+		}
+
+		private sealed class EmptyDialog : ActionDialogBase
+		{
 		}
 
 		private sealed class EndCounter

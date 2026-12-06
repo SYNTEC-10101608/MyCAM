@@ -27,6 +27,12 @@ namespace EditorActionCheck
 			caseList.Add( "path target: several targets, field by field", () => CheckFieldByField( session ) );
 			caseList.Add( "path target: targets follow the selection, empty disables editing",
 				() => CheckFollowSelection( session ) );
+			foreach( EditActionType actionType in EMPTY_FILL_MAP.Keys ) {
+				caseList.Add( "path target: an empty selection shows the defaults and drops the old targets: "
+					+ actionType, () => CheckEmptyFill( session, actionType ) );
+			}
+			caseList.Add( "hole posture: a mode switch updates the edge posture entry, the selection stays",
+				() => CheckHolePostureEntry( session ) );
 			foreach( ActionEntry entry in GetPathTargetEntries() ) {
 				caseList.Add( "path target dialog fill raises nothing, a user change once: " + entry.Name,
 					() => CheckFill( session, entry ) );
@@ -250,6 +256,93 @@ namespace EditorActionCheck
 			CaseList.Check( driver.GetSelectedPathIDList().Contains( pathSet.OpenIDList[ 0 ] ),
 				"the selection limit stayed after the end" );
 			driver.ResetCAM();
+		}
+
+		// TEST-6, TEST-8: a path with values other than the defaults is the target; clearing the selection fills the
+		// defaults silently and drops the target's data, and the next path is edited from its own values
+		private static void CheckEmptyFill( TestSession session, EditActionType actionType )
+		{
+			MainWindowDriver driver = session.Driver;
+			EmptyFillProbe probe = EMPTY_FILL_MAP[ actionType ];
+			string[] pathIDArray = CreatePaths( driver );
+			try {
+				probe.Write( GetCraftData( pathIDArray[ 0 ] ), FIRST_VALUE );
+				probe.Write( GetCraftData( pathIDArray[ 1 ] ), SECOND_VALUE );
+				driver.SelectPaths( pathIDArray[ 0 ] );
+				GetEntry( actionType ).Invoke( session );
+				IEditorAction action = driver.CurrentCAMAction;
+				ActionDialogBase dialog = GetDialog( driver );
+				CaseList.Check( probe.ReadShown( dialog ) == FIRST_VALUE,
+					"the first path shows " + probe.ReadShown( dialog ) );
+				DialogEventCounter counter = DialogEventCounter.Listen( dialog );
+				string szSnapshot = Snapshot( pathIDArray );
+
+				// nothing selected, then longer than the numeric inputs' debounce
+				driver.SelectPaths();
+				MainWindowDriver.Wait( DEBOUNCE_WAIT_MS );
+				CaseList.Check( probe.ReadShown( dialog ) == DEFAULT_SHOWN_VALUE,
+					"an empty selection shows " + probe.ReadShown( dialog ) + ", not the default" );
+				List<string> heldList = probe.HeldFieldArray.Where( szField =>
+					Reflect.GetField<System.Collections.ICollection>( action, szField ).Count > 0 ).ToList();
+				CaseList.Check( heldList.Count == 0, "the old target is still held in " + string.Join( ", ", heldList ) );
+				CaseList.Check( counter.Count == 0, "the empty fill raised " + counter.Describe() );
+				CaseList.Check( Snapshot( pathIDArray ) == szSnapshot, "the empty fill changed data" );
+
+				// the next path is shown and edited from its own values
+				driver.SelectPaths( pathIDArray[ 1 ] );
+				MainWindowDriver.Wait( DEBOUNCE_WAIT_MS );
+				CaseList.Check( probe.ReadShown( dialog ) == SECOND_VALUE,
+					"the next path shows " + probe.ReadShown( dialog ) );
+				CaseList.Check( counter.Count == 0, "selecting again raised " + counter.Describe() );
+				USER_CHANGE_MAP[ actionType ]( dialog );
+				CaseList.Check( probe.ReadData( GetCraftData( pathIDArray[ 0 ] ) ) == FIRST_VALUE,
+					"the edit changed the old target" );
+				double dWritten = probe.ReadData( GetCraftData( pathIDArray[ 1 ] ) );
+				CaseList.Check( dWritten == probe.GetEdited( SECOND_VALUE ), "the edit wrote " + dWritten );
+			}
+			finally {
+				RemovePaths( driver, pathIDArray );
+			}
+		}
+
+		// TEST-5: the hole posture and the edge posture exclude each other, so switching the hole posture mode turns
+		// the edge posture entry off and on at once
+		private static void CheckHolePostureEntry( TestSession session )
+		{
+			MainWindowDriver driver = session.Driver;
+			string[] pathIDArray = CreatePaths( driver );
+			try {
+				string szPathID = pathIDArray[ 0 ];
+				ToolStripItem edgeEntry = Reflect.GetField<ToolStripItem>( driver.MainForm, "m_tsbToolVec" );
+				driver.SelectPaths( szPathID );
+				CaseList.Check( edgeEntry.Enabled, "the edge posture entry is disabled without a hole posture" );
+				GetEntry( EditActionType.SpecialToolVecEdit ).Invoke( session );
+				IEditorAction action = driver.CurrentCAMAction;
+
+				// the dialog's mode switch: the special mode locks the axes
+				Reflect.Invoke( action, "OnModeChanged", false );
+				MainWindowDriver.Wait( 100 );
+				CaseList.Check( SelectPathComponent.IsSpecialPath( szPathID ), "the special mode wrote no posture" );
+				CaseList.Check( edgeEntry.Enabled == false, "the edge posture entry stays enabled in the special mode" );
+				CheckSelected( driver, szPathID, "the special mode" );
+
+				Reflect.Invoke( action, "OnModeChanged", true );
+				MainWindowDriver.Wait( 100 );
+				CaseList.Check( SelectPathComponent.IsSpecialPath( szPathID ) == false,
+					"the normal mode kept the posture" );
+				CaseList.Check( edgeEntry.Enabled, "the edge posture entry stays disabled in the normal mode" );
+				CheckSelected( driver, szPathID, "the normal mode" );
+			}
+			finally {
+				RemovePaths( driver, pathIDArray );
+			}
+		}
+
+		private static void CheckSelected( MainWindowDriver driver, string szPathID, string szStep )
+		{
+			List<string> selectedIDList = driver.GetSelectedPathIDList();
+			CaseList.Check( selectedIDList.SequenceEqual( new[] { szPathID } ),
+				szStep + " changed the selection to " + string.Join( ", ", selectedIDList ) );
 		}
 
 		// TEST-8 and TEST-2 (resources)
@@ -555,6 +648,78 @@ namespace EditorActionCheck
 				return new UnsupportedPatternGeomData();
 			}
 		}
+
+		// how a value of one action is written to a path, read back and shown in the dialog
+		private sealed class EmptyFillProbe
+		{
+			public EmptyFillProbe( Action<CraftData, double> write, Func<CraftData, double> readData,
+				Func<ActionDialogBase, double> readShown, Func<double, double> getEdited, params string[] heldFieldArray )
+			{
+				Write = write;
+				ReadData = readData;
+				ReadShown = readShown;
+				GetEdited = getEdited;
+				HeldFieldArray = heldFieldArray;
+			}
+
+			public Action<CraftData, double> Write
+			{
+				get;
+			}
+
+			public Func<CraftData, double> ReadData
+			{
+				get;
+			}
+
+			public Func<ActionDialogBase, double> ReadShown
+			{
+				get;
+			}
+
+			// the value written by the user change of USER_CHANGE_MAP, from the value the path had
+			public Func<double, double> GetEdited
+			{
+				get;
+			}
+
+			// the action's lists holding data of the targets
+			public string[] HeldFieldArray
+			{
+				get;
+			}
+		}
+
+		private static double ReadLabelValue( ActionDialogBase dialog, string szName )
+		{
+			string szText = Reflect.GetField<Label>( dialog, szName ).Text;
+			return double.TryParse( szText, out double dValue ) ? dValue : double.NaN;
+		}
+
+		private const double FIRST_VALUE = 1.5;
+		private const double SECOND_VALUE = 3;
+		private const double DEFAULT_SHOWN_VALUE = 0;
+
+		private static readonly Dictionary<EditActionType, EmptyFillProbe> EMPTY_FILL_MAP =
+			new Dictionary<EditActionType, EmptyFillProbe>
+		{
+			{ EditActionType.SetLead, new EmptyFillProbe(
+				( craftData, dValue ) => craftData.LeadData = new LeadData( dValue, 0, 90, 0, 4, 90 ),
+				craftData => craftData.LeadData.LeadIn.StraightLength,
+				dialog => (double)GetValue( dialog, "m_numLeadInStraightLength" ),
+				dValue => 2 ) },
+			{ EditActionType.OverCut, new EmptyFillProbe(
+				( craftData, dValue ) => craftData.OverCutLength = dValue,
+				craftData => craftData.OverCutLength,
+				dialog => (double)GetValue( dialog, "m_numOverCutLength" ),
+				dValue => 2 ) },
+			{ EditActionType.PathCompensation, new EmptyFillProbe(
+				( craftData, dValue ) => craftData.CompensatedDistance = dValue,
+				craftData => craftData.CompensatedDistance,
+				dialog => ReadLabelValue( dialog, "m_lblTotalCompensateValue" ),
+				dValue => dValue + 0.5,
+				"m_PathIDList", "m_CraftDataList", "m_BackupCompensatedDistList", "m_BackupNormalCompensatedDistList" ) }
+		};
 
 		// the radial path lies beyond the other test paths, still on the part
 		private const double RADIAL_CENTER_X = 545;

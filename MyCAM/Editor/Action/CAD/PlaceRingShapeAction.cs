@@ -160,11 +160,11 @@ namespace MyCAM.Editor
 			End();
 		}
 
-		public override void End()
+		protected override void OnEnd()
 		{
 			CloseLoadingBar();
 			ActionCompleted?.Invoke();
-			base.End();
+			base.OnEnd();
 		}
 
 		void CloseLoadingBar()

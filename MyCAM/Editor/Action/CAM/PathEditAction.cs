@@ -59,12 +59,6 @@ namespace MyCAM.Editor
 			UpdateDialog( zeroData );
 		}
 
-		protected override void OnTargetsCleared()
-		{
-			RemoveTrihedron();
-			RefreshViewer();
-		}
-
 		protected override void OnEnd()
 		{
 			if( m_Dlg != null ) {
@@ -181,6 +175,11 @@ namespace MyCAM.Editor
 
 		void UpdateDialog( PathEditData data )
 		{
+			// no path to move, e.g. nothing selected: no offset is shown
+			if( m_PathIDList.Count == 0 ) {
+				m_Dlg.SetTotaloffset( 0, 0, 0 );
+				return;
+			}
 			List<gp_XYZ> totalOffsetList = new List<gp_XYZ>();
 			for( int i = 0; i < m_PathIDList.Count; ++i ) {
 				totalOffsetList.Add( GetTotalOffset( i, data.RefCoordType ) );

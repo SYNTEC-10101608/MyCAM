@@ -61,15 +61,19 @@ namespace MyCAM.Editor
 		protected abstract void OnStart();
 
 		/// <summary>
-		/// The targets were taken or changed; fill the dialog with their representative values.
+		/// The targets were taken or changed; fill the dialog with their representative values. The list is empty
+		/// when nothing is selected, unless <see cref="OnTargetsCleared"/> is overridden.
 		/// </summary>
 		protected abstract void OnTargetsChanged( IReadOnlyList<string> targetIDList );
 
 		/// <summary>
-		/// Nothing is selected: the action keeps running with editing disabled until paths are selected again.
+		/// Nothing is selected: the action keeps running with editing disabled until paths are selected again. It
+		/// drops the data of the previous targets and fills the dialog with the values of no target, by default as
+		/// <see cref="OnTargetsChanged"/> does with an empty list.
 		/// </summary>
 		protected virtual void OnTargetsCleared()
 		{
+			OnTargetsChanged( m_TargetIDList );
 		}
 
 		/// <summary>

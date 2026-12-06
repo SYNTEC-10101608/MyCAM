@@ -41,12 +41,6 @@ namespace MyCAM.Editor
 			m_Dlg.SetParam( GetRepresentativePattern( targetIDList ) );
 		}
 
-		protected override void OnTargetsCleared()
-		{
-			RemoveTrihedron();
-			m_Viewer.UpdateView();
-		}
-
 		protected override void OnEnd()
 		{
 			if( m_Dlg != null ) {

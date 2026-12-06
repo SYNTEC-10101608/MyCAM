@@ -131,8 +131,9 @@ namespace MyCAM.Editor
 
 		void UpdateDialog()
 		{
-			// no path to compensate, e.g. an empty fly cut group
+			// no path to compensate, e.g. nothing selected or an empty fly cut group: no compensation is shown
 			if( m_CraftDataList.Count == 0 ) {
+				m_Dlg.SetTotalCompsensation( 0, 0 );
 				return;
 			}
 			double reference = m_CraftDataList.First().CompensatedDistance;

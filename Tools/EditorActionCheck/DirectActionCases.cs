@@ -31,6 +31,10 @@ namespace EditorActionCheck
 				() => CheckManualNeedsOnePath( session ) );
 			caseList.Add( "path order: the display pauses, the axes are optimized at the end after a change only",
 				() => CheckDisplayAndOptimize( session ) );
+			caseList.Add( "path order: several paths selected at the entry stay selected through reorders",
+				() => CheckReorderKeepsSeveral( session ) );
+			caseList.Add( "path order: an order back where it started is not optimized at the end",
+				() => CheckOrderBackNotOptimized( session ) );
 		}
 
 		// TEST-3: no explicit end
@@ -268,6 +272,72 @@ namespace EditorActionCheck
 			}
 		}
 
+		// TEST-9: the single select limit of the manual buttons does not cut the selection kept from the entry
+		private static void CheckReorderKeepsSeveral( TestSession session )
+		{
+			MainWindowDriver driver = session.Driver;
+			List<string> orderBeforeList = driver.DataManager.PathIDList.ToList();
+			try {
+				string[] selectedIDArray = { orderBeforeList[ 1 ], orderBeforeList[ 3 ] };
+				ActionDialogBase dialog = StartPathOrder( driver, selectedIDArray );
+				ComboBox sortMethod = Reflect.GetField<ComboBox>( dialog, "m_cmbSortMethod" );
+				for( int nMethod = 0; nMethod < sortMethod.Items.Count; nMethod++ ) {
+					sortMethod.SelectedIndex = nMethod;
+					PressButton( dialog, "m_btnApply" );
+					CheckSelectionSet( driver, selectedIDArray, "sort " + nMethod );
+				}
+
+				// a reorder that surely changes the order, as moving up does
+				driver.DataManager.MovePath( selectedIDArray[ 1 ], 0 );
+				MainWindowDriver.Wait( 100 );
+				CaseList.Check( driver.DataManager.PathIndexOf( selectedIDArray[ 1 ] ) == 0, "the path did not move" );
+				CheckSelectionSet( driver, selectedIDArray, "a move" );
+			}
+			finally {
+				RestoreOrder( driver, orderBeforeList );
+			}
+		}
+
+		// TEST-9: the sort applied to a sorted list, and a move undone by the opposite move, leave the start order
+		private static void CheckOrderBackNotOptimized( TestSession session )
+		{
+			MainWindowDriver driver = session.Driver;
+			List<string> orderBeforeList = driver.DataManager.PathIDList.ToList();
+			try {
+				// sort once, so that the same sort from the same flag gives the same order again
+				ActionDialogBase dialog = StartPathOrder( driver );
+				PressButton( dialog, "m_btnApply" );
+				driver.CAMEditor.EndCurrentAction();
+				MainWindowDriver.Wait( 100 );
+
+				int nOptimizeCount = CountOptimizeLogs( driver );
+				dialog = StartPathOrder( driver );
+				PathOrderAction action = (PathOrderAction)driver.CurrentCAMAction;
+				List<string> sortedIDList = driver.DataManager.PathIDList.ToList();
+				PressButton( dialog, "m_btnApply" );
+				CaseList.Check( driver.DataManager.PathIDList.SequenceEqual( sortedIDList ),
+					"the same sort changed a sorted order" );
+				CaseList.Check( action.IsOrderChanged == false, "the same sort counts as an order change" );
+				dialog.Close();
+				MainWindowDriver.Wait( 100 );
+				CaseList.Check( CountOptimizeLogs( driver ) == nOptimizeCount, "the same sort was optimized" );
+
+				dialog = StartPathOrder( driver, sortedIDList[ 2 ] );
+				action = (PathOrderAction)driver.CurrentCAMAction;
+				PressButton( dialog, "m_btnMoveUp" );
+				CaseList.Check( action.IsOrderChanged, "a move up does not count as an order change" );
+				PressButton( dialog, "m_btnMoveDown" );
+				CheckIndex( driver, sortedIDList[ 2 ], 2, "move up then down" );
+				CaseList.Check( action.IsOrderChanged == false, "a move undone counts as an order change" );
+				dialog.Close();
+				MainWindowDriver.Wait( 100 );
+				CaseList.Check( CountOptimizeLogs( driver ) == nOptimizeCount, "a move undone was optimized" );
+			}
+			finally {
+				RestoreOrder( driver, orderBeforeList );
+			}
+		}
+
 		// start the path order with these paths selected; returns its dialog
 		private static ActionDialogBase StartPathOrder( MainWindowDriver driver, params string[] szSelectedIDArray )
 		{
@@ -317,6 +387,13 @@ namespace EditorActionCheck
 			List<string> selectedIDList = driver.GetSelectedPathIDList();
 			CaseList.Check( selectedIDList.Count == 1 && selectedIDList[ 0 ] == szPathID,
 				"the selection changed to " + string.Join( ", ", selectedIDList ) );
+		}
+
+		private static void CheckSelectionSet( MainWindowDriver driver, string[] szExpectedIDArray, string szStep )
+		{
+			List<string> selectedIDList = driver.GetSelectedPathIDList();
+			CaseList.Check( new HashSet<string>( selectedIDList ).SetEquals( szExpectedIDArray ),
+				szStep + " changed the selection to " + string.Join( ", ", selectedIDList ) );
 		}
 
 		private static void CheckManualEnabled( ActionDialogBase dialog, bool isEnabled, string szState )

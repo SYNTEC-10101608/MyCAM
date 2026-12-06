@@ -1,5 +1,6 @@
 ﻿using System;
 using System.Collections.Generic;
+using System.Linq;
 using System.Windows.Forms;
 using CommonUI.Controls;
 using MyCAM.App;
@@ -30,17 +31,21 @@ namespace MyCAM.Editor
 		public override EditActionType ActionType => EditActionType.PathOrder;
 
 		/// <summary>
-		/// Whether the order changed since the action started; the editor optimizes the axes once at the end.
+		/// Whether the order now differs from the order at the start; reorders that end in the start order do not
+		/// count. The editor optimizes the axes once at the end.
 		/// </summary>
 		public bool IsOrderChanged
 		{
-			get;
-			private set;
+			get
+			{
+				return m_StartIDList.SequenceEqual( m_DataManager.PathIDList ) == false;
+			}
 		}
 
 		public override void Start()
 		{
 			base.Start();
+			m_StartIDList = new List<string>( m_DataManager.PathIDList );
 
 			// the manual operations work on one path; the paths selected at the entry stay selected
 			m_ConstraintScope = m_Selection.ApplyConstraint( new SelectionConstraint( null, true ) );
@@ -188,7 +193,6 @@ namespace MyCAM.Editor
 		void MovePath( string szPathID, int nTargetIndex )
 		{
 			m_DataManager.MovePath( szPathID, nTargetIndex );
-			IsOrderChanged = true;
 
 			// the editor rebuilds the tree on the reorder, which drops the flag mark
 			ShowFlag();
@@ -212,7 +216,6 @@ namespace MyCAM.Editor
 				return;
 			}
 			m_DataManager.SetSortedPathIDList( sortedIDList );
-			IsOrderChanged = true;
 			ShowFlag();
 		}
 
@@ -361,5 +364,6 @@ namespace MyCAM.Editor
 		PathOrderDlg m_PathOrderDlg;
 		string m_FlagPathID;
 		TreeNode m_FlagNode;
+		List<string> m_StartIDList = new List<string>();
 	}
 }
