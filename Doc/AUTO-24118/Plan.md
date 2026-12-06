@@ -260,11 +260,11 @@
 
 | 必跑檢查 | 結果 |
 | --- | --- |
-| `Build.bat Debug`、`Build.bat Release` | 建置成功 |
-| `UICheck.bat`、`UICheck.bat runtime` | 全部通過 |
+| `Build.bat Debug`、`Build.bat Release` | 建置成功（Review 第 1 回合修正後重跑） |
+| `UICheck.bat`、`UICheck.bat runtime` | 全部通過（Review 第 1 回合只改畫面程式的換行，重跑靜態；`runtime` 為階段 9 的結果） |
 | 四種語系同步 | 一致 |
-| `GuidelineCheck -Issue Doc\AUTO-24118` | PASS；抽查未見重複條文 |
-| `EditorActionCheck` | Debug 133 個案例通過；Release 建置的工具對 Debug 版 MyCAM 133 個案例通過；`MyCAM\bin\Release` 缺 `FCLTool.dll`、`PostTool.dll`，對 Release 版 MyCAM 無法執行（啟動即停住，無輸出） |
+| `GuidelineCheck -Issue Doc\AUTO-24118` | PASS（Review 第 1 回合後重跑）；抽查未見重複條文 |
+| `EditorActionCheck` | Debug 140 個案例通過（Review 第 1 回合修正後重跑）；Release 建置的工具對 Debug 版 MyCAM 133 個案例通過（階段 9，當時的案例數）；`MyCAM\bin\Release` 缺 `FCLTool.dll`、`PostTool.dll`，對 Release 版 MyCAM 無法執行（啟動即停住，無輸出） |
 
 ## 2. 實作
 
@@ -320,7 +320,7 @@
 
 #### 以選中路徑為對象的 Action `STEP-7`
 
-1. 新增 `PathTargetActionBase`（選取模式、限制套用與還原、`OnTargetsChanged`/`OnTargetsCleared`、代表值狀態、`PathDataChanged`、不可選取提示）。
+1. 新增 `PathTargetActionBase`（選取模式、限制套用與還原、`OnTargetsChanged`/`OnTargetsCleared`、`PathDataChanged`、不可選取提示）。
 2. 遷移引線、過切、空移、尺寸補償、位置補償、標準圖元、飛行切割、孔姿態與其 dialog：改繼承新基底、刪除取消還原與「確認」「取消」、加「完成」、參數事件即寫入並依四類寫入、回填經回填範圍（`LockMSAxisDlg`、`FlyCutDlg` 的自訂旗標改用回填範圍）；尺寸補償刪除非封閉檢查；刪除各自的 `CreateLockList`、`TryChangePath`、`PropertyChanged` 與 tree 設定。
 3. 把 `TestCompensationActionRejectsInvalidBatch` 移到 `EditorActionCheck`（TEST-11），自 `ContourCompensationCheck` 刪除；補 TEST-3、TEST-4、TEST-6、TEST-8 的對應案例。
 

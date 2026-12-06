@@ -150,9 +150,9 @@ ActionDialogBase         dialog 行為基底，疊在 FormBase → DialogBase �
    1. 以 `CAMActionRule` 取得自己的選取模式與 `IsSupported`，`Start` 時向共用選取套用限制（`SelectionConstraint`），`End` 時還原。
    2. 對象一律取自目前選取，建構子不再帶路徑；訂閱選取改變後只呼叫兩個掛點：選取為空時 `OnTargetsCleared()`，否則 `OnTargetsChanged( IReadOnlyList<string> )`（DEC-22）。
    3. 提供單選/多選切換 `TrySwitchToSingle()`、`SwitchToMulti()`，前者在選取超過一條時回傳失敗（REQ-5）。
-   4. 提供多選代表值的「尚未修改」狀態與 `PathDataChanged( IReadOnlyList<string> )` 事件，Editor 啟動 Action 時統一訂閱並重繪；取代各 Action 自宣告的 `PropertyChanged`。
+   4. 提供 `PathDataChanged( IReadOnlyList<string> )` 事件，Editor 啟動 Action 時統一訂閱並重繪；取代各 Action 自宣告的 `PropertyChanged`。不另記多選代表值的「尚未修改」狀態，因為每次參數事件都直接寫入整組值，沒有 Action 需要這個判斷（DEC-51）。
    `SPEC-5`
-5. **`PointEditActionBase`**：在對象為單一路徑時建立路徑點選取元件、對象改變時重建、清空或結束時銷毀，並讓正在編輯的路徑在畫布上點不到；可由子類在執行中開啟或關閉路徑點模式（起點、G 碼）。子類只實作 `OnPointSelected( int index )`。`SPEC-6`
+5. **`PointEditActionBase`**：在對象為單一路徑時建立路徑點選取元件、對象改變時重建、清空或結束時銷毀，並讓正在編輯的路徑在畫布上點不到；可由子類在執行中開啟或關閉路徑點模式（起點、G 碼）。子類只實作 `OnPointSelected( int index, TopoDS_Shape selectedVertex )`（多帶點到的頂點供高亮）。`SPEC-6`
 6. **`FeaturePickActionBase`**：`UsesPathSelection` 為假；以 `ViewerInputHook` 收畫布輸入；沒有 dialog 時在畫布按 Esc 結束；tree 的禁用與還原由 Editor 依 `UsesPathSelection` 處理，Action 不自己設定 `TreeView.Enabled`。`SPEC-7`
 7. **歸屬**：
 

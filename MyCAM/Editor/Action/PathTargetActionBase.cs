@@ -51,16 +51,6 @@ namespace MyCAM.Editor
 		protected IReadOnlyList<string> TargetIDList => m_TargetIDList;
 
 		/// <summary>
-		/// Whether the targets were written since they were taken; until then the dialog shows representative values
-		/// and the data is untouched.
-		/// </summary>
-		protected bool IsTargetEdited
-		{
-			get;
-			private set;
-		}
-
-		/// <summary>
 		/// Whether only one path can be selected now.
 		/// </summary>
 		protected bool IsSingleSelect => m_IsSingleSelect;
@@ -104,7 +94,6 @@ namespace MyCAM.Editor
 		/// </summary>
 		protected void RaisePathDataChanged( IReadOnlyList<string> pathIDList )
 		{
-			IsTargetEdited = true;
 			PathDataChanged?.Invoke( pathIDList );
 		}
 
@@ -185,7 +174,6 @@ namespace MyCAM.Editor
 		{
 			HashSet<string> selectedIDSet = new HashSet<string>( m_Selection.GetSelectedIDs() );
 			m_TargetIDList = m_DataManager.PathIDList.Where( selectedIDSet.Contains ).ToList();
-			IsTargetEdited = false;
 			OnTargetsTaken();
 			if( m_TargetIDList.Count == 0 ) {
 				Dialog?.SetEditEnabled( false,
