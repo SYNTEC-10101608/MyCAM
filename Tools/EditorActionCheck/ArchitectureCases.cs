@@ -38,8 +38,7 @@ namespace EditorActionCheck
 		private static void CheckKnownActions()
 		{
 			List<string> unknownList = GetActionTypes()
-				.Where( type => EXPECTED_BASE_MAP.ContainsKey( type.Name ) == false
-					&& OUT_OF_SCOPE_SET.Contains( type.Name ) == false )
+				.Where( type => EXPECTED_BASE_MAP.ContainsKey( type.Name ) == false )
 				.Select( type => type.Name ).ToList();
 			CaseList.Check( unknownList.Count == 0,
 				"actions missing from the architecture table: " + string.Join( ", ", unknownList ) );
@@ -48,7 +47,7 @@ namespace EditorActionCheck
 		private static void CheckActionBases()
 		{
 			List<string> problemList = new List<string>();
-			foreach( Type type in GetCheckedActionTypes() ) {
+			foreach( Type type in GetActionTypes() ) {
 				if( EXPECTED_BASE_MAP.TryGetValue( type.Name, out string szExpectedBase ) == false ) {
 					continue;
 				}
@@ -63,7 +62,7 @@ namespace EditorActionCheck
 		private static void CheckActionConstructors()
 		{
 			List<string> problemList = new List<string>();
-			foreach( Type type in GetCheckedActionTypes() ) {
+			foreach( Type type in GetActionTypes() ) {
 				foreach( ConstructorInfo constructor in type.GetConstructors() ) {
 					ParameterInfo[] parameterArray = constructor.GetParameters();
 					if( parameterArray.Length == 0 || parameterArray[ 0 ].ParameterType != typeof( EditorContext ) ) {
@@ -81,7 +80,7 @@ namespace EditorActionCheck
 
 		private static void CheckReferences()
 		{
-			List<Type> checkedTypeList = GetCheckedActionTypes().ToList();
+			List<Type> checkedTypeList = GetActionTypes().ToList();
 			checkedTypeList.AddRange(
 				GetMyCAMTypes().Where( type => type.IsSubclassOf( typeof( ActionDialogBase ) ) ) );
 			List<string> problemList = new List<string>();
@@ -149,12 +148,6 @@ namespace EditorActionCheck
 				&& typeof( IEditorAction ).IsAssignableFrom( type ) );
 		}
 
-		// every action except the file actions, which keep their structure
-		private static IEnumerable<Type> GetCheckedActionTypes()
-		{
-			return GetActionTypes().Where( type => OUT_OF_SCOPE_SET.Contains( type.Name ) == false );
-		}
-
 		// the base each action belongs to, by what it operates on
 		private static readonly Dictionary<string, string> EXPECTED_BASE_MAP = new Dictionary<string, string>
 		{
@@ -185,13 +178,11 @@ namespace EditorActionCheck
 			{ "CNCThreePointAction", "FeaturePickActionBase" },
 			{ "SewPartAction", "EditActionBase" },
 			{ "EntryAndExitAction", "EditActionBase" },
-			{ "PathOrderAction", "EditActionBase" }
-		};
-
-		// file actions keep their structure
-		private static readonly HashSet<string> OUT_OF_SCOPE_SET = new HashSet<string>
-		{
-			"ReadProjectFileAction", "SaveProjectFileAction", "GlassDXFImportAction", "PlaceRingShapeAction"
+			{ "PathOrderAction", "EditActionBase" },
+			{ "ReadProjectFileAction", "EditActionBase" },
+			{ "SaveProjectFileAction", "EditActionBase" },
+			{ "GlassDXFImportAction", "EditActionBase" },
+			{ "PlaceRingShapeAction", "EditActionBase" }
 		};
 
 		// selection is a component, the two sort entries are one, the calibration reference action is gone

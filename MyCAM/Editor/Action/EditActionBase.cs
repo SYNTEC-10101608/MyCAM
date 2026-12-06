@@ -17,24 +17,12 @@ namespace MyCAM.Editor
 			m_DataManager = context.DataManager;
 		}
 
-		// AUTO-24118: the file actions are left out of the action refactor and keep this constructor
-		protected EditActionBase( DataManager dataManager )
-		{
-			if( dataManager == null ) {
-				throw new ArgumentNullException( "EditActionBase constructing argument null" );
-			}
-			m_DataManager = dataManager;
-		}
-
 		public abstract EditActionType ActionType
 		{
 			get;
 		}
 
 		public virtual bool UsesPathSelection => true;
-
-		// AUTO-24118: a file action, built without EditorContext; the editor keeps its old selection flow
-		internal bool IsLegacy => m_Context == null;
 
 		public Action<IEditorAction> EndAction
 		{

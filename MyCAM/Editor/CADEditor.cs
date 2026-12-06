@@ -92,7 +92,7 @@ namespace MyCAM.Editor
 			FileFormat format = CadFileReader.GetFormat( szFileName, allowDxf: true );
 
 			if( format == FileFormat.DXF ) {
-				GlassDXFImportAction action = new GlassDXFImportAction( m_DataManager, m_Viewer, m_ViewManager, szFileName );
+				GlassDXFImportAction action = new GlassDXFImportAction( m_Context, szFileName );
 				action.ActionCompleted += () =>
 				{
 					m_SelectionComponent.ClearSelection();
@@ -113,7 +113,7 @@ namespace MyCAM.Editor
 
 			// stop current action
 			EndCurrentAction();
-			ReadProjectFileAction action = new ReadProjectFileAction( m_DataManager, m_Viewer, m_ViewManager );
+			ReadProjectFileAction action = new ReadProjectFileAction( m_Context );
 			action.ActionCompleted += () =>
 			{
 				m_SelectionComponent.ClearSelection();
@@ -130,7 +130,7 @@ namespace MyCAM.Editor
 
 			// stop current action
 			EndCurrentAction();
-			PlaceRingShapeAction action = new PlaceRingShapeAction( m_DataManager, m_Viewer, m_ViewManager );
+			PlaceRingShapeAction action = new PlaceRingShapeAction( m_Context );
 			action.ActionCompleted += () =>
 			{
 				m_SelectionComponent.ClearSelection();
@@ -147,7 +147,7 @@ namespace MyCAM.Editor
 
 			// stop current action
 			EndCurrentAction();
-			SaveProjectFileAction action = new SaveProjectFileAction( m_DataManager );
+			SaveProjectFileAction action = new SaveProjectFileAction( m_Context );
 			action.ActionCompleted += () =>
 			{
 				RaiseFileImported?.Invoke( action.IsSaveSuccess, action.SavedFileName );
@@ -298,7 +298,7 @@ namespace MyCAM.Editor
 				m_DataManager.AddPart( tubeShape );
 
 				// Reuse placement and path building without submitting the part twice.
-				PlaceRingShapeAction action = new PlaceRingShapeAction( m_DataManager, m_Viewer, m_ViewManager, tubeShape, loadingBarManager );
+				PlaceRingShapeAction action = new PlaceRingShapeAction( m_Context, tubeShape, loadingBarManager );
 				action.ActionCompleted += () =>
 				{
 					loadingBarManager.Dispose();

@@ -284,12 +284,6 @@ namespace MyCAM.Editor
 		// the shared selection keeps running for an action that uses it; otherwise it stops and the tree is disabled
 		void ApplySelectionState( IEditorAction action )
 		{
-			// AUTO-24118: a file action, left out of the action refactor, keeps the old flow: the shared selection
-			// stops while it runs and the tree is left as it is
-			if( action is EditActionBase actionBase && actionBase.IsLegacy ) {
-				m_SelectionComponent.End();
-				return;
-			}
 			if( action.UsesPathSelection ) {
 				m_SelectionComponent.Start();
 				m_TreeView.Enabled = true;

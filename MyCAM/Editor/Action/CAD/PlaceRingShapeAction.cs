@@ -32,21 +32,19 @@ namespace MyCAM.Editor
 			get; private set;
 		}
 
-		public PlaceRingShapeAction( DataManager dataManager, Viewer viewer, ViewManager viewManager )
-			: base( dataManager )
+		public PlaceRingShapeAction( EditorContext context )
+			: base( context )
 		{
-			if( viewer == null || viewManager == null ) {
-				throw new ArgumentNullException( "PlaceRingShapeAction constructing argument null" );
-			}
-			m_Viewer = viewer;
-			m_ViewManager = viewManager;
+			m_Viewer = context.Viewer;
+			m_ViewManager = context.ViewManager;
 			IsImportSuccess = false;
 			ImportedFileName = string.Empty;
 		}
 
 		// the shape is already added to the data manager by the caller, only place it and build the paths
-		public PlaceRingShapeAction( DataManager dataManager, Viewer viewer, ViewManager viewManager, TopoDS_Shape addedShape, LoadingBarManager loadingBarManager = null )
-			: this( dataManager, viewer, viewManager )
+		public PlaceRingShapeAction( EditorContext context, TopoDS_Shape addedShape,
+			LoadingBarManager loadingBarManager = null )
+			: this( context )
 		{
 			m_LoadingBarManager = loadingBarManager;
 			m_IsExternalLoading = loadingBarManager != null;
@@ -91,7 +89,7 @@ namespace MyCAM.Editor
 				}
 			}
 			else if( m_LoadingBarManager == null ) {
-				m_LoadingBarManager = new LoadingBarManager( MyApp.MainForm );
+				m_LoadingBarManager = new LoadingBarManager( m_Context.DialogOwner as Form );
 				m_LoadingBarManager.ShowPlacement();
 			}
 			if( m_DataManager.PartIDList.Count == 0 ) {
@@ -227,7 +225,7 @@ namespace MyCAM.Editor
 			openDialog.Filter = filter;
 
 			// show file dialog
-			if( openDialog.ShowDialog( MyApp.MainForm ) != DialogResult.OK ) {
+			if( openDialog.ShowDialog( m_Context.DialogOwner ) != DialogResult.OK ) {
 				return;
 			}
 
@@ -238,7 +236,7 @@ namespace MyCAM.Editor
 
 			// get this file format
 			FileFormat format = CadFileReader.GetFormat( szFileName );
-			m_LoadingBarManager = new LoadingBarManager( MyApp.MainForm );
+			m_LoadingBarManager = new LoadingBarManager( m_Context.DialogOwner as Form );
 			m_LoadingBarManager.ShowImport( Path.GetFileName( szFileName ) );
 			ReadFileData( format, szFileName, out fileShape );
 

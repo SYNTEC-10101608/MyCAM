@@ -22,8 +22,8 @@ namespace MyCAM.Editor
 			get; private set;
 		}
 
-		public SaveProjectFileAction( DataManager dataManager )
-			: base( dataManager )
+		public SaveProjectFileAction( EditorContext context )
+			: base( context )
 		{
 			IsSaveSuccess = false;
 			SavedFileName = string.Empty;
@@ -84,7 +84,7 @@ namespace MyCAM.Editor
 			base.End();
 		}
 
-		static string GetProjectFileInfo()
+		string GetProjectFileInfo()
 		{
 			using( SaveFileDialog fileDialog = new SaveFileDialog() ) {
 				fileDialog.Filter = "SFA Files (*.sfa)|*.sfa";
@@ -92,7 +92,7 @@ namespace MyCAM.Editor
 				fileDialog.Title = "儲存專案";
 				fileDialog.OverwritePrompt = true;
 				fileDialog.AddExtension = true;
-				if( fileDialog.ShowDialog( MyApp.MainForm ) == DialogResult.OK ) {
+				if( fileDialog.ShowDialog( m_Context.DialogOwner ) == DialogResult.OK ) {
 					return fileDialog.FileName;
 				}
 
