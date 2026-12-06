@@ -47,7 +47,7 @@
 
 1. **方法**：以反射列出 `MyCAM.exe` 中實作 `IEditorAction` 的類別與選取元件。
 2. **通過條件**：
-   1. 每個 Action 的基底符合 Spec 第 2.2 節第 7 項的歸屬表，範圍外的檔案 Action 除外（DEC-3）。
+   1. 每個 Action 的基底符合 Spec 第 2.2 節第 7 項的歸屬表，沒有例外（含讀檔、存檔、DXF 匯入、環形件的檔案 Action，DEC-53）。
    2. 所有 Action 的公開建構子第一個參數為 `EditorContext`，建構子不帶路徑清單。
    3. `SelectionComponentBase` 的子類不實作 `IEditorAction`；`EditActionType` 沒有 `SelectObject`、`ManualOrder`、`AutoSortPath`、`CalibrationREF`。
    4. Action 與 dialog 的 IL 不引用 `MyApp.MainForm`、`StartupForm` 與 `TreeView.Enabled` 的 setter，Action 不呼叫 `ClearSelection`、`SelectPathByID`。
@@ -234,7 +234,7 @@
 
 | TEST | 結果 | 備註 |
 | --- | --- | --- |
-| TEST-1 | 通過 | `EditorActionCheck` `ArchitectureCases` 5 個案例 |
+| TEST-1 | 通過 | `EditorActionCheck` `ArchitectureCases` 5 個案例，涵蓋全部 32 個 Action（含 STEP-13 遷移的 4 個檔案 Action，沒有排除）；暫時讓 `SaveProjectFileAction` 引用 `MyApp.MainForm`，引用檢查案例失敗並指出該類別，還原後通過 |
 | TEST-2 | 通過 | `EditorActionCheck` `ActionFlowCases` 26 個案例（one shot 含方向、刪除路徑、Delete 鍵、工藝圖層、加工/不加工），另含 `FeaturePickCases` 的結束方式；dialog 前景未自動檢查（TEST-21） |
 | TEST-3 | 通過 | `EditorActionCheck` `PathTargetCases`、`FeaturePickCases`、`DirectActionCases`、`PointEditCases` 的資料生效案例；模型縫補「完成」、夾具設計生成列 TEST-21 |
 | TEST-4 | 通過 | `EditorActionCheck` 多選寫入 3 個案例與起點、G 碼的操作型案例 |
@@ -260,11 +260,11 @@
 
 | 必跑檢查 | 結果 |
 | --- | --- |
-| `Build.bat Debug`、`Build.bat Release` | 建置成功（Review 第 1 回合修正後重跑） |
-| `UICheck.bat`、`UICheck.bat runtime` | 全部通過（Review 第 1 回合只改畫面程式的換行，重跑靜態；`runtime` 為階段 9 的結果） |
+| `Build.bat Debug`、`Build.bat Release` | 建置成功（Review 第 2 回合修改後重跑） |
+| `UICheck.bat`、`UICheck.bat runtime` | 全部通過（Review 第 2 回合後重跑靜態；第 1、2 回合沒有改畫面版面，`runtime` 為階段 9 的結果） |
 | 四種語系同步 | 一致 |
-| `GuidelineCheck -Issue Doc\AUTO-24118` | PASS（Review 第 1 回合後重跑）；抽查未見重複條文 |
-| `EditorActionCheck` | Debug 140 個案例通過（Review 第 1 回合修正後重跑）；Release 建置的工具對 Debug 版 MyCAM 133 個案例通過（階段 9，當時的案例數）；`MyCAM\bin\Release` 缺 `FCLTool.dll`、`PostTool.dll`，對 Release 版 MyCAM 無法執行（啟動即停住，無輸出） |
+| `GuidelineCheck -Issue Doc\AUTO-24118` | PASS（Review 第 2 回合後重跑）；抽查未見重複條文 |
+| `EditorActionCheck` | Debug 140 個案例通過（Review 第 2 回合修改後重跑）；Release 建置的工具對 Debug 版 MyCAM 133 個案例通過（階段 9，當時的案例數）；`MyCAM\bin\Release` 缺 `FCLTool.dll`、`PostTool.dll`，對 Release 版 MyCAM 無法執行（啟動即停住，無輸出），環境限制，人於 2026-12-06 接受 |
 
 ## 2. 實作
 
@@ -354,18 +354,25 @@
 2. `ui-style.md` 第 3 節第 2 項與共用按鈕文字清單；`testing.md` 檢查表加 `EditorActionCheck` 一列。
 3. `Tools/EditorActionCheck/README.md`。
 
+#### 範圍外檔案 Action 遷移 `STEP-13`
+
+1. `ReadProjectFileAction`、`SaveProjectFileAction`、`GlassDXFImportAction`、`PlaceRingShapeAction` 的建構子改為 `( EditorContext context, <專屬參數> )`，`Viewer`、`ViewManager` 取自 `EditorContext`；檔案對話框、DXF 參數 dialog 與載入進度條的 owner 改用 `EditorContext.DialogOwner`，不引用 `MyApp.MainForm`；讀檔、匯入、存檔的流程與 `ActionCompleted` 不變（DEC-53）。
+2. 刪除 `EditActionBase( DataManager )`、`IsLegacy` 與 `EditorBase.ApplySelectionState` 中依它的舊流程；`CADEditor` 的呼叫端改傳 `m_Context`。
+3. `EditorActionCheck` 的 `ArchitectureCases` 刪除 `OUT_OF_SCOPE_SET` 與相關排除，4 個 Action 列入 `EXPECTED_BASE_MAP`，歸屬 `EditActionBase`。
+4. `editor-action.md` 刪除檔案 Action 不受建構規則約束的說明。
+
 ## 3. 對照
 
 | SPEC | TEST | STEP |
 | --- | --- | --- |
 | SPEC-1 主軸依操作對象繼承 | TEST-1 | STEP-2 |
 | SPEC-2 `IEditorAction` | TEST-1、TEST-2 | STEP-2 |
-| SPEC-3 `EditActionBase` | TEST-2 | STEP-2 |
-| SPEC-4 `EditorContext` | TEST-1 | STEP-2 |
+| SPEC-3 `EditActionBase` | TEST-1、TEST-2 | STEP-2、STEP-13 |
+| SPEC-4 `EditorContext` | TEST-1 | STEP-2、STEP-13 |
 | SPEC-5 `PathTargetActionBase` | TEST-4、TEST-5、TEST-6 | STEP-7 |
 | SPEC-6 `PointEditActionBase` | TEST-6、TEST-21 | STEP-8 |
 | SPEC-7 `FeaturePickActionBase` | TEST-2、TEST-7、TEST-21 | STEP-9 |
-| SPEC-8 歸屬 | TEST-1 | STEP-7、STEP-8、STEP-9、STEP-10 |
+| SPEC-8 歸屬 | TEST-1 | STEP-7、STEP-8、STEP-9、STEP-10、STEP-13 |
 | SPEC-9 進入 Action 的單一流程 | TEST-2 | STEP-3 |
 | SPEC-10 one shot 入口 | TEST-2、TEST-7 | STEP-3 |
 | SPEC-11 移除禁用主視窗 | TEST-10、TEST-14 | STEP-4 |
@@ -393,7 +400,7 @@
 | SPEC-33 有明確結束點的 Action | TEST-3 | STEP-9、STEP-10 |
 | SPEC-34 飛邊姿態特例 | TEST-3 | STEP-8 |
 | SPEC-35 尺寸補償的非封閉支援 | TEST-12、TEST-21 | STEP-6、STEP-7 |
-| SPEC-36 Action 架構規範 | TEST-16 | STEP-12 |
+| SPEC-36 Action 架構規範 | TEST-16 | STEP-12、STEP-13 |
 | SPEC-37 UI 風格規範 | TEST-16 | STEP-12 |
 | SPEC-38 選取從 Action 變成基底元件 | TEST-1 | STEP-3 |
 | SPEC-39 測試工具 | TEST-11、TEST-12、TEST-13、TEST-18、TEST-19 | STEP-1、STEP-2、STEP-6、STEP-7、STEP-12 |
@@ -401,5 +408,5 @@
 | SPEC-41 檢查表 | TEST-16 | STEP-12 |
 | SPEC-42 單一事件 | TEST-6、TEST-14 | STEP-5 |
 | SPEC-43 異動範圍與組合操作 | TEST-6、TEST-14 | STEP-5 |
-| SPEC-44 Editor 的反應 | TEST-6、TEST-14、TEST-21 | STEP-5 |
+| SPEC-44 Editor 的反應 | TEST-6、TEST-14、TEST-21 | STEP-5、STEP-13 |
 | SPEC-45 資料只回報事實 | TEST-6、TEST-16 | STEP-5、STEP-12 |

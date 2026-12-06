@@ -20,19 +20,16 @@
 
 ## 交接
 
-1. 目前階段：階段 10 自我 review 完成（第 1 回合，見 [Review.md](Review.md)），等待階段 11 final review。規劃審查於 2026-12-05 通過；final review 尚未開始，待討論都決定不等於審查通過。階段 9 的測試結果見 `Plan.md` 第 1.4 節，自我 review 的修正後重跑的檢查同節更新。
+1. 目前階段：階段 10 自我 review 完成（第 1、2 回合，見 [Review.md](Review.md)），等待階段 11 final review。規劃審查於 2026-12-05 通過；final review 尚未開始，待討論都決定不等於審查通過。人於 2026-12-06 決定範圍外檔案 Action 一併遷移（DEC-53，STEP-13 已完成），並確認 Review 第 1 回合各項與下方注意第 4 項的實作細節。測試結果見 `Plan.md` 第 1.4 節。
 2. 下一步（人工接手）：
-   1. 決定待討論第 1、2 項。
-   2. 執行 TEST-20（既有專案的 NC 輸出不變，專案檔由人自備，TODO-5）與 TEST-21（真實滑鼠與目視操作，`Plan.md` 第 1.3 節的表）。
-   3. Release 版 `EditorActionCheck`：`MyCAM\bin\Release` 缺 `FCLTool.dll`、`PostTool.dll`，對 Release 版 MyCAM 無法執行；由人決定補齊執行期檔案後執行，或接受目前以 Debug 版 MyCAM 執行的結果。AI 不建置 `FCLTool`。
-   4. 確認 Review 第 1 回合「已修正（待人確認）」與「不修正」的各項，以及下方注意第 4 項可由人否決的實作細節。
-   5. final review（委託或人工），通過後依 release-note skill 定稿 Release Note、組 merge log。
-   6. 尚未 push；push 前先問人 remote 與分支。
+   1. 執行 TEST-20（既有專案的 NC 輸出不變，專案檔由人自備，TODO-5）與 TEST-21（真實滑鼠與目視操作，`Plan.md` 第 1.3 節的表）。
+   2. final review（委託或人工），通過後依 release-note skill 定稿 Release Note、組 merge log。
+   3. 尚未 push；push 前先問人 remote 與分支。
 3. 注意：
    1. 本議題整體屬於重點對象清單第 3 類（實作架構異動），`Spec.md` 第 2 節開頭統一聲明需人工確認。
    2. **盤點異動必停（DEC-37）**：任何階段發現 `Goal.md` 的現況盤點或 `Spec.md` 依據的現況有誤或有新補充，停下受影響的工作，在對話提出並寫入待討論，決定後記錄到主文件與 `Discussion.md`。
-   3. 範圍外檔案 Action（讀檔、存檔、DXF 匯入、環形件）以舊建構子建立（`EditActionBase.IsLegacy`），由 Editor 沿用舊流程：進入前停止共用選取、不設定 tree，由 Action 自己啟停選取；去留見待討論第 2 項。
-   4. 實作已定、可由人否決的細節（STEP-9 起的項目人尚未檢視）：`ActionDialogBase.SetEditEnabled` 與入口的提示都顯示在 log 面板；入口驗證失敗時不再結束目前 Action（Spec「提示並不進入」）；`EditorActionCheck` 以 `MyCAM\bin\<組態>` 為應用程式目錄的 AppDomain 執行、UI 執行緒切到隱藏桌面，案例結束直接結束程序（關閉主視窗會跳存檔詢問）。
+   3. 讀檔、存檔、DXF 匯入、環形件的檔案 Action 已改以 `EditorContext` 建構（DEC-53），舊建構子與 `IsLegacy` 已刪除，Editor 對它們走一般流程（共用選取持續運作）；存檔在檔案對話框按取消時 Action 不結束是既有行為，未改，人已接受取消後選取仍可用。
+   4. 實作已定的細節（人已於 2026-12-06 確認）：`ActionDialogBase.SetEditEnabled` 與入口的提示都顯示在 log 面板；入口驗證失敗時不再結束目前 Action（Spec「提示並不進入」）；`EditorActionCheck` 以 `MyCAM\bin\<組態>` 為應用程式目錄的 AppDomain 執行、UI 執行緒切到隱藏桌面，案例結束直接結束程序（關閉主視窗會跳存檔詢問）。
       1. STEP-5：`PathListChange` 的 `Added`、`Removed` 不含取代關係的兩端（取代另列於 `Replacement`），另提供 `HasMembershipChange`；`ReplacePath` 多一個參數指定第一順位分段的索引；`SelectObjectComponent` 新增 `SetSelectedIDs` 供 Editor 依清單異動重設選取（tree 重建後也靠它重新同步）；路徑清單異動（新增、刪除、分割、飛切建立與解除）後的 IK 優化一律由 Editor 依事件靜默執行，飛切建立與解除因此不再顯示「已完成起點旋轉軸自動優化」（人工按「優化軸向」、排序、鎖定 AB、刀向編輯仍顯示）；自動排序後不再改選第一條路徑（第 1.3 節第 5 項「重排」，原屬 STEP-10 的規格提前生效）；`EditStart` 剔除不存在的選取由既有的清空選取達成。
       2. STEP-6：非封閉輪廓的角點解算在端點側以端點切線作為線段；修剪會吃掉端點時視為尺寸補償失效，沿用現有失效處理退回原輪廓（`TestFailedSizeCompensationFallsBack` 的行為），不回傳 null。`TestInvalidOffsetInputs` 刪除「非封閉輸入應被拒絕」一行（SPEC-35 改變此行為），其餘 22 個原案例不變。
       3. STEP-7：
@@ -68,30 +65,27 @@
          3. 路徑排序：`PathOrderAction` 自己掛 `ViewerInputHook` 收畫布雙擊與 Enter，另訂閱 tree 的 `NodeDoubleClicked`；以 `SelectionConstraint( null, 單選 )` 限制共用選取。旗標以路徑 ID 記錄，排序後 Editor 重建 tree 會清掉旗標圖示，Action 每次排序後重標。顯示暫停與結束時的軸向優化由 `CAMEditor.OnEditActionStart`/`OnEditActionEnd` 依 `PathOrderAction` 與 `IsOrderChanged` 處理（沿用 `ManualStartIO`）。dialog 上 Enter 在下拉選單與數值框以外才觸發插入。手動區的說明、「以旗標路徑為起點」與「上移」「下移」為新字串，四種語系同步；主視窗按鈕沿用手動排序的圖示。`SortMethod`、`CylinderAxisType`、`SortParams` 由 `AutoSortPathDlg.cs` 拆成獨立檔案。
          4. TEST-9 未自動化「路徑少於 2 條時『套用』停用」（測試資料無法只留 1 條路徑），列入 TEST-21 人工測試。
       7. STEP-11：
-         1. 範圍外檔案 Action（讀檔、存檔、DXF 匯入、環形件）保留舊建構子、`IsLegacy` 與 Editor 的舊流程，註解改為「範圍外檔案 Action 專用」，見待討論第 2 項。
-         2. `SimuEditor` 是 `AddLockedPaths` 唯一呼叫端，改為 `EditStart` 以 `ApplyConstraint` 套用不加工路徑的限制（進入時取一次清單），`EditEnd` 的 `base.EditEnd()` 之後釋放，行為不變；`CreatLockList` 改名 `GetNonProcessPathIDList`。
-         3. `DataManager.ResetWithNewPart` 的私有參數 `shouldTriggerEvent`（控制 `PartChanged`，與路徑清單無關）改名 `isPartChangedRaised`，以通過 TEST-14 的靜態搜尋。
-         4. TEST-1 新增「選取元件不是 Action」案例（Plan TEST-1 通過條件第 3 項），`TRANSITIONAL_SET` 刪除，`OUT_OF_SCOPE_SET` 保留。
+         1. `SimuEditor` 是 `AddLockedPaths` 唯一呼叫端，改為 `EditStart` 以 `ApplyConstraint` 套用不加工路徑的限制（進入時取一次清單），`EditEnd` 的 `base.EditEnd()` 之後釋放，行為不變；`CreatLockList` 改名 `GetNonProcessPathIDList`。
+         2. `DataManager.ResetWithNewPart` 的私有參數 `shouldTriggerEvent`（控制 `PartChanged`，與路徑清單無關）改名 `isPartChangedRaised`，以通過 TEST-14 的靜態搜尋。
+         3. TEST-1 新增「選取元件不是 Action」案例（Plan TEST-1 通過條件第 3 項），`TRANSITIONAL_SET` 刪除。
       8. STEP-12（指引異動與理由見 SPEC-36、SPEC-37、SPEC-41；GuidelineCheck PASS）：
-         1. `editor-action.md` 的適用範圍以中性說法寫明讀檔、存檔、DXF 匯入、環形件的檔案 Action 尚未依本架構重整、不受建構規則約束；待討論第 2 項若決定遷移，刪除這句。
-         2. 整份檔案限定 MyCAM，比照 `ui-style.md` 不另包「專案：MyCAM」章節；飛邊姿態特例以「AUTO-24118 TODO-2」指向後續處理。
-         3. 第 5 節第 3 項另寫入「dialog 不向 Action 查詢（不持有回呼）」，依據 STEP-7 的實作，SPEC-36 未明列。
-         4. `Tools/EditorActionCheck/README.md` 的新增案例一節加「案例結束時恢復共用狀態，或註明後續案例依賴它留下的狀態」。
+         1. `editor-action.md` 整份檔案限定 MyCAM，比照 `ui-style.md` 不另包「專案：MyCAM」章節；飛邊姿態特例以「AUTO-24118 TODO-2」指向後續處理。
+         2. 第 5 節第 3 項另寫入「dialog 不向 Action 查詢（不持有回呼）」，依據 STEP-7 的實作，SPEC-36 未明列。
+         3. `Tools/EditorActionCheck/README.md` 的新增案例一節加「案例結束時恢復共用狀態，或註明後續案例依賴它留下的狀態」。
+      9. STEP-13（DEC-53）：
+         1. `LoadingBarManager` 的建構子只收 `Form`，檔案 Action 以 `EditorContext.DialogOwner as Form` 傳入（主視窗即 `Form`）；檔案對話框與 DXF 參數 dialog 直接以 `DialogOwner` 為 owner。
+         2. 檔案 Action 的結束邏輯未改；Editor 對它們依 `UsesPathSelection`（為真）啟停共用選取並啟用 tree，取代原本進入前停止選取、不設定 tree 的舊流程。
+         3. `ArchitectureCases` 刪除 `OUT_OF_SCOPE_SET`，4 個檔案 Action 列入 `EXPECTED_BASE_MAP`（歸屬 `EditActionBase`），TEST-1 的基底、建構子、IL 引用檢查都涵蓋它們。
    5. `EditorActionCheck` 的執行方式（`README.md` 於 STEP-12 補）：先 `Build.bat <組態>`，再以 MSBuild 建置 `Tools\EditorActionCheck\EditorActionCheck.csproj`，執行 `bin\<組態>\EditorActionCheck.exe`（`-Visible` 改在可見桌面）。工具自行把 `reference` 下的 OCCT 與 `libccd\bin`（`FCLTool.dll` 的相依）加入 PATH；輸出中的 `wglMakeCurrent() has failed` 不影響結果；stderr 的 `RUN` 行可找出卡住的案例。UICheck `runtime` 的主視窗與部分 dialog 需要 OCCT，執行前把 `reference`、`reference\OCC7.6.0-vc14-64CompilationResults`、`reference\OCCT_3rdparty`、`reference\libccd\bin` 加入 PATH。
    6. 自動換行只處理本次新增或改寫的方法，不要對整個檔案套用（STEP-3 曾誤改，STEP-4 已還原）。
    7. worktree 的 `FCLTool.dll`、`PostTool.dll`、`Custom/` 已就緒。這台電腦的 `python` 是 Windows Store 空殼；Git Bash 的 `sed -i`、heredoc、perl 改檔可能改成 LF，改完執行 `unix2dos`（`.cs` 加 `-m` 保留 BOM）；perl 處理中文時不要加 `-CSD`。
    8. 本議題先行，AUTO-22189 之後再 rebase 到本議題的成果上（DEC-14 修訂）；TEST-20 為人工測試，專案檔由人自備（TODO-5）。
+   9. Release 版 `EditorActionCheck`：`MyCAM\bin\Release` 缺 `FCLTool.dll`、`PostTool.dll`，無法對 Release 版 MyCAM 執行；人於 2026-12-06 接受為環境限制（Release 建置成功，Release 版工具對 Debug 版 MyCAM 在階段 9 的 133 個案例全部通過）。AI 不建置 `FCLTool`。
+   10. 常駐指引第 1.3.3 項的措辭（「每完成一段處理，簡述做了什麼」被誤讀為停點）已移出本議題，由人另行處理。
 
 ## 待討論
 
-1. **常駐指引第 1.3.3 項的措辭（規範異動，非本議題範圍）**
-   1. 問題：「每完成一段處理，簡述做了什麼」被 AI 誤讀為停點，規劃審查通過後仍在 STEP 之間停下詢問。
-   2. 建議：在 `.github/copilot-instructions.md` 第 1.3.3 項補「簡述後直接繼續，不等回覆」；屬重點對象清單第 1 類，另開議題或由人直接修改。
-   3. 另一可行選項：不改，依 `workflow/issue.md` 第 2 節第 3 項已足夠。
-2. **範圍外檔案 Action 的建構子與選取流程（STEP-11 煞車，程式維持現狀）**
-   1. 問題：SPEC-3、SPEC-4 與 TEST-1 第 2 項要求所有 Action 建構子為 `( EditorContext, … )`，交接也寫過渡流程在 STEP-11 移除；但 DEC-44 規定讀檔、存檔、DXF 匯入、環形件的檔案 Action「流程不變」。刪除舊建構子與 `IsLegacy` 會讓它們改走新流程：共用選取不再先停後啟，例如存檔在檔案對話框按取消時 Action 不結束，舊流程下選取停用到下一個 Action，新流程下仍可選取。文件對此沒有共識。
-   2. 建議：維持現狀（保留舊建構子、`IsLegacy` 與 Editor 的舊流程，只供這 4 個 Action 使用），在 SPEC-3、SPEC-4 與 TEST-1 第 2 項註明範圍外檔案 Action 例外，留到處理檔案 Action 的議題再移除；行為零改變。
-   3. 另一可行選項：建構子改為 `( EditorContext, … )` 並刪除 `IsLegacy` 與舊建構子，完全符合 SPEC-4；代價是上述選取流程改變（存檔取消後選取可用），且它們仍引用 `MyApp.MainForm`，TEST-1 的引用檢查仍要排除。
+無。
 
 ## DoD
 
@@ -108,8 +102,8 @@
 3. [x] 所有測試程式都記錄在 `Plan.md` 的 TEST，且內容相符。
 4. [x] 以上可追溯到 `Spec.md`，`Spec.md` 可追溯到 `Goal.md`；沒有範圍外的修改。
 5. [x] 指引、工具、第三方依賴的異動同樣可追溯。
-6. [ ] 常駐重點對象清單的項目都能追溯到 DEC 與文件。
-7. [x] 修改都已 commit，STEP、REV 可對應到 commit。
+6. [x] 常駐重點對象清單的項目都能追溯到 DEC 與文件。
+7. [ ] 修改都已 commit，STEP、REV 可對應到 commit。
 
 ### 3 功能正確性
 
@@ -129,7 +123,7 @@
 2. [x] 相容性異動都有說明且完整。
 3. [x] 後續處理分類明確，沒有本議題範圍內應處理的項目。
 4. [x] 需要人工接手的待辦都有明確交代。
-5. [ ] 沒有未決的待討論；DEC 的結論都已反映到主文件；`README.md` 的狀態與交接已更新。
+5. [x] 沒有未決的待討論；DEC 的結論都已反映到主文件；`README.md` 的狀態與交接已更新。
 6. [x] 修改的指引在議題文件寫明異動與理由，並符合常駐文件通則；新增的常駐內容符合常駐門檻。
 7. [x] Release note 草稿已寫好。
 
@@ -153,3 +147,4 @@
 10. 新增 尺寸補償支援非封閉路徑，端點沿切線的法向偏移，不延伸、不補角。
 11. 刪除 沒有入口的校正參考點功能，以及舊排序、校正參考點的語系字串；客製語系檔中的舊字串不再使用，相容性異動見 [Spec.md](Spec.md#3-相容性異動)。
 12. 新增 功能操作的自動測試工具與開發規範。
+13. 修改 存檔時在檔案對話框按取消後，零件與路徑仍可直接選取，不必先執行其他功能。
