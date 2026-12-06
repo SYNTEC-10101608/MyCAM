@@ -144,8 +144,8 @@ ActionDialogBase         dialog 行為基底，疊在 FormBase → DialogBase �
 ### 2.2 Action 基底
 
 1. **`IEditorAction`**：`ActionType`、`Start`、`End`、`Activate`（再按同一入口時呼叫）、`UsesPathSelection`（為假時 Editor 停止共用選取並禁用 tree），以及 `StartAction`、`EndAction` 回呼。`SPEC-2`
-2. **`EditActionBase`**：建構子只收 `EditorContext`；`End` 只執行一次（統一防重入）；持有至多一個 `ActionDialogBase`，`Activate` 預設把它帶到前景，`End` 時以 `CloseByAction()` 關閉。`SPEC-3`
-3. **`EditorContext`**：打包 `DataManager`、`Viewer`、`TreeView`、`ViewManager`、dialog owner（`IWin32Window`）與 Editor 的共用選取元件；所有 Action 建構子統一為 `( EditorContext context, <該 Action 專屬參數> )`，Action 不再引用 `MyApp.MainForm`（DEC-25，取代 DEC-19）。`SPEC-4`
+2. **`EditActionBase`**：建構子只收 `EditorContext`，刪除只收 `DataManager` 的舊建構子，Editor 對所有 Action 走同一流程，沒有舊流程的分支（DEC-53）；`End` 只執行一次（統一防重入）；持有至多一個 `ActionDialogBase`，`Activate` 預設把它帶到前景，`End` 時以 `CloseByAction()` 關閉。`SPEC-3`
+3. **`EditorContext`**：打包 `DataManager`、`Viewer`、`TreeView`、`ViewManager`、dialog owner（`IWin32Window`）與 Editor 的共用選取元件；所有 Action 建構子統一為 `( EditorContext context, <該 Action 專屬參數> )`，Action 不再引用 `MyApp.MainForm`（DEC-25，取代 DEC-19）；讀檔、存檔、DXF 匯入、環形件的檔案 Action 也是，檔案對話框、DXF 參數 dialog 與載入進度條的 owner 取自 `EditorContext`（DEC-53）。`SPEC-4`
 4. **`PathTargetActionBase`**：
    1. 以 `CAMActionRule` 取得自己的選取模式與 `IsSupported`，`Start` 時向共用選取套用限制（`SelectionConstraint`），`End` 時還原。
    2. 對象一律取自目前選取，建構子不再帶路徑；訂閱選取改變後只呼叫兩個掛點：選取為空時 `OnTargetsCleared()`，否則 `OnTargetsChanged( IReadOnlyList<string> )`（DEC-22）。
@@ -161,7 +161,7 @@ ActionDialogBase         dialog 行為基底，疊在 FormBase → DialogBase �
    | `PathTargetActionBase` | 引線、過切、空移、尺寸補償、位置補償、標準圖元、飛行切割、孔姿態 |
    | `PointEditActionBase` | 微連、R 角、輪廓編輯、飛邊姿態、分割路徑、起點、G 碼 |
    | `FeaturePickActionBase` | 特徵點、兩點連線、建特徵點、三點轉換、軸向轉換、工件對齊、量測、新增路徑、夾具設計、三點校正 |
-   | `EditActionBase` | 模型縫補、進入/退出、路徑排序 |
+   | `EditActionBase` | 模型縫補、進入/退出、路徑排序、讀檔、存檔、DXF 匯入、環形件 |
 
    `SPEC-8`
 
@@ -280,7 +280,7 @@ ActionDialogBase         dialog 行為基底，疊在 FormBase → DialogBase �
    1. `CAMEditor` 在 `EditStart` 訂閱、`EditEnd` 解除；未運作期間的異動（如 CAD 模式下的檔案匯入）由 `EditStart` 的全量同步補上，並把選取中已不存在的路徑剔除。
    2. 依事件同步 tree 與畫面、清除被移除路徑的渲染資料、依 SPEC-23 調整選取；刪除 `SplitCompleted` 回呼與 `CAMEditor.RemovePath` 中自行同步的程式。
    3. 刪除 `DataManager.NeedOptimizedIK`，`CAMEditor` 在事件含新增、移除或取代時執行 IK 連續性優化，與現況各呼叫端的優化時機相同；只有重排（路徑排序依第 1.6 節第 7 項在結束時自行優化）或整份替換時不執行；`LockABAction`、`ToolVectorAction` 自己的 `NeedOptimizedIK` 不變（DEC-45）。
-   4. 範圍外的檔案 Action（讀專案檔、環形件、DXF 匯入）只修改呼叫 `DataManager` 的地方，流程不變（DEC-44）。
+   4. 範圍外的檔案 Action（讀專案檔、環形件、DXF 匯入）修改呼叫 `DataManager` 的地方（DEC-44）；建構依 SPEC-4 改用 `EditorContext`，其餘檔案處理流程不變（DEC-53）。
    `SPEC-44`
 
 ## 3. 相容性異動

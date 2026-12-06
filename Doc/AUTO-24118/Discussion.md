@@ -45,7 +45,7 @@
 | DEC-41 | 「完成」按鈕列為共用按鈕文字 |
 | DEC-42 | 新增路徑整個 Action 期間禁用 tree |
 | DEC-43 | 路徑清單異動由 `DataManager` 以單一事件回報事實（含取代關係、異動範圍合併），反應由 Editor 決定；屬架構認知重大異動 |
-| DEC-44 | 檔案 Action 只修改呼叫 `DataManager` 的地方，為 DEC-3 的有限例外 |
+| DEC-44 | （由 DEC-53 修訂）檔案 Action 只修改呼叫 `DataManager` 的地方，為 DEC-3 的有限例外 |
 | DEC-45 | `DataManager.NeedOptimizedIK` 移除，IK 優化由 Editor 依路徑清單事件決定 |
 | DEC-46 | 零件事件的整理列後續處理 |
 | DEC-47 | 測試工具以 `InternalsVisibleTo` 直接存取 MyCAM 內部型別，本議題改到的測試工具一起調整 |
@@ -54,6 +54,7 @@
 | DEC-50 | 所有 dialog 的自訂回填旗標都改用回填範圍 |
 | DEC-51 | `PathTargetActionBase.IsTargetEdited` 沒有 Action 使用，自我 review 時刪除，SPEC-5 第 4 項不再提供「尚未修改」狀態 |
 | DEC-52 | 建特徵點改列無明確結束點；新增路徑、夾具設計以功能按鈕為完成點；三點校正加「完成」，關閉與插斷不寫入 |
+| DEC-53 | 讀檔、存檔、DXF 匯入、環形件的檔案 Action 也改以 `EditorContext` 建構，刪除舊建構子與 `IsLegacy`，Editor 對它們走一般流程；檔案處理流程不變 |
 
 ## DEC-1 分割路徑的操作規格
 
@@ -251,6 +252,8 @@ AI 對照現況補正（明顯錯誤，人確認）：分割的分段在 `BuildS
 
 `ReadProjectFileAction`、`PlaceRingShapeAction`、`GlassDXFImportAction` 屬範圍外（DEC-3），但使用安靜版參數。**照 AI 建議：只修改這些 Action 呼叫 `DataManager` 的地方，流程不變，作為 DEC-3 的有限例外。**
 
+（由 DEC-53 修訂）「流程不變」改為：這些 Action 與存檔 Action 的建構改用 `EditorContext`，刪除舊建構子與 `IsLegacy`，Editor 對它們走一般流程；其餘檔案處理流程不變。
+
 ## DEC-45 IK 優化的觸發
 
 `DataManager.NeedOptimizedIK` 在新增路徑時發出，要不要優化是 Editor 的反應策略，與 DEC-43 同類。**照 AI 建議：刪除 `DataManager.NeedOptimizedIK`，由 `CAMEditor` 在路徑清單事件含新增或取代時執行；`LockABAction`、`ToolVectorAction` 自己的 `NeedOptimizedIK` 不變。**
@@ -286,3 +289,9 @@ AI 對照現況補正（明顯錯誤，人確認）：現況刪除路徑、建�
 ## DEC-52 有明確結束點 Action 的盤點補充
 
 施工 STEP-9 時盤點補充（DEC-37）：建特徵點每點一個離散點即加入特徵點、Action 不自動結束；新增路徑、夾具設計以「生成路徑」「生成」等功能按鈕完成流程，三點校正沒有完成按鈕，現況使用者關閉 dialog 即依狀態儲存（不確定時詢問）；夾具設計在「下一步」就快取選面結果到 `DataManager`。**照 AI 建議：建特徵點改列無明確結束點（每點即生效，中斷保留已加入的點）；新增路徑、夾具設計保留功能按鈕作為完成點；夾具設計的選面快取屬於加速重進的內部資料，維持。人另外決定：三點校正加「完成」按鈕，沿用現況關閉時的儲存判斷與詢問，寫入後結束；標題列關閉與插斷都不寫入、不詢問，與其他有明確結束點的 Action 一致。**計算已把結果送到控制器並標記專案已傳送，未按「完成」就關閉時專案不記錄本次計算結果，由使用者以「完成」收尾。
+
+## DEC-53 範圍外檔案 Action 的遷移
+
+自我 review 前 STEP-11 煞車：SPEC-3、SPEC-4 與 TEST-1 要求所有 Action 以 `( EditorContext, … )` 建構，但 DEC-44 規定讀檔、存檔、DXF 匯入、環形件的檔案 Action 流程不變，因此保留了舊建構子 `EditActionBase( DataManager )`、`IsLegacy` 與 Editor 的舊流程（進入前停止共用選取、不設定 tree）。AI 建議維持現狀並在規格註明例外。**人決定一併遷移：4 個檔案 Action 改以 `( EditorContext, … )` 建構，`Viewer`、`ViewManager` 與檔案對話框、DXF 參數 dialog、載入進度條的 owner 取自 `EditorContext`，不引用 `MyApp.MainForm`；刪除舊建構子、`IsLegacy` 與 Editor 依它的舊流程，Editor 對它們走一般流程（`UsesPathSelection` 為真，共用選取持續運作）；讀檔、匯入、存檔本身的流程與 `ActionCompleted` 等事件不變。**理由：當初不動它們，只是因為它們理論上不配合畫布與 tree 元件操作、完全是檔案對話框，不是因為要保留舊流程；遷移後規範與 TEST-1 沒有例外。
+
+行為差異（人已接受）：存檔在檔案對話框按取消時 Action 不結束（既有行為，不改結束邏輯），舊流程下共用選取停用到下一個 Action，一般流程下選取仍可用。本決策修訂 DEC-44 的「流程不變」，並擴大 DEC-3 的有限例外。

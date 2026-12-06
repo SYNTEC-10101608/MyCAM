@@ -182,7 +182,7 @@
 ### 3.2 範圍外
 
 1. CNC 面板（設定偏置、工藝設置）。
-2. 檔案匯入、存檔、環形件匯入等 one shot 檔案 Action（DEC-3）；例外是配合路徑清單異動事件，修改這些 Action 呼叫 `DataManager` 的地方（DEC-44）。
+2. 檔案匯入、存檔、環形件匯入等 one shot 檔案 Action 的檔案處理流程（DEC-3）；例外是配合路徑清單異動事件，修改這些 Action 呼叫 `DataManager` 的地方（DEC-44），以及建構改用 `EditorContext`、Editor 對它們走一般流程（DEC-53）。
 3. 模擬（`SimuEditor`）的 tree 禁用（DEC-15）。
 4. 後段演算法與應用層規格不一致的調整（DEC-8，見 `FollowUp.md`）。
 5. Undo/Redo 機制。
