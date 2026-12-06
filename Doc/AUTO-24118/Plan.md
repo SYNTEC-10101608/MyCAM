@@ -222,13 +222,49 @@
    | 非封閉尺寸補償 | 對非封閉路徑做正負尺寸補償 | 路徑往預期側偏移，端點不延伸 | |
    | 主視窗 | 各 Action 執行中操作功能列與模式選單 | 不被禁用，按下即插斷 | |
    | CAD 匯入後切回 CAM | 開啟既有專案檔、匯入環形件、匯入 DXF 後各切到 CAM | 路徑與 tree 完整顯示，沒有殘留或重複的路徑 | |
+   | 模型縫補 | 選中零件進入，按「完成」 | 縫補後結束（`EditorActionCheck` 的測試零件縫合會卡住，只能人工測試） | |
+   | 路徑排序只有 1 條路徑 | 只留 1 條路徑時進入路徑排序 | 「套用」停用 | |
+   | 三點校正寫入 | 連線控制器後點選三點、完成計算，再按「完成」 | 寫入校正結果並結束 | |
 
 2. **通過條件**：每列實際結果與預期相符。
 
 ### 1.4 執行結果
 
+日期皆為 2026-12-06。`EditorActionCheck` 指 `Tools\EditorActionCheck\bin\Debug\EditorActionCheck.exe`（133 個案例，0 失敗）。
+
 | TEST | 結果 | 備註 |
 | --- | --- | --- |
+| TEST-1 | 通過 | `EditorActionCheck` `ArchitectureCases` 5 個案例 |
+| TEST-2 | 通過 | `EditorActionCheck` `ActionFlowCases` 21 個案例，另含 `FeaturePickCases` 的結束方式；one shot 只自動測「方向」，dialog 前景未自動檢查（TEST-21） |
+| TEST-3 | 通過 | `EditorActionCheck` `PathTargetCases`、`FeaturePickCases`、`DirectActionCases`、`PointEditCases` 的資料生效案例；模型縫補「完成」、夾具設計生成列 TEST-21 |
+| TEST-4 | 通過 | `EditorActionCheck` 多選寫入 3 個案例與起點、G 碼的操作型案例 |
+| TEST-5 | 通過 | `EditorActionCheck` `EntryEnableCases` 6 個案例 |
+| TEST-6 | 通過 | `EditorActionCheck` `PathListCases` 7 個案例與 `PointEditCases`；清單異動後的 IK 優化次數未自動檢查 |
+| TEST-7 | 通過 | `EditorActionCheck` `SelectionStateCases` 4 個案例與 `FeaturePickCases`；Delete、Ctrl+A、Ctrl+R 只在閒置時自動測 |
+| TEST-8 | 通過 | `EditorActionCheck` 各 dialog 的回填案例與巢狀範圍案例 |
+| TEST-9 | 通過 | `EditorActionCheck` `DirectActionCases` 路徑排序 5 個案例；路徑少於 2 條列 TEST-21 |
+| TEST-10 | 通過 | `EditorActionCheck` `HandshakeCases` 3 個案例 |
+| TEST-11 | 通過 | `EditorActionCheck` 「size compensation refuses a batch any path cannot take」 |
+| TEST-12 | 通過 | `ContourCompensationCheck`（Debug）24 個案例，含非封閉直線、折線、圓弧、兩點與線段反向 |
+| TEST-13 | 通過 | `UICheck.bat runtime`：靜態 33 個 Designer 0 問題；zh-TW、zh-CN 各 44 個畫面 0 問題，含全部 25 個 `ActionDialogBase` 子類（含 `PathOrderDlg`） |
+| TEST-14 | 通過 | 原始碼搜尋 28 個名稱皆不存在（只剩 `bin` 中舊的建置輸出語系檔）；其餘位置與存取層級符合 |
+| TEST-15 | 通過 | 保留的 `FlyCutAction.TryChangePath` 有註明理由；tree 的 `SelectionChanged`（`SelectObjectComponent`）與 `NodeDoubleClicked`（`PathOrderAction`）為各自專用事件，未經 `ViewerInputHook` |
+| TEST-16 | 通過 | `GuidelineCheck -Issue Doc\AUTO-24118` PASS；`editor-action.md` 涵蓋 SPEC-36 各主題，規範表、`ui-style.md`、檢查表已更新 |
+| TEST-17 | 通過 | `Language/` 103 組四語系鍵值一致；刪除與新增的語系檔符合 Spec 第 3 節；以分支起點的 48 個舊版語系檔覆蓋 `MyCAM\bin\Debug` 後執行 `EditorActionCheck` 133 個案例通過 |
+| TEST-18 | 通過 | 刪除兩個工具的 `bin`、`obj` 後依 README 建置與執行，結束碼 0，輸出與說明相符 |
+| TEST-19 | 通過 | 5 種植入錯誤各自使案例失敗（選取限制未還原 69 個、標準圖元回填不經範圍 1 個、再按入口結束 32 個、引線少擋飛切 1 個、引線結束還原 1 個），還原後 133 個案例通過 |
+| TEST-20 | 待人工 | 專案檔由人自備（TODO-5） |
+| TEST-21 | 待人工 | |
+
+檢查表：
+
+| 必跑檢查 | 結果 |
+| --- | --- |
+| `Build.bat Debug`、`Build.bat Release` | 建置成功 |
+| `UICheck.bat`、`UICheck.bat runtime` | 全部通過 |
+| 四種語系同步 | 一致 |
+| `GuidelineCheck -Issue Doc\AUTO-24118` | PASS；抽查未見重複條文 |
+| `EditorActionCheck` | Debug 133 個案例通過；Release 建置的工具對 Debug 版 MyCAM 133 個案例通過；`MyCAM\bin\Release` 缺 `FCLTool.dll`、`PostTool.dll`，對 Release 版 MyCAM 無法執行（啟動即停住，無輸出） |
 
 ## 2. 實作
 
