@@ -20,11 +20,12 @@
 
 ## 交接
 
-1. 目前階段：階段 10 自我 review 完成（第 1、2 回合，見 [Review.md](Review.md)），等待階段 11 final review。規劃審查於 2026-12-05 通過；final review 尚未開始，待討論都決定不等於審查通過。人於 2026-12-06 決定範圍外檔案 Action 一併遷移（DEC-53，STEP-13 已完成），並確認 Review 第 1 回合各項與下方注意第 4 項的實作細節。測試結果見 `Plan.md` 第 1.4 節。
-2. 下一步（人工接手）：
-   1. 執行 TEST-20（既有專案的 NC 輸出不變，專案檔由人自備，TODO-5）與 TEST-21（真實滑鼠與目視操作，`Plan.md` 第 1.3 節的表）。
-   2. final review（委託或人工），通過後依 release-note skill 定稿 Release Note、組 merge log。
-   3. 尚未 push；push 前先問人 remote 與分支。
+1. 目前階段：階段 10 自我 review 完成（第 1、2 回合，見 [Review.md](Review.md)），等待階段 11 final review。規劃審查於 2026-12-05 通過；final review 尚未開始，待討論都決定不等於審查通過。人於 2026-12-06 決定範圍外檔案 Action 一併遷移（DEC-53，STEP-13 已完成），並確認 Review 第 1 回合各項與下方注意第 4 項的實作細節。測試結果見 `Plan.md` 第 1.4 節（2026-12-06：Debug、Release 建置成功，`EditorActionCheck` 140 個案例全過，UICheck、GuidelineCheck 通過）。
+2. 下一步（人工接手，AI 協助）：
+   1. 執行 TEST-20（既有專案的 NC 輸出不變，專案檔由人自備，TODO-5）與 TEST-21（真實滑鼠與目視操作，`Plan.md` 第 1.3 節的表，含 2026-12-06 新增的模型縫補「完成」、只有 1 條路徑時「套用」停用、三點校正「完成」三列），結果填入 TEST-21 表與 `Plan.md` 第 1.4 節；發現問題時依議題流程第 4 節回溯。
+   2. final review（委託或人工，依 review skill），通過後依 release-note skill 定稿 Release Note（草稿在本檔 Release Note 一節）、組 merge log。
+   3. DoD 尚未勾選：第 1 段第 1 項、第 3 段第 1 項（待 TEST-20、TEST-21），final review 組 3 項。
+   4. 尚未 push；push 前先問人 remote 與分支。
 3. 注意：
    1. 本議題整體屬於重點對象清單第 3 類（實作架構異動），`Spec.md` 第 2 節開頭統一聲明需人工確認。
    2. **盤點異動必停（DEC-37）**：任何階段發現 `Goal.md` 的現況盤點或 `Spec.md` 依據的現況有誤或有新補充，停下受影響的工作，在對話提出並寫入待討論，決定後記錄到主文件與 `Discussion.md`。
@@ -81,7 +82,7 @@
    7. worktree 的 `FCLTool.dll`、`PostTool.dll`、`Custom/` 已就緒。這台電腦的 `python` 是 Windows Store 空殼；Git Bash 的 `sed -i`、heredoc、perl 改檔可能改成 LF，改完執行 `unix2dos`（`.cs` 加 `-m` 保留 BOM）；perl 處理中文時不要加 `-CSD`。
    8. 本議題先行，AUTO-22189 之後再 rebase 到本議題的成果上（DEC-14 修訂）；TEST-20 為人工測試，專案檔由人自備（TODO-5）。
    9. Release 版 `EditorActionCheck`：`MyCAM\bin\Release` 缺 `FCLTool.dll`、`PostTool.dll`，無法對 Release 版 MyCAM 執行；人於 2026-12-06 接受為環境限制（Release 建置成功，Release 版工具對 Debug 版 MyCAM 在階段 9 的 133 個案例全部通過）。AI 不建置 `FCLTool`。
-   10. 常駐指引第 1.3.3 項的措辭（「每完成一段處理，簡述做了什麼」被誤讀為停點）已移出本議題，由人另行處理。
+   10. 常駐指引第 1.3.3 項的措辭（「每完成一段處理，簡述做了什麼」被誤讀為停點），以及 `CLAUDE.local.md`「長時間施工（試行）」是否提升為 repo 規範，都屬協作規範調整，已移出本議題，由人另行處理。STEP-11 起依該試行做法施工：每個 STEP 交給子 agent，主 session 驗證後 commit。
 
 ## 待討論
 
