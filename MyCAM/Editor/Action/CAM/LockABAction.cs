@@ -64,6 +64,7 @@ namespace MyCAM.Editor
 
 			// the members of a fly cut group take the posture
 			m_CurrentPathIDList = m_DataManager.GetEditablePathIDList( targetIDList.ToList() );
+			m_HolePostureIDSet = GetHolePostureIDSet();
 
 			// the postures of the previous targets may have changed, which the start already took into account
 			if( m_IsTargetTaken ) {
@@ -85,6 +86,7 @@ namespace MyCAM.Editor
 			m_ToolVecEditRender = null;
 			m_CurrentPathIDList = new List<string>();
 			m_IsTargetTaken = true;
+			m_HolePostureIDSet = new HashSet<string>();
 			HandlePathSelection();
 			RefreshSimuResult();
 		}
@@ -134,11 +136,24 @@ namespace MyCAM.Editor
 			SyncDialog();
 		}
 
-		// special case: the hole posture and the tool vector edit exclude each other, so a written posture can turn
-		// the tool vector entry on or off and the editor is told to refresh the entries
+		// special case: the hole posture and the tool vector edit exclude each other, so a write that makes a target a
+		// hole posture or not turns the tool vector entry off or on, and the editor is told to refresh the entries;
+		// other writes, such as the angles, are not told, because telling makes the editor redraw the paths before the
+		// posture simulation redraws them again
 		void NotifyPostureWritten()
 		{
+			HashSet<string> holePostureIDSet = GetHolePostureIDSet();
+			if( holePostureIDSet.SetEquals( m_HolePostureIDSet ) ) {
+				return;
+			}
+			m_HolePostureIDSet = holePostureIDSet;
 			RaisePathDataChanged( TargetIDList );
+		}
+
+		// the targets the entry rules take as hole postures
+		HashSet<string> GetHolePostureIDSet()
+		{
+			return new HashSet<string>( TargetIDList.Where( SelectPathComponent.IsSpecialPath ) );
 		}
 
 		void OnModeChanged( bool isNormal )
@@ -651,6 +666,9 @@ namespace MyCAM.Editor
 		ToolVecEditRender m_ToolVecEditRender;
 		bool m_IsNormalMode = true;
 		bool m_IsTargetTaken;
+
+		// the targets that were hole postures when last told, so only a change of it is told
+		HashSet<string> m_HolePostureIDSet = new HashSet<string>();
 
 		readonly LanguageManager.LanguageManager m_LanguageManager = new LanguageManager.LanguageManager( "LockABAction" );
 

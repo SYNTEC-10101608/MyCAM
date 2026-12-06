@@ -16,6 +16,14 @@ namespace EditorActionCheck
 		}
 
 		/// <summary>
+		/// Write an instance field declared on the object's type or one of its base types.
+		/// </summary>
+		public static void SetField( object target, string szName, object value )
+		{
+			FindField( target.GetType(), szName ).SetValue( target, value );
+		}
+
+		/// <summary>
 		/// Invoke an instance method declared on the object's type or one of its base types.
 		/// </summary>
 		public static T Invoke<T>( object target, string szName, params object[] argArray )

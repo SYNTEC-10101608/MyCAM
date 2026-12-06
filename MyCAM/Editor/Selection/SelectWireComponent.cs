@@ -216,10 +216,13 @@ namespace MyCAM.Editor
 		}
 
 		/// <summary>
-		/// Add the selected edges to the path list as new paths, one per run of connected edges, and end the component.
+		/// With edges selected, pass them to the path list as new paths, one per run of connected edges, and end the
+		/// component. <c>DataManager.AddPath</c> checks each run and skips the invalid ones, so no path may be
+		/// added.
 		/// </summary>
-		/// <returns>Null when the paths were added; otherwise the message to show, with the component still running
-		/// because no edge is selected.</returns>
+		/// <returns>Null when the edges were passed and the component ended, which does not tell whether a path was
+		/// added; otherwise the message to show, with the component still running because no edge is selected.
+		/// </returns>
 		public string SelectDone(
 			double maxDeflection = GeometryTool.DEFAULT_DISCRETE_MAX_DEFLECTION,
 			double maxEdgeLength = GeometryTool.DEFAULT_DISCRETE_MAX_LENGTH,

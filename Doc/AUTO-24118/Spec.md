@@ -46,6 +46,7 @@
    1. Action 不結束，dialog 的參數停用並提示「請選擇路徑」；路徑點 Action 收起路徑點，不再編輯原路徑。
    2. 不保留原對象、不切換為其他類型（例如 G 碼不退回「路徑頭」、孔姿態不另等待挑選）。
    3. 重新選取後，以新選取為對象恢復編輯，dialog 依第 1.4 節顯示代表值。
+   4. 微連的長度欄是新增微連用的工具參數，選取變空與換路徑時都不重設：點既有微連時帶出該微連的長度，點尚無微連的點時以欄位的值新增（分支起點在同一路徑內即如此）。這與第 2 項的不保留原對象不衝突，因為長度不是任何對象的資料。
 4. 編輯路徑點的 Action，正在編輯點位的路徑在畫布上不可被再次點選（以免點不到路徑點），但仍維持選中狀態，tree 上也維持選中。
 5. Action 不主動新增、修改、刪除選中路徑；只有清單異動時由 Editor 依下列規則調整選取（DEC-18）：
    1. 刪除：被刪除的路徑移出選取。
@@ -98,8 +99,8 @@
 2. **規則特例：飛邊姿態與孔姿態互斥**。兩者寫入同一條路徑的姿態資料，實際上互斥但尚未整合到同一個 Action，因此：
    1. 飛邊姿態把「已設孔姿態的路徑」列為不合理對象。
    2. 飛邊姿態結束或換路徑時，沒有任何控制點的路徑恢復進入前的孔姿態資料（第 1.2 節第 4 項）。
-   3. 孔姿態每次寫入姿態資料（含在對話框切換一般/特殊模式）都通知 Editor 刷新入口，飛邊姿態的入口隨之啟停，不必改變選取；其他 Action 寫入的資料不影響入口條件，通知資料改變只為重繪。
-   4. 這是目前對象條件、資料生效與入口刷新中唯一的特例，同樣寫入 Action 架構規範（SPEC-36）；整合後移除（TODO-2）。
+   3. 孔姿態的寫入讓路徑成為或不再是孔姿態時（如在對話框切換一般/特殊模式），通知 Editor 刷新入口，飛邊姿態的入口隨之啟停，不必改變選取；只改角度等不改變這一點的寫入不通知，避免 Editor 的重繪與孔姿態的模擬先後重畫造成閃動。
+   4. 這三條只適用於這兩種姿態，同樣寫入 Action 架構規範（SPEC-36）；整合後移除（TODO-2）。
 
 ### 1.6 路徑排序
 
@@ -267,7 +268,7 @@ ActionDialogBase         dialog 行為基底，疊在 FormBase → DialogBase �
 3. **無明確結束點的資料生效**：引線、過切、空移、位置補償、尺寸補償、標準圖元、進入/退出在 `ParamChanged` 即寫入資料；多選時依第 1.4 節各類別的寫入方式（DEC-9、DEC-36）。`SPEC-31`
 4. **快取預覽的 Action 結束時套用**：軸向轉換維持以 `SetLocalTransformation` 預覽（效能考量），`End` 不論原因都以 `TransformHelper` 把累積轉換寫入資料，累積轉換為單位矩陣時略過；工件對齊的「確認」改為「套用」，套用即寫入且不結束 Action。`SPEC-32`
 5. **有明確結束點的 Action**：模型縫補、特徵點、兩點連線、夾具設計、三點轉換、新增路徑、三點校正維持流程走完才寫入；被中斷或關閉時清除預覽、不寫入。建特徵點每點即加入特徵點，屬無明確結束點（DEC-52）。`SPEC-33`
-6. **飛邊姿態特例**：保留擋已設孔姿態路徑與結束或換路徑時恢復孔姿態資料；孔姿態寫入姿態資料後以 `PathDataChanged` 通知 Editor 刷新入口（第 1.5 節第 2 項，DEC-10）。`SPEC-34`
+6. **飛邊姿態特例**：保留擋已設孔姿態路徑與結束或換路徑時恢復孔姿態資料；孔姿態的寫入改變路徑是否為孔姿態時，以 `PathDataChanged` 通知 Editor 刷新入口（第 1.5 節第 2 項，DEC-10）。`SPEC-34`
 
 ### 2.11 尺寸補償的非封閉支援
 
@@ -312,9 +313,9 @@ ActionDialogBase         dialog 行為基底，疊在 FormBase → DialogBase �
 
 1. **專案檔、機構檔、`AppSetting.xml`**：不變。
 2. **語系檔**：程式依類別名稱讀 `<名稱>_<語系>.xml`，客製目錄 `Custom\Language` 的同名檔逐鍵覆蓋產品語系檔。下列異動四種語系（繁中、簡中、英、俄）相同：
-   1. 刪除的語系檔：`ManualOrderAction`、`OrderDialog`、`AutoSortPathAction`、`AutoSortPathDlg`、`CalibrationREFDlg`（DEC-4、SPEC-30）；`EditDialogBase`（類別隨 SPEC-13 刪除，沒有程式讀取）；同名的客製檔不再被讀取。
-   2. 新增的語系檔：`PathOrderAction`、`PathOrderDlg`（路徑排序，沿用舊排序檔的部分鍵名）、`PathTargetActionBase`（「請選擇路徑」與「選取的路徑不支援此功能」）。
-   3. 改名的語系檔：`SelectFaceAction`、`SelectWireAction`、`SelectPathAction` 改為 `SelectFaceComponent`、`SelectWireComponent`、`SelectPathComponent`（隨類別改名，SPEC-16）；用舊檔名的客製檔不再被讀取，改顯示產品語系檔的字串，客製者需把檔名改為新名稱。`SelectFaceComponent` 的檔案改名前後都沒有程式讀取。
+   1. 刪除的語系檔（6 個）：`ManualOrderAction`、`OrderDialog`、`AutoSortPathAction`、`AutoSortPathDlg`、`CalibrationREFDlg`（DEC-4、SPEC-30）；`EditDialogBase`（類別隨 SPEC-13 刪除，沒有程式讀取）；同名的客製檔不再被讀取。
+   2. 新增的語系檔（3 個）：`PathOrderAction`、`PathOrderDlg`（路徑排序，沿用舊排序檔的部分鍵名）、`PathTargetActionBase`（「請選擇路徑」與「選取的路徑不支援此功能」）。
+   3. 改名的語系檔（3 個）：`SelectFaceAction`、`SelectWireAction`、`SelectPathAction` 改為 `SelectFaceComponent`、`SelectWireComponent`、`SelectPathComponent`（隨類別改名，SPEC-16，DEC-56）；用舊檔名的客製檔不再被讀取，改顯示產品語系檔的字串；產品不提供轉換，客製者需把檔名改為新名稱。`SelectFaceComponent` 的檔案改名前後都沒有程式讀取。
    4. 刪除或改用共用字串的鍵：`CAMEditor` 的 `OnlyContourPathSupported`、`OnlyClosedPathsSupported` 合併為新鍵 `UnsupportedPath`；`LockABAction`、`ToolVectorAction` 的 `PathCannotSelect` 改用 `PathTargetActionBase` 的同名鍵；`ContourEditAction`、`ExtendedGCodeAction`、`MicroJointAction`、`RCornerAction`、`SplitPathAction` 刪除 `NotContourPath`，`RCornerAction` 另刪除 `StatusSelectPath`；`StartPointAction` 刪除 `CannotGetPathGeomInfo`、`PathNotClosed`（對象條件改由入口與選取限制處理，SPEC-18）；`StartupForm` 的 `m_tsbManualOrder`、`m_tsbAutoOrder` 與其 `_ToolTip` 合併為 `m_tsbPathOrder`、`m_tsbPathOrder_ToolTip`。
    5. 新增的鍵：`CommonUI` 的 `Complete`（共用「完成」，DEC-41）；`ManualTransformDlg` 的 `m_btnApply`（工件對齊「套用」）；`LoadingProgress` 的 `NCExportTitle`、`GenerateNC`、`TransmitNC`、`AssignMainProgram`（轉出 NC 的進度條，SPEC-47）。
    6. 客製檔中被刪除的鍵與刪除的檔案不再使用，不影響執行；新增與改名的鍵沒有客製翻譯時顯示產品語系檔的字串。

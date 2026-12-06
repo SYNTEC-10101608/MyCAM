@@ -46,8 +46,9 @@ namespace MyCAM.Editor
 		}
 
 		/// <summary>
-		/// End the action; calls while ending or after it ended do nothing. The dialog is closed and
-		/// <see cref="EndAction"/> raised even when <see cref="OnEnd"/> throws; the exception then reaches the caller.
+		/// End the action; calls while ending or after it ended do nothing. The dialog is closed even when
+		/// <see cref="OnEnd"/> throws, and <see cref="EndAction"/> raised even when closing the dialog throws too; the
+		/// exception then reaches the caller.
 		/// </summary>
 		public virtual void End()
 		{
@@ -56,13 +57,18 @@ namespace MyCAM.Editor
 			}
 			m_isEnded = true;
 
-			// a failing clean-up still closes the dialog and tells the editor; the exception goes on to the caller
+			// a failing clean-up still closes the dialog, and a failing close still tells the editor; the exception
+			// goes on to the caller
 			try {
 				OnEnd();
 			}
 			finally {
-				CloseDialog();
-				EndAction?.Invoke( this );
+				try {
+					CloseDialog();
+				}
+				finally {
+					EndAction?.Invoke( this );
+				}
 			}
 		}
 

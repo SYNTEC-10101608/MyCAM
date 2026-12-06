@@ -22,9 +22,11 @@ namespace MyCAM.Editor
 	internal abstract class IndexSelectComponentBase : SelectionComponentBase
 	{
 		/// <summary>
-		/// A point was clicked while running: its index and the vertex clicked. The index is the 0-based position in
-		/// the subclass's point list; for a contour the contour cache maps it to the index of the original path point,
-		/// and the points the cache generated cannot be picked.
+		/// A point was clicked while running: its index and the vertex clicked. Without an index map (see
+		/// <see cref="GetIndexMap"/>) the index is the 0-based position in the subclass's point list. With one, as for
+		/// a contour, it is the original CAD point index the map gives, not a position in the point list: the closing
+		/// end of a closed contour is <see cref="SpecialPointIndex.CLOSED_POINT_INDEX"/> (-1), and the points the cache
+		/// generated are not reported.
 		/// </summary>
 		public Action<int, TopoDS_Shape> IndexChanged;
 
@@ -224,6 +226,10 @@ namespace MyCAM.Editor
 
 		protected abstract List<gp_Pnt> GetPathPointList( string szPathID );
 
+		/// <summary>
+		/// The original CAD point index of each point in the point list, which <see cref="IndexChanged"/> reports; null
+		/// when the positions in the point list are reported as they are.
+		/// </summary>
 		protected abstract List<int> GetIndexMap( string szPathID );
 
 		protected string m_PathID;

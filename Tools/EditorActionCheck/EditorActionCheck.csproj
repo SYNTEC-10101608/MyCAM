@@ -47,6 +47,7 @@
     <Compile Include="HandshakeCases.cs" />
     <Compile Include="HiddenDesktop.cs" />
     <Compile Include="ILReferenceScanner.cs" />
+    <Compile Include="LanguageCases.cs" />
     <Compile Include="MainWindowDriver.cs" />
     <Compile Include="ModalDialog.cs" />
     <Compile Include="PathListCases.cs" />

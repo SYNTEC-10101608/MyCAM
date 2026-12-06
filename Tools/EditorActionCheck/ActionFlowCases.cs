@@ -32,7 +32,9 @@ namespace EditorActionCheck
 			caseList.Add( "an entry pressed while the action ends leaves one action",
 				() => CheckEntryWhileEnding( session ) );
 			caseList.Add( "a failing clean-up still closes the dialog and ends the action",
-				() => CheckFailingEnd( session ) );
+				() => CheckFailingEnd( session, new EmptyDialog() ) );
+			caseList.Add( "a failing clean-up and a failing close still end the action",
+				() => CheckFailingEnd( session, new FailingCloseDialog() ) );
 		}
 
 		private static void CheckEntryFlow( TestSession session, ActionEntry entry )
@@ -207,14 +209,14 @@ namespace EditorActionCheck
 			driver.ResetCAM();
 		}
 
-		// a clean-up that throws still closes the dialog and tells the editor, and the exception reaches the caller;
-		// the next entry then starts as usual
-		private static void CheckFailingEnd( TestSession session )
+		// a clean-up that throws still closes the dialog, a close that throws too still tells the editor, and an
+		// exception reaches the caller; the next entry then starts as usual
+		private static void CheckFailingEnd( TestSession session, ActionDialogBase dialog )
 		{
 			MainWindowDriver driver = session.Driver;
 			driver.ResetCAM();
 			EditorContext context = Reflect.GetField<EditorContext>( driver.CAMEditor, "m_Context" );
-			FailingEndAction action = new FailingEndAction( context );
+			FailingEndAction action = new FailingEndAction( context, dialog );
 			try {
 				Reflect.Invoke( driver.CAMEditor, "StartEditAction", (IEditorAction)action );
 				CaseList.Check( driver.CurrentCAMAction == action, "the test action did not start" );
@@ -223,7 +225,8 @@ namespace EditorActionCheck
 				try {
 					driver.CAMEditor.EndCurrentAction();
 				}
-				catch( InvalidOperationException ex ) when( ex.Message == FailingEndAction.FAILURE_TEXT ) {
+				catch( InvalidOperationException ex ) when( ex.Message == FailingEndAction.FAILURE_TEXT
+					|| ex.Message == FailingCloseDialog.FAILURE_TEXT ) {
 					isThrown = true;
 				}
 				MainWindowDriver.Wait( 100 );
@@ -241,12 +244,24 @@ namespace EditorActionCheck
 			finally {
 				// without the protection the failed action stays; release it for the next cases
 				if( action.ShownDialog != null && action.ShownDialog.IsDisposed == false ) {
-					action.ShownDialog.CloseByAction();
+					CloseLeftDialog( action.ShownDialog );
 				}
 				if( driver.CurrentCAMAction == action ) {
 					Reflect.Invoke( driver.CAMEditor, "OnEditActionEnd", (IEditorAction)action );
 				}
 				driver.ResetCAM();
+			}
+		}
+
+		// a dialog failing on purpose is still disposed when its close throws; the throw must not hide why the case
+		// failed
+		private static void CloseLeftDialog( ActionDialogBase dialog )
+		{
+			try {
+				dialog.CloseByAction();
+			}
+			catch( InvalidOperationException ex ) when( ex.Message == FailingCloseDialog.FAILURE_TEXT ) {
+				return;
 			}
 		}
 
@@ -274,9 +289,10 @@ namespace EditorActionCheck
 		// an action with a dialog whose clean-up fails
 		private sealed class FailingEndAction : EditActionBase
 		{
-			public FailingEndAction( EditorContext context )
+			public FailingEndAction( EditorContext context, ActionDialogBase dialog )
 				: base( context )
 			{
+				ShownDialog = dialog;
 			}
 
 			public override EditActionType ActionType => EditActionType.Measure;
@@ -284,14 +300,13 @@ namespace EditorActionCheck
 			public ActionDialogBase ShownDialog
 			{
 				get;
-				private set;
 			}
 
 			public override void Start()
 			{
 				base.Start();
-				ShownDialog = new EmptyDialog();
 				OpenDialog( ShownDialog );
+				( ShownDialog as FailingCloseDialog )?.DropWindow();
 			}
 
 			protected override void OnEnd()
@@ -304,6 +319,38 @@ namespace EditorActionCheck
 
 		private sealed class EmptyDialog : ActionDialogBase
 		{
+		}
+
+		// a dialog whose closing fails. It is never shown and drops its window once opened, so closing disposes it
+		// directly and the failure reaches the action; with a window the failure would end in the window procedure's
+		// error dialog
+		private sealed class FailingCloseDialog : ActionDialogBase
+		{
+			public void DropWindow()
+			{
+				if( IsHandleCreated ) {
+					DestroyHandle();
+				}
+			}
+
+			protected override void SetVisibleCore( bool value )
+			{
+			}
+
+			protected override void Dispose( bool disposing )
+			{
+				base.Dispose( disposing );
+				if( disposing == false || m_isFailed ) {
+					return;
+				}
+				m_isFailed = true;
+				GC.SuppressFinalize( this );
+				throw new InvalidOperationException( FAILURE_TEXT );
+			}
+
+			public const string FAILURE_TEXT = "closing the dialog failed on purpose";
+
+			private bool m_isFailed;
 		}
 
 		private sealed class EndCounter

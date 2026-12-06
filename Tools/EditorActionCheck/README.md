@@ -32,6 +32,7 @@ msbuild .\Tools\EditorActionCheck\EditorActionCheck.csproj /t:Build /p:Configura
 3. 主視窗顯示後依序執行所有案例；失敗的案例不中斷後續案例。
 4. 結束時直接結束程序，不關閉主視窗：關閉會詢問是否儲存變更的專案，隱藏桌面上無人回答。
 5. MyCAM 以 `InternalsVisibleTo` 開放 `internal` 成員，工具以型別直接存取；只有 `private`、`protected` 成員以反射存取（`Reflect.cs`）。
+6. 會寫入檔案的案例：語系案例在 `MyCAM\bin\<組態>\Custom\Language` 暫放客製語系檔，案例結束即刪除；目錄中已有同名檔時不覆蓋，案例判為失敗。轉出 NC 與存檔案例寫到系統暫存資料夾，結束即刪除。
 
 ## 4. 案例檔案
 
@@ -44,12 +45,13 @@ msbuild .\Tools\EditorActionCheck\EditorActionCheck.csproj /t:Build /p:Configura
 | `ActionFlowCases.cs` | 結束方式與插斷 | TEST-2、TEST-7 |
 | `SelectionStateCases.cs` | tree 與共用選取 | TEST-7 |
 | `EntryEnableCases.cs` | 入口使能與驗證 | TEST-5 |
-| `HandshakeCases.cs` | 主視窗交握 | TEST-10 |
+| `HandshakeCases.cs` | 主視窗交握與檔案 Action 的狀態事件 | TEST-10 |
 | `PathListCases.cs` | 路徑清單異動 | TEST-6 |
 | `PathTargetCases.cs` | 以選中路徑為對象的 Action | TEST-2～TEST-6、TEST-8、TEST-11 |
 | `PointEditCases.cs` | 編輯路徑點的 Action | TEST-2、TEST-3、TEST-4、TEST-6、TEST-8 |
 | `FeaturePickCases.cs` | 在零件上選特徵或操作操縱器的 Action | TEST-2、TEST-3、TEST-7、TEST-8 |
 | `DirectActionCases.cs` | 直接繼承 `EditActionBase` 的 Action | TEST-3、TEST-9 |
+| `LanguageCases.cs` | 客製語系檔的檔名 | TEST-17 |
 
 ## 5. 新增案例
 

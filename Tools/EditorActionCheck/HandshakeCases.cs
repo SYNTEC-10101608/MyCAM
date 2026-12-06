@@ -2,6 +2,7 @@
 using System.Collections.Generic;
 using System.Drawing;
 using System.IO;
+using System.Linq;
 using System.Threading.Tasks;
 using System.Windows.Forms;
 using MyCAM.App;
@@ -12,7 +13,8 @@ namespace EditorActionCheck
 {
 	// TEST-10: the editor and the main window only exchange state events. Each start and end is reported once and
 	// lights the entry; no action locks the function bar or the mode menu; three point calibration leaves the tool
-	// bar alone; converting NC ends the running action first and holds the main window under a loading bar.
+	// bar alone; converting NC ends the running action first and holds the main window under a loading bar. Reading
+	// and saving a project file report their start, end and completion once each.
 	internal static class HandshakeCases
 	{
 		public static void Add( CaseList caseList, TestSession session )
@@ -22,6 +24,12 @@ namespace EditorActionCheck
 			caseList.Add( "converting NC ends the running action first", () => CheckConvertNC( session ) );
 			caseList.Add( "converting NC holds the main window under a loading bar",
 				() => CheckConvertNCLoading( session ) );
+			caseList.Add( "saving a project file reports start, end and completion once each",
+				() => CheckSaveProject( session ) );
+			caseList.Add( "reading a project file reports start, end and completion once each",
+				() => CheckReadProject( session ) );
+			caseList.Add( "a cancelled save keeps running without completion until another function",
+				() => CheckSaveCancelled( session ) );
 		}
 
 		private static void CheckConvertNCLoading( TestSession session )
@@ -34,6 +42,10 @@ namespace EditorActionCheck
 			string szFilePath = Path.Combine( Path.GetTempPath(), "EditorActionCheck_" + Guid.NewGuid() + ".nc" );
 			ToolStripItem convertButton = Reflect.GetField<ToolStripItem>( driver.MainForm, "m_tsbConvertNC" );
 			int nLogCount = driver.LogCount;
+			object languageManager = Reflect.GetField<object>( driver.CAMEditor, "m_LanguageManager" );
+			string szExpectedLog =
+				Reflect.Invoke<string>( languageManager, "GetString", "NCExportSuccessNoController" );
+			CaseList.Check( string.IsNullOrEmpty( szExpectedLog ) == false, "the language file has no result message" );
 
 			// the main window is disabled while the loading bar shows; pressing the entry then must start nothing
 			int nFileDialogCount = 0;
@@ -49,14 +61,33 @@ namespace EditorActionCheck
 				convertButton.PerformClick();
 			};
 
+			// the result is logged once the loading bar is gone and the main window is back
+			Panel logPanel = Reflect.GetField<Panel>( driver.MainForm, "m_pnlLog" );
+			bool isRestoredAtResult = true;
+			ControlEventHandler logHandler = ( sender, e ) =>
+			{
+				isRestoredAtResult &= driver.MainForm.Enabled && IsLoadingBarOpen() == false;
+			};
+
 			// the save dialog gets the file name, the result's message box is closed; a dialog still closing after its
-			// answer is not counted again
+			// answer is not counted again. The deadline starts before the save dialog, which blocks the call: past it
+			// any dialog is cancelled, so a file name that did not take cannot hang the run
+			DateTime deadline = DateTime.Now.AddMilliseconds( EXPORT_TIMEOUT_MS );
+			bool isTimedOut = false;
 			IntPtr hAnswered = IntPtr.Zero;
 			Timer timer = new Timer { Interval = 100 };
 			timer.Tick += ( sender, e ) =>
 			{
 				IntPtr hDialog = ModalDialog.Find();
-				if( hDialog == IntPtr.Zero || hDialog == hAnswered ) {
+				if( hDialog == IntPtr.Zero ) {
+					return;
+				}
+				if( DateTime.Now >= deadline ) {
+					isTimedOut = true;
+					ModalDialog.Close( hDialog );
+					return;
+				}
+				if( hDialog == hAnswered ) {
 					return;
 				}
 				hAnswered = hDialog;
@@ -69,19 +100,26 @@ namespace EditorActionCheck
 				}
 			};
 			driver.MainForm.EnabledChanged += enabledHandler;
+			logPanel.ControlAdded += logHandler;
 			timer.Start();
 			try {
 				Task task = driver.CAMEditor.ConvertNCAsync();
-				DateTime deadline = DateTime.Now.AddMilliseconds( EXPORT_TIMEOUT_MS );
 				while( task.IsCompleted == false && DateTime.Now < deadline ) {
 					MainWindowDriver.Wait( 50 );
 				}
-				CaseList.Check( task.IsCompleted, "converting NC did not finish" );
+				CaseList.Check( isTimedOut == false, "a dialog was still open at the deadline and was cancelled" );
+				CaseList.Check( task.IsCompleted, "converting NC did not finish in " + EXPORT_TIMEOUT_MS + " ms" );
+
+				// a failed export fails the case with its exception
+				task.GetAwaiter().GetResult();
 				MainWindowDriver.Wait( 300 );
+				FileInfo ncFile = new FileInfo( szFilePath );
+				CaseList.Check( ncFile.Exists && ncFile.Length > 0, "no NC file was written" );
 			}
 			finally {
 				timer.Dispose();
 				driver.MainForm.EnabledChanged -= enabledHandler;
+				logPanel.ControlAdded -= logHandler;
 				File.Delete( szFilePath );
 			}
 			CaseList.Check( nFileDialogCount == 1, "the save dialog showed " + nFileDialogCount + " times" );
@@ -89,8 +127,192 @@ namespace EditorActionCheck
 			CaseList.Check( isEntryUsable == false, "the convert NC entry was usable during the export" );
 			CaseList.Check( driver.MainForm.Enabled && IsLoadingBarOpen() == false,
 				"the loading bar did not close or the main window stayed disabled" );
-			CaseList.Check( driver.LogCount == nLogCount + 1, "the export result was not logged once" );
+			List<string> newLogList = driver.GetLogTexts().Skip( nLogCount ).ToList();
+			CaseList.Check( newLogList.Count == 1, "the export result was logged " + newLogList.Count + " times" );
+			CaseList.Check( newLogList[ 0 ].EndsWith( " - " + szExpectedLog ),
+				"the result is not the export without a controller: " + newLogList[ 0 ] );
+			CaseList.Check( isRestoredAtResult, "the result showed before the loading bar closed" );
 			driver.ResetCAM();
+		}
+
+		// the save dialog gets a new project file; the file is written and the action ends by itself
+		private static void CheckSaveProject( TestSession session )
+		{
+			MainWindowDriver driver = session.Driver;
+			session.RequirePathSet();
+			string szFilePath = Path.Combine( Path.GetTempPath(), "EditorActionCheck_" + Guid.NewGuid() + ".sfa" );
+			string szTitleFileName = Reflect.GetField<string>( driver.MainForm, "m_currentImportedFileName" );
+			FileActionLog log = new FileActionLog( driver );
+			driver.Click( "m_tsmiCAD" );
+			try {
+				RunFileEntry( driver, "m_tsbSaveProjectFile", log,
+					hDialog => ModalDialog.ConfirmFileName( hDialog, szFilePath ) );
+				FileInfo projectFile = new FileInfo( szFilePath );
+				CaseList.Check( projectFile.Exists && projectFile.Length > 0, "no project file was written" );
+				log.CheckOnce( EditActionType.SaveProjectFile );
+				CaseList.Check( driver.CADEditor.CurrentAction == null, "the save did not end" );
+			}
+			finally {
+				log.Dispose();
+				File.Delete( szFilePath );
+
+				// the saved file named the main window; give it back its name
+				driver.CADEditor.EndCurrentAction();
+				Reflect.SetField( driver.MainForm, "m_currentImportedFileName", szTitleFileName );
+				Reflect.Invoke( driver.MainForm, "UpdateFormTitle" );
+				driver.Click( "m_tsmiCAM" );
+			}
+		}
+
+		// the open dialog is cancelled, so the test data stays; the action ends by itself
+		private static void CheckReadProject( TestSession session )
+		{
+			MainWindowDriver driver = session.Driver;
+			session.RequirePathSet();
+			FileActionLog log = new FileActionLog( driver );
+			driver.Click( "m_tsmiCAD" );
+			try {
+				RunFileEntry( driver, "m_tsbReadProjectFile", log, ModalDialog.Close );
+				log.CheckOnce( EditActionType.ImportProjectFile );
+				CaseList.Check( driver.CADEditor.CurrentAction == null, "the read did not end" );
+			}
+			finally {
+				log.Dispose();
+				driver.CADEditor.EndCurrentAction();
+				driver.Click( "m_tsmiCAM" );
+			}
+		}
+
+		// cancelling the save dialog keeps the save running without completion (DEC-53); the next function ends it
+		private static void CheckSaveCancelled( TestSession session )
+		{
+			MainWindowDriver driver = session.Driver;
+			session.RequirePathSet();
+			FileActionLog log = new FileActionLog( driver );
+			driver.Click( "m_tsmiCAD" );
+			try {
+				RunFileEntry( driver, "m_tsbSaveProjectFile", log, ModalDialog.Close );
+				IEditorAction saveAction = driver.CADEditor.CurrentAction;
+				CaseList.Check( saveAction != null && saveAction.ActionType == EditActionType.SaveProjectFile,
+					"the cancelled save did not keep running" );
+				CaseList.Check( log.Count( EditActionType.SaveProjectFile, FileActionLog.START ) == 1
+					&& log.Count( EditActionType.SaveProjectFile, FileActionLog.COMPLETED ) == 0,
+					"the cancelled save reported " + log );
+
+				RunFileEntry( driver, "m_tsbReadProjectFile", log, ModalDialog.Close );
+				CaseList.Check( log.Count( EditActionType.SaveProjectFile, FileActionLog.END ) == 1,
+					"the next function did not end the save once: " + log );
+				log.CheckOnce( EditActionType.ImportProjectFile );
+				CaseList.Check( driver.CADEditor.CurrentAction == null, "the read did not end" );
+			}
+			finally {
+				log.Dispose();
+				driver.CADEditor.EndCurrentAction();
+				driver.Click( "m_tsmiCAM" );
+			}
+		}
+
+		// press a file entry and answer its file dialog; any other dialog is closed and fails the case, and past the
+		// deadline every dialog is cancelled so the run cannot hang
+		private static void RunFileEntry( MainWindowDriver driver, string szButtonName, FileActionLog log,
+			Action<IntPtr> answerFileDialog )
+		{
+			DateTime deadline = DateTime.Now.AddMilliseconds( FILE_TIMEOUT_MS );
+			int nFileDialogCount = 0;
+			int nOtherDialogCount = 0;
+			bool isTimedOut = false;
+			IntPtr hAnswered = IntPtr.Zero;
+			using( Timer timer = new Timer { Interval = 100 } ) {
+				timer.Tick += ( sender, e ) =>
+				{
+					IntPtr hDialog = ModalDialog.Find();
+					if( hDialog == IntPtr.Zero ) {
+						return;
+					}
+					if( DateTime.Now >= deadline ) {
+						isTimedOut = true;
+						ModalDialog.Close( hDialog );
+						return;
+					}
+					if( hDialog == hAnswered ) {
+						return;
+					}
+					hAnswered = hDialog;
+					if( ModalDialog.IsFileDialog( hDialog ) && nFileDialogCount == 0 ) {
+						nFileDialogCount++;
+						log.Listen( driver.CADEditor.CurrentAction );
+						answerFileDialog( hDialog );
+						return;
+					}
+					nOtherDialogCount++;
+					ModalDialog.Close( hDialog );
+				};
+				timer.Start();
+				driver.Click( szButtonName );
+				MainWindowDriver.Wait( 300 );
+			}
+			CaseList.Check( isTimedOut == false, "a dialog was still open at the deadline and was cancelled" );
+			CaseList.Check( nFileDialogCount == 1, szButtonName + " showed no file dialog" );
+			CaseList.Check( nOtherDialogCount == 0, szButtonName + " showed " + nOtherDialogCount + " other dialogs" );
+		}
+
+		// the start, end and completion of the file actions, in order
+		private sealed class FileActionLog : IDisposable
+		{
+			public FileActionLog( MainWindowDriver driver )
+			{
+				m_Editor = driver.CADEditor;
+				m_Editor.ActionStatusChanged += OnStatusChanged;
+			}
+
+			public void Listen( IEditorAction action )
+			{
+				if( action is SaveProjectFileAction saveAction ) {
+					saveAction.ActionCompleted += () => Add( action.ActionType, COMPLETED );
+				}
+				else if( action is ReadProjectFileAction readAction ) {
+					readAction.ActionCompleted += () => Add( action.ActionType, COMPLETED );
+				}
+			}
+
+			public int Count( EditActionType actionType, string szEvent )
+			{
+				return m_EventList.Count( szLogged => szLogged == szEvent + " " + actionType );
+			}
+
+			public void CheckOnce( EditActionType actionType )
+			{
+				bool isOnce = Count( actionType, START ) == 1 && Count( actionType, END ) == 1
+					&& Count( actionType, COMPLETED ) == 1;
+				CaseList.Check( isOnce, actionType + " did not report start, end and completion once each: " + this );
+			}
+
+			public void Dispose()
+			{
+				m_Editor.ActionStatusChanged -= OnStatusChanged;
+			}
+
+			public override string ToString()
+			{
+				return string.Join( ", ", m_EventList );
+			}
+
+			private void OnStatusChanged( EditActionType actionType, EActionStatus status )
+			{
+				Add( actionType, status == EActionStatus.Start ? START : END );
+			}
+
+			private void Add( EditActionType actionType, string szEvent )
+			{
+				m_EventList.Add( szEvent + " " + actionType );
+			}
+
+			public const string START = "start";
+			public const string END = "end";
+			public const string COMPLETED = "completed";
+
+			private readonly CADEditor m_Editor;
+			private readonly List<string> m_EventList = new List<string>();
 		}
 
 		private static bool IsLoadingBarOpen()
@@ -242,6 +464,7 @@ namespace EditorActionCheck
 		}
 
 		private const int EXPORT_TIMEOUT_MS = 30000;
+		private const int FILE_TIMEOUT_MS = 30000;
 
 		private static readonly string[] TOOL_BAR_NAME_ARRAY =
 		{

@@ -33,6 +33,8 @@ namespace EditorActionCheck
 			}
 			caseList.Add( "hole posture: a mode switch updates the edge posture entry, the selection stays",
 				() => CheckHolePostureEntry( session ) );
+			caseList.Add( "hole posture: an angle change does not tell the editor the data changed",
+				() => CheckHolePostureAngle( session ) );
 			foreach( ActionEntry entry in GetPathTargetEntries() ) {
 				caseList.Add( "path target dialog fill raises nothing, a user change once: " + entry.Name,
 					() => CheckFill( session, entry ) );
@@ -332,6 +334,34 @@ namespace EditorActionCheck
 					"the normal mode kept the posture" );
 				CaseList.Check( edgeEntry.Enabled, "the edge posture entry stays disabled in the normal mode" );
 				CheckSelected( driver, szPathID, "the normal mode" );
+			}
+			finally {
+				RemovePaths( driver, pathIDArray );
+			}
+		}
+
+		// TEST-5: only a write that makes the path a hole posture or not tells the editor; telling on an angle change
+		// would redraw the paths before the posture simulation does
+		private static void CheckHolePostureAngle( TestSession session )
+		{
+			MainWindowDriver driver = session.Driver;
+			string[] pathIDArray = CreatePaths( driver );
+			try {
+				string szPathID = pathIDArray[ 0 ];
+				driver.SelectPaths( szPathID );
+				GetEntry( EditActionType.SpecialToolVecEdit ).Invoke( session );
+				PathTargetActionBase action = (PathTargetActionBase)driver.CurrentCAMAction;
+				int nToldCount = 0;
+				action.PathDataChanged += pathIDList => nToldCount++;
+
+				Reflect.Invoke( action, "OnModeChanged", false );
+				CaseList.Check( nToldCount == 1, "the special mode told the editor " + nToldCount + " times" );
+				Reflect.Invoke( action, "OnMasterChange", ANGLE_DEG );
+				CaseList.Check( GetCraftData( szPathID ).SpecialToolVecData.MasterAngle_deg == ANGLE_DEG,
+					"the angle was not written" );
+				CaseList.Check( nToldCount == 1, "the angle change told the editor" );
+				Reflect.Invoke( action, "OnModeChanged", true );
+				CaseList.Check( nToldCount == 2, "the normal mode was not told once" );
 			}
 			finally {
 				RemovePaths( driver, pathIDArray );
@@ -699,6 +729,7 @@ namespace EditorActionCheck
 		private const double FIRST_VALUE = 1.5;
 		private const double SECOND_VALUE = 3;
 		private const double DEFAULT_SHOWN_VALUE = 0;
+		private const double ANGLE_DEG = 15;
 
 		private static readonly Dictionary<EditActionType, EmptyFillProbe> EMPTY_FILL_MAP =
 			new Dictionary<EditActionType, EmptyFillProbe>

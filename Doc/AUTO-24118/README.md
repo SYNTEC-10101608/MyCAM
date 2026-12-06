@@ -5,7 +5,7 @@
 | 分支 | `AUTO-24118_f_ActionHandshakeRefactor` |
 | 分支起點 | `3af58216`（RLS_0.50.0） |
 | 類型 | feature（重構，可接受規格與架構異動） |
-| 狀態 | 階段 10 自我 review 完成，等待階段 11 final review |
+| 狀態 | 階段 11 final review 進行中：第 3、4 回合已委託並依人的決定修正（STEP-14），第 5 回合待委託；TEST-20、TEST-21 待人工 |
 
 ## 文件
 
@@ -20,10 +20,10 @@
 
 ## 交接
 
-1. 目前階段：階段 10 自我 review 完成（第 1、2 回合，見 [Review.md](Review.md)），等待階段 11 final review。規劃審查於 2026-12-05 通過；final review 尚未開始，待討論都決定不等於審查通過。人於 2026-12-06 決定範圍外檔案 Action 一併遷移（DEC-53，STEP-13 已完成），並確認 Review 第 1 回合各項與下方注意第 4 項的實作細節。測試結果見 `Plan.md` 第 1.4 節（2026-12-06：Debug、Release 建置成功，`EditorActionCheck` 149 個案例全過，UICheck、GuidelineCheck 通過）。
+1. 目前階段：階段 11 final review 進行中，尚未通過。規劃審查於 2026-12-05 通過；階段 10 自我 review 為 Review 第 1、2 回合。final review 已委託 GitHub Copilot CLI 進行兩回合：第 3 回合審整個分支，第 4 回合增量複審第 3 回合的修正；兩回合的發現都已依人於 2026-12-06 決定的方向處置，修正記在 STEP-14（見 [Review.md](Review.md)）。第 5 回合（增量複審第 4 回合的修正）待委託；人工門檻 TEST-20、TEST-21 仍待完成，未完成前 final review 不能通過。人於 2026-12-06 決定範圍外檔案 Action 一併遷移（DEC-53，STEP-13 已完成），並確認 Review 第 1 回合各項與下方注意第 4 項的實作細節。測試結果見 `Plan.md` 第 1.4 節（2026-12-06：Debug、Release 建置成功，`EditorActionCheck` 155 個案例全過，UICheck、GuidelineCheck 通過）。
 2. 下一步（人工接手，AI 協助）：
    1. 執行 TEST-20（既有專案的 NC 輸出不變，專案檔由人自備，TODO-5）與 TEST-21（真實滑鼠與目視操作，`Plan.md` 第 1.3 節的表，含 2026-12-06 新增的模型縫補「完成」、只有 1 條路徑時「套用」停用、三點校正「完成」、轉出 NC 進度條四列），結果填入 TEST-21 表與 `Plan.md` 第 1.4 節；發現問題時依議題流程第 4 節回溯。
-   2. final review（委託或人工，依 review skill），通過後依 release-note skill 定稿 Release Note（草稿在本檔 Release Note 一節）、組 merge log。
+   2. 委託 final review 第 5 回合（增量，依 review skill），與 TEST-20、TEST-21 的結果一起由人判定 final review 是否通過；通過後依 release-note skill 定稿 Release Note（草稿在本檔 Release Note 一節）、組 merge log。
    3. DoD 尚未勾選：第 1 段第 1 項、第 3 段第 1 項（待 TEST-20、TEST-21），final review 組 3 項。
    4. 尚未 push；push 前先問人 remote 與分支。
 3. 注意：
