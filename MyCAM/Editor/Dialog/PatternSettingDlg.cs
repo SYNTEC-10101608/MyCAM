@@ -4,7 +4,7 @@ using MyCAM.Data;
 
 namespace MyCAM.Editor.Dialog
 {
-	public partial class PatternSettingDlg : ActionDialogBase
+	internal partial class PatternSettingDlg : ActionDialogBase
 	{
 		public PatternSettingDlg()
 		{

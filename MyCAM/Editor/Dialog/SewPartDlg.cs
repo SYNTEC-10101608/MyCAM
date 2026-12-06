@@ -2,7 +2,7 @@
 
 namespace MyCAM.Editor
 {
-	public partial class SewPartDlg : ActionDialogBase
+	internal partial class SewPartDlg : ActionDialogBase
 	{
 		/// <summary>
 		/// The user finished with the sewing tolerance; the action sews the parts and ends.

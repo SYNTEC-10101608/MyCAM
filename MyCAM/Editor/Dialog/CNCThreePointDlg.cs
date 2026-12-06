@@ -16,7 +16,7 @@ namespace MyCAM.Editor.Dialog
 		Calculation,
 	}
 
-	public partial class CNCThreePointDlg : ActionDialogBase
+	internal partial class CNCThreePointDlg : ActionDialogBase
 	{
 		public CNCThreePointDlg()
 		{

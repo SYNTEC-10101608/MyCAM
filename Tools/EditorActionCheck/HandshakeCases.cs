@@ -1,15 +1,18 @@
 ﻿using System;
 using System.Collections.Generic;
 using System.Drawing;
+using System.IO;
 using System.Threading.Tasks;
 using System.Windows.Forms;
+using MyCAM.App;
 using MyCAM.Editor;
+using MyCAM.Editor.Dialog;
 
 namespace EditorActionCheck
 {
 	// TEST-10: the editor and the main window only exchange state events. Each start and end is reported once and
 	// lights the entry; no action locks the function bar or the mode menu; three point calibration leaves the tool
-	// bar alone; converting NC ends the running action first.
+	// bar alone; converting NC ends the running action first and holds the main window under a loading bar.
 	internal static class HandshakeCases
 	{
 		public static void Add( CaseList caseList, TestSession session )
@@ -17,6 +20,87 @@ namespace EditorActionCheck
 			caseList.Add( "each action reports start and end once and lights its entry", () => CheckStatus( session ) );
 			caseList.Add( "three point calibration leaves the tool bar alone", () => CheckCalibration( session ) );
 			caseList.Add( "converting NC ends the running action first", () => CheckConvertNC( session ) );
+			caseList.Add( "converting NC holds the main window under a loading bar",
+				() => CheckConvertNCLoading( session ) );
+		}
+
+		private static void CheckConvertNCLoading( TestSession session )
+		{
+			MainWindowDriver driver = session.Driver;
+			driver.ResetCAM();
+
+			// no controller: the export ends after generating the file
+			MyApp.CNCIP = string.Empty;
+			string szFilePath = Path.Combine( Path.GetTempPath(), "EditorActionCheck_" + Guid.NewGuid() + ".nc" );
+			ToolStripItem convertButton = Reflect.GetField<ToolStripItem>( driver.MainForm, "m_tsbConvertNC" );
+			int nLogCount = driver.LogCount;
+
+			// the main window is disabled while the loading bar shows; pressing the entry then must start nothing
+			int nFileDialogCount = 0;
+			bool isHeldByLoading = false;
+			bool isEntryUsable = false;
+			EventHandler enabledHandler = ( sender, e ) =>
+			{
+				if( driver.MainForm.Enabled || IsLoadingBarOpen() == false ) {
+					return;
+				}
+				isHeldByLoading = true;
+				isEntryUsable |= convertButton.Enabled;
+				convertButton.PerformClick();
+			};
+
+			// the save dialog gets the file name, the result's message box is closed; a dialog still closing after its
+			// answer is not counted again
+			IntPtr hAnswered = IntPtr.Zero;
+			Timer timer = new Timer { Interval = 100 };
+			timer.Tick += ( sender, e ) =>
+			{
+				IntPtr hDialog = ModalDialog.Find();
+				if( hDialog == IntPtr.Zero || hDialog == hAnswered ) {
+					return;
+				}
+				hAnswered = hDialog;
+				if( ModalDialog.IsFileDialog( hDialog ) ) {
+					nFileDialogCount++;
+					ModalDialog.ConfirmFileName( hDialog, szFilePath );
+				}
+				else {
+					ModalDialog.Close( hDialog );
+				}
+			};
+			driver.MainForm.EnabledChanged += enabledHandler;
+			timer.Start();
+			try {
+				Task task = driver.CAMEditor.ConvertNCAsync();
+				DateTime deadline = DateTime.Now.AddMilliseconds( EXPORT_TIMEOUT_MS );
+				while( task.IsCompleted == false && DateTime.Now < deadline ) {
+					MainWindowDriver.Wait( 50 );
+				}
+				CaseList.Check( task.IsCompleted, "converting NC did not finish" );
+				MainWindowDriver.Wait( 300 );
+			}
+			finally {
+				timer.Dispose();
+				driver.MainForm.EnabledChanged -= enabledHandler;
+				File.Delete( szFilePath );
+			}
+			CaseList.Check( nFileDialogCount == 1, "the save dialog showed " + nFileDialogCount + " times" );
+			CaseList.Check( isHeldByLoading, "the main window was not disabled under a loading bar" );
+			CaseList.Check( isEntryUsable == false, "the convert NC entry was usable during the export" );
+			CaseList.Check( driver.MainForm.Enabled && IsLoadingBarOpen() == false,
+				"the loading bar did not close or the main window stayed disabled" );
+			CaseList.Check( driver.LogCount == nLogCount + 1, "the export result was not logged once" );
+			driver.ResetCAM();
+		}
+
+		private static bool IsLoadingBarOpen()
+		{
+			foreach( Form form in Application.OpenForms ) {
+				if( form is LoadingBarDlg && form.Visible ) {
+					return true;
+				}
+			}
+			return false;
 		}
 
 		private static void CheckStatus( TestSession session )
@@ -156,6 +240,8 @@ namespace EditorActionCheck
 			}
 			return true;
 		}
+
+		private const int EXPORT_TIMEOUT_MS = 30000;
 
 		private static readonly string[] TOOL_BAR_NAME_ARRAY =
 		{

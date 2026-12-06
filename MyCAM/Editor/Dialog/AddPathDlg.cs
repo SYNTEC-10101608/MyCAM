@@ -7,7 +7,7 @@ using OCCTool;
 
 namespace MyCAM.Editor.Dialog
 {
-	public partial class AddPathDlg : ActionDialogBase
+	internal partial class AddPathDlg : ActionDialogBase
 	{
 		public AddPathDlg()
 		{
@@ -382,7 +382,7 @@ namespace MyCAM.Editor.Dialog
 		readonly LanguageManager.LanguageManager m_LanguageManager;
 	}
 
-	public enum EDialogStep
+	internal enum EDialogStep
 	{
 		ChooseMode,
 		SelectFace,
@@ -390,7 +390,7 @@ namespace MyCAM.Editor.Dialog
 		SelectWire,
 	}
 
-	public enum EAddPathMode
+	internal enum EAddPathMode
 	{
 		Hat,
 		Tube,
@@ -398,7 +398,7 @@ namespace MyCAM.Editor.Dialog
 		ManualSelectWire
 	}
 
-	public class AddPathAdvancedParams
+	internal class AddPathAdvancedParams
 	{
 		public double D1Threshold { get; set; } = 5.0;
 		public EDiscretizeMethod DiscreteMethod { get; set; } = EDiscretizeMethod.QuasiUniformDeflection;

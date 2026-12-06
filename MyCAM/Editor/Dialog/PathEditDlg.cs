@@ -2,7 +2,7 @@
 
 namespace MyCAM.Editor.Dialog
 {
-	public partial class PathEditDlg : ActionDialogBase
+	internal partial class PathEditDlg : ActionDialogBase
 	{
 		public PathEditDlg()
 		{

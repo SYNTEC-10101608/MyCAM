@@ -3,7 +3,7 @@ using MyCAM.App;
 
 namespace MyCAM.Editor.Dialog
 {
-	public partial class OverCutDlg : ActionDialogBase
+	internal partial class OverCutDlg : ActionDialogBase
 	{
 		public OverCutDlg()
 		{

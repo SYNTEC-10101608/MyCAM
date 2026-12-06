@@ -2,7 +2,7 @@
 
 namespace MyCAM.Editor.Dialog
 {
-	public partial class FlyCutDlg : ActionDialogBase
+	internal partial class FlyCutDlg : ActionDialogBase
 	{
 		public FlyCutDlg()
 		{
@@ -109,7 +109,7 @@ namespace MyCAM.Editor.Dialog
 		const string GROUP_WIDTH = "分組間距";
 	}
 
-	public class FlyCutParam
+	internal class FlyCutParam
 	{
 		public bool IsLeftOrRight
 		{

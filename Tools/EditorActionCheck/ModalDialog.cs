@@ -54,6 +54,23 @@ namespace EditorActionCheck
 		}
 
 		/// <summary>
+		/// Whether the dialog takes a file name, as a file dialog does and a message box does not.
+		/// </summary>
+		public static bool IsFileDialog( IntPtr hDialog )
+		{
+			return FindVisibleEdit( hDialog ) != IntPtr.Zero;
+		}
+
+		/// <summary>
+		/// Type the file name into a file dialog and confirm it, as the user pressing Save does.
+		/// </summary>
+		public static void ConfirmFileName( IntPtr hDialog, string szFilePath )
+		{
+			SendMessage( FindVisibleEdit( hDialog ), WM_SETTEXT, IntPtr.Zero, szFilePath );
+			Press( hDialog, DialogResult.OK );
+		}
+
+		/// <summary>
 		/// A common dialog (class #32770) owned by this thread; zero when none shows.
 		/// </summary>
 		public static IntPtr Find()
@@ -72,7 +89,26 @@ namespace EditorActionCheck
 			return hFound;
 		}
 
+		// the file name box is the only edit box a file dialog shows; the address bar's one stays hidden
+		private static IntPtr FindVisibleEdit( IntPtr hDialog )
+		{
+			IntPtr hFound = IntPtr.Zero;
+			EnumChildWindows( hDialog, ( hWnd, lParam ) =>
+			{
+				StringBuilder className = new StringBuilder( 64 );
+				GetClassName( hWnd, className, className.Capacity );
+				if( className.ToString() == EDIT_CLASS_NAME && IsWindowVisible( hWnd ) ) {
+					hFound = hWnd;
+					return false;
+				}
+				return true;
+			}, IntPtr.Zero );
+			return hFound;
+		}
+
 		private const string DIALOG_CLASS_NAME = "#32770";
+		private const string EDIT_CLASS_NAME = "Edit";
+		private const uint WM_SETTEXT = 0x000C;
 		private const uint WM_CLOSE = 0x0010;
 		private const uint WM_COMMAND = 0x0111;
 		private const int POLL_MS = 100;
@@ -81,6 +117,12 @@ namespace EditorActionCheck
 
 		[DllImport( "user32.dll" )]
 		private static extern bool EnumThreadWindows( uint dwThreadId, EnumThreadWindowsProc lpfn, IntPtr lParam );
+
+		[DllImport( "user32.dll" )]
+		private static extern bool EnumChildWindows( IntPtr hWndParent, EnumThreadWindowsProc lpfn, IntPtr lParam );
+
+		[DllImport( "user32.dll", CharSet = CharSet.Unicode )]
+		private static extern IntPtr SendMessage( IntPtr hWnd, uint msg, IntPtr wParam, string lParam );
 
 		[DllImport( "user32.dll", CharSet = CharSet.Unicode )]
 		private static extern int GetClassName( IntPtr hWnd, StringBuilder lpClassName, int nMaxCount );

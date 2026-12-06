@@ -3,7 +3,7 @@ using MyCAM.Data;
 
 namespace MyCAM.Editor
 {
-	public partial class EntryAndExitDlg : ActionDialogBase
+	internal partial class EntryAndExitDlg : ActionDialogBase
 	{
 		/// <summary>
 		/// The user changed a distance; the action writes the whole set.

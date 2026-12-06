@@ -2,7 +2,7 @@
 
 namespace MyCAM.Editor
 {
-	public partial class SplitPathDlg : ActionDialogBase
+	internal partial class SplitPathDlg : ActionDialogBase
 	{
 		public SplitPathDlg()
 		{

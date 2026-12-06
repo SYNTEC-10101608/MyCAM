@@ -121,6 +121,15 @@
 7. **軸向優化**：結束時若順序有改變，執行一次 IK 連續性優化（現況手動排序結束時與自動排序每次排完都執行）。
 8. **工藝圖層、加工/不加工**：不放進排序 dialog；排序中按主視窗的這兩個入口，與其他 Action 執行中相同，先結束排序再執行（沿用現況，第 1.1 節）。
 
+### 1.7 轉出 NC
+
+按「轉出NC」先結束目前 Action，再開存檔對話框；確認存檔後比照匯入類功能顯示進度條，直到轉出結束（DEC-55）。
+
+1. **進度條**：標題「轉出NC」，主題為 NC 檔名；依序顯示「產生NC檔案」「傳輸NC檔案」「指定加工檔」三個階段，沒有設定控制器時只有「產生NC檔案」，傳輸失敗或控制器未連線時不顯示「指定加工檔」。產生 NC 沒有內部進度，只顯示階段；同步的產生與傳輸期間進度視窗不重繪，與匯入相同。
+2. **主視窗停用**：進度條期間主視窗停用，不能再按「轉出NC」或修改資料；結束後（含失敗與例外）關閉進度條並恢復主視窗。這是轉出期間的整體停用，與第 1.1 節第 4 項（Action 執行中不禁用功能列）無關。
+3. **結果訊息**：沿用現況的訊息與訊息框，在進度條關閉後顯示。
+4. 存檔對話框按取消時不顯示進度條。
+
 ## 2. 實作規格
 
 ### 2.1 架構總覽
@@ -147,6 +156,7 @@ ActionDialogBase         dialog 行為基底，疊在 FormBase → DialogBase �
 1. **主軸依操作對象繼承，dialog 與輸入以組合處理**：有沒有 dialog、要不要收畫布輸入會跨主軸出現，因此不放進繼承鏈；有無明確結束點由 Action 自己決定何時寫入資料，不進基底。直接繼承 `EditActionBase` 只表示基底不隨選取改變對象，不表示不讀選取：模型縫補在 `Start` 取一次選中零件的快照作為對象，路徑排序的手動區每次操作讀當下的選取。`SPEC-1`
 2. **架構認知的重大異動：選取從「執行中的 Action」變成「基底元件」**。現況選路徑、選零件是 Editor 閒置時執行的預設 Action，選路徑點、選面、選線也以 Action 的形式被宿主啟停；重整後它們都是不實作 `IEditorAction` 的選取元件，只由 Editor 或宿主 Action 啟停，「Action」一詞只指使用者看得到的功能。Editor 閒置時沒有目前 Action，畫布與 tree 的選取由 Editor 持有的選取元件提供（SPEC-16、SPEC-21，DEC-26、DEC-28）。`SPEC-38`
 3. **架構認知的重大異動：資料只回報事實，反應由 Editor 決定**。現況路徑清單異動的通知散在各處：`DataManager` 有的發、有的不發，呼叫端以安靜版參數告訴資料層「不要驚動畫面」，飛行切割從外部代發事件，IK 優化也由資料層要求。重整後 `DataManager` 是路徑清單異動唯一的通知來源，以單一事件回報新增、移除、取代、重排與整份替換，不再知道誰在聽、聽了要做什麼；同步 tree 與畫面、調整選取、IK 優化都由 Editor 依事件決定，Action 不代發、不壓制事件（SPEC-23、SPEC-42～SPEC-44，DEC-43）。`SPEC-45`
+4. **Editor 型別一律 internal**：`MyCAM.Editor` 與其子命名空間（`MyCAM/Editor/**`，以及宣告在 `MyCAM.Editor.Dialog` 的 `MyCAM/CNC/ConnectDlg`）的型別一律 `internal`，屬實作統一：MyCAM 是可執行檔，沒有外部使用者，測試工具經 `InternalsVisibleTo` 存取；XmlSerializer、反射載入、資料繫結、UICheck 與語系檔都不依賴這些型別公開（DEC-54）。外層 `internal` 的巢狀型別依有效可見性視為不公開，不另改。`SPEC-46`
 
 ### 2.2 Action 基底
 
@@ -227,6 +237,7 @@ ActionDialogBase         dialog 行為基底，疊在 FormBase → DialogBase �
 1. **Editor 對主視窗的事件**：只保留 `ActionStatusChanged( EditActionType, EActionStatus )`、`EntryEnableChanged` 與既有的檔案匯入事件；`RaiseCADActionStatusChange`、`RaiseCAMActionStatusChange` 合併到 `EditorBase`。主視窗以 `EditActionType` 對應按鈕的對照表取代 `switch`，Action 開始/結束不再重排工具列。`SPEC-25`
 2. **三點校正**：`StartThreePointCalibration` 不再接收主視窗控制項，刪除點選中禁用工具列的處理。`SPEC-26`
 3. **第二層功能條殘留**：刪除 `StartupForm` 的 `m_tsbManualTransPlane_Click` 等 5 個處理函式與 `CADEditor.ApplyManualTransform`。`SPEC-27`
+4. **轉出 NC 的進度條**（第 1.7 節，DEC-55）：`CAMEditor.ConvertNCAsync` 在存檔對話框確認後以 `LoadingBarManager`（owner 為主視窗，`disableOwner` 預設為真）顯示進度條，涵蓋 `ExportNC`、FTP 傳輸與 `await CncApi.AssignMainProgramAsync`，在 `finally` 釋放；結果訊息在釋放後顯示，因為訊息框關閉時會重新啟用主視窗。`LoadingWorkflow` 新增 `NCExport`，`LoadingStep` 新增 `GenerateNC`、`TransmitNC`、`AssignMainProgram`，`LoadingBarManager` 新增 `ShowNCExport`。`StartupForm.m_tsbConvertNC_Click` 刪除自己切換按鈕 `Enabled` 的程式，按鈕使能只由入口使能表決定，保留例外處理與 log；`LoadingBarManager` 報告階段時的 `Application.DoEvents` 不會重入，因為主視窗已停用。**需人工確認**：擴大範圍的新使用者行為（重點對象清單第 5 類），人已同意。`SPEC-47`
 
 ### 2.9 重複程式整合
 
@@ -301,11 +312,11 @@ ActionDialogBase         dialog 行為基底，疊在 FormBase → DialogBase �
 
 1. **專案檔、機構檔、`AppSetting.xml`**：不變。
 2. **語系檔**：程式依類別名稱讀 `<名稱>_<語系>.xml`，客製目錄 `Custom\Language` 的同名檔逐鍵覆蓋產品語系檔。下列異動四種語系（繁中、簡中、英、俄）相同：
-   1. 刪除的語系檔：`ManualOrderAction`、`OrderDialog`、`AutoSortPathAction`、`AutoSortPathDlg`、`CalibrationREFDlg`（DEC-4、SPEC-30）；同名的客製檔不再被讀取。
+   1. 刪除的語系檔：`ManualOrderAction`、`OrderDialog`、`AutoSortPathAction`、`AutoSortPathDlg`、`CalibrationREFDlg`（DEC-4、SPEC-30）；`EditDialogBase`（類別隨 SPEC-13 刪除，沒有程式讀取）；同名的客製檔不再被讀取。
    2. 新增的語系檔：`PathOrderAction`、`PathOrderDlg`（路徑排序，沿用舊排序檔的部分鍵名）、`PathTargetActionBase`（「請選擇路徑」與「選取的路徑不支援此功能」）。
    3. 改名的語系檔：`SelectFaceAction`、`SelectWireAction`、`SelectPathAction` 改為 `SelectFaceComponent`、`SelectWireComponent`、`SelectPathComponent`（隨類別改名，SPEC-16）；用舊檔名的客製檔不再被讀取，改顯示產品語系檔的字串，客製者需把檔名改為新名稱。`SelectFaceComponent` 的檔案改名前後都沒有程式讀取。
    4. 刪除或改用共用字串的鍵：`CAMEditor` 的 `OnlyContourPathSupported`、`OnlyClosedPathsSupported` 合併為新鍵 `UnsupportedPath`；`LockABAction`、`ToolVectorAction` 的 `PathCannotSelect` 改用 `PathTargetActionBase` 的同名鍵；`ContourEditAction`、`ExtendedGCodeAction`、`MicroJointAction`、`RCornerAction`、`SplitPathAction` 刪除 `NotContourPath`，`RCornerAction` 另刪除 `StatusSelectPath`；`StartPointAction` 刪除 `CannotGetPathGeomInfo`、`PathNotClosed`（對象條件改由入口與選取限制處理，SPEC-18）；`StartupForm` 的 `m_tsbManualOrder`、`m_tsbAutoOrder` 與其 `_ToolTip` 合併為 `m_tsbPathOrder`、`m_tsbPathOrder_ToolTip`。
-   5. 新增的鍵：`CommonUI` 的 `Complete`（共用「完成」，DEC-41）；`ManualTransformDlg` 的 `m_btnApply`（工件對齊「套用」）。
+   5. 新增的鍵：`CommonUI` 的 `Complete`（共用「完成」，DEC-41）；`ManualTransformDlg` 的 `m_btnApply`（工件對齊「套用」）；`LoadingProgress` 的 `NCExportTitle`、`GenerateNC`、`TransmitNC`、`AssignMainProgram`（轉出 NC 的進度條，SPEC-47）。
    6. 客製檔中被刪除的鍵與刪除的檔案不再使用，不影響執行；新增與改名的鍵沒有客製翻譯時顯示產品語系檔的字串。
 
 輸出：無。
@@ -321,10 +332,10 @@ ActionDialogBase         dialog 行為基底，疊在 FormBase → DialogBase �
 | REQ-5 單選/多選切換 | SPEC-5、SPEC-18、SPEC-22 |
 | REQ-6 選取控制層 | SPEC-5、SPEC-6、SPEC-16、SPEC-17、SPEC-21、SPEC-22、SPEC-23、SPEC-24 |
 | REQ-7 多選參數代表值 | SPEC-5、SPEC-31 |
-| REQ-8 Action 與主視窗解耦合 | SPEC-4、SPEC-11、SPEC-25、SPEC-26、SPEC-27、SPEC-29 |
+| REQ-8 Action 與主視窗解耦合 | SPEC-4、SPEC-11、SPEC-25、SPEC-26、SPEC-27、SPEC-29、SPEC-47 |
 | REQ-9 功能操作規格 | SPEC-8、SPEC-18、SPEC-34、SPEC-35 |
 | REQ-10 Action 架構規範 | SPEC-36、SPEC-37 |
-| REQ-11 基底整合與重複程式整合 | SPEC-1～SPEC-8、SPEC-13、SPEC-16、SPEC-17、SPEC-28、SPEC-38 |
+| REQ-11 基底整合與重複程式整合 | SPEC-1～SPEC-8、SPEC-13、SPEC-16、SPEC-17、SPEC-28、SPEC-38、SPEC-46 |
 | REQ-12 Dialog 程式回填 | SPEC-15、SPEC-36、SPEC-40 |
 | REQ-13 Action 行為的自動測試 | SPEC-39、SPEC-41 |
 | REQ-14 路徑清單異動的通知 | SPEC-23、SPEC-36、SPEC-42、SPEC-43、SPEC-44、SPEC-45 |

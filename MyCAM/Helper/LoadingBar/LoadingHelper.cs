@@ -19,7 +19,8 @@ namespace MyCAM.Helper.LoadingBar
 		SubmitStage, DisplayStage, DxfStage, SurfaceStage, ProjectionStage, ProjectStage,
 		ConvertDxf, ConnectDxfContours, BuildTargetSurface, ProjectContours, BuildEdgeMap,
 		ReadProject, RestoreObjects, RestoreSettings, ApplyProject, RestoreSupportBracket,
-		ImportComplete, ItemCountFormat, ProjectTitle, TubeTopic, ProjectContourEdges, DisplayParts, DisplayPaths
+		ImportComplete, ItemCountFormat, ProjectTitle, TubeTopic, ProjectContourEdges, DisplayParts, DisplayPaths,
+		NCExportTitle, GenerateNC, TransmitNC, AssignMainProgram
 	}
 
 	internal sealed class LoadingProgressDisplay
@@ -142,7 +143,11 @@ namespace MyCAM.Helper.LoadingBar
 			{ LoadingText.TubeTopic, TUBE_TOPIC },
 			{ LoadingText.ProjectContourEdges, PROJECT_CONTOUR_EDGES },
 			{ LoadingText.DisplayParts, DISPLAY_PARTS },
-			{ LoadingText.DisplayPaths, DISPLAY_PATHS }
+			{ LoadingText.DisplayPaths, DISPLAY_PATHS },
+			{ LoadingText.NCExportTitle, NC_EXPORT_TITLE },
+			{ LoadingText.GenerateNC, GENERATE_NC },
+			{ LoadingText.TransmitNC, TRANSMIT_NC },
+			{ LoadingText.AssignMainProgram, ASSIGN_MAIN_PROGRAM }
 		};
 
 		static readonly AnalysisDefinition[] m_AnalysisSteps = {
@@ -310,6 +315,10 @@ namespace MyCAM.Helper.LoadingBar
 
 		static Dictionary<LoadingStep, Definition> CreateWorkflow( LoadingWorkflow workflow )
 		{
+			// NC export is not an import and has no completion message of its own
+			if( workflow == LoadingWorkflow.NCExport ) {
+				return CreateNCExportDefinitions();
+			}
 			Dictionary<LoadingStep, Definition> result;
 			if( workflow == LoadingWorkflow.DxfImport || workflow == LoadingWorkflow.ProjectImport ) {
 				result = new Dictionary<LoadingStep, Definition>();
@@ -354,6 +363,18 @@ namespace MyCAM.Helper.LoadingBar
 				}
 			}
 			AddSingle( result, LoadingStep.ImportComplete, LoadingText.ImportComplete, 100 );
+			return result;
+		}
+
+		static Dictionary<LoadingStep, Definition> CreateNCExportDefinitions()
+		{
+			// the NC writer reports no progress of its own, so each phase shows at a fixed percentage;
+			// without a controller the export ends after generating the file
+			Dictionary<LoadingStep, Definition> result = new Dictionary<LoadingStep, Definition>();
+			AddSingle( result, LoadingStep.Preparing, LoadingText.Preparing, 0 );
+			AddSingle( result, LoadingStep.GenerateNC, LoadingText.GenerateNC, 10 );
+			AddSingle( result, LoadingStep.TransmitNC, LoadingText.TransmitNC, 60 );
+			AddSingle( result, LoadingStep.AssignMainProgram, LoadingText.AssignMainProgram, 85 );
 			return result;
 		}
 
@@ -551,5 +572,9 @@ namespace MyCAM.Helper.LoadingBar
 		const string PROJECT_CONTOUR_EDGES = "逐邊投影輪廓";
 		const string DISPLAY_PARTS = "顯示模型";
 		const string DISPLAY_PATHS = "顯示路徑";
+		const string NC_EXPORT_TITLE = "轉出NC";
+		const string GENERATE_NC = "產生NC檔案";
+		const string TRANSMIT_NC = "傳輸NC檔案";
+		const string ASSIGN_MAIN_PROGRAM = "指定加工檔";
 	}
 }

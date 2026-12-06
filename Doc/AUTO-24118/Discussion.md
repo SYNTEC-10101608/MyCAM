@@ -55,6 +55,8 @@
 | DEC-51 | `PathTargetActionBase.IsTargetEdited` 沒有 Action 使用，自我 review 時刪除，SPEC-5 第 4 項不再提供「尚未修改」狀態 |
 | DEC-52 | 建特徵點改列無明確結束點；新增路徑、夾具設計以功能按鈕為完成點；三點校正加「完成」，關閉與插斷不寫入 |
 | DEC-53 | 讀檔、存檔、DXF 匯入、環形件的檔案 Action 也改以 `EditorContext` 建構，刪除舊建構子與 `IsLegacy`，Editor 對它們走一般流程；檔案處理流程不變 |
+| DEC-54 | `MyCAM.Editor` 命名空間下的型別一律 `internal`，屬實作統一，由 TEST-1 檢查 |
+| DEC-55 | 轉出 NC 比照匯入類功能顯示進度條，期間主視窗停用，取代按鈕 `Enabled` 防重入，不另設「轉出中」狀態 |
 
 ## DEC-1 分割路徑的操作規格
 
@@ -297,3 +299,13 @@ AI 對照現況補正（明顯錯誤，人確認）：現況刪除路徑、建�
 自我 review 前 STEP-11 煞車：SPEC-3、SPEC-4 與 TEST-1 要求所有 Action 以 `( EditorContext, … )` 建構，但 DEC-44 規定讀檔、存檔、DXF 匯入、環形件的檔案 Action 流程不變，因此保留了舊建構子 `EditActionBase( DataManager )`、`IsLegacy` 與 Editor 的舊流程（進入前停止共用選取、不設定 tree）。AI 建議維持現狀並在規格註明例外。**人決定一併遷移：4 個檔案 Action 改以 `( EditorContext, … )` 建構，`Viewer`、`ViewManager` 與檔案對話框、DXF 參數 dialog、載入進度條的 owner 取自 `EditorContext`，不引用 `MyApp.MainForm`；刪除舊建構子、`IsLegacy` 與 Editor 依它的舊流程，Editor 對它們走一般流程（`UsesPathSelection` 為真，共用選取持續運作）；讀檔、匯入、存檔本身的流程與 `ActionCompleted` 等事件不變。**理由：當初不動它們，只是因為它們理論上不配合畫布與 tree 元件操作、完全是檔案對話框，不是因為要保留舊流程；遷移後規範與 TEST-1 沒有例外。
 
 行為差異（人已接受）：存檔在檔案對話框按取消時 Action 不結束（既有行為，不改結束邏輯），舊流程下共用選取停用到下一個 Action，一般流程下選取仍可用。本決策修訂 DEC-44 的「流程不變」，並擴大 DEC-3 的有限例外。
+
+## DEC-54 Editor 型別的可見性
+
+Review 第 3 回合 REV-21 指出：本議題把 `AxisTransformDlg` 與排序型別由 `public` 收為 `internal`，規格沒有寫可見性的遷移；同目錄其他 dialog、`ActionDialogBase`、`FormBase` 等仍是 `public`，可見性不一致。AI 盤點 `MyCAM.Editor` 命名空間下的公開型別（`MyCAM/Editor/**` 35 個頂層型別，另有 `MyCAM/CNC/ConnectDlg` 宣告在 `MyCAM.Editor.Dialog`），確認沒有外部組件或需要公開型別的機制使用它們：XmlSerializer 只序列化 `DataManagerDTO`，不含這些型別；沒有 `Type.GetType`、`Activator` 以字串載入它們，也沒有資料繫結或 PropertyGrid；UICheck 以 `Assembly.GetTypes()`（含非公開型別）與非公開建構子反射建立畫面；語系檔依類別名稱讀取，與可見性無關；只有 `EditorActionCheck`、`ContourCompensationCheck` 參考 `MyCAM`，經 `InternalsVisibleTo` 存取。**人決定：`MyCAM.Editor` 命名空間下的型別一律 `internal`，屬實作統一。**理由：MyCAM 是可執行檔，沒有外部使用者，測試工具經 `InternalsVisibleTo` 存取，公開沒有用途。`ConnectDlg` 的檔案在 `MyCAM/CNC`，但命名空間屬 Editor，依命名空間判斷一併改為 `internal`。由 TEST-1 檢查；規範不另寫，因為工具已能檢出。
+
+## DEC-55 轉出 NC 改用進度條
+
+Review 第 3 回合 REV-11 指出：轉出 NC 以按鈕的 `Enabled` 防止重入，但按鈕也由入口使能表（`CAMActionRule` 規則為無選取、永遠可按）寫入，在等待控制器指定主程式期間換選取會重新啟用按鈕，可再轉出一次。Review 建議另立「轉出中」狀態，讓點擊與入口刷新都套用。**人決定：比照匯入類功能，以 `LoadingBarManager` 顯示進度條，存檔對話框確認後顯示，涵蓋產生 NC、傳送到控制器與指定主程式；進度條期間主視窗停用，結束後恢復；不另設「轉出中」狀態，按鈕使能只由入口使能表決定。**理由：進度條同時擋住重入與等待期間的資料修改，與匯入類功能一致；「轉出中」狀態只擋住按鈕，等待期間仍可修改路徑。限制：`NCWriter` 沒有內部進度，只顯示階段；同步的產生與傳送期間進度視窗不重繪，與匯入相同。這是擴大範圍的新使用者行為，人已同意。
+
+實作細節（AI 決定，可否決）：結果訊息在進度條關閉後才顯示，因為警告與錯誤訊息會跳出以主視窗為 owner 的訊息框，關閉訊息框時 Windows 會重新啟用主視窗，與進度條對主視窗的停用與恢復互相干擾；階段以固定百分比顯示（產生 10%、傳送 60%、指定 85%），沒有完成訊息。

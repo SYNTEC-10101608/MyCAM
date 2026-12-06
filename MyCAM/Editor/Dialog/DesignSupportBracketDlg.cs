@@ -8,7 +8,7 @@ using MyCAM.Data;
 
 namespace MyCAM.Editor.Dialog
 {
-	public partial class DesignSupportBracketDlg : ActionDialogBase
+	internal partial class DesignSupportBracketDlg : ActionDialogBase
 	{
 		internal const int MaxPositionsPerAxis = 30;
 

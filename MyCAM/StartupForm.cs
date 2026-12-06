@@ -659,22 +659,16 @@ namespace MyCAM
 		// convert NC
 		async void m_tsbConvertNC_Click( object sender, EventArgs e )
 		{
-			if( !m_tsbConvertNC.Enabled ) {
-				return;
-			}
-			m_tsbConvertNC.Enabled = false;
+			// the export's loading bar disables this window, so the entry cannot run again until the export ends
 			try {
 				await m_CAMEditor.ConvertNCAsync();
 			}
 			catch( Exception ex ) {
 				System.Diagnostics.Trace.TraceError( "NC export workflow failed: {0}", ex );
 				if( !IsDisposed && !Disposing ) {
-					MyApp.Logger.ShowOnLogPanel( string.Format( m_LanguageManager.TryGetString( "Log_NCExportError", LOG_NC_EXPORT_ERROR ), ex.Message ), MyApp.NoticeType.Warning );
-				}
-			}
-			finally {
-				if( !IsDisposed && !Disposing ) {
-					m_tsbConvertNC.Enabled = true;
+					string szErrorMessage = string.Format( m_LanguageManager.TryGetString( "Log_NCExportError",
+						LOG_NC_EXPORT_ERROR ), ex.Message );
+					MyApp.Logger.ShowOnLogPanel( szErrorMessage, MyApp.NoticeType.Warning );
 				}
 			}
 		}

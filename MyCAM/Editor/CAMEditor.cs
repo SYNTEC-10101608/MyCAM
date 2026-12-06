@@ -7,9 +7,11 @@ using System.Threading.Tasks;
 using System.Windows.Forms;
 using CncManager;
 using CncManager.CNCCore;
+using CncManager.Definition;
 using MyCAM.App;
 using MyCAM.Data;
 using MyCAM.Editor.Renderer;
+using MyCAM.LoadingManager;
 using MyCAM.PathCache;
 using MyCAM.Post;
 using OCC.gp;
@@ -633,6 +635,29 @@ namespace MyCAM.Editor
 		{
 			// stop current action
 			EndCurrentAction();
+			string szSaveFilePath = AskNCFilePath();
+			if( szSaveFilePath == null ) {
+				return;
+			}
+
+			// the loading bar disables the main window until the export ends: the entry cannot start a second export
+			// and no data changes while the controller is answering
+			Action showResult;
+			LoadingBarManager loadingBarManager = new LoadingBarManager( MyApp.MainForm );
+			try {
+				loadingBarManager.ShowNCExport( Path.GetFileName( szSaveFilePath ) );
+				showResult = await ExportAndTransmitNCAsync( szSaveFilePath, loadingBarManager );
+			}
+			finally {
+				loadingBarManager.Dispose();
+			}
+
+			// the result may show a message box, which must not compete with the loading bar for the main window
+			showResult();
+		}
+
+		string AskNCFilePath()
+		{
 			const string NC_FILE_DEFAULT_NAME = "FiveAxisProgram.nc";
 			using( SaveFileDialog saveFileDialog = new SaveFileDialog() ) {
 				saveFileDialog.Filter = "NC Files (*.nc)|*.nc|All Files (*.*)|*.*";
@@ -640,45 +665,55 @@ namespace MyCAM.Editor
 				saveFileDialog.FileName = NC_FILE_DEFAULT_NAME;
 				saveFileDialog.Title = m_LanguageManager.TryGetString( "SaveNCFileTitle", SAVE_NC_FILE_TITLE );
 				saveFileDialog.RestoreDirectory = true;
-
-				if( saveFileDialog.ShowDialog( MyApp.MainForm ) != DialogResult.OK ) {
-					return;
-				}
-
-				string szSaveFilePath = saveFileDialog.FileName;
-				string szFileName = Path.GetFileName( szSaveFilePath );
-				if( !ExportNC( szSaveFilePath, out string szCreateErrorMessage ) ) {
-					MyApp.Logger.ShowOnLogPanel( string.Format( m_LanguageManager.TryGetString( "NCExportFailedAndTransferFailed", NC_EXPORT_FAILED_AND_TRANSFER_FAILED ), szCreateErrorMessage ), MyApp.NoticeType.Error );
-					return;
-				}
-
-				// transmit file
-				string szCncIP = MyApp.CNCIP;
-				if( string.IsNullOrWhiteSpace( szCncIP ) ) {
-					MyApp.Logger.ShowOnLogPanel( m_LanguageManager.TryGetString( "NCExportSuccessNoController", NC_EXPORT_SUCCESS_NO_CONTROLLER ), MyApp.NoticeType.Warning, true );
-				}
-				else {
-					bool bTransmitSuccess = FTPTransmission.FileTransmit( szSaveFilePath, szCncIP, szFileName, out string szTransmitErrorMessage );
-
-					if( bTransmitSuccess ) {
-						CncClient client = CncClient.Instance;
-						if( client.IsConnected && client.IP == szCncIP ) {
-							var assignment = await CncApi.AssignMainProgramAsync( szFileName, CancellationToken.None );
-							string szTransferMessage = m_LanguageManager.TryGetString( "NCExportAndTransferSuccess", NC_EXPORT_AND_TRANSFER_SUCCESS );
-							string szAssignmentMessage = assignment.IsSuccess
-								? string.Format( m_LanguageManager.TryGetString( "MainProgramAssignSuccess", MAIN_PROGRAM_ASSIGN_SUCCESS ), szFileName )
-								: string.Format( m_LanguageManager.TryGetString( "MainProgramAssignFailed", MAIN_PROGRAM_ASSIGN_FAILED ), assignment.ErrorMessage );
-							MyApp.Logger.ShowOnLogPanel( szTransferMessage + Environment.NewLine + szAssignmentMessage,
-								assignment.IsSuccess ? MyApp.NoticeType.Hint : MyApp.NoticeType.Warning, true );
-							return;
-						}
-						MyApp.Logger.ShowOnLogPanel( m_LanguageManager.TryGetString( "NCExportAndTransferSuccess", NC_EXPORT_AND_TRANSFER_SUCCESS ), MyApp.NoticeType.Hint, true );
-					}
-					else {
-						MyApp.Logger.ShowOnLogPanel( string.Format( m_LanguageManager.TryGetString( "NCExportSuccessTransferFailed", NC_EXPORT_SUCCESS_TRANSFER_FAILED ), szTransmitErrorMessage ), MyApp.NoticeType.Warning, true );
-					}
-				}
+				bool isConfirmed = saveFileDialog.ShowDialog( MyApp.MainForm ) == DialogResult.OK;
+				return isConfirmed ? saveFileDialog.FileName : null;
 			}
+		}
+
+		// export the NC file and send it to the controller when one is set; returns how to report the result
+		async Task<Action> ExportAndTransmitNCAsync( string szSaveFilePath, LoadingBarManager loadingBarManager )
+		{
+			if( ExportNC( szSaveFilePath, out string szCreateErrorMessage ) == false ) {
+				string szExportFailedMessage = string.Format( m_LanguageManager.TryGetString(
+					"NCExportFailedAndTransferFailed", NC_EXPORT_FAILED_AND_TRANSFER_FAILED ), szCreateErrorMessage );
+				return () => MyApp.Logger.ShowOnLogPanel( szExportFailedMessage, MyApp.NoticeType.Error );
+			}
+
+			// without a controller the file is only saved
+			string szCncIP = MyApp.CNCIP;
+			if( string.IsNullOrWhiteSpace( szCncIP ) ) {
+				string szNoControllerMessage = m_LanguageManager.TryGetString( "NCExportSuccessNoController",
+					NC_EXPORT_SUCCESS_NO_CONTROLLER );
+				return () => MyApp.Logger.ShowOnLogPanel( szNoControllerMessage, MyApp.NoticeType.Warning, true );
+			}
+			loadingBarManager.Report( LoadingStep.TransmitNC );
+			string szFileName = Path.GetFileName( szSaveFilePath );
+			bool isTransmitted = FTPTransmission.FileTransmit( szSaveFilePath, szCncIP, szFileName,
+				out string szTransmitErrorMessage );
+			if( isTransmitted == false ) {
+				string szTransmitFailedMessage = string.Format( m_LanguageManager.TryGetString(
+					"NCExportSuccessTransferFailed", NC_EXPORT_SUCCESS_TRANSFER_FAILED ), szTransmitErrorMessage );
+				return () => MyApp.Logger.ShowOnLogPanel( szTransmitFailedMessage, MyApp.NoticeType.Warning, true );
+			}
+
+			// the main program is assigned only on the controller the file was sent to
+			string szTransferMessage = m_LanguageManager.TryGetString( "NCExportAndTransferSuccess",
+				NC_EXPORT_AND_TRANSFER_SUCCESS );
+			CncClient client = CncClient.Instance;
+			bool isSentController = client.IsConnected && client.IP == szCncIP;
+			if( isSentController == false ) {
+				return () => MyApp.Logger.ShowOnLogPanel( szTransferMessage, MyApp.NoticeType.Hint, true );
+			}
+			loadingBarManager.Report( LoadingStep.AssignMainProgram );
+			CncResult<bool> assignment = await CncApi.AssignMainProgramAsync( szFileName, CancellationToken.None );
+			string szAssignmentMessage = assignment.IsSuccess
+				? string.Format( m_LanguageManager.TryGetString( "MainProgramAssignSuccess",
+					MAIN_PROGRAM_ASSIGN_SUCCESS ), szFileName )
+				: string.Format( m_LanguageManager.TryGetString( "MainProgramAssignFailed",
+					MAIN_PROGRAM_ASSIGN_FAILED ), assignment.ErrorMessage );
+			MyApp.NoticeType noticeType = assignment.IsSuccess ? MyApp.NoticeType.Hint : MyApp.NoticeType.Warning;
+			return () => MyApp.Logger.ShowOnLogPanel( szTransferMessage + Environment.NewLine + szAssignmentMessage,
+				noticeType, true );
 		}
 
 		public bool ExportNC( string filePath, out string error )

@@ -4,7 +4,7 @@ using MyCAM.Data;
 
 namespace MyCAM.Editor
 {
-	public partial class TraverseDlg : ActionDialogBase
+	internal partial class TraverseDlg : ActionDialogBase
 	{
 		public TraverseDlg()
 		{

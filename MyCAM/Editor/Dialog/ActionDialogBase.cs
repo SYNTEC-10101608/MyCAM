@@ -9,7 +9,7 @@ namespace MyCAM.Editor
 	/// Behavior base of the dialogs an action owns: the dialog only raises events and the action decides; the dialog
 	/// never changes data, never closes itself and does not know when the edit ends.
 	/// </summary>
-	public class ActionDialogBase : FormBase
+	internal class ActionDialogBase : FormBase
 	{
 		/// <summary>
 		/// The user closed the dialog (title bar X, "Close" or "Done"); the dialog stays open until the action calls

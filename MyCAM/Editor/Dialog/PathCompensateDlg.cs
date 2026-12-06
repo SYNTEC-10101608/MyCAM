@@ -2,7 +2,7 @@
 
 namespace MyCAM.Editor.Dialog
 {
-	public partial class PathCompensateDlg : ActionDialogBase
+	internal partial class PathCompensateDlg : ActionDialogBase
 	{
 		public struct CompensationData
 		{

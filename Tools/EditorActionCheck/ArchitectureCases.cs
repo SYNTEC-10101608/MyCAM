@@ -11,7 +11,7 @@ namespace EditorActionCheck
 {
 	// TEST-1: actions belong to the base of what they operate on, selection components are not actions, actions are
 	// constructed with EditorContext only, and neither actions nor their dialogs reach for the main window, the tree's
-	// enabled state or the shared selection.
+	// enabled state or the shared selection; no type in the editor namespaces is public.
 	internal static class ArchitectureCases
 	{
 		public static void Add( CaseList caseList )
@@ -21,6 +21,27 @@ namespace EditorActionCheck
 			caseList.Add( "actions are constructed with EditorContext only", CheckActionConstructors );
 			caseList.Add( "actions and dialogs leave the main window, tree and selection alone", CheckReferences );
 			caseList.Add( "selection components are not actions", CheckSelectionComponents );
+			caseList.Add( "editor types are not public", CheckEditorTypesNotPublic );
+		}
+
+		private static void CheckEditorTypesNotPublic()
+		{
+			// MyCAM is an executable with no outside users, and the check tools reach internal types through
+			// InternalsVisibleTo. A nested type counts by its effective visibility: one declared public inside an
+			// internal type is not visible outside the assembly, so only the outermost declaration has to change.
+			string szEditorNamespace = typeof( EditorContext ).Namespace;
+			List<string> publicList = GetMyCAMTypes()
+				.Where( type => type.IsVisible && IsInNamespace( type, szEditorNamespace ) )
+				.Select( type => type.FullName ).ToList();
+			CaseList.Check( publicList.Count == 0, "public editor types: " + string.Join( ", ", publicList ) );
+		}
+
+		private static bool IsInNamespace( Type type, string szNamespace )
+		{
+			// a nested type reports the namespace of its outermost type
+			string szTypeNamespace = type.Namespace ?? string.Empty;
+			return szTypeNamespace == szNamespace
+				|| szTypeNamespace.StartsWith( szNamespace + ".", StringComparison.Ordinal );
 		}
 
 		private static void CheckSelectionComponents()

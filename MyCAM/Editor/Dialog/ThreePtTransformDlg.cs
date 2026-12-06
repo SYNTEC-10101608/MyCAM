@@ -4,7 +4,7 @@ using OCC.gp;
 
 namespace MyCAM.Editor
 {
-	public struct TransParam
+	internal struct TransParam
 	{
 		public gp_Pnt MachineP1
 		{
@@ -29,7 +29,7 @@ namespace MyCAM.Editor
 		}
 	}
 
-	public partial class ThreePtTransformDlg : ActionDialogBase
+	internal partial class ThreePtTransformDlg : ActionDialogBase
 	{
 		/// <summary>
 		/// The user entered valid machine points and finished; the action transforms the data and ends.

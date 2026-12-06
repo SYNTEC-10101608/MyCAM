@@ -70,4 +70,8 @@
 	<Message ID="ProjectContourEdges" Content="Project contours edge by edge" />
 	<Message ID="DisplayParts" Content="Display models" />
 	<Message ID="DisplayPaths" Content="Display toolpaths" />
+	<Message ID="NCExportTitle" Content="Export NC" />
+	<Message ID="GenerateNC" Content="Generating NC file" />
+	<Message ID="TransmitNC" Content="Transferring NC file" />
+	<Message ID="AssignMainProgram" Content="Assigning main program" />
 </ResMap>

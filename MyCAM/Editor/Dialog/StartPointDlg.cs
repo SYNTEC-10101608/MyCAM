@@ -5,7 +5,7 @@ using MyCAM.Helper;
 
 namespace MyCAM.Editor.Dialog
 {
-	public partial class StartPointDlg : ActionDialogBase
+	internal partial class StartPointDlg : ActionDialogBase
 	{
 		public StartPointDlg()
 		{
@@ -228,7 +228,7 @@ namespace MyCAM.Editor.Dialog
 		LanguageManager.LanguageManager m_LanguageManager = new LanguageManager.LanguageManager( "StartPointDlg" );
 	}
 
-	public class StartPointParam
+	internal class StartPointParam
 	{
 		public bool IsAutoMode { get; set; }
 

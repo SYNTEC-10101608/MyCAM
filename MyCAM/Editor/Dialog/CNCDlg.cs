@@ -8,7 +8,7 @@ using VNCFormsApp;
 
 namespace MyCAM.Editor.Dialog
 {
-	public partial class CNCDlg : DialogBase
+	internal partial class CNCDlg : DialogBase
 	{
 		public CNCDlg()
 		{

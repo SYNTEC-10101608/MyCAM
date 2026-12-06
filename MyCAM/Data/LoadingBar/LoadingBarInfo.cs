@@ -25,7 +25,8 @@
 		TubeImport,
 		DxfImport,
 		ProjectImport,
-		Simulation
+		Simulation,
+		NCExport
 	}
 
 	public enum LoadingStep
@@ -86,6 +87,9 @@
 		ApplyProject,
 		RestoreSupportBracket,
 		ImportComplete,
-		ProjectContourEdges
+		ProjectContourEdges,
+		GenerateNC,
+		TransmitNC,
+		AssignMainProgram
 	}
 }

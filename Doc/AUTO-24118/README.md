@@ -20,9 +20,9 @@
 
 ## 交接
 
-1. 目前階段：階段 10 自我 review 完成（第 1、2 回合，見 [Review.md](Review.md)），等待階段 11 final review。規劃審查於 2026-12-05 通過；final review 尚未開始，待討論都決定不等於審查通過。人於 2026-12-06 決定範圍外檔案 Action 一併遷移（DEC-53，STEP-13 已完成），並確認 Review 第 1 回合各項與下方注意第 4 項的實作細節。測試結果見 `Plan.md` 第 1.4 節（2026-12-06：Debug、Release 建置成功，`EditorActionCheck` 147 個案例全過，UICheck、GuidelineCheck 通過）。
+1. 目前階段：階段 10 自我 review 完成（第 1、2 回合，見 [Review.md](Review.md)），等待階段 11 final review。規劃審查於 2026-12-05 通過；final review 尚未開始，待討論都決定不等於審查通過。人於 2026-12-06 決定範圍外檔案 Action 一併遷移（DEC-53，STEP-13 已完成），並確認 Review 第 1 回合各項與下方注意第 4 項的實作細節。測試結果見 `Plan.md` 第 1.4 節（2026-12-06：Debug、Release 建置成功，`EditorActionCheck` 149 個案例全過，UICheck、GuidelineCheck 通過）。
 2. 下一步（人工接手，AI 協助）：
-   1. 執行 TEST-20（既有專案的 NC 輸出不變，專案檔由人自備，TODO-5）與 TEST-21（真實滑鼠與目視操作，`Plan.md` 第 1.3 節的表，含 2026-12-06 新增的模型縫補「完成」、只有 1 條路徑時「套用」停用、三點校正「完成」三列），結果填入 TEST-21 表與 `Plan.md` 第 1.4 節；發現問題時依議題流程第 4 節回溯。
+   1. 執行 TEST-20（既有專案的 NC 輸出不變，專案檔由人自備，TODO-5）與 TEST-21（真實滑鼠與目視操作，`Plan.md` 第 1.3 節的表，含 2026-12-06 新增的模型縫補「完成」、只有 1 條路徑時「套用」停用、三點校正「完成」、轉出 NC 進度條四列），結果填入 TEST-21 表與 `Plan.md` 第 1.4 節；發現問題時依議題流程第 4 節回溯。
    2. final review（委託或人工，依 review skill），通過後依 release-note skill 定稿 Release Note（草稿在本檔 Release Note 一節）、組 merge log。
    3. DoD 尚未勾選：第 1 段第 1 項、第 3 段第 1 項（待 TEST-20、TEST-21），final review 組 3 項。
    4. 尚未 push；push 前先問人 remote 與分支。
@@ -152,3 +152,4 @@
 14. 修改 建立與解除飛切後仍自動優化旋轉軸，但不再顯示優化完成的提示。
 15. 修改 標準圖元按「自動識別」後不結束功能，可繼續編輯識別結果。
 16. 修改 G 碼選在「控制點」位置但尚未點選點位時，可改選其他位置（原本整個對話框停用到點選為止）。
+17. 新增 轉出 NC 顯示進度條：確認存檔後顯示產生 NC 檔案、傳輸 NC 檔案與指定加工檔的階段，期間主視窗停用，避免重複轉出或在等待控制器時修改資料。

@@ -286,13 +286,13 @@ namespace MyCAM.Editor
 		const double GEOMETRY_TOLERANCE = 1e-3;
 	}
 
-	public enum RefCoordinateType
+	internal enum RefCoordinateType
 	{
 		World,
 		Local,
 	}
 
-	public class PathEditData
+	internal class PathEditData
 	{
 		public PathEditData( RefCoordinateType refCoordType, double xDirOffset, double yDirOffset, double zDirOffset )
 		{

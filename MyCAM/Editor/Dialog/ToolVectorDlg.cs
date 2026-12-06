@@ -5,7 +5,7 @@ using MyCAM.Data;
 
 namespace MyCAM.Editor
 {
-	public partial class ToolVectorDlg : ActionDialogBase
+	internal partial class ToolVectorDlg : ActionDialogBase
 	{
 		// events raised to the action; the user editing the point
 		public event Action SetKeep;
@@ -462,7 +462,7 @@ namespace MyCAM.Editor
 		readonly LanguageManager.LanguageManager m_LanguageManager = new LanguageManager.LanguageManager( "ToolVectorDlg" );
 	}
 
-	public class ToolVecParam
+	internal class ToolVecParam
 	{
 		public bool IsModified
 		{
