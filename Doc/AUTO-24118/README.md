@@ -109,7 +109,7 @@
 4. [x] 以上可追溯到 `Spec.md`，`Spec.md` 可追溯到 `Goal.md`；沒有範圍外的修改。
 5. [x] 指引、工具、第三方依賴的異動同樣可追溯。
 6. [ ] 常駐重點對象清單的項目都能追溯到 DEC 與文件。
-7. [ ] 修改都已 commit，STEP、REV 可對應到 commit。
+7. [x] 修改都已 commit，STEP、REV 可對應到 commit。
 
 ### 3 功能正確性
 
