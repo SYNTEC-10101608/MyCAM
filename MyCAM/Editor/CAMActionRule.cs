@@ -24,6 +24,11 @@ namespace MyCAM.Editor
 		/// </summary>
 		public static IEnumerable<EditActionType> ActionTypes => m_RuleMap.Keys;
 
+		/// <summary>
+		/// How many selected paths the entry works on. The entry is pressable whatever the count; pressing it checks
+		/// the count, and the running action limits the selection to it. An action with two modes (start point, G
+		/// code) is <see cref="EPathSelectionMode.Multi"/> here and switches to single inside.
+		/// </summary>
 		public EPathSelectionMode SelectionMode
 		{
 			get;

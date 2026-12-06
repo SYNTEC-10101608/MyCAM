@@ -15,6 +15,10 @@ using OCCViewer;
 
 namespace MyCAM.Editor
 {
+	/// <summary>
+	/// Picks the CAD points of a path (the transformed CAD points of a contour, the key CAD points of a standard
+	/// pattern).
+	/// </summary>
 	internal sealed class IndexSelectComponent : IndexSelectComponentBase
 	{
 		public IndexSelectComponent( DataManager dataManager, Viewer viewer, TreeView treeView,

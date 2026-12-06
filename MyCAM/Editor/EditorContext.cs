@@ -10,6 +10,10 @@ namespace MyCAM.Editor
 	/// </summary>
 	internal sealed class EditorContext
 	{
+		/// <summary>
+		/// Created by the editor; the shared selection is set afterwards with <see cref="SetSelection"/>.
+		/// </summary>
+		/// <exception cref="ArgumentNullException">Any argument is null.</exception>
 		public EditorContext( DataManager dataManager, Viewer viewer, TreeView treeView, ViewManager viewManager,
 			IWin32Window dialogOwner )
 		{
@@ -54,7 +58,8 @@ namespace MyCAM.Editor
 		}
 
 		/// <summary>
-		/// The editor's shared selection; actions read it and limit it, only the editor starts and stops it.
+		/// The editor's shared selection; actions read it and limit it, only the editor starts and stops it. A path
+		/// selection for the CAM and simulation editors, a part selection for the CAD editor; null until set.
 		/// </summary>
 		public SelectObjectComponent Selection
 		{
@@ -63,8 +68,11 @@ namespace MyCAM.Editor
 		}
 
 		/// <summary>
-		/// Set once by the editor after it created its shared selection.
+		/// Set once by the editor after it created its shared selection, before it creates any action: the actions
+		/// on the selected paths take the selection in their constructors.
 		/// </summary>
+		/// <exception cref="ArgumentNullException">The selection is null.</exception>
+		/// <exception cref="InvalidOperationException">The selection was already set.</exception>
 		public void SetSelection( SelectObjectComponent selection )
 		{
 			if( selection == null ) {

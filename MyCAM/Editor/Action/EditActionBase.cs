@@ -8,6 +8,7 @@ namespace MyCAM.Editor
 	/// </summary>
 	internal abstract class EditActionBase : IEditorAction
 	{
+		/// <exception cref="ArgumentNullException">The context is null.</exception>
 		protected EditActionBase( EditorContext context )
 		{
 			if( context == null ) {
@@ -34,6 +35,10 @@ namespace MyCAM.Editor
 			get; set;
 		}
 
+		/// <summary>
+		/// Start the action; called once by the editor after the running action ended, not by the entries. An
+		/// override calls the base first, which raises <see cref="StartAction"/>.
+		/// </summary>
 		public virtual void Start()
 		{
 			m_isEnded = false;
@@ -41,7 +46,8 @@ namespace MyCAM.Editor
 		}
 
 		/// <summary>
-		/// End the action; calls while ending or after it ended do nothing.
+		/// End the action; calls while ending or after it ended do nothing. The dialog is closed and
+		/// <see cref="EndAction"/> raised even when <see cref="OnEnd"/> throws; the exception then reaches the caller.
 		/// </summary>
 		public virtual void End()
 		{
@@ -79,9 +85,12 @@ namespace MyCAM.Editor
 		}
 
 		/// <summary>
-		/// Show the action's dialog; the user closing it ends the action unless
-		/// <see cref="OnDialogCloseRequested"/> is overridden.
+		/// Show the action's dialog, owned by the context's dialog owner; the user closing it ends the action unless
+		/// <see cref="OnDialogCloseRequested"/> is overridden. Call it at most once, while the action runs; the
+		/// dialog is closed by <see cref="End"/>.
 		/// </summary>
+		/// <exception cref="ArgumentNullException">The dialog is null.</exception>
+		/// <exception cref="InvalidOperationException">The action already has a dialog.</exception>
 		protected void OpenDialog( ActionDialogBase dialog )
 		{
 			if( dialog == null ) {

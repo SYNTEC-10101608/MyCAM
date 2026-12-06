@@ -8,9 +8,20 @@ using OCCViewer;
 
 namespace MyCAM.Editor
 {
+	/// <summary>
+	/// The shared path selection of the CAM and simulation editors, started and stopped only by the editor. A
+	/// running action limits it with <see cref="ApplyConstraint"/> and never changes the selected paths itself.
+	/// </summary>
 	internal class SelectPathComponent : SelectObjectComponent
 	{
+		/// <summary>
+		/// Delete was pressed; the editor handles it as the remove entry.
+		/// </summary>
 		public Action RemovePath;
+
+		/// <summary>
+		/// The user tried to select a path the applied constraint rejects; the path stays unselected.
+		/// </summary>
 		public Action WithPathCantSelect;
 
 		// single select mode: only allow one path to be selected at a time

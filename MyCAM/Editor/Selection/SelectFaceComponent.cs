@@ -12,6 +12,12 @@ using OCCViewer;
 
 namespace MyCAM.Editor
 {
+	/// <summary>
+	/// Picking of faces on the visible parts, created, started and ended by the host action. While it runs only the
+	/// faces are shown, a click selects a face (Ctrl adds or removes it) and a double click also takes its D1
+	/// continuous neighbours; ending clears the face selection and shows the parts and paths again. Esc does not
+	/// end it, the host decides.
+	/// </summary>
 	internal class SelectFaceComponent : SelectionComponentBase
 	{
 		class FaceHandle
@@ -183,6 +189,9 @@ namespace MyCAM.Editor
 			return GeometryTool.FindD1ContinuousFaces( faceBFSQueue, m_EdgeFaceMap, m_D1ToleranceRadians );
 		}
 
+		/// <summary>
+		/// The selected faces sewn into shells and free faces; empty when no face is selected.
+		/// </summary>
 		public List<TopoDS_Shape> GetResult()
 		{
 			// delegate to GetResultFromFaces with the current viewer selection
@@ -223,7 +232,10 @@ namespace MyCAM.Editor
 			}
 		}
 
-		// Deactivate all face AIS so the user can no longer click/select, but keep the highlight visible.
+		/// <summary>
+		/// Stop the picking but keep the selected faces highlighted, e.g. once the host took the result; the component
+		/// keeps running until it is ended.
+		/// </summary>
 		public void Freeze()
 		{
 			m_isFrozen = true;
@@ -233,7 +245,9 @@ namespace MyCAM.Editor
 			m_Viewer.UpdateView();
 		}
 
-		// Reactivate face AIS so the user can click/select again.
+		/// <summary>
+		/// Allow picking again after <see cref="Freeze"/>, with the selection kept.
+		/// </summary>
 		public void Unfreeze()
 		{
 			m_isFrozen = false;
@@ -270,10 +284,14 @@ namespace MyCAM.Editor
 		TopTools_IndexedDataMapOfShapeListOfShape m_EdgeFaceMap;
 		bool m_isFrozen = false;
 
-		// Fired whenever the face selection changes (click or double-click).
+		/// <summary>
+		/// The face selection changed by a click or a double click; not raised while frozen.
+		/// </summary>
 		public event System.Action SelectionChanged;
 
-		// True when at least one face is currently selected.
+		/// <summary>
+		/// Whether at least one face is selected.
+		/// </summary>
 		public bool HasSelection => GetSelectedFace().Count > 0;
 
 		// D1 tolerance in radians

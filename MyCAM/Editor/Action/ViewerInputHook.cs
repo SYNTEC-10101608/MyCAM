@@ -10,6 +10,10 @@ namespace MyCAM.Editor
 	/// </summary>
 	internal sealed class ViewerInputHook
 	{
+		/// <summary>
+		/// Created detached; the owner of the receiver attaches it when it starts and detaches it when it ends.
+		/// </summary>
+		/// <exception cref="ArgumentNullException">Any argument is null.</exception>
 		public ViewerInputHook( Viewer viewer, TreeView treeView, IViewerInputReceiver receiver )
 		{
 			if( viewer == null || treeView == null || receiver == null ) {
@@ -45,7 +49,8 @@ namespace MyCAM.Editor
 		}
 
 		/// <summary>
-		/// Stop forwarding input; detaching twice has no effect.
+		/// Stop forwarding input; detaching twice has no effect. Detach before the receiver is dropped, otherwise the
+		/// canvas and the tree keep it alive and keep calling it.
 		/// </summary>
 		public void Detach()
 		{

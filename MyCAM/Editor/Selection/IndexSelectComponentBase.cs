@@ -15,10 +15,24 @@ using OCCViewer;
 
 namespace MyCAM.Editor
 {
+	/// <summary>
+	/// Picking of the points of one path, created, started and ended by the host action editing that path. The
+	/// points are shown as a hidden wire whose vertices can be picked; the subclass decides which points (CAD or CAM).
+	/// </summary>
 	internal abstract class IndexSelectComponentBase : SelectionComponentBase
 	{
+		/// <summary>
+		/// A point was clicked while running: its index and the vertex clicked. The index is the 0-based position in
+		/// the subclass's point list; for a contour the contour cache maps it to the index of the original path point,
+		/// and the points the cache generated cannot be picked.
+		/// </summary>
 		public Action<int, TopoDS_Shape> IndexChanged;
 
+		/// <summary>
+		/// Builds the points of the path from its data at construction; <see cref="UpdateSelectionPoints"/> builds
+		/// them again after the path data changed.
+		/// </summary>
+		/// <exception cref="ArgumentNullException">Any argument is null, or the path ID is empty.</exception>
 		public IndexSelectComponentBase( DataManager dataManager, Viewer viewer, TreeView treeView,
 			ViewManager viewManager, string pathID )
 			: base( dataManager, viewer, treeView, viewManager )

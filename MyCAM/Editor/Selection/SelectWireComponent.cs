@@ -13,6 +13,12 @@ using OCCViewer;
 
 namespace MyCAM.Editor
 {
+	/// <summary>
+	/// Picking of the free boundary edges of the face groups the host passes, created and started by the host
+	/// action. While it runs only the face groups and their boundary edges are shown, a click selects an edge (Ctrl
+	/// adds or removes it) and a double click its whole boundary wire. <see cref="SelectDone"/> ends it itself;
+	/// otherwise the host ends it. Esc does not end it.
+	/// </summary>
 	internal class SelectWireComponent : SelectionComponentBase
 	{
 		class EdgeHandle
@@ -209,6 +215,11 @@ namespace MyCAM.Editor
 			m_Viewer.UpdateView();
 		}
 
+		/// <summary>
+		/// Add the selected edges to the path list as new paths, one per run of connected edges, and end the component.
+		/// </summary>
+		/// <returns>Null when the paths were added; otherwise the message to show, with the component still running
+		/// because no edge is selected.</returns>
 		public string SelectDone(
 			double maxDeflection = GeometryTool.DEFAULT_DISCRETE_MAX_DEFLECTION,
 			double maxEdgeLength = GeometryTool.DEFAULT_DISCRETE_MAX_LENGTH,
@@ -335,10 +346,14 @@ namespace MyCAM.Editor
 		List<AIS_Shape> m_FaceGroupAISList;
 		Dictionary<EdgeHandle, List<EdgeHandle>> m_EdgeHandleToWireMap;
 
-		// Fired whenever the edge selection changes (click or double-click).
+		/// <summary>
+		/// The edge selection changed by a click or a double click.
+		/// </summary>
 		public event System.Action SelectionChanged;
 
-		// True when at least one edge is currently selected.
+		/// <summary>
+		/// Whether at least one edge is selected.
+		/// </summary>
 		public bool HasSelection => GetSelectedEdge().Size() > 0;
 
 		const string NO_PATH_SELECTED = "[操作提醒]未選取任何路徑";

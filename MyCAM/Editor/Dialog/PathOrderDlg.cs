@@ -9,17 +9,30 @@ namespace MyCAM.Editor.Dialog
 	/// </summary>
 	internal partial class PathOrderDlg : ActionDialogBase
 	{
+		/// <summary>
+		/// "Move up" was clicked: move the path selected at that moment up one place. The move and insert events
+		/// carry no path, and none is raised while the dialog is being filled.
+		/// </summary>
 		public event Action MoveUpRequested;
+
+		/// <summary>
+		/// "Move down" was clicked: move the selected path down one place.
+		/// </summary>
 		public event Action MoveDownRequested;
+
+		/// <summary>
+		/// "Move to top" was clicked: move the selected path to the first place.
+		/// </summary>
 		public event Action MoveToTopRequested;
 
 		/// <summary>
-		/// Enter was pressed outside the inputs: insert the selected path after the flag path.
+		/// Enter was pressed in the dialog outside the drop-down lists and numeric inputs, which keep their own Enter:
+		/// insert the selected path after the flag path.
 		/// </summary>
 		public event Action InsertRequested;
 
 		/// <summary>
-		/// Sort all paths by these settings.
+		/// "Apply" was clicked: sort all paths by these settings, read from the dialog at the click.
 		/// </summary>
 		public event Action<SortParams> ApplyRequested;
 

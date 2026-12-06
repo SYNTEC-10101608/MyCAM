@@ -11,6 +11,11 @@ namespace MyCAM.Editor
 	/// </summary>
 	internal abstract class SelectionComponentBase : IViewerInputReceiver
 	{
+		/// <summary>
+		/// Created stopped: it receives no input until <see cref="Start"/>. The owner calls <see cref="End"/> before
+		/// dropping it, so its input hook is detached.
+		/// </summary>
+		/// <exception cref="ArgumentNullException">Any argument is null.</exception>
 		protected SelectionComponentBase( DataManager dataManager, Viewer viewer, TreeView treeView,
 			ViewManager viewManager )
 		{
@@ -56,10 +61,17 @@ namespace MyCAM.Editor
 			OnEnd();
 		}
 
+		/// <summary>
+		/// Set up the canvas picking and subscribe to the events the hook does not forward; runs once per
+		/// <see cref="Start"/>, after the input is attached.
+		/// </summary>
 		protected virtual void OnStart()
 		{
 		}
 
+		/// <summary>
+		/// Undo what <see cref="OnStart"/> set up; runs once per <see cref="End"/>, after the input is detached.
+		/// </summary>
 		protected virtual void OnEnd()
 		{
 		}

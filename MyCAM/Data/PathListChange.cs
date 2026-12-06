@@ -7,6 +7,16 @@ namespace MyCAM.Data
 	/// </summary>
 	internal class PathListChange
 	{
+		/// <summary>
+		/// Built by the data manager from the net change of one operation; a path appears in at most one of the
+		/// collections, and both ends of a replacement appear only in the replacement map.
+		/// </summary>
+		/// <param name="addedIDList">Paths added that replace no path, in list order.</param>
+		/// <param name="removedIDList">Paths removed that no path replaces.</param>
+		/// <param name="replacementMap">Removed path to the paths replacing it, the one to follow first coming first.
+		/// </param>
+		/// <param name="isReordered">The kept paths changed their order.</param>
+		/// <param name="isReset">The whole list was replaced; the other arguments are then empty.</param>
 		public PathListChange( IReadOnlyList<string> addedIDList, IReadOnlyList<string> removedIDList,
 			IReadOnlyDictionary<string, IReadOnlyList<string>> replacementMap, bool isReordered, bool isReset )
 		{
@@ -58,7 +68,7 @@ namespace MyCAM.Data
 		}
 
 		/// <summary>
-		/// Whether any path was added, removed or replaced.
+		/// Whether any path was added, removed or replaced; false for a pure reorder and for a reset.
 		/// </summary>
 		public bool HasMembershipChange
 		{

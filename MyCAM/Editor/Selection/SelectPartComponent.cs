@@ -4,6 +4,9 @@ using OCCViewer;
 
 namespace MyCAM.Editor
 {
+	/// <summary>
+	/// The shared part selection of the CAD editor, started and stopped only by the editor.
+	/// </summary>
 	internal class SelectPartComponent : SelectObjectComponent
 	{
 		public SelectPartComponent( DataManager dataManager, Viewer viewer, TreeView treeView, ViewManager viewManager )

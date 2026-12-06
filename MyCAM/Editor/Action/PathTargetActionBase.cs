@@ -12,6 +12,9 @@ namespace MyCAM.Editor
 	/// </summary>
 	internal abstract class PathTargetActionBase : EditActionBase
 	{
+		/// <exception cref="ArgumentNullException">The context is null.</exception>
+		/// <exception cref="ArgumentException">The context has no shared path selection yet, or a part selection.
+		/// </exception>
 		protected PathTargetActionBase( EditorContext context )
 			: base( context )
 		{
@@ -26,6 +29,11 @@ namespace MyCAM.Editor
 		/// </summary>
 		public event Action<IReadOnlyList<string>> PathDataChanged;
 
+		/// <summary>
+		/// Apply the entry rule to the shared selection, create the dialog and take the selected paths as targets.
+		/// </summary>
+		/// <exception cref="InvalidOperationException">The action type has no rule in <see cref="CAMActionRule"/>.
+		/// </exception>
 		public override void Start()
 		{
 			base.Start();

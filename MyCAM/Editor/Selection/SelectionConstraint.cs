@@ -24,16 +24,26 @@ namespace MyCAM.Editor
 			UnpickableIDSet = new HashSet<string>( unpickableIDList ?? new string[ 0 ] );
 		}
 
+		/// <summary>
+		/// Only one path can be selected on the tree and the canvas; paths already selected stay selected.
+		/// </summary>
 		public bool IsSingleSelect
 		{
 			get;
 		}
 
+		/// <summary>
+		/// Paths deactivated on the canvas; they can still be selected on the tree.
+		/// </summary>
 		public IReadOnlyCollection<string> UnpickableIDSet
 		{
 			get;
 		}
 
+		/// <summary>
+		/// Whether the path may join the selection on the tree and the canvas; a rejected path is deactivated on the
+		/// canvas and its selection on the tree is refused.
+		/// </summary>
 		public bool IsSelectable( string szPathID )
 		{
 			return m_IsSelectable == null || m_IsSelectable( szPathID );
