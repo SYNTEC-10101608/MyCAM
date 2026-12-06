@@ -230,17 +230,17 @@
 
 ### 1.4 執行結果
 
-日期皆為 2026-12-06。`EditorActionCheck` 指 `Tools\EditorActionCheck\bin\Debug\EditorActionCheck.exe`（133 個案例，0 失敗）。
+日期皆為 2026-12-06。`EditorActionCheck` 指 `Tools\EditorActionCheck\bin\Debug\EditorActionCheck.exe`（140 個案例，0 失敗）。
 
 | TEST | 結果 | 備註 |
 | --- | --- | --- |
 | TEST-1 | 通過 | `EditorActionCheck` `ArchitectureCases` 5 個案例 |
-| TEST-2 | 通過 | `EditorActionCheck` `ActionFlowCases` 21 個案例，另含 `FeaturePickCases` 的結束方式；one shot 只自動測「方向」，dialog 前景未自動檢查（TEST-21） |
+| TEST-2 | 通過 | `EditorActionCheck` `ActionFlowCases` 26 個案例（one shot 含方向、刪除路徑、Delete 鍵、工藝圖層、加工/不加工），另含 `FeaturePickCases` 的結束方式；dialog 前景未自動檢查（TEST-21） |
 | TEST-3 | 通過 | `EditorActionCheck` `PathTargetCases`、`FeaturePickCases`、`DirectActionCases`、`PointEditCases` 的資料生效案例；模型縫補「完成」、夾具設計生成列 TEST-21 |
 | TEST-4 | 通過 | `EditorActionCheck` 多選寫入 3 個案例與起點、G 碼的操作型案例 |
 | TEST-5 | 通過 | `EditorActionCheck` `EntryEnableCases` 6 個案例 |
-| TEST-6 | 通過 | `EditorActionCheck` `PathListCases` 7 個案例與 `PointEditCases`；清單異動後的 IK 優化次數未自動檢查 |
-| TEST-7 | 通過 | `EditorActionCheck` `SelectionStateCases` 4 個案例與 `FeaturePickCases`；Delete、Ctrl+A、Ctrl+R 只在閒置時自動測 |
+| TEST-6 | 通過 | `EditorActionCheck` `PathListCases` 8 個案例與 `PointEditCases`；IK 優化次數以共用路徑的 `CAMFactorChanged` 計數，整份替換直接送事件給 `CAMEditor` 檢查 |
+| TEST-7 | 通過 | `EditorActionCheck` `SelectionStateCases` 6 個案例、`ActionFlowCases` 的 Delete 鍵案例與 `FeaturePickCases` |
 | TEST-8 | 通過 | `EditorActionCheck` 各 dialog 的回填案例與巢狀範圍案例 |
 | TEST-9 | 通過 | `EditorActionCheck` `DirectActionCases` 路徑排序 5 個案例；路徑少於 2 條列 TEST-21 |
 | TEST-10 | 通過 | `EditorActionCheck` `HandshakeCases` 3 個案例 |

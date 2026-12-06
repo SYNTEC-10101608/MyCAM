@@ -8,8 +8,8 @@ using OCC.gp;
 namespace EditorActionCheck
 {
 	// TEST-7: the editor owns the shared selection. While idle the tree is enabled, the selection runs and its keys
-	// work; an action keeps or stops it by UsesPathSelection, and ending restores the tree, the selection and the
-	// selected paths.
+	// work; an action keeps or stops it by UsesPathSelection, its keys work while an action using it runs, and ending
+	// restores the tree, the selection and the selected paths. Delete in an action is a one shot, in ActionFlowCases.
 	internal static class SelectionStateCases
 	{
 		public static void Add( CaseList caseList, TestSession session )
@@ -17,6 +17,14 @@ namespace EditorActionCheck
 			caseList.Add( "idle: tree enabled and the shared selection runs", () => CheckIdle( session ) );
 			caseList.Add( "idle: Ctrl+A and Ctrl+R on the canvas", () => CheckIdleKeys( session ) );
 			caseList.Add( "idle: Delete removes the selected path", () => CheckIdleDelete( session ) );
+
+			// a path target action that takes several paths, and an action with no target
+			EditActionType[] actionTypeArray = { EditActionType.SetLead, EditActionType.SetEntryAndExitParam };
+			foreach( ActionEntry entry in ActionEntry.CreateCAMEntries()
+				.Where( candidate => actionTypeArray.Contains( candidate.ActionType ) ) ) {
+				caseList.Add( "an action using the shared selection: Ctrl+A and Ctrl+R on the canvas: " + entry.Name,
+					() => CheckKeysInAction( session, entry ) );
+			}
 			caseList.Add( "after each action the tree and the shared selection are back",
 				() => CheckAfterActions( session ) );
 		}
@@ -57,6 +65,30 @@ namespace EditorActionCheck
 			driver.PressCanvasKey( Keys.Delete );
 			CaseList.Check( driver.DataManager.PathIDList.Contains( szID ) == false, "Delete did not remove the path" );
 			CaseList.Check( driver.GetSelectedPathIDList().Count == 0, "the removed path is still selected" );
+		}
+
+		// the keys reach the shared selection while the action runs, and the action goes on
+		private static void CheckKeysInAction( TestSession session, ActionEntry entry )
+		{
+			MainWindowDriver driver = session.Driver;
+			driver.ResetCAM();
+			entry.SelectOnly( session );
+			entry.Invoke( session );
+			IEditorAction action = driver.CurrentCAMAction;
+			CaseList.Check( action != null && action.UsesPathSelection, "the entry did not start an action using it" );
+			try {
+				driver.PressCanvasKey( Keys.Control | Keys.A );
+				List<string> selectedIDList = driver.GetSelectedPathIDList();
+				List<string> missingIDList = session.PathSet.ClosedIDList.Except( selectedIDList ).ToList();
+				CaseList.Check( missingIDList.Count == 0,
+					"Ctrl+A did not select the closed paths " + string.Join( ",", missingIDList ) );
+				driver.PressCanvasKey( Keys.Control | Keys.R );
+				CaseList.Check( driver.GetSelectedPathIDList().Count == 0, "Ctrl+R did not reverse the selection" );
+				CaseList.Check( driver.CurrentCAMAction == action, "the keys ended the action" );
+			}
+			finally {
+				driver.ResetCAM();
+			}
 		}
 
 		private static void CheckAfterActions( TestSession session )

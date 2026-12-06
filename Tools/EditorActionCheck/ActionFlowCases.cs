@@ -1,4 +1,5 @@
-﻿using System.Collections.Generic;
+﻿using System;
+using System.Collections.Generic;
 using System.Linq;
 using System.Windows.Forms;
 using MyCAM.Data;
@@ -7,7 +8,9 @@ using MyCAM.Editor;
 namespace EditorActionCheck
 {
 	// TEST-2: how actions end and are interrupted. Pressing the running action's entry again keeps it; another entry
-	// or a one shot entry ends it first; End runs once; an entry pressed while an action ends leaves one action.
+	// or a one shot entry (reverse, remove path, Delete key, tech layer, process or not) ends it first; End runs
+	// once; an entry pressed while an action ends leaves one action. The Delete key case also covers TEST-7: the key
+	// works while an action that uses the shared selection runs.
 	internal static class ActionFlowCases
 	{
 		public static void Add( CaseList caseList, TestSession session )
@@ -16,7 +19,15 @@ namespace EditorActionCheck
 				caseList.Add( "entry, same entry again and another entry: " + entry.Name,
 					() => CheckEntryFlow( session, entry ) );
 			}
-			caseList.Add( "a one shot entry ends the running action first", () => CheckOneShot( session ) );
+			caseList.Add( "a one shot entry ends the running action first: reverse", () => CheckReverse( session ) );
+			caseList.Add( "a one shot entry ends the running action first: remove path",
+				() => CheckRemove( session, driver => driver.CAMEditor.RemovePath() ) );
+			caseList.Add( "a one shot entry ends the running action first: Delete key",
+				() => CheckRemove( session, driver => driver.PressCanvasKey( Keys.Delete ) ) );
+			caseList.Add( "a one shot entry ends the running action first: tech layer",
+				() => CheckTechLayer( session ) );
+			caseList.Add( "a one shot entry ends the running action first: process or not",
+				() => CheckProcessPath( session ) );
 			caseList.Add( "End twice ends the action once", () => CheckEndTwice( session ) );
 			caseList.Add( "an entry pressed while the action ends leaves one action",
 				() => CheckEntryWhileEnding( session ) );
@@ -60,28 +71,104 @@ namespace EditorActionCheck
 			CaseList.Check( isSelectionKept, "the selection changed across the action" );
 		}
 
-		private static void CheckOneShot( TestSession session )
+		private static void CheckReverse( TestSession session )
 		{
 			MainWindowDriver driver = session.Driver;
 			string szPathID = session.RequirePathSet().ClosedIDList[ 0 ];
+			DataGettingHelper.GetCraftDataByID( szPathID, out CraftData craftData );
+			bool isReversed = craftData.IsPathReverse;
+			try {
+				CheckOneShot( driver, szPathID, () => driver.CAMEditor.SetReverse(),
+					() => craftData.IsPathReverse != isReversed );
+			}
+			finally {
+				RunOnPath( driver, szPathID, () =>
+				{
+					if( craftData.IsPathReverse != isReversed ) {
+						driver.CAMEditor.SetReverse();
+					}
+				} );
+			}
+		}
+
+		// a disposable path is removed, so the shared test paths stay
+		private static void CheckRemove( TestSession session, Action<MainWindowDriver> remove )
+		{
+			MainWindowDriver driver = session.Driver;
+			session.RequirePathSet();
+			driver.ResetCAM();
+			string szPathID = TestPathFactory.AddDisposablePath( driver.DataManager );
+			MainWindowDriver.Wait( 100 );
+			try {
+				CheckOneShot( driver, szPathID, () => remove( driver ),
+					() => driver.DataManager.PathIDList.Contains( szPathID ) == false );
+				CaseList.Check( driver.GetSelectedPathIDList().Count == 0, "the removed path is still selected" );
+			}
+			finally {
+				driver.ResetCAM();
+				if( driver.DataManager.PathIDList.Contains( szPathID ) ) {
+					driver.DataManager.RemovePath( szPathID );
+					MainWindowDriver.Wait( 100 );
+				}
+			}
+		}
+
+		private static void CheckTechLayer( TestSession session )
+		{
+			MainWindowDriver driver = session.Driver;
+			string szPathID = session.RequirePathSet().ClosedIDList[ 0 ];
+			DataGettingHelper.GetCraftDataByID( szPathID, out CraftData craftData );
+			int nLayer = craftData.TechLayer;
+			int nOtherLayer = nLayer == 1 ? 2 : 1;
+			try {
+				CheckOneShot( driver, szPathID, () => driver.CAMEditor.SetPathLayer( nOtherLayer ),
+					() => craftData.TechLayer == nOtherLayer );
+			}
+			finally {
+				RunOnPath( driver, szPathID, () => driver.CAMEditor.SetPathLayer( nLayer ) );
+			}
+		}
+
+		private static void CheckProcessPath( TestSession session )
+		{
+			MainWindowDriver driver = session.Driver;
+			string szPathID = session.RequirePathSet().ClosedIDList[ 0 ];
+			DataGettingHelper.GetCraftDataByID( szPathID, out CraftData craftData );
+			bool isProcessed = craftData.ProcessPath;
+			try {
+				CheckOneShot( driver, szPathID, () => driver.CAMEditor.SetProcessPath( isProcessed == false ),
+					() => craftData.ProcessPath != isProcessed );
+			}
+			finally {
+				RunOnPath( driver, szPathID, () => driver.CAMEditor.SetProcessPath( isProcessed ) );
+			}
+		}
+
+		// the lead action runs on the path when the one shot is pressed; the one shot ends it once and then runs
+		private static void CheckOneShot( MainWindowDriver driver, string szPathID, Action runOneShot,
+			Func<bool> hasRun )
+		{
 			driver.ResetCAM();
 			driver.SelectPaths( szPathID );
 			driver.CAMEditor.SetLeadLine();
 			IEditorAction action = driver.CurrentCAMAction;
 			CaseList.Check( action != null, "the lead action did not start" );
 			EndCounter endCounter = CountEnds( action );
-			DataGettingHelper.GetCraftDataByID( szPathID, out CraftData craftData );
-			bool isReversed = craftData.IsPathReverse;
-
-			driver.CAMEditor.SetReverse();
+			runOneShot();
 			MainWindowDriver.Wait( 100 );
 			CaseList.Check( endCounter.Count == 1 && driver.CurrentCAMAction == null,
-				"the one shot left the action running" );
-			CaseList.Check( craftData.IsPathReverse != isReversed, "the one shot did not run" );
+				"the one shot left the action running or ended it " + endCounter.Count + " times" );
+			CaseList.Check( hasRun(), "the one shot did not run" );
+		}
 
-			// undo the test change
+		// undo a test change through its entry, with only the path selected
+		private static void RunOnPath( MainWindowDriver driver, string szPathID, Action undo )
+		{
+			driver.ResetCAM();
 			driver.SelectPaths( szPathID );
-			driver.CAMEditor.SetReverse();
+			undo();
+			MainWindowDriver.Wait( 100 );
+			driver.ResetCAM();
 		}
 
 		private static void CheckEndTwice( TestSession session )

@@ -10,7 +10,8 @@ using OCC.gp;
 namespace EditorActionCheck
 {
 	// TEST-6, path list part: DataManager reports each operation once with its net change, and the CAM editor follows
-	// it: the tree and the canvas match the data, removed paths leave the selection, replaced ones pass it on.
+	// it: the tree and the canvas match the data, removed paths leave the selection, replaced ones pass it on, and IK
+	// is optimized once when paths come or go, not on a reorder or a reset.
 	internal static class PathListCases
 	{
 		public static void Add( CaseList caseList, TestSession session )
@@ -24,6 +25,8 @@ namespace EditorActionCheck
 			caseList.Add( "path list change: split passes the selection to the start segment",
 				() => CheckSplit( session ) );
 			caseList.Add( "path list change: changes on the CAD page are caught up", () => CheckCADPage( session ) );
+			caseList.Add( "path list change: IK optimized once on add, remove and replace, not on reorder or reset",
+				() => CheckIKOptimization( session ) );
 		}
 
 		// the merge rules on a data manager no editor listens to
@@ -354,6 +357,57 @@ namespace EditorActionCheck
 			driver.SelectPaths( szAddedID );
 			driver.CAMEditor.RemovePath();
 			driver.ResetCAM();
+		}
+
+		// the IK optimization tells every path its craft data changed, once per run; a shared path counts the runs
+		private static void CheckIKOptimization( TestSession session )
+		{
+			MainWindowDriver driver = session.Driver;
+			DataManager dataManager = driver.DataManager;
+			driver.ResetCAM();
+			DataGettingHelper.GetCraftDataByID( session.RequirePathSet().ClosedIDList[ 0 ], out CraftData craftData );
+			int nRunCount = 0;
+			Action countRun = () => nRunCount++;
+			craftData.CAMFactorChanged += countRun;
+			List<string> leftIDList = new List<string>();
+			try {
+				void CheckRuns( string szOperation, int nExpected, Action operation )
+				{
+					nRunCount = 0;
+					operation();
+					MainWindowDriver.Wait( 100 );
+					CaseList.Check( nRunCount == nExpected, string.Format( "{0} optimized IK {1} times instead of {2}",
+						szOperation, nRunCount, nExpected ) );
+				}
+
+				string szPathID = null;
+				CheckRuns( "add", 1, () => szPathID = TestPathFactory.AddDisposablePath( dataManager ) );
+				leftIDList.Add( szPathID );
+				int nIndex = dataManager.PathIDList.ToList().IndexOf( szPathID );
+				CheckRuns( "move", 0, () => dataManager.MovePath( szPathID, 0 ) );
+				CheckRuns( "move back", 0, () => dataManager.MovePath( szPathID, nIndex ) );
+				List<string> sortedIDList = new[] { szPathID }
+					.Concat( dataManager.PathIDList.Where( pathID => pathID != szPathID ) ).ToList();
+				CheckRuns( "sort", 0, () => dataManager.SetSortedPathIDList( sortedIDList ) );
+				List<string> segmentIDList = null;
+				CheckRuns( "replace", 1,
+					() => segmentIDList = dataManager.ReplacePath( szPathID, CopyGeometry( dataManager ), 0 ) );
+				leftIDList = segmentIDList;
+				CheckRuns( "remove", 1, () => dataManager.RemovePath( segmentIDList[ 0 ] ) );
+				leftIDList = new List<string>();
+
+				// a reset would drop the shared test paths, so the editor gets the reset change directly
+				CheckRuns( "reset", 0, () => Reflect.Invoke( driver.CAMEditor, "OnPathListChanged",
+					new PathListChange( new List<string>(), new List<string>(),
+						new Dictionary<string, IReadOnlyList<string>>(), false, true ) ) );
+			}
+			finally {
+				craftData.CAMFactorChanged -= countRun;
+				foreach( string szLeftID in leftIDList ) {
+					dataManager.RemovePath( szLeftID );
+				}
+				driver.ResetCAM();
+			}
 		}
 
 		private static List<PathListChange> Listen( MainWindowDriver driver )
