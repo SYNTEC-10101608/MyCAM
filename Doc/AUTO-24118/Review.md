@@ -25,7 +25,7 @@
 | REV-3 | 4 | 建議 | `MyCAM/Editor/CAMActionRule.cs:93` | 註解以「Spec 1.5」引用議題文件，違反通用規範註解第 7 項（production code 不引用文件）；刪除引用，保留說明 | 已修正（待人確認） |
 | REV-4 | 2 | 建議 | `Doc/AUTO-24118/Spec.md` SPEC-6 | SPEC-6 寫子類實作 `OnPointSelected( int index )`，實作多帶點到的頂點供高亮（`README.md` 交接已列為可否決的細節）；規格改為與實作一致，範圍不變 | 已修正（待人確認） |
 | REV-5 | 6 | 建議 | `Doc/AUTO-24118/Plan.md` 第 1.4 節；`README.md` | 第 1.4 節開頭為 140 個案例，檢查表的 `EditorActionCheck` 列仍寫 133 個；`README.md` 狀態與交接停在階段 8。檢查表依本回合重跑的結果更新，狀態與交接改為階段 10 完成 | 已修正（待人確認） |
-| REV-6 | 5 | 建議 | `MyCAM/Editor/CAMActionRule.cs:35` | `CAMActionRule.IsOneShot` 沒有使用者 | 不修正：它讓規則表區分 one shot 與 Action 入口（`OneShot`、`Action` 兩個建構方法），刪除後兩者無從區分；屬議題內部類別，人可決定刪除 |
+| REV-6 | 5 | 建議 | `MyCAM/Editor/CAMActionRule.cs:35` | `CAMActionRule.IsOneShot` 沒有使用者 | 已修正（人決定刪除，2026-12-06）：規則表只設定、沒有程式讀取，`OneShot`、`Action` 兩個建構方法合併為 `Rule` |
 | REV-7 | 3 | 提問 | `MyCAM/Editor/Selection/SelectPathComponent.cs:208` | 交接要求自我 review 確認：Action 執行中新增的路徑在畫布上的可點性是否跟著選取限制。限制只在套用、啟動與內容改變時逐條設定可點性，新路徑以 `ViewManager.AddPath` 顯示時預設可點。逐一檢查：分割的分段、建立飛切的群組、解除飛切的成員都是該 Action 規則可選的類型；分割後選取移到分段，路徑點 Action 會重套限制，舊路徑的不可點設定隨路徑移除。回覆：目前沒有實際問題 | 不修正：沒有會在 Action 中加入不可選路徑的功能；日後新增時，在 Editor 的路徑清單事件處理中重套限制即可 |
 | REV-8 | 5 | 建議 | `MyCAM/Editor/IEditor.cs:118` | `StartEditAction( actionType, createAction )` 先 `EndCurrentAction()` 再建立新 Action，`m_IsNextAction` 只在另一個多載生效；從工廠進入時，兩個 `UsesPathSelection` 為假的 Action 之間會先恢復共用選取與 tree 再停止，與註解「not restored in between」不一致。只多一次啟停，沒有功能錯誤（`EditorActionCheck` 的 tree 與選取案例通過） | 不修正：改為工廠多載也跳過恢復時，建立失敗（工廠回傳 null）會讓選取停在停止狀態，要另加還原；核心流程的修改不值得在本議題擴大 |
 
