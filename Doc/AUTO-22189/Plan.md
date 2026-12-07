@@ -142,6 +142,13 @@ TEST-1～TEST-5 是現有的必跑檢查；TEST-6～TEST-14 是本議題加入 `
 
 | TEST | 結果 | 備註 |
 | --- | --- | --- |
+| TEST-1 | 通過 | `EditorActionCheck` Debug：208 cases, 0 failed；Release 未跑（`MyCAMin\Release` 缺 `FCLTool.dll`） |
+| TEST-2 | 通過 | UICheck 靜態 33 designer files 0 problems；`runtime` zh-TW、zh-CN 各 44 screens 0 problems，controls 56 cases 0 problems |
+| TEST-3 | 部分 | `Build.bat Debug` 成功；`Build.bat Release` 未跑（同 TEST-1） |
+| TEST-4 | 通過 | `PathOrderDlg`、`PathOrderAction` 四語系 ID 序列相同；程式使用的鍵都存在 |
+| TEST-5 | 通過 | GuidelineCheck PASS；`SetSelectedIDs` 例外、可拖曳排序清單各只寫一處 |
+| TEST-6～TEST-14 | 通過 | 含於 TEST-1：`SelectionRuleCases`、`PathOrderListCases`、`PathOrderActionCases`、`DirectActionCases`；每個新案例都做過違規驗證 |
+| TEST-15 | 未執行 | 人工；含各 STEP 留下的目視與實機項目（見 `README.md` 交接） |
 
 ## 2. 實作
 
