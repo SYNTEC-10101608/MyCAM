@@ -55,6 +55,7 @@
     <Compile Include="PointEditCases.cs" />
     <Compile Include="Program.cs" />
     <Compile Include="Reflect.cs" />
+    <Compile Include="SelectionRuleCases.cs" />
     <Compile Include="SelectionStateCases.cs" />
     <Compile Include="TestPathFactory.cs" />
     <Compile Include="TestSession.cs" />

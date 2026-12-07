@@ -36,11 +36,12 @@ msbuild .\Tools\EditorActionCheck\EditorActionCheck.csproj /t:Build /p:Configura
 
 ## 4. 案例檔案
 
-案例依 `CheckRunner.RunCases` 的順序執行，後面的案例沿用前面留下的狀態（主視窗、測試路徑）。TEST 編號為 AUTO-24118 `Plan.md` 的編號，各檔開頭的註解寫明檢查的規則。
+案例依 `CheckRunner.RunCases` 的順序執行，後面的案例沿用前面留下的狀態（主視窗、測試路徑）。TEST 編號未註明議題時為 AUTO-24118 `Plan.md` 的編號，各檔開頭的註解寫明檢查的規則。
 
 | 檔案 | 主題 | TEST |
 | --- | --- | --- |
 | `ArchitectureCases.cs` | 架構規則 | TEST-1 |
+| `SelectionRuleCases.cs` | 清單與路徑樹共用的選取規則 | AUTO-22189 TEST-6、TEST-7 |
 | `FeasibilityCases.cs` | 測試路徑與操作的前提 | — |
 | `ActionFlowCases.cs` | 結束方式與插斷 | TEST-2、TEST-7 |
 | `SelectionStateCases.cs` | tree 與共用選取 | TEST-7 |
