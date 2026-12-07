@@ -1,0 +1,560 @@
+﻿using System;
+using System.Collections.Generic;
+using System.Drawing;
+using System.Linq;
+using System.Windows.Forms;
+using CommonUI.Controls;
+using CommonUI.Theme;
+
+namespace EditorActionCheck
+{
+	// AUTO-22189 TEST-11 (list part): the path order list is a ThemedDataGridView with the selection rule and drag
+	// reordering on. Dropping on the upper / lower half of a row requests inserting the selected rows before / after
+	// it; dropping on a selected row or outside the list, Esc and a lost mouse capture raise no move and clear the
+	// drag; a press on a selected row without a drag selects only that row on release. The rows follow the shared
+	// selection rule with one event per operation and none while the owner fills the list; with both off the list
+	// handles the mouse and the keys as a plain DataGridView. The list control on its own needs no main window state.
+	internal static class PathOrderListCases
+	{
+		public static void Add( CaseList caseList )
+		{
+			caseList.Add( "path order list: off by default the list selects as a plain DataGridView",
+				CheckDefaultOff );
+			caseList.Add( "path order list: clicks and keys with Ctrl and Shift follow the selection rule",
+				CheckSelectionRule );
+			caseList.Add( "path order list: the selection of the default handling is undone", CheckDefaultUndone );
+			caseList.Add( "path order list: one selection event per operation, none inside BeginFill",
+				CheckSelectionEvent );
+			caseList.Add( "path order list drag: the upper / lower half of a row inserts before / after it",
+				CheckDropHalf );
+			caseList.Add( "path order list drag: a selected row, outside the list, Esc and a lost capture move nothing",
+				CheckDropRejected );
+			caseList.Add( "path order list drag: a press on a selected row without a drag selects only that row",
+				CheckPressWithoutDrag );
+			caseList.Add( "path order list drag: the wheel and the bottom edge scroll and the insert position follows",
+				CheckDragScroll );
+			caseList.Add( "path order list drag: the insert line is drawn in the accent color", CheckInsertLine );
+		}
+
+		// the same mouse and key input on a plain DataGridView and on the list with both options off
+		private static void CheckDefaultOff()
+		{
+			using( ListFixture fixture = new ListFixture( ROW_COUNT, false ) )
+			using( ListFixture plainFixture = new ListFixture( ROW_COUNT, false, new DataGridView() ) ) {
+				ThemedDataGridView list = fixture.List;
+				CaseList.Check( list.IsSelectionRuleEnabled == false && list.IsDragReorderEnabled == false,
+					"the selection rule or the drag reordering is on by default" );
+				foreach( ListFixture each in new ListFixture[] { fixture, plainFixture } ) {
+					each.MouseDown( 2 );
+					each.MouseMove( each.GetUpperPoint( 0 ) );
+					each.MouseUp( each.GetUpperPoint( 0 ) );
+					each.Press( Keys.Down );
+					each.Press( Keys.Control | Keys.R );
+				}
+				List<int> plainIndexList = plainFixture.GetShownSelection();
+				List<int> actualIndexList = fixture.GetShownSelection();
+				CaseList.Check( actualIndexList.SequenceEqual( plainIndexList ), "expected the selection ["
+					+ string.Join( ", ", plainIndexList ) + "] of a plain list, actual ["
+					+ string.Join( ", ", actualIndexList ) + "]" );
+				fixture.CheckEventCount( "input with both options off", 0, 0 );
+			}
+		}
+
+		private static void CheckSelectionRule()
+		{
+			using( ListFixture fixture = new ListFixture( ROW_COUNT, true ) ) {
+				fixture.MouseDown( 1 );
+				fixture.MouseUp( fixture.GetCenterPoint( 1 ) );
+				fixture.CheckSelection( "click 1", 1 );
+				fixture.Click( 4, true, false );
+				fixture.CheckSelection( "Ctrl+click 4", 1, 4 );
+				fixture.Click( 2, true, true );
+				fixture.CheckSelection( "Ctrl+Shift+click 2 adds the range from the anchor 4", 1, 2, 3, 4 );
+				fixture.Click( 5, false, true );
+				fixture.CheckSelection( "Shift+click 5 replaces by the range from the anchor 4", 4, 5 );
+				fixture.Press( Keys.Shift | Keys.Up );
+				fixture.Press( Keys.Shift | Keys.Up );
+				fixture.CheckSelection( "Shift+Up twice from 5", 3, 4 );
+				fixture.Press( Keys.Control | Keys.Up );
+				fixture.CheckSelection( "Ctrl+Up to 2", 2, 3, 4 );
+				fixture.Press( Keys.Down );
+				fixture.CheckSelection( "Down", 3 );
+				fixture.Press( Keys.Control | Keys.A );
+				fixture.CheckSelection( "Ctrl+A", 0, 1, 2, 3, 4, 5 );
+				fixture.Press( Keys.Control | Keys.R );
+				fixture.CheckSelection( "Ctrl+R on all" );
+
+				// a selection set by code moves the arrow keys to its last row, as in the tree
+				fixture.List.SetSelectedRowIndexes( new int[] { 1, 2 } );
+				fixture.Press( Keys.Down );
+				fixture.CheckSelection( "Down after selecting 1 and 2 by code", 3 );
+			}
+		}
+
+		// focus, navigation keys and adding rows select rows in a DataGridView by itself
+		private static void CheckDefaultUndone()
+		{
+			using( ListFixture fixture = new ListFixture( ROW_COUNT, true ) ) {
+				fixture.List.SetSelectedRowIndexes( new int[] { 1, 3 } );
+				fixture.ResetEventCount();
+				fixture.List.Focus();
+				foreach( Keys keyData in new Keys[] { Keys.Home, Keys.End, Keys.PageUp, Keys.Right, Keys.Space } ) {
+					fixture.Press( keyData );
+					fixture.CheckSelection( keyData.ToString(), 1, 3 );
+				}
+				fixture.List.Rows.Add( "added" );
+				fixture.CheckSelection( "a row added", 1, 3 );
+				fixture.List.ClearSelection();
+				fixture.CheckSelection( "ClearSelection of the base", 1, 3 );
+				fixture.CheckEventCount( "selection of the default handling", 0, 0 );
+			}
+		}
+
+		private static void CheckSelectionEvent()
+		{
+			using( ListFixture fixture = new ListFixture( ROW_COUNT, true ) ) {
+				fixture.Click( 1, false, false );
+				fixture.CheckEventCount( "click", 1, 0 );
+				fixture.Click( 1, false, false );
+				fixture.CheckEventCount( "click the only selected row", 0, 0 );
+				fixture.Click( 4, false, true );
+				fixture.CheckEventCount( "Shift+click", 1, 0 );
+				fixture.Press( Keys.Control | Keys.A );
+				fixture.CheckEventCount( "Ctrl+A", 1, 0 );
+				fixture.List.SetSelectedRowIndexes( new int[] { 0, 1, 2, 3, 4, 5 } );
+				fixture.CheckEventCount( "setting the same selection", 0, 0 );
+				fixture.List.SetSelectedRowIndexes( new int[] { 2 } );
+				fixture.CheckEventCount( "setting another selection", 1, 0 );
+
+				// the owner rebuilds the rows and sets the same selection: no event, and the anchor 1 stays
+				fixture.Click( 3, false, false );
+				fixture.Click( 1, true, false );
+				fixture.ResetEventCount();
+				using( fixture.List.BeginFill() ) {
+					using( fixture.List.BeginFill() ) {
+						fixture.FillRows( ROW_COUNT );
+					}
+					fixture.List.SetSelectedRowIndexes( new int[] { 3, 1 } );
+				}
+				fixture.CheckEventCount( "rebuilding and selecting the same rows inside BeginFill", 0, 0 );
+				fixture.CheckSelection( "after the fill", 1, 3 );
+				fixture.Click( 5, false, true );
+				fixture.CheckSelection( "Shift+click 5 after the fill keeps the anchor 1", 1, 2, 3, 4, 5 );
+				fixture.ResetEventCount();
+				using( fixture.List.BeginFill() ) {
+					fixture.List.SetSelectedRowIndexes( new int[] { 0 } );
+				}
+				fixture.CheckEventCount( "selecting other rows inside BeginFill", 0, 0 );
+				fixture.CheckSelection( "after selecting other rows inside BeginFill", 0 );
+
+				// a fill that sets no selection shows the one before it; disposing twice ends it once
+				fixture.Click( 2, false, false );
+				IDisposable fill = fixture.List.BeginFill();
+				fixture.FillRows( ROW_COUNT );
+				fill.Dispose();
+				fill.Dispose();
+				fixture.CheckSelection( "after a fill setting no selection", 2 );
+				fixture.ResetEventCount();
+				fixture.Click( 4, false, false );
+				fixture.CheckEventCount( "click after the fill was disposed twice", 1, 0 );
+			}
+		}
+
+		private static void CheckDropHalf()
+		{
+			using( ListFixture fixture = new ListFixture( ROW_COUNT, true ) ) {
+				fixture.Click( 2, false, false );
+				fixture.ResetEventCount();
+				fixture.Drag( 2, fixture.GetUpperPoint( 0 ) );
+				fixture.CheckDrag( "upper half of 0", 0, Cursors.Default );
+				fixture.Drop( fixture.GetUpperPoint( 0 ) );
+				fixture.CheckMove( "upper half of 0", new int[] { 2 }, 0 );
+				fixture.Drag( 2, fixture.GetLowerPoint( 4 ) );
+				fixture.CheckDrag( "lower half of 4", 5, Cursors.Default );
+				fixture.Drop( fixture.GetLowerPoint( 4 ) );
+				fixture.CheckMove( "lower half of 4", new int[] { 2 }, 5 );
+				fixture.Drag( 2, fixture.GetLowerPoint( ROW_COUNT - 1 ) );
+				fixture.Drop( fixture.GetLowerPoint( ROW_COUNT - 1 ) );
+				fixture.CheckMove( "lower half of the last row", new int[] { 2 }, ROW_COUNT );
+
+				// dragging a selected row of several moves them all, in ascending order
+				fixture.Click( 3, false, false );
+				fixture.Click( 1, true, false );
+				fixture.ResetEventCount();
+				fixture.Drag( 3, fixture.GetLowerPoint( 0 ) );
+				fixture.CheckDrag( "lower half of 0 with 3 and 1 selected", 1, Cursors.Default );
+				fixture.Drop( fixture.GetLowerPoint( 0 ) );
+				fixture.CheckMove( "lower half of 0 with 3 and 1 selected", new int[] { 1, 3 }, 1 );
+				fixture.CheckSelection( "after the drop", 1, 3 );
+				fixture.CheckCleared( "after the drop" );
+			}
+		}
+
+		private static void CheckDropRejected()
+		{
+			using( ListFixture fixture = new ListFixture( ROW_COUNT, true ) ) {
+				fixture.Click( 1, false, false );
+				fixture.Click( 3, true, false );
+				fixture.ResetEventCount();
+
+				// on a selected row
+				fixture.Drag( 3, fixture.GetLowerPoint( 1 ) );
+				fixture.CheckDrag( "on the selected 1", SelectionRule.NO_INDEX, Cursors.No );
+				fixture.Drop( fixture.GetLowerPoint( 1 ) );
+				fixture.CheckMove( "on the selected 1", null, 0 );
+				fixture.CheckCleared( "after a drop on a selected row" );
+
+				// outside the list, after the insert line was shown
+				Point outsidePoint = new Point( fixture.List.Width + 20, fixture.GetUpperPoint( 4 ).Y );
+				fixture.Drag( 3, fixture.GetUpperPoint( 4 ) );
+				fixture.MouseMove( outsidePoint );
+				fixture.CheckDrag( "outside the list", SelectionRule.NO_INDEX, Cursors.No );
+				fixture.Drop( outsidePoint );
+				fixture.CheckMove( "outside the list", null, 0 );
+				fixture.CheckCleared( "after a drop outside the list" );
+
+				// Esc before the release
+				fixture.Drag( 3, fixture.GetUpperPoint( 4 ) );
+				bool isHandled = Reflect.Invoke<bool>( fixture.List, "ProcessDialogKey", Keys.Escape );
+				CaseList.Check( isHandled, "Esc during the drag was left to the dialog" );
+				fixture.CheckCleared( "after Esc" );
+				fixture.MouseMove( fixture.GetUpperPoint( 5 ) );
+				fixture.Drop( fixture.GetUpperPoint( 5 ) );
+				fixture.CheckMove( "release after Esc", null, 0 );
+				fixture.CheckSelection( "after Esc", 1, 3 );
+				isHandled = Reflect.Invoke<bool>( fixture.List, "ProcessDialogKey", Keys.Escape );
+				CaseList.Check( isHandled == false, "Esc without a drag was not left to the dialog" );
+
+				// another window takes the mouse
+				fixture.Drag( 3, fixture.GetUpperPoint( 4 ) );
+				fixture.List.Capture = false;
+				Reflect.Invoke( fixture.List, "OnMouseCaptureChanged", EventArgs.Empty );
+				fixture.CheckCleared( "after the capture was lost" );
+				fixture.Drop( fixture.GetUpperPoint( 4 ) );
+				fixture.CheckMove( "release after the capture was lost", null, 0 );
+
+				// the drag can start again
+				fixture.Drag( 3, fixture.GetUpperPoint( 5 ) );
+				fixture.Drop( fixture.GetUpperPoint( 5 ) );
+				fixture.CheckMove( "drag again", new int[] { 1, 3 }, 5 );
+			}
+		}
+
+		private static void CheckPressWithoutDrag()
+		{
+			using( ListFixture fixture = new ListFixture( ROW_COUNT, true ) ) {
+				fixture.Click( 1, false, false );
+				fixture.Click( 3, true, false );
+				fixture.ResetEventCount();
+				fixture.MouseDown( 3 );
+				fixture.CheckSelection( "pressing the selected 3", 1, 3 );
+
+				// within the drag size the press stays a click
+				Point centerPoint = fixture.GetCenterPoint( 3 );
+				fixture.MouseMove( new Point( centerPoint.X + 1, centerPoint.Y + 1 ) );
+				fixture.MouseUp( centerPoint );
+				fixture.CheckSelection( "releasing the selected 3", 3 );
+				fixture.CheckEventCount( "press and release on the selected 3", 1, 0 );
+
+				// a press on an unselected row selects it at once
+				fixture.MouseDown( 0 );
+				fixture.CheckSelection( "pressing the unselected 0", 0 );
+				fixture.MouseUp( fixture.GetCenterPoint( 0 ) );
+				fixture.CheckEventCount( "press and release on the unselected 0", 1, 0 );
+			}
+
+			// without the drag reordering a press on a selected row selects only that row at once
+			using( ListFixture fixture = new ListFixture( ROW_COUNT, true ) ) {
+				fixture.List.IsDragReorderEnabled = false;
+				fixture.Click( 1, false, false );
+				fixture.Click( 3, true, false );
+				fixture.MouseDown( 3 );
+				fixture.CheckSelection( "pressing the selected 3 without the drag reordering", 3 );
+				fixture.MouseUp( fixture.GetCenterPoint( 3 ) );
+			}
+		}
+
+		private static void CheckDragScroll()
+		{
+			using( ListFixture fixture = new ListFixture( LONG_ROW_COUNT, true ) ) {
+				ThemedDataGridView list = fixture.List;
+				fixture.Click( 0, false, false );
+				Point middlePoint = fixture.GetUpperPoint( 3 );
+				fixture.Drag( 0, middlePoint );
+				fixture.CheckDrag( "upper half of 3", 3, Cursors.Default );
+				int nFirstIndex = list.FirstDisplayedScrollingRowIndex;
+				Reflect.Invoke( list, "OnMouseWheel", new MouseEventArgs( MouseButtons.Left, 0,
+					middlePoint.X, middlePoint.Y, -WHEEL_DELTA ) );
+				int nScrolledIndex = list.FirstDisplayedScrollingRowIndex;
+				CaseList.Check( nScrolledIndex > nFirstIndex, "the wheel did not scroll from the first row "
+					+ nFirstIndex );
+				int nExpectedIndex = list.HitTest( middlePoint.X, middlePoint.Y ).RowIndex;
+				fixture.CheckDrag( "after the wheel", nExpectedIndex, Cursors.Default );
+
+				// at the bottom edge the timer scrolls one row per tick
+				Point bottomPoint = new Point( middlePoint.X, list.ClientSize.Height - 1 );
+				fixture.MouseMove( bottomPoint );
+				Timer timer = Reflect.GetField<Timer>( list, "m_AutoScrollTimer" );
+				CaseList.Check( timer.Enabled, "the auto scroll did not start at the bottom edge" );
+				Reflect.Invoke( list, "AutoScrollTimer_Tick", timer, EventArgs.Empty );
+				CaseList.Check( list.FirstDisplayedScrollingRowIndex == nScrolledIndex + 1, "expected the first row "
+					+ ( nScrolledIndex + 1 ) + " after a tick, actual " + list.FirstDisplayedScrollingRowIndex );
+				fixture.MouseMove( middlePoint );
+				CaseList.Check( timer.Enabled == false, "the auto scroll did not stop away from the edges" );
+				nExpectedIndex = list.HitTest( middlePoint.X, middlePoint.Y ).RowIndex;
+				fixture.Drop( middlePoint );
+				fixture.CheckMove( "after scrolling", new int[] { 0 }, nExpectedIndex );
+				CaseList.Check( timer.Enabled == false, "the auto scroll runs after the drop" );
+			}
+		}
+
+		private static void CheckInsertLine()
+		{
+			using( ListFixture fixture = new ListFixture( ROW_COUNT, true ) ) {
+				ThemedDataGridView list = fixture.List;
+				fixture.Click( 0, false, false );
+				fixture.Drag( 0, fixture.GetUpperPoint( 3 ) );
+				int nLineY = list.GetRowDisplayRectangle( 3, false ).Top;
+				int nX = list.ClientSize.Width / 2;
+				Color lineColor = GetPixel( list, nX, nLineY );
+				CaseList.Check( lineColor.ToArgb() == ThemeColors.ACCENT.ToArgb(),
+					"expected the insert line in the accent color, actual " + lineColor );
+				fixture.Drop( fixture.GetUpperPoint( 3 ) );
+				lineColor = GetPixel( list, nX, nLineY );
+				CaseList.Check( lineColor.ToArgb() != ThemeColors.ACCENT.ToArgb(),
+					"the insert line stays after the drop" );
+			}
+		}
+
+		private static MouseEventArgs CreateMouseEventArgs( int nClickCount, Point point )
+		{
+			return new MouseEventArgs( MouseButtons.Left, nClickCount, point.X, point.Y, 0 );
+		}
+
+		private static Color GetPixel( Control control, int nX, int nY )
+		{
+			using( Bitmap bitmap = new Bitmap( control.Width, control.Height ) ) {
+				control.DrawToBitmap( bitmap, new Rectangle( 0, 0, control.Width, control.Height ) );
+				return bitmap.GetPixel( nX, nY );
+			}
+		}
+
+		// a list on a host window that is shown without activation, so the layout gives the rows their bounds
+		private sealed class ListFixture : IDisposable
+		{
+			public ListFixture( int nRowCount, bool isRuleEnabled, DataGridView list = null )
+			{
+				m_List = list ?? new ThemedDataGridView();
+				m_List.Location = Point.Empty;
+				m_List.Size = new Size( LIST_WIDTH, LIST_HEIGHT );
+				m_List.AllowUserToAddRows = false;
+				m_List.AllowUserToDeleteRows = false;
+				m_List.ReadOnly = true;
+				m_List.RowHeadersVisible = false;
+				m_List.SelectionMode = DataGridViewSelectionMode.FullRowSelect;
+				m_List.Columns.Add( new DataGridViewTextBoxColumn() { HeaderText = "Path", Width = LIST_WIDTH - 40 } );
+				if( isRuleEnabled ) {
+					List.IsSelectionRuleEnabled = true;
+					List.IsDragReorderEnabled = true;
+				}
+				FillRows( nRowCount );
+				if( List != null ) {
+					List.SelectedRowsChanged += ( sender, e ) => m_nSelectionEventCount++;
+					List.RowMoveRequested += ( sender, e ) =>
+					{
+						m_nMoveEventCount++;
+						m_LastMove = e;
+					};
+				}
+				m_Host.Controls.Add( m_List );
+				m_Host.Show();
+				Application.DoEvents();
+				m_List.ClearSelection();
+			}
+
+			// null for the plain DataGridView
+			public ThemedDataGridView List => m_List as ThemedDataGridView;
+
+			public void FillRows( int nRowCount )
+			{
+				m_List.Rows.Clear();
+				for( int i = 0; i < nRowCount; i++ ) {
+					m_List.Rows.Add( "P" + ( i + 1 ) );
+				}
+			}
+
+			public Point GetCenterPoint( int nRowIndex )
+			{
+				Rectangle bounds = m_List.GetRowDisplayRectangle( nRowIndex, false );
+				return new Point( POINT_X, bounds.Top + bounds.Height / 2 );
+			}
+
+			public Point GetUpperPoint( int nRowIndex )
+			{
+				return new Point( POINT_X, m_List.GetRowDisplayRectangle( nRowIndex, false ).Top + 2 );
+			}
+
+			public Point GetLowerPoint( int nRowIndex )
+			{
+				return new Point( POINT_X, m_List.GetRowDisplayRectangle( nRowIndex, false ).Bottom - 3 );
+			}
+
+			public void MouseDown( int nRowIndex )
+			{
+				Point point = GetCenterPoint( nRowIndex );
+				Reflect.Invoke( m_List, "OnMouseDown", CreateMouseEventArgs( 1, point ) );
+			}
+
+			public void MouseMove( Point point )
+			{
+				Reflect.Invoke( m_List, "OnMouseMove", CreateMouseEventArgs( 0, point ) );
+			}
+
+			public void MouseUp( Point point )
+			{
+				Reflect.Invoke( m_List, "OnMouseUp", CreateMouseEventArgs( 1, point ) );
+			}
+
+			// press on the row and move past the drag size to the point
+			public void Drag( int nRowIndex, Point point )
+			{
+				MouseDown( nRowIndex );
+				MouseMove( point );
+			}
+
+			public void Drop( Point point )
+			{
+				MouseUp( point );
+			}
+
+			// the mouse handler only adds the modifier keys, which a program cannot press on the hidden desktop
+			public void Click( int nRowIndex, bool isCtrl, bool isShift )
+			{
+				Reflect.Invoke( m_List, "ClickRow", nRowIndex, isCtrl, isShift );
+			}
+
+			public void Press( Keys keyData )
+			{
+				Reflect.Invoke( m_List, "OnKeyDown", new KeyEventArgs( keyData ) );
+			}
+
+			public List<int> GetShownSelection()
+			{
+				return m_List.SelectedRows.Cast<DataGridViewRow>()
+					.Select( row => row.Index )
+					.OrderBy( nIndex => nIndex )
+					.ToList();
+			}
+
+			// the selection of the list and the one its rows show
+			public void CheckSelection( string szOperation, params int[] expectedIndexArray )
+			{
+				int[] actualIndexArray = List.GetSelectedRowIndexList().ToArray();
+				CaseList.Check( actualIndexArray.SequenceEqual( expectedIndexArray ), szOperation + ": expected ["
+					+ string.Join( ", ", expectedIndexArray ) + "], actual [" + string.Join( ", ", actualIndexArray )
+					+ "]" );
+				List<int> shownIndexList = GetShownSelection();
+				CaseList.Check( shownIndexList.SequenceEqual( expectedIndexArray ), szOperation + ": the rows show ["
+					+ string.Join( ", ", shownIndexList ) + "] for [" + string.Join( ", ", expectedIndexArray ) + "]" );
+			}
+
+			public void CheckDrag( string szOperation, int nExpectedInsertIndex, Cursor expectedCursor )
+			{
+				CaseList.Check( Reflect.GetField<bool>( m_List, "m_isDragging" ), szOperation + ": no drag started" );
+				int nInsertIndex = Reflect.GetField<int>( m_List, "m_nInsertIndex" );
+				CaseList.Check( nInsertIndex == nExpectedInsertIndex, szOperation + ": expected the insert index "
+					+ nExpectedInsertIndex + ", actual " + nInsertIndex );
+				CaseList.Check( m_List.Cursor == expectedCursor, szOperation + ": expected the cursor "
+					+ expectedCursor + ", actual " + m_List.Cursor );
+			}
+
+			// a null row array expects no move event
+			public void CheckMove( string szOperation, int[] expectedIndexArray, int nExpectedInsertIndex )
+			{
+				int nExpectedCount = expectedIndexArray == null ? 0 : 1;
+				int nCount = m_nMoveEventCount;
+				RowMoveRequestedEventArgs move = m_LastMove;
+				m_nMoveEventCount = 0;
+				m_LastMove = null;
+				CaseList.Check( nCount == nExpectedCount, szOperation + ": expected " + nExpectedCount
+					+ " move events, actual " + nCount );
+				if( expectedIndexArray == null ) {
+					return;
+				}
+				bool isSame = move.RowIndexList.SequenceEqual( expectedIndexArray )
+					&& move.InsertIndex == nExpectedInsertIndex;
+				CaseList.Check( isSame, szOperation + ": expected the rows [" + string.Join( ", ", expectedIndexArray )
+					+ "] before " + nExpectedInsertIndex + ", actual [" + string.Join( ", ", move.RowIndexList )
+					+ "] before " + move.InsertIndex );
+			}
+
+			// no press, drag, insert line, auto scroll or forbidden cursor is left
+			public void CheckCleared( string szOperation )
+			{
+				bool isPressed = Reflect.GetField<bool>( m_List, "m_isPressed" );
+				bool isDragging = Reflect.GetField<bool>( m_List, "m_isDragging" );
+				int nInsertIndex = Reflect.GetField<int>( m_List, "m_nInsertIndex" );
+				Timer timer = Reflect.GetField<Timer>( m_List, "m_AutoScrollTimer" );
+				bool isScrolling = timer != null && timer.Enabled;
+				CaseList.Check( isPressed == false && isDragging == false && nInsertIndex == SelectionRule.NO_INDEX
+					&& isScrolling == false, szOperation + ": the drag state is left (pressed " + isPressed
+					+ ", dragging " + isDragging + ", insert index " + nInsertIndex + ", scrolling " + isScrolling
+					+ ")" );
+				CaseList.Check( m_List.Cursor == Cursors.Default, szOperation + ": the cursor is " + m_List.Cursor );
+				CaseList.Check( m_List.Capture == false, szOperation + ": the list keeps the mouse capture" );
+			}
+
+			// the events since the last check
+			public void CheckEventCount( string szOperation, int nExpectedSelectionCount, int nExpectedMoveCount )
+			{
+				int nSelectionCount = m_nSelectionEventCount;
+				int nMoveCount = m_nMoveEventCount;
+				ResetEventCount();
+				CaseList.Check( nSelectionCount == nExpectedSelectionCount && nMoveCount == nExpectedMoveCount,
+					szOperation + ": expected " + nExpectedSelectionCount + " selection and " + nExpectedMoveCount
+					+ " move events, actual " + nSelectionCount + " and " + nMoveCount );
+			}
+
+			public void ResetEventCount()
+			{
+				m_nSelectionEventCount = 0;
+				m_nMoveEventCount = 0;
+				m_LastMove = null;
+			}
+
+			public void Dispose()
+			{
+				m_Host.Dispose();
+			}
+
+			private readonly HostForm m_Host = new HostForm();
+			private readonly DataGridView m_List;
+			private int m_nSelectionEventCount = 0;
+			private int m_nMoveEventCount = 0;
+			private RowMoveRequestedEventArgs m_LastMove = null;
+		}
+
+		// shown without taking the activation from the main window
+		private sealed class HostForm : Form
+		{
+			public HostForm()
+			{
+				ShowInTaskbar = false;
+				StartPosition = FormStartPosition.Manual;
+				Location = Point.Empty;
+				ClientSize = new Size( LIST_WIDTH, LIST_HEIGHT );
+			}
+
+			protected override bool ShowWithoutActivation => true;
+		}
+
+		private const int ROW_COUNT = 6;
+		private const int LONG_ROW_COUNT = 30;
+		private const int LIST_WIDTH = 240;
+
+		// shows all rows of ROW_COUNT, but not of LONG_ROW_COUNT
+		private const int LIST_HEIGHT = 200;
+		private const int POINT_X = 20;
+		private const int WHEEL_DELTA = 120;
+	}
+}

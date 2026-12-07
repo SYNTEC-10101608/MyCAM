@@ -76,6 +76,7 @@ namespace EditorActionCheck
 			TestSession session = new TestSession( driver );
 			ArchitectureCases.Add( caseList );
 			SelectionRuleCases.Add( caseList );
+			PathOrderListCases.Add( caseList );
 			EntryEnableCases.AddBeforeData( caseList, session );
 			FeasibilityCases.Add( caseList, session );
 			ActionFlowCases.Add( caseList, session );

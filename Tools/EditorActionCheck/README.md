@@ -42,6 +42,7 @@ msbuild .\Tools\EditorActionCheck\EditorActionCheck.csproj /t:Build /p:Configura
 | --- | --- | --- |
 | `ArchitectureCases.cs` | 架構規則 | TEST-1 |
 | `SelectionRuleCases.cs` | 清單與路徑樹共用的選取規則 | AUTO-22189 TEST-6、TEST-7 |
+| `PathOrderListCases.cs` | 路徑排序清單的多選與拖曳 | AUTO-22189 TEST-11 |
 | `FeasibilityCases.cs` | 測試路徑與操作的前提 | — |
 | `ActionFlowCases.cs` | 結束方式與插斷 | TEST-2、TEST-7 |
 | `SelectionStateCases.cs` | tree 與共用選取 | TEST-7 |
