@@ -18,8 +18,8 @@
 
 ## 交接
 
-1. 目前階段：階段 8 程式實作；STEP-1～STEP-5 已完成並 commit（Debug 建置、UICheck 靜態、四語系鍵一致、`EditorActionCheck` 202 案例全過）。
-2. 下一步：STEP-6，依 `CLAUDE.local.md` 的長時間施工方式（每個 STEP 交子 agent 依序施工，主 session 驗證後 commit）。
+1. 目前階段：階段 8 程式實作；STEP-1～STEP-6 已完成並 commit（Debug 建置、UICheck 靜態與 `runtime`、四語系鍵一致、`EditorActionCheck` 203 案例全過）；STEP-6 的卡片欄容器待人決定（待討論第 1 項）。
+2. 下一步：STEP-7，依 `CLAUDE.local.md` 的長時間施工方式（每個 STEP 交子 agent 依序施工，主 session 驗證後 commit）。
 3. 注意：
    1. 原分支 `origin/AUTO-22189_f_PartitionPathSorting`（起點 0.48.0）只作規格參考，不沿用程式（DEC-1）。
    2. 現況以 AUTO-24118 合併後的 `PathOrderAction`、`PathOrderDlg` 與 `.github/coding/editor-action.md` 為準；`EditorActionCheck` 的建置與執行見其 `README.md`。
@@ -48,7 +48,6 @@
       5. `SetSelectedRowIndexes` 設入相同選取時保留 Shift 起點，清單重建後不遺失。
       6. 落點只看列的上下半部；最後一列下方的空白與欄標題為無效落點，要放到最後需拖到最後一列的下半部；放到被拖曳列的下一列仍發事件，由使用端判斷順序不變。
       7. 插入線用 `ThemeColors.ACCENT`、寬 2 像素；上下緣半列高內或超出清單時每 50ms 捲一列。
-      8. 留給 STEP-6 確認（STEP-6 處理後刪除本項）：開啟規則後雙擊列仍會發 `CellDoubleClick`（設旗標）；在 dialog 中 Esc 只取消拖曳、不關閉視窗。
    4. STEP-4 `PathOrderHelper`（`MyCAM/Helper/CAM`）：
       1. 方法：`MoveBlock`（插入位置與 `RowMoveRequestedEventArgs.InsertIndex` 同義）、`MergeSorted`（傳入排序後的選取路徑，整組放在其中最前一條的位置）、`MoveUp`、`MoveDown`、`MoveToTop`、`MoveAfterFlag`、`GetCylinderAxis`；回傳 `List<string>`。
       2. 不可移動時回傳與原順序相同的複本，呼叫端比對有變才寫入。
@@ -63,13 +62,20 @@
       5. dialog 事件：`SelectedRowsChanged`、`MoveRowsRequested`、`SetFlagRequested`、`MoveAfterFlagRequested`（原 `InsertRequested` 改名）、`LayerChangeRequested`、`ProcessChangeRequested`；回填：`SetPathRows`、`SetFlagRow`、`SetSelectedRows`、`SetLayer`（`NO_LAYER` 不顯示）、`SetPropertyEnabled`、`SetManualEnabled`、`SetApplyEnabled`、`SetCylinderAxis`。
       6. 「排序」使能改依選取數（原依路徑總數）。
       7. 改寫的既有案例：`an order back where it started is not optimized at the end` 原本未選取時按鈕已停用，案例在什麼都沒做的情況下通過，改為先全選。
-      8. 暫行版面（STEP-6 重排）：單欄四張卡片，加工以 ✓／✗、旗標以 🚩 文字暫代；新增語系鍵 `m_pnlPathList`，STEP-6 不用卡片包清單時刪除。
-      9. 留給 STEP-6 確認（處理後刪除本項）：清單有焦點時 Enter 是否先被 DataGridView 處理掉。
-      10. 留給 STEP-7（處理後刪除本項）：TEST-10 沒有路徑時開啟、TEST-12 旗標路徑被刪除後「排到旗標後」停用的案例；TEST-13 的主樹與畫布顏色、結束時優化。
+      8. 留給 STEP-7（處理後刪除本項）：TEST-10 沒有路徑時開啟、TEST-12 旗標路徑被刪除後「排到旗標後」停用的案例；TEST-13 的主樹與畫布顏色、結束時優化。
+   6. STEP-6 `PathOrderDlg` 版面：
+      1. 視窗 624×816：左「路徑清單」卡片（保留語系鍵 `m_pnlPathList`），右側無外觀 `Panel m_pnlOperation` 包路徑屬性、手動排序、自動排序三張卡片（見待討論第 1 項）。
+      2. 符號：加工 `✓`、不加工 `✕`、旗標 `🚩`（文字符號，未新增圖示）；旗標字色用預設，未比照主樹用紅色。
+      3. 圖層欄以 `PathLayerColor` 色塊為底色，選取時維持色塊；各欄內容與標題置中（程式設定 `Alignment`，避免 Designer 區域變數）。
+      4. 手動排序按鈕依 Spec 排為「置頂、上移、下移」；「套用」改為「排序」（控制項名稱仍為 `m_btnApply`）；`m_lblStartPath` 改為「以選取中順序最前的路徑為起點」。
+      5. 已自動驗證：開啟選取規則後雙擊仍能設旗標；拖曳中 Esc 只取消拖曳；清單有焦點時 Enter 觸發「排到旗標後」。
 
 ## 待討論
 
-無。
+1. 排序視窗右側卡片欄的容器（STEP-6，重點對象第 1、4 類）：
+   1. 問題：Spec 第 1.2 節要左清單、右三張卡片；`ui-style.md` 第 4 節第 4 項的 `Panel` 用途沒有「卡片欄容器」，第 5 節第 1 項只寫兩張卡片並排。目前以無外觀 `Panel` 包右側三張卡片，UICheck 通過，但屬擴大解讀規範。
+   2. 建議：保留現做法，在 STEP-8 於 `ui-style.md` 第 4 節第 4 項補上「對話框中與另一張卡片並排的卡片欄」作為 `Panel` 用途（STEP-8 本就要改該節）。
+   3. 另一選項：不改規範，在 UICheck `StaticExceptions.txt` 為 `PathOrderDlg` 登錄 DialogGrid 例外並寫明議題編號；版面不變，只是改為例外。
 
 ## DoD
 
