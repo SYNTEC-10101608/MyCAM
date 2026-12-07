@@ -5,7 +5,7 @@
 | 分支 | `AUTO-22189_f_PartitionPathSorting_RedoOntoV51` |
 | 分支起點 | `aa76d4a4`（0.51.0，含 AUTO-24118 Action 架構重構） |
 | 類型 | feature |
-| 狀態 | 階段 7 規劃審查 |
+| 狀態 | 階段 8 程式實作 |
 
 ## 文件
 
@@ -18,8 +18,8 @@
 
 ## 交接
 
-1. 目前階段：規格審查於 2026-12-07 由人確認通過；階段 5、6 完成，等人審查 `Plan.md`。
-2. 下一步：規劃審查通過後，以 handoff 交接，從 STEP-1 開始施工。
+1. 目前階段：規格審查、規劃審查皆於 2026-12-07 由人確認通過；進入階段 8 程式實作。
+2. 下一步：從 STEP-1 開始施工，依 `CLAUDE.local.md` 的長時間施工方式進行。
 3. 注意：
    1. 原分支 `origin/AUTO-22189_f_PartitionPathSorting`（起點 0.48.0）只作規格參考，不沿用程式；原研發報告的測試規劃在階段 5 依本規格改寫（DEC-1）。
    2. 現況以 AUTO-24118 合併後的 `PathOrderAction`、`PathOrderDlg` 與 `.github/coding/editor-action.md` 為準。
