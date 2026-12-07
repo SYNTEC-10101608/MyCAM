@@ -18,8 +18,8 @@
 
 ## 交接
 
-1. 目前階段：階段 8 程式實作；STEP-1 已完成並 commit（Debug 建置、`EditorActionCheck` 172 案例全過）。
-2. 下一步：STEP-2，依 `CLAUDE.local.md` 的長時間施工方式（每個 STEP 交子 agent 依序施工，主 session 驗證後 commit）。
+1. 目前階段：階段 8 程式實作；STEP-1、STEP-2 已完成並 commit（Debug 建置、`EditorActionCheck` 180 案例全過）。
+2. 下一步：STEP-3，依 `CLAUDE.local.md` 的長時間施工方式（每個 STEP 交子 agent 依序施工，主 session 驗證後 commit）。
 3. 注意：
    1. 原分支 `origin/AUTO-22189_f_PartitionPathSorting`（起點 0.48.0）只作規格參考，不沿用程式（DEC-1）。
    2. 現況以 AUTO-24118 合併後的 `PathOrderAction`、`PathOrderDlg` 與 `.github/coding/editor-action.md` 為準；`EditorActionCheck` 的建置與執行見其 `README.md`。
@@ -33,6 +33,13 @@
       2. 輸出另含「目前項目」，作為方向鍵的起始項目；現有路徑樹以最後選取的節點當起始項目，Shift+↑ 越過起點後會卡住。
       3. 選取以遞增索引表示，不保留選取先後順序。
       4. 沒有選取時按方向鍵移到第 0 項（現況是可視範圍第一個節點）。
+   2. STEP-2 `MultiSelectTreeView`：
+      1. 項目順序用全部節點的前序；節點不收合，與可見順序相同。
+      2. `SelectedNodes` 維持依選取先後：仍被選的保留原順序，新加入的依顯示順序接在後面。
+      3. 每次操作只發一次 `SelectionChanged`；Shift 點選、方向鍵、Ctrl+A 以前會先發一次清空的中間狀態。
+      4. Spec 第 1.3 節第 2 項（放開時才改為單選）只用在可拖曳的清單，路徑樹照舊在按下時選取。
+      5. 以程式設定選取時，方向鍵的起始項目是最後選取的節點。
+      6. 測試以反射呼叫私有的 `ClickNode` 模擬修飾鍵點選；模擬案例以反射呼叫模擬入口，因為測試路徑沒有機構時入口停用。
 
 ## 待討論
 
