@@ -18,8 +18,8 @@
 
 ## 交接
 
-1. 目前階段：階段 8 程式實作；STEP-1～STEP-4 已完成並 commit（Debug 建置、UICheck 靜態、`EditorActionCheck` 195 案例全過）。
-2. 下一步：STEP-5，依 `CLAUDE.local.md` 的長時間施工方式（每個 STEP 交子 agent 依序施工，主 session 驗證後 commit）。
+1. 目前階段：階段 8 程式實作；STEP-1～STEP-5 已完成並 commit（Debug 建置、UICheck 靜態、四語系鍵一致、`EditorActionCheck` 202 案例全過）。
+2. 下一步：STEP-6，依 `CLAUDE.local.md` 的長時間施工方式（每個 STEP 交子 agent 依序施工，主 session 驗證後 commit）。
 3. 注意：
    1. 原分支 `origin/AUTO-22189_f_PartitionPathSorting`（起點 0.48.0）只作規格參考，不沿用程式（DEC-1）。
    2. 現況以 AUTO-24118 合併後的 `PathOrderAction`、`PathOrderDlg` 與 `.github/coding/editor-action.md` 為準；`EditorActionCheck` 的建置與執行見其 `README.md`。
@@ -55,6 +55,17 @@
       3. 多選的上移、下移、置頂、排到旗標後：選取路徑依目前順序集中成一組再移動，與拖曳、分區排序一致；按鈕依 Spec 第 1.2 節只在單選時可用，單選結果與原 `PathOrderAction` 逐一比對相同。另一選項是每條各移一格。
       4. 排序結果少了某條選取路徑時，那條留在原位。
       5. `GetCylinderAxis` 回傳 `Editor.Dialog.CylinderAxisType`，讓 `Helper` 新增引用 `Editor.Dialog` 的 internal enum（同專案）；另一選項是移到 `PathOrderAction` 轉換。機構資料為 null、非五軸、`TubeDir` 為 `None` 時為 Z。
+   5. STEP-5 `PathOrderAction` 與 `PathOrderDlg` 交握：
+      1. 新增公開成員 `PathDataChanged`（`Action<IReadOnlyList<string>>`）、`IsProcessChanged`（與進入時比較，寫回原值不算有變）。
+      2. 提示時機：選取改變與進入時都不提示；只在操作被要求而選取不符時提示（沒選取「請選擇路徑」、多選「只能選擇一個路徑」）；`Log_InsufficientPaths` 改為「請選擇 2 條以上的路徑」。
+      3. 「設為旗標」「排到旗標後」分別與雙擊、Enter 共用處理；排到旗標後旗標移到被移動的路徑（沿用原行為）；選到旗標本身時 Enter 不動作也不提示。
+      4. dialog 與 Action 以列索引交握，Action 以最後一次回填的路徑 ID 清單對應；新增 `PathOrderRow`（列資料，dialog 與 Action 之間使用）。
+      5. dialog 事件：`SelectedRowsChanged`、`MoveRowsRequested`、`SetFlagRequested`、`MoveAfterFlagRequested`（原 `InsertRequested` 改名）、`LayerChangeRequested`、`ProcessChangeRequested`；回填：`SetPathRows`、`SetFlagRow`、`SetSelectedRows`、`SetLayer`（`NO_LAYER` 不顯示）、`SetPropertyEnabled`、`SetManualEnabled`、`SetApplyEnabled`、`SetCylinderAxis`。
+      6. 「排序」使能改依選取數（原依路徑總數）。
+      7. 改寫的既有案例：`an order back where it started is not optimized at the end` 原本未選取時按鈕已停用，案例在什麼都沒做的情況下通過，改為先全選。
+      8. 暫行版面（STEP-6 重排）：單欄四張卡片，加工以 ✓／✗、旗標以 🚩 文字暫代；新增語系鍵 `m_pnlPathList`，STEP-6 不用卡片包清單時刪除。
+      9. 留給 STEP-6 確認（處理後刪除本項）：清單有焦點時 Enter 是否先被 DataGridView 處理掉。
+      10. 留給 STEP-7（處理後刪除本項）：TEST-10 沒有路徑時開啟、TEST-12 旗標路徑被刪除後「排到旗標後」停用的案例；TEST-13 的主樹與畫布顏色、結束時優化。
 
 ## 待討論
 
