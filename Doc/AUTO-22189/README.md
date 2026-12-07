@@ -18,8 +18,8 @@
 
 ## 交接
 
-1. 目前階段：階段 8 程式實作；STEP-1、STEP-2 已完成並 commit（Debug 建置、`EditorActionCheck` 180 案例全過）。
-2. 下一步：STEP-3，依 `CLAUDE.local.md` 的長時間施工方式（每個 STEP 交子 agent 依序施工，主 session 驗證後 commit）。
+1. 目前階段：階段 8 程式實作；STEP-1～STEP-3 已完成並 commit（Debug 建置、UICheck 靜態、`EditorActionCheck` 189 案例全過）。
+2. 下一步：STEP-4，依 `CLAUDE.local.md` 的長時間施工方式（每個 STEP 交子 agent 依序施工，主 session 驗證後 commit）。
 3. 注意：
    1. 原分支 `origin/AUTO-22189_f_PartitionPathSorting`（起點 0.48.0）只作規格參考，不沿用程式（DEC-1）。
    2. 現況以 AUTO-24118 合併後的 `PathOrderAction`、`PathOrderDlg` 與 `.github/coding/editor-action.md` 為準；`EditorActionCheck` 的建置與執行見其 `README.md`。
@@ -40,6 +40,15 @@
       4. Spec 第 1.3 節第 2 項（放開時才改為單選）只用在可拖曳的清單，路徑樹照舊在按下時選取。
       5. 以程式設定選取時，方向鍵的起始項目是最後選取的節點。
       6. 測試以反射呼叫私有的 `ClickNode` 模擬修飾鍵點選；模擬案例以反射呼叫模擬入口，因為測試路徑沒有機構時入口停用。
+   3. STEP-3 `ThemedDataGridView`：
+      1. 公開成員：`IsSelectionRuleEnabled`、`IsDragReorderEnabled`（預設關閉，拖曳需同時開啟規則）、`SelectedRowsChanged`、`RowMoveRequested`（新增 `RowMoveRequestedEventArgs`：遞增的列索引、依移動前順序「插在第 n 列之前」）、`GetSelectedRowIndexList`、`SetSelectedRowIndexes`、`BeginFill`（回傳 `IDisposable`，可巢狀）。
+      2. 開啟規則時自動設定 `MultiSelect`、`FullRowSelect`；列上的左鍵按下不交給 base，所以不發 `MouseDown`、`CellMouseDown`。
+      3. 選取只由規則或 `SetSelectedRowIndexes` 改變；base 自行改的選取（焦點、Home/End、PageUp/PageDown、Space、`ClearSelection`）一律還原，這些鍵只移動目前儲存格。
+      4. 只有選取真的改變才發 `SelectedRowsChanged`（路徑樹點選唯一被選的節點仍會發）。
+      5. `SetSelectedRowIndexes` 設入相同選取時保留 Shift 起點，清單重建後不遺失。
+      6. 落點只看列的上下半部；最後一列下方的空白與欄標題為無效落點，要放到最後需拖到最後一列的下半部；放到被拖曳列的下一列仍發事件，由使用端判斷順序不變。
+      7. 插入線用 `ThemeColors.ACCENT`、寬 2 像素；上下緣半列高內或超出清單時每 50ms 捲一列。
+      8. 留給 STEP-6 確認：開啟規則後雙擊列仍會發 `CellDoubleClick`（設旗標）；在 dialog 中 Esc 只取消拖曳、不關閉視窗。
 
 ## 待討論
 
