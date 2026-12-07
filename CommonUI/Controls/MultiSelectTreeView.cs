@@ -9,7 +9,8 @@ using CommonUI.Theme;
 namespace CommonUI.Controls
 {
 	/// <summary>
-	/// Tree view with multi selection (Ctrl / Shift click, Ctrl+A, Ctrl+R) and selection highlight in the theme color.
+	/// Tree view with multi selection by <see cref="SelectionRule"/> (click and arrow keys with Ctrl / Shift, Ctrl+A,
+	/// Ctrl+R) and selection highlight in the theme color.
 	/// </summary>
 	public class MultiSelectTreeView : TreeView
 	{
@@ -67,25 +68,19 @@ namespace CommonUI.Controls
 		/// </summary>
 		public void ReverseSelection()
 		{
-			// is not allow at single select mode
+			// single selection changes nothing and raises no event
 			if( isAllowMultiSelect == false ) {
 				return;
 			}
-			foreach( TreeNode node in GetAllNodes( this.Nodes ) ) {
-				if( m_SelectedNodes.Contains( node ) ) {
-					m_SelectedNodes.Remove( node );
-					HighlightNode( node, false );
-				}
-				else {
-					m_SelectedNodes.Add( node );
-					HighlightNode( node, true );
-				}
-			}
-			OnSelectionChanged();
+			List<TreeNode> itemList = GetItemList();
+			SelectionRule.State newState =
+				SelectionRule.Reverse( itemList.Count, GetState( itemList ), isAllowMultiSelect );
+			ApplyState( itemList, newState );
 		}
 
 		/// <summary>
-		/// Add the node to the selection; it becomes the anchor of Shift selection unless Shift is pressed.
+		/// Add the node to the selection; it becomes the anchor of Shift selection unless Shift is pressed, and the
+		/// node the arrow keys move from.
 		/// </summary>
 		/// <param name="node">Node to select; null is ignored.</param>
 		public void SelectNode( TreeNode node )
@@ -98,6 +93,7 @@ namespace CommonUI.Controls
 			}
 			m_SelectedNodes.Add( node );
 			HighlightNode( node, true );
+			m_CurrentNode = node;
 
 			// only set anchor when shift is not pressed
 			if( ( ModifierKeys & Keys.Shift ) != Keys.Shift ) {
@@ -117,6 +113,11 @@ namespace CommonUI.Controls
 			}
 			if( m_SelectedNodes.Remove( node ) ) {
 				HighlightNode( node, false );
+
+				// the arrow keys move from the last selected node, as after any selection set by code
+				if( node == m_CurrentNode ) {
+					m_CurrentNode = m_SelectedNodes.LastOrDefault();
+				}
 				OnSelectionChanged();
 			}
 		}
@@ -129,16 +130,14 @@ namespace CommonUI.Controls
 			if( m_SelectedNodes.Count == 0 ) {
 				return;
 			}
-			ClearSelectionSilent();
-			OnSelectionChanged();
-		}
-
-		void ClearSelectionSilent()
-		{
-			foreach( var n in m_SelectedNodes.ToList() ) {
-				HighlightNode( n, false );
+			foreach( TreeNode node in m_SelectedNodes ) {
+				HighlightNode( node, false );
 			}
 			m_SelectedNodes.Clear();
+
+			// without a selection the arrow keys start from the first node
+			m_CurrentNode = null;
+			OnSelectionChanged();
 		}
 
 		/// <summary>
@@ -146,15 +145,14 @@ namespace CommonUI.Controls
 		/// </summary>
 		public void SelectAll()
 		{
+			// single selection changes nothing and raises no event
 			if( isAllowMultiSelect == false ) {
 				return;
 			}
-			ClearSelection();
-			foreach( TreeNode n in GetAllNodes( this.Nodes ) ) {
-				m_SelectedNodes.Add( n );
-				HighlightNode( n, true );
-			}
-			OnSelectionChanged();
+			List<TreeNode> itemList = GetItemList();
+			SelectionRule.State newState =
+				SelectionRule.SelectAll( itemList.Count, GetState( itemList ), isAllowMultiSelect );
+			ApplyState( itemList, newState );
 		}
 
 		protected override void OnBeforeSelect( TreeViewCancelEventArgs e )
@@ -178,42 +176,9 @@ namespace CommonUI.Controls
 				return;
 			}
 
-			bool ctrl = ( ModifierKeys & Keys.Control ) == Keys.Control;
-			bool shift = ( ModifierKeys & Keys.Shift ) == Keys.Shift;
-
-			if( !ctrl && !shift || !isAllowMultiSelect ) {
-
-				// normal click: clear selection, select this node
-				ClearSelectionSilent();
-				SelectNode( node );
-				m_AnchorNode = node;
-			}
-			else if( ctrl ) {
-
-				// ctrl click: toggle this node
-				if( m_SelectedNodes.Contains( node ) ) {
-					UnselectNode( node );
-				}
-				else {
-					SelectNode( node );
-				}
-				m_AnchorNode = node;
-			}
-			else if( shift ) {
-
-				// shift click: select range from anchor to this node, don't change anchor
-				if( m_AnchorNode == null ) {
-
-					// no anchor, behave like normal click but set anchor
-					ClearSelectionSilent();
-					SelectNodeWithoutAnchor( node );
-					m_AnchorNode = node;
-				}
-				else {
-					SelectRange( m_AnchorNode, node, ctrlMode: false );
-					// don't change anchor here
-				}
-			}
+			bool isCtrl = ( ModifierKeys & Keys.Control ) == Keys.Control;
+			bool isShift = ( ModifierKeys & Keys.Shift ) == Keys.Shift;
+			ClickNode( node, isCtrl, isShift );
 			base.OnMouseDown( e );
 		}
 
@@ -227,101 +192,122 @@ namespace CommonUI.Controls
 
 		void MultiSelectTreeView_KeyDown( object sender, KeyEventArgs e )
 		{
-			// handle up / down navigation
-			if( e.KeyCode == Keys.Up || e.KeyCode == Keys.Down ) {
-				e.Handled = true;
-				TreeNode next = null;
-				if( m_SelectedNodes.Count > 0 ) {
+			SelectionRule.KeyCommand command = SelectionRule.GetKeyCommand( e.KeyData );
+			switch( command ) {
+				case SelectionRule.KeyCommand.MoveUp:
+					e.Handled = true;
+					MoveCurrentNode( SelectionRule.MoveDirection.Up, e.Control, e.Shift );
+					break;
+				case SelectionRule.KeyCommand.MoveDown:
+					e.Handled = true;
+					MoveCurrentNode( SelectionRule.MoveDirection.Down, e.Control, e.Shift );
+					break;
+				case SelectionRule.KeyCommand.SelectAll:
+					e.Handled = true;
+					SelectAll();
+					break;
+				case SelectionRule.KeyCommand.Reverse:
+					e.Handled = true;
+					ReverseSelection();
+					break;
+				case SelectionRule.KeyCommand.None:
 
-					// pick last selected as focus
-					TreeNode current = m_SelectedNodes.Last();
-					next = ( e.KeyCode == Keys.Up ) ? GetPreviousVisibleNode( current ) : GetNextVisibleNode( current );
-				}
-				else {
+					// other keys keep the default handling of the tree
+					break;
+				default:
 
-					// pick first visible node
-					next = this.TopNode;
-				}
-
-				if( next != null ) {
-					bool ctrl = ( ModifierKeys & Keys.Control ) == Keys.Control;
-					bool shift = ( ModifierKeys & Keys.Shift ) == Keys.Shift;
-
-					// if no modifier or multi-select not allowed: clear selection and select next
-					if( !ctrl && !shift || !isAllowMultiSelect ) {
-						ClearSelection();
-						SelectNode( next );
-						m_AnchorNode = next;
-					}
-					else if( ctrl ) {
-
-						// toggle
-						if( m_SelectedNodes.Contains( next ) ) {
-							UnselectNode( next );
-						}
-						else {
-							SelectNode( next );
-						}
-
-						m_AnchorNode = next;
-					}
-					else if( shift ) {
-
-						// shift navigation: don't change anchor
-						if( m_AnchorNode == null ) {
-							SelectNodeWithoutAnchor( next );
-							m_AnchorNode = next;
-						}
-						else {
-							SelectRange( m_AnchorNode, next, ctrlMode: false );
-						}
-					}
-				}
-			}
-
-			// handle ctrl+a
-			else if( e.Control && e.KeyCode == Keys.A ) {
-				e.Handled = true;
-				SelectAll();
-			}
-
-			// handle ctrl+r
-			else if( e.Control && e.KeyCode == Keys.R ) {
-				e.Handled = true;
-				ReverseSelection();
+					// an unknown command keeps the default handling of the tree
+					break;
 			}
 		}
 
-		void SelectRange( TreeNode anchor, TreeNode current, bool ctrlMode )
+		private void ClickNode( TreeNode node, bool isCtrl, bool isShift )
 		{
-			if( anchor == null || current == null ) {
+			List<TreeNode> itemList = GetItemList();
+			int nClickedIndex = itemList.IndexOf( node );
+			SelectionRule.State newState = SelectionRule.Click( itemList.Count, GetState( itemList ), nClickedIndex,
+				isCtrl, isShift, isAllowMultiSelect );
+			ApplyState( itemList, newState );
+		}
+
+		private void MoveCurrentNode( SelectionRule.MoveDirection direction, bool isCtrl, bool isShift )
+		{
+			List<TreeNode> itemList = GetItemList();
+			SelectionRule.State state = GetState( itemList );
+			SelectionRule.State newState = SelectionRule.Move( itemList.Count, state, direction,
+				isCtrl, isShift, isAllowMultiSelect );
+
+			// before the first or after the last node nothing moves and no event is raised
+			bool isMoved = newState.CurrentIndex != state.CurrentIndex;
+			if( isMoved == false ) {
 				return;
 			}
+			ApplyState( itemList, newState );
+		}
 
-			// build a list of visible nodes in display order
-			List<TreeNode> visible = GetAllNodes( this.Nodes ).ToList();
-			int idx1 = visible.IndexOf( anchor );
-			int idx2 = visible.IndexOf( current );
-			if( idx1 < 0 || idx2 < 0 ) {
-				return;
+		// the rule takes the nodes in traversal order, which is the display order since nodes never collapse
+		private List<TreeNode> GetItemList()
+		{
+			return GetAllNodes( Nodes ).ToList();
+		}
+
+		// nodes no longer in the tree, e.g. after it is rebuilt, are left out
+		private SelectionRule.State GetState( List<TreeNode> itemList )
+		{
+			Dictionary<TreeNode, int> indexMap = new Dictionary<TreeNode, int>();
+			for( int i = 0; i < itemList.Count; i++ ) {
+				indexMap[ itemList[ i ] ] = i;
 			}
+			IEnumerable<int> selectedIndexes = m_SelectedNodes
+				.Where( node => indexMap.ContainsKey( node ) )
+				.Select( node => indexMap[ node ] );
+			return new SelectionRule.State( selectedIndexes,
+				GetIndex( indexMap, m_AnchorNode ), GetIndex( indexMap, m_CurrentNode ) );
+		}
 
-			int start = Math.Min( idx1, idx2 );
-			int end = Math.Max( idx1, idx2 );
-
-			if( !ctrlMode ) {
-				ClearSelection();
-			}
-
-			for( int i = start; i <= end; i++ ) {
-				TreeNode n = visible[ i ];
-				if( !m_SelectedNodes.Contains( n ) ) {
-					m_SelectedNodes.Add( n );
-					HighlightNode( n, true );
+		// keeps the selected nodes in the order they were selected: the nodes still selected stay in order and the
+		// newly selected ones follow in display order; raises one event
+		private void ApplyState( List<TreeNode> itemList, SelectionRule.State newState )
+		{
+			HashSet<TreeNode> newSelectedSet = new HashSet<TreeNode>(
+				newState.SelectedIndexList.Select( nIndex => itemList[ nIndex ] ) );
+			foreach( TreeNode node in m_SelectedNodes ) {
+				if( newSelectedSet.Contains( node ) == false ) {
+					HighlightNode( node, false );
 				}
 			}
-
+			m_SelectedNodes.RemoveAll( node => newSelectedSet.Contains( node ) == false );
+			HashSet<TreeNode> keptSet = new HashSet<TreeNode>( m_SelectedNodes );
+			foreach( int nIndex in newState.SelectedIndexList ) {
+				TreeNode node = itemList[ nIndex ];
+				if( keptSet.Contains( node ) == false ) {
+					m_SelectedNodes.Add( node );
+					HighlightNode( node, true );
+				}
+			}
 			OnSelectionChanged();
+
+			// a handler may mirror the selection back through SelectNode, which moves the anchor and the current
+			// node, so the ones of the rule are set after it
+			m_AnchorNode = GetNode( itemList, newState.AnchorIndex );
+			m_CurrentNode = GetNode( itemList, newState.CurrentIndex );
+		}
+
+		private static int GetIndex( Dictionary<TreeNode, int> indexMap, TreeNode node )
+		{
+			if( node == null || indexMap.ContainsKey( node ) == false ) {
+				return SelectionRule.NO_INDEX;
+			}
+			return indexMap[ node ];
+		}
+
+		private static TreeNode GetNode( List<TreeNode> itemList, int nIndex )
+		{
+			// no anchor or current node
+			if( nIndex < 0 || nIndex >= itemList.Count ) {
+				return null;
+			}
+			return itemList[ nIndex ];
 		}
 
 		void HighlightNode( TreeNode node, bool highlight )
@@ -377,45 +363,6 @@ namespace CommonUI.Controls
 			}
 		}
 
-		TreeNode GetNextVisibleNode( TreeNode node )
-		{
-			if( node == null ) {
-				return null;
-			}
-			if( node.IsExpanded && node.Nodes.Count > 0 ) {
-				return node.Nodes[ 0 ];
-			}
-			if( node.NextNode != null ) {
-				return node.NextNode;
-			}
-			TreeNode p = node.Parent;
-			while( p != null ) {
-				if( p.NextNode != null ) {
-					return p.NextNode;
-				}
-
-				p = p.Parent;
-			}
-			return null;
-		}
-
-		TreeNode GetPreviousVisibleNode( TreeNode node )
-		{
-			if( node == null ) {
-				return null;
-			}
-			if( node.PrevNode != null ) {
-
-				// move to last visible child of previous sibling
-				TreeNode n = node.PrevNode;
-				while( n.IsExpanded && n.Nodes.Count > 0 ) {
-					n = n.Nodes[ n.Nodes.Count - 1 ];
-				}
-				return n;
-			}
-			return node.Parent;
-		}
-
 		void MultiSelectTreeView_BeforeCollapse( object sender, TreeViewCancelEventArgs e )
 		{
 			e.Cancel = true;
@@ -426,23 +373,13 @@ namespace CommonUI.Controls
 			NodeDoubleClicked?.Invoke( this, e );
 		}
 
-		void SelectNodeWithoutAnchor( TreeNode node )
-		{
-			if( node == null ) {
-				return;
-			}
-			if( m_SelectedNodes.Contains( node ) ) {
-				return;
-			}
-			m_SelectedNodes.Add( node );
-			HighlightNode( node, true );
-			OnSelectionChanged();
-		}
-
 		// maintains the selected nodes
 		readonly List<TreeNode> m_SelectedNodes = new List<TreeNode>();
 
 		// anchor node for shift selection
 		TreeNode m_AnchorNode = null;
+
+		// node the arrow keys move from
+		private TreeNode m_CurrentNode = null;
 	}
 }
