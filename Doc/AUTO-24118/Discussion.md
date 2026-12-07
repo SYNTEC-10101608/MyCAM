@@ -538,7 +538,7 @@ TEST-21 人工測試發現（2026-12-07）：選一條路徑進入飛邊姿態�
    1. `LoadingBarManager` 的建構子只收 `Form`，檔案 Action 以 `EditorContext.DialogOwner as Form` 傳入（主視窗即 `Form`）；檔案對話框與 DXF 參數 dialog 直接以 `DialogOwner` 為 owner。
    2. 檔案 Action 的結束邏輯未改；Editor 對它們依 `UsesPathSelection`（為真）啟停共用選取並啟用 tree，取代原本進入前停止選取、不設定 tree 的舊流程。
    3. `ArchitectureCases` 刪除 `OUT_OF_SCOPE_SET`，4 個檔案 Action 列入 `EXPECTED_BASE_MAP`（歸屬 `EditActionBase`），TEST-1 的基底、建構子、IL 引用檢查都涵蓋它們。
-10. STEP-15（DEC-58、DEC-59，2026-12-07，**待人確認**）：
+10. STEP-15（DEC-58、DEC-59，2026-12-07，人已於 2026-12-07 確認）：
    1. 點歪不清空只在路徑點展開時生效（限制帶有宿主圖形判斷，`SelectionConstraint.HasHostShape`）：起點自動、G 碼不在「控制點」位置、選了多條時路徑點沒有展開，點空白處照常清空（DEC-58 寫「路徑點 Action 執行中」，此處收窄為展開路徑點時，理由是點歪的情境只在點路徑點時發生）。
    2. 「沒有命中路徑」以點選結果中沒有任何路徑 ID 判斷；CAM 模式下零件本來就不可點選，點零件與點空白處相同。點空白處時不重新映射畫布選取，與點路徑點時相同（被編輯的路徑在畫布上的高亮會被畫布點選清掉，tree 仍選中）；TEST-21 新增列目視確認。
    3. Action 結束時 `EditorBase` 一律重新映射一次共用選取（CAD、CAM、模擬都適用）。實作中發現 DEC-59 的盤點之外還有一處：路徑點選取元件（`IndexSelectComponentBase`）開始與結束時清除畫布選取，所以起點、輪廓編輯、微連、R 角、分割路徑結束後畫布也不顯示選取（自動案例拿掉修正時抓到）；同一個重新映射一併修正，已補進 `Goal.md` 第 1.9 節與 SPEC-23。
