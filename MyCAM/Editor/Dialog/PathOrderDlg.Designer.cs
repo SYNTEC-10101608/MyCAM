@@ -35,11 +35,24 @@
 		/// </summary>
 		private void InitializeComponent()
 		{
+			this.m_pnlPathList = new CommonUI.Controls.SectionPanel();
+			this.m_dgvPathList = new CommonUI.Controls.ThemedDataGridView();
+			this.m_colOrder = new System.Windows.Forms.DataGridViewTextBoxColumn();
+			this.m_colLayer = new System.Windows.Forms.DataGridViewTextBoxColumn();
+			this.m_colProcess = new System.Windows.Forms.DataGridViewTextBoxColumn();
+			this.m_colFlag = new System.Windows.Forms.DataGridViewTextBoxColumn();
+			this.m_pnlProperty = new CommonUI.Controls.SectionPanel();
+			this.m_lblLayer = new CommonUI.Controls.ThemedLabel();
+			this.m_cmbLayer = new System.Windows.Forms.ComboBox();
+			this.m_btnProcess = new CommonUI.Controls.ThemedButton();
+			this.m_btnNoProcess = new CommonUI.Controls.ThemedButton();
 			this.m_pnlManual = new CommonUI.Controls.SectionPanel();
 			this.m_lblInsertGuide = new CommonUI.Controls.ThemedLabel();
 			this.m_btnMoveUp = new CommonUI.Controls.ThemedButton();
 			this.m_btnMoveDown = new CommonUI.Controls.ThemedButton();
 			this.m_btnMoveToTop = new CommonUI.Controls.ThemedButton();
+			this.m_btnSetFlag = new CommonUI.Controls.ThemedButton();
+			this.m_btnMoveAfterFlag = new CommonUI.Controls.ThemedButton();
 			this.m_pnlAuto = new CommonUI.Controls.SectionPanel();
 			this.m_lblSortMethod = new CommonUI.Controls.ThemedLabel();
 			this.m_cmbSortMethod = new System.Windows.Forms.ComboBox();
@@ -59,23 +72,136 @@
 			this.m_lblRotationUnit = new CommonUI.Controls.ThemedLabel();
 			this.m_picPreview = new System.Windows.Forms.PictureBox();
 			this.m_btnComplete = new CommonUI.Controls.ThemedButton();
+			this.m_pnlPathList.SuspendLayout();
+			((System.ComponentModel.ISupportInitialize)(this.m_dgvPathList)).BeginInit();
+			this.m_pnlProperty.SuspendLayout();
 			this.m_pnlManual.SuspendLayout();
 			this.m_pnlAuto.SuspendLayout();
 			((System.ComponentModel.ISupportInitialize)(this.m_numExtrusionBandwidth)).BeginInit();
 			((System.ComponentModel.ISupportInitialize)(this.m_numRotationBandwidth)).BeginInit();
 			((System.ComponentModel.ISupportInitialize)(this.m_picPreview)).BeginInit();
 			this.SuspendLayout();
-			// 
+			//
+			// m_pnlPathList
+			//
+			this.m_pnlPathList.Controls.Add(this.m_dgvPathList);
+			this.m_pnlPathList.Location = new System.Drawing.Point(12, 12);
+			this.m_pnlPathList.Name = "m_pnlPathList";
+			this.m_pnlPathList.Size = new System.Drawing.Size(296, 166);
+			this.m_pnlPathList.TabIndex = 0;
+			this.m_pnlPathList.Text = "路徑清單";
+			//
+			// m_dgvPathList
+			//
+			this.m_dgvPathList.AllowUserToAddRows = false;
+			this.m_dgvPathList.AllowUserToDeleteRows = false;
+			this.m_dgvPathList.AllowUserToResizeRows = false;
+			this.m_dgvPathList.Columns.AddRange(new System.Windows.Forms.DataGridViewColumn[] {
+            this.m_colOrder,
+            this.m_colLayer,
+            this.m_colProcess,
+            this.m_colFlag});
+			this.m_dgvPathList.Location = new System.Drawing.Point(10, 36);
+			this.m_dgvPathList.Name = "m_dgvPathList";
+			this.m_dgvPathList.ReadOnly = true;
+			this.m_dgvPathList.RowHeadersVisible = false;
+			this.m_dgvPathList.Size = new System.Drawing.Size(276, 120);
+			this.m_dgvPathList.TabIndex = 0;
+			this.m_dgvPathList.CellDoubleClick += new System.Windows.Forms.DataGridViewCellEventHandler(this.m_dgvPathList_CellDoubleClick);
+			//
+			// m_colOrder
+			//
+			this.m_colOrder.HeaderText = "順序";
+			this.m_colOrder.Name = "m_colOrder";
+			this.m_colOrder.ReadOnly = true;
+			this.m_colOrder.SortMode = System.Windows.Forms.DataGridViewColumnSortMode.NotSortable;
+			this.m_colOrder.Width = 60;
+			//
+			// m_colLayer
+			//
+			this.m_colLayer.HeaderText = "圖層";
+			this.m_colLayer.Name = "m_colLayer";
+			this.m_colLayer.ReadOnly = true;
+			this.m_colLayer.SortMode = System.Windows.Forms.DataGridViewColumnSortMode.NotSortable;
+			this.m_colLayer.Width = 60;
+			//
+			// m_colProcess
+			//
+			this.m_colProcess.HeaderText = "加工";
+			this.m_colProcess.Name = "m_colProcess";
+			this.m_colProcess.ReadOnly = true;
+			this.m_colProcess.SortMode = System.Windows.Forms.DataGridViewColumnSortMode.NotSortable;
+			this.m_colProcess.Width = 60;
+			//
+			// m_colFlag
+			//
+			this.m_colFlag.AutoSizeMode = System.Windows.Forms.DataGridViewAutoSizeColumnMode.Fill;
+			this.m_colFlag.HeaderText = "旗標";
+			this.m_colFlag.Name = "m_colFlag";
+			this.m_colFlag.ReadOnly = true;
+			this.m_colFlag.SortMode = System.Windows.Forms.DataGridViewColumnSortMode.NotSortable;
+			//
+			// m_pnlProperty
+			//
+			this.m_pnlProperty.Controls.Add(this.m_lblLayer);
+			this.m_pnlProperty.Controls.Add(this.m_cmbLayer);
+			this.m_pnlProperty.Controls.Add(this.m_btnProcess);
+			this.m_pnlProperty.Controls.Add(this.m_btnNoProcess);
+			this.m_pnlProperty.Location = new System.Drawing.Point(12, 186);
+			this.m_pnlProperty.Name = "m_pnlProperty";
+			this.m_pnlProperty.Size = new System.Drawing.Size(296, 70);
+			this.m_pnlProperty.TabIndex = 1;
+			this.m_pnlProperty.Text = "路徑屬性";
+			//
+			// m_lblLayer
+			//
+			this.m_lblLayer.AutoSize = true;
+			this.m_lblLayer.Location = new System.Drawing.Point(10, 40);
+			this.m_lblLayer.Name = "m_lblLayer";
+			this.m_lblLayer.Size = new System.Drawing.Size(58, 16);
+			this.m_lblLayer.TabIndex = 0;
+			this.m_lblLayer.Text = "工藝圖層:";
+			//
+			// m_cmbLayer
+			//
+			this.m_cmbLayer.DropDownStyle = System.Windows.Forms.ComboBoxStyle.DropDownList;
+			this.m_cmbLayer.FormattingEnabled = true;
+			this.m_cmbLayer.Location = new System.Drawing.Point(100, 36);
+			this.m_cmbLayer.Name = "m_cmbLayer";
+			this.m_cmbLayer.Size = new System.Drawing.Size(60, 24);
+			this.m_cmbLayer.TabIndex = 1;
+			this.m_cmbLayer.SelectedIndexChanged += new System.EventHandler(this.m_cmbLayer_SelectedIndexChanged);
+			//
+			// m_btnProcess
+			//
+			this.m_btnProcess.Location = new System.Drawing.Point(166, 36);
+			this.m_btnProcess.Name = "m_btnProcess";
+			this.m_btnProcess.Size = new System.Drawing.Size(57, 23);
+			this.m_btnProcess.TabIndex = 2;
+			this.m_btnProcess.Text = "加工";
+			this.m_btnProcess.Click += new System.EventHandler(this.m_btnProcess_Click);
+			//
+			// m_btnNoProcess
+			//
+			this.m_btnNoProcess.Location = new System.Drawing.Point(229, 36);
+			this.m_btnNoProcess.Name = "m_btnNoProcess";
+			this.m_btnNoProcess.Size = new System.Drawing.Size(57, 23);
+			this.m_btnNoProcess.TabIndex = 3;
+			this.m_btnNoProcess.Text = "不加工";
+			this.m_btnNoProcess.Click += new System.EventHandler(this.m_btnNoProcess_Click);
+			//
 			// m_pnlManual
-			// 
+			//
 			this.m_pnlManual.Controls.Add(this.m_lblInsertGuide);
 			this.m_pnlManual.Controls.Add(this.m_btnMoveUp);
 			this.m_pnlManual.Controls.Add(this.m_btnMoveDown);
 			this.m_pnlManual.Controls.Add(this.m_btnMoveToTop);
-			this.m_pnlManual.Location = new System.Drawing.Point(12, 12);
+			this.m_pnlManual.Controls.Add(this.m_btnSetFlag);
+			this.m_pnlManual.Controls.Add(this.m_btnMoveAfterFlag);
+			this.m_pnlManual.Location = new System.Drawing.Point(12, 264);
 			this.m_pnlManual.Name = "m_pnlManual";
-			this.m_pnlManual.Size = new System.Drawing.Size(296, 129);
-			this.m_pnlManual.TabIndex = 0;
+			this.m_pnlManual.Size = new System.Drawing.Size(296, 159);
+			this.m_pnlManual.TabIndex = 2;
 			this.m_pnlManual.Text = "手動排序";
 			// 
 			// m_lblInsertGuide
@@ -113,9 +239,27 @@
 			this.m_btnMoveToTop.TabIndex = 3;
 			this.m_btnMoveToTop.Text = "置頂";
 			this.m_btnMoveToTop.Click += new System.EventHandler(this.m_btnMoveToTop_Click);
-			// 
+			//
+			// m_btnSetFlag
+			//
+			this.m_btnSetFlag.Location = new System.Drawing.Point(10, 126);
+			this.m_btnSetFlag.Name = "m_btnSetFlag";
+			this.m_btnSetFlag.Size = new System.Drawing.Size(88, 23);
+			this.m_btnSetFlag.TabIndex = 4;
+			this.m_btnSetFlag.Text = "設為旗標";
+			this.m_btnSetFlag.Click += new System.EventHandler(this.m_btnSetFlag_Click);
+			//
+			// m_btnMoveAfterFlag
+			//
+			this.m_btnMoveAfterFlag.Location = new System.Drawing.Point(104, 126);
+			this.m_btnMoveAfterFlag.Name = "m_btnMoveAfterFlag";
+			this.m_btnMoveAfterFlag.Size = new System.Drawing.Size(88, 23);
+			this.m_btnMoveAfterFlag.TabIndex = 5;
+			this.m_btnMoveAfterFlag.Text = "排到旗標後";
+			this.m_btnMoveAfterFlag.Click += new System.EventHandler(this.m_btnMoveAfterFlag_Click);
+			//
 			// m_pnlAuto
-			// 
+			//
 			this.m_pnlAuto.Controls.Add(this.m_lblSortMethod);
 			this.m_pnlAuto.Controls.Add(this.m_cmbSortMethod);
 			this.m_pnlAuto.Controls.Add(this.m_btnApply);
@@ -133,10 +277,10 @@
 			this.m_pnlAuto.Controls.Add(this.m_numRotationBandwidth);
 			this.m_pnlAuto.Controls.Add(this.m_lblRotationUnit);
 			this.m_pnlAuto.Controls.Add(this.m_picPreview);
-			this.m_pnlAuto.Location = new System.Drawing.Point(12, 149);
+			this.m_pnlAuto.Location = new System.Drawing.Point(12, 431);
 			this.m_pnlAuto.Name = "m_pnlAuto";
 			this.m_pnlAuto.Size = new System.Drawing.Size(296, 503);
-			this.m_pnlAuto.TabIndex = 1;
+			this.m_pnlAuto.TabIndex = 3;
 			this.m_pnlAuto.Text = "自動排序";
 			// 
 			// m_lblSortMethod
@@ -340,21 +484,27 @@
 			// 
 			this.m_btnComplete.CommonText = CommonUI.Controls.CommonButtonText.Complete;
 			this.m_btnComplete.Kind = CommonUI.Controls.ButtonKind.Primary;
-			this.m_btnComplete.Location = new System.Drawing.Point(228, 668);
+			this.m_btnComplete.Location = new System.Drawing.Point(228, 950);
 			this.m_btnComplete.Name = "m_btnComplete";
 			this.m_btnComplete.Size = new System.Drawing.Size(80, 28);
-			this.m_btnComplete.TabIndex = 2;
+			this.m_btnComplete.TabIndex = 4;
 			this.m_btnComplete.Text = "完成";
 			this.m_btnComplete.Click += new System.EventHandler(this.m_btnComplete_Click);
 			// 
 			// PathOrderDlg
 			// 
-			this.ClientSize = new System.Drawing.Size(320, 708);
+			this.ClientSize = new System.Drawing.Size(320, 990);
+			this.Controls.Add(this.m_pnlPathList);
+			this.Controls.Add(this.m_pnlProperty);
 			this.Controls.Add(this.m_pnlManual);
 			this.Controls.Add(this.m_pnlAuto);
 			this.Controls.Add(this.m_btnComplete);
 			this.Name = "PathOrderDlg";
 			this.Text = "路徑排序";
+			this.m_pnlPathList.ResumeLayout(false);
+			((System.ComponentModel.ISupportInitialize)(this.m_dgvPathList)).EndInit();
+			this.m_pnlProperty.ResumeLayout(false);
+			this.m_pnlProperty.PerformLayout();
 			this.m_pnlManual.ResumeLayout(false);
 			this.m_pnlAuto.ResumeLayout(false);
 			this.m_pnlAuto.PerformLayout();
@@ -367,11 +517,24 @@
 
 		#endregion
 
+		private CommonUI.Controls.SectionPanel m_pnlPathList;
+		private CommonUI.Controls.ThemedDataGridView m_dgvPathList;
+		private System.Windows.Forms.DataGridViewTextBoxColumn m_colOrder;
+		private System.Windows.Forms.DataGridViewTextBoxColumn m_colLayer;
+		private System.Windows.Forms.DataGridViewTextBoxColumn m_colProcess;
+		private System.Windows.Forms.DataGridViewTextBoxColumn m_colFlag;
+		private CommonUI.Controls.SectionPanel m_pnlProperty;
+		private CommonUI.Controls.ThemedLabel m_lblLayer;
+		private System.Windows.Forms.ComboBox m_cmbLayer;
+		private CommonUI.Controls.ThemedButton m_btnProcess;
+		private CommonUI.Controls.ThemedButton m_btnNoProcess;
 		private CommonUI.Controls.SectionPanel m_pnlManual;
 		private CommonUI.Controls.ThemedLabel m_lblInsertGuide;
 		private CommonUI.Controls.ThemedButton m_btnMoveUp;
 		private CommonUI.Controls.ThemedButton m_btnMoveDown;
 		private CommonUI.Controls.ThemedButton m_btnMoveToTop;
+		private CommonUI.Controls.ThemedButton m_btnSetFlag;
+		private CommonUI.Controls.ThemedButton m_btnMoveAfterFlag;
 		private CommonUI.Controls.SectionPanel m_pnlAuto;
 		private CommonUI.Controls.ThemedLabel m_lblSortMethod;
 		private System.Windows.Forms.ComboBox m_cmbSortMethod;

@@ -1,17 +1,32 @@
 ﻿using System;
+using System.Collections.Generic;
 using System.Drawing;
 using System.Windows.Forms;
+using CommonUI.Controls;
 
 namespace MyCAM.Editor.Dialog
 {
 	/// <summary>
-	/// Manual and automatic path order side by side; every operation reorders at once and the dialog stays open.
+	/// The path list, the path properties and the manual and automatic path order; every operation reorders or writes
+	/// at once and the dialog stays open. The list shows the rows the action fills and raises the user's selection and
+	/// drops; the operations work on the paths selected at that moment.
 	/// </summary>
 	internal partial class PathOrderDlg : ActionDialogBase
 	{
 		/// <summary>
-		/// "Move up" was clicked: move the path selected at that moment up one place. The move and insert events
-		/// carry no path, and none is raised while the dialog is being filled.
+		/// The user changed the selected rows of the path list; not raised while the dialog is being filled.
+		/// </summary>
+		public event Action<IReadOnlyList<int>> SelectedRowsChanged;
+
+		/// <summary>
+		/// The user dropped the dragged rows: 0-based row indexes in ascending order and the index of the row they go
+		/// before (the row count for the end), counted before the move. The list does not move the rows.
+		/// </summary>
+		public event Action<IReadOnlyList<int>, int> MoveRowsRequested;
+
+		/// <summary>
+		/// "Move up" was clicked: move the path selected at that moment up one place. The move, flag and property
+		/// events carry no path, and none is raised while the dialog is being filled.
 		/// </summary>
 		public event Action MoveUpRequested;
 
@@ -26,13 +41,28 @@ namespace MyCAM.Editor.Dialog
 		public event Action MoveToTopRequested;
 
 		/// <summary>
-		/// Enter was pressed in the dialog outside the drop-down lists and numeric inputs, which keep their own Enter:
-		/// insert the selected path after the flag path.
+		/// "Set flag" was clicked or a row of the list double-clicked: put the flag on the selected path.
 		/// </summary>
-		public event Action InsertRequested;
+		public event Action SetFlagRequested;
 
 		/// <summary>
-		/// "Apply" was clicked: sort all paths by these settings, read from the dialog at the click.
+		/// "Move after flag" was clicked, or Enter pressed in the dialog outside the drop-down lists and numeric
+		/// inputs, which keep their own Enter: move the selected path right after the flag path.
+		/// </summary>
+		public event Action MoveAfterFlagRequested;
+
+		/// <summary>
+		/// A tech layer was chosen: write it to the selected paths.
+		/// </summary>
+		public event Action<int> LayerChangeRequested;
+
+		/// <summary>
+		/// "Process" (true) or "No process" (false) was clicked: write it to the selected paths.
+		/// </summary>
+		public event Action<bool> ProcessChangeRequested;
+
+		/// <summary>
+		/// "Apply" was clicked: sort the selected paths by these settings, read from the dialog at the click.
 		/// </summary>
 		public event Action<SortParams> ApplyRequested;
 
@@ -44,26 +74,133 @@ namespace MyCAM.Editor.Dialog
 			m_numRotationBandwidth.SilentSetValue = (decimal)SortParams.DEFAULT_ROTATION_BANDWIDTH_DEG;
 			LoadImages();
 			InitLocalizedTexts();
+			FillLayerItems();
 			UpdateSortMethodState();
+			m_dgvPathList.IsSelectionRuleEnabled = true;
+			m_dgvPathList.IsDragReorderEnabled = true;
+			m_dgvPathList.SelectedRowsChanged += OnPathListSelectedRowsChanged;
+			m_dgvPathList.RowMoveRequested += OnPathListRowMoveRequested;
 			KeyPreview = true;
 			KeyDown += OnDialogKeyDown;
 		}
 
 		/// <summary>
-		/// Enable the manual buttons, which need exactly one selected path.
+		/// Rebuild the rows of the path list, one per path in the path order; the selection and the flag are set
+		/// again afterwards. Raises no event.
 		/// </summary>
-		public void SetManualEnabled( bool isEnabled )
+		/// <param name="rowList">The rows in the path order.</param>
+		public void SetPathRows( IReadOnlyList<PathOrderRow> rowList )
 		{
-			m_btnMoveUp.Enabled = m_btnMoveDown.Enabled = m_btnMoveToTop.Enabled = isEnabled;
+			using( BeginFill() )
+			using( m_dgvPathList.BeginFill() ) {
+				m_dgvPathList.Rows.Clear();
+				for( int i = 0; i < rowList.Count; i++ ) {
+					string szProcessMark = rowList[ i ].IsProcess ? PROCESS_MARK : NO_PROCESS_MARK;
+					m_dgvPathList.Rows.Add( ( i + 1 ).ToString(), rowList[ i ].TechLayer.ToString(), szProcessMark,
+						string.Empty );
+				}
+			}
 		}
 
 		/// <summary>
-		/// Enable "Apply", which needs at least two paths.
+		/// Mark the row of the flag path.
+		/// </summary>
+		/// <param name="nRowIndex">0-based row index of the flag path; -1 for no flag path.</param>
+		public void SetFlagRow( int nRowIndex )
+		{
+			using( BeginFill() )
+			using( m_dgvPathList.BeginFill() ) {
+				foreach( DataGridViewRow row in m_dgvPathList.Rows ) {
+					row.Cells[ m_colFlag.Index ].Value = row.Index == nRowIndex ? FLAG_MARK : string.Empty;
+				}
+			}
+		}
+
+		/// <summary>
+		/// Select exactly these rows of the path list. Raises no event.
+		/// </summary>
+		/// <param name="rowIndexes">0-based row indexes; indexes out of range are ignored.</param>
+		public void SetSelectedRows( IEnumerable<int> rowIndexes )
+		{
+			using( BeginFill() )
+			using( m_dgvPathList.BeginFill() ) {
+				m_dgvPathList.SetSelectedRowIndexes( rowIndexes );
+			}
+		}
+
+		/// <summary>
+		/// Show the tech layer the selected paths agree on. Raises no event.
+		/// </summary>
+		/// <param name="nTechLayer">The tech layer; <see cref="NO_LAYER"/> when the paths do not agree or none is
+		/// selected.</param>
+		public void SetLayer( int nTechLayer )
+		{
+			using( BeginFill() ) {
+				int nItemIndex = nTechLayer - FIRST_LAYER;
+				bool isListed = nItemIndex >= 0 && nItemIndex < m_cmbLayer.Items.Count;
+				m_cmbLayer.SelectedIndex = isListed ? nItemIndex : -1;
+			}
+		}
+
+		/// <summary>
+		/// Enable the tech layer and the process buttons, which need at least one selected path.
+		/// </summary>
+		public void SetPropertyEnabled( bool isEnabled )
+		{
+			m_cmbLayer.Enabled = m_btnProcess.Enabled = m_btnNoProcess.Enabled = isEnabled;
+		}
+
+		/// <summary>
+		/// Enable the manual buttons.
+		/// </summary>
+		/// <param name="isMoveUpEnabled">"Move up" and "Move to top".</param>
+		/// <param name="isMoveDownEnabled">"Move down".</param>
+		/// <param name="isSetFlagEnabled">"Set flag".</param>
+		/// <param name="isMoveAfterFlagEnabled">"Move after flag".</param>
+		public void SetManualEnabled( bool isMoveUpEnabled, bool isMoveDownEnabled, bool isSetFlagEnabled,
+			bool isMoveAfterFlagEnabled )
+		{
+			m_btnMoveUp.Enabled = m_btnMoveToTop.Enabled = isMoveUpEnabled;
+			m_btnMoveDown.Enabled = isMoveDownEnabled;
+			m_btnSetFlag.Enabled = isSetFlagEnabled;
+			m_btnMoveAfterFlag.Enabled = isMoveAfterFlagEnabled;
+		}
+
+		/// <summary>
+		/// Enable "Apply", which needs at least two selected paths.
 		/// </summary>
 		public void SetApplyEnabled( bool isEnabled )
 		{
 			m_btnApply.Enabled = isEnabled;
 		}
+
+		/// <summary>
+		/// Preselect the cylinder axis of the cylinder sorts. Raises no event.
+		/// </summary>
+		public void SetCylinderAxis( CylinderAxisType axisType )
+		{
+			using( BeginFill() ) {
+				switch( axisType ) {
+					case CylinderAxisType.X:
+						m_cmbCylinderAxis.SelectedIndex = 0;
+						break;
+					case CylinderAxisType.Y:
+						m_cmbCylinderAxis.SelectedIndex = 1;
+						break;
+					case CylinderAxisType.Z:
+						m_cmbCylinderAxis.SelectedIndex = 2;
+						break;
+					default:
+						m_cmbCylinderAxis.SelectedIndex = 2;
+						break;
+				}
+			}
+		}
+
+		/// <summary>
+		/// The tech layer value of "no layer shown".
+		/// </summary>
+		public const int NO_LAYER = 0;
 
 		// texts shared by several controls and combo box items, localized at runtime
 		void InitLocalizedTexts()
@@ -86,6 +223,16 @@ namespace MyCAM.Editor.Dialog
 			FillItems( m_cmbRotationDir, 0,
 				m_LanguageManager.TryGetString( "RotationDir_Clockwise", ROTATION_DIR_CLOCKWISE ),
 				m_LanguageManager.TryGetString( "RotationDir_Counterclockwise", ROTATION_DIR_COUNTERCLOCKWISE ) );
+		}
+
+		// the tech layers of the main window tool bar; nothing is shown until the action fills the selection
+		void FillLayerItems()
+		{
+			m_cmbLayer.Items.Clear();
+			for( int nTechLayer = FIRST_LAYER; nTechLayer < PathLayerColor.Count; nTechLayer++ ) {
+				m_cmbLayer.Items.Add( nTechLayer.ToString() );
+			}
+			m_cmbLayer.SelectedIndex = -1;
 		}
 
 		static void FillItems( ComboBox comboBox, int nDefaultIndex, params string[] itemArray )
@@ -232,6 +379,57 @@ namespace MyCAM.Editor.Dialog
 			RaiseToAction( () => MoveToTopRequested?.Invoke() );
 		}
 
+		void m_btnSetFlag_Click( object sender, EventArgs e )
+		{
+			RaiseToAction( () => SetFlagRequested?.Invoke() );
+		}
+
+		void m_btnMoveAfterFlag_Click( object sender, EventArgs e )
+		{
+			RaiseToAction( () => MoveAfterFlagRequested?.Invoke() );
+		}
+
+		void m_cmbLayer_SelectedIndexChanged( object sender, EventArgs e )
+		{
+			// clearing the shown layer is no choice
+			if( m_cmbLayer.SelectedIndex < 0 ) {
+				return;
+			}
+			int nTechLayer = m_cmbLayer.SelectedIndex + FIRST_LAYER;
+			RaiseToAction( () => LayerChangeRequested?.Invoke( nTechLayer ) );
+		}
+
+		void m_btnProcess_Click( object sender, EventArgs e )
+		{
+			RaiseToAction( () => ProcessChangeRequested?.Invoke( true ) );
+		}
+
+		void m_btnNoProcess_Click( object sender, EventArgs e )
+		{
+			RaiseToAction( () => ProcessChangeRequested?.Invoke( false ) );
+		}
+
+		// a double click on a row selects it first, then puts the flag on it
+		void m_dgvPathList_CellDoubleClick( object sender, DataGridViewCellEventArgs e )
+		{
+			// the column header
+			if( e.RowIndex < 0 ) {
+				return;
+			}
+			RaiseToAction( () => SetFlagRequested?.Invoke() );
+		}
+
+		void OnPathListSelectedRowsChanged( object sender, EventArgs e )
+		{
+			IReadOnlyList<int> rowIndexList = m_dgvPathList.GetSelectedRowIndexList();
+			RaiseToAction( () => SelectedRowsChanged?.Invoke( rowIndexList ) );
+		}
+
+		void OnPathListRowMoveRequested( object sender, RowMoveRequestedEventArgs e )
+		{
+			RaiseToAction( () => MoveRowsRequested?.Invoke( e.RowIndexList, e.InsertIndex ) );
+		}
+
 		void m_btnApply_Click( object sender, EventArgs e )
 		{
 			SortParams sortParams = GetSortParams();
@@ -243,7 +441,7 @@ namespace MyCAM.Editor.Dialog
 			RequestClose();
 		}
 
-		// Enter inserts the selected path, except in the inputs, where it belongs to the input
+		// Enter moves the selected path after the flag, except in the inputs, where it belongs to the input
 		void OnDialogKeyDown( object sender, KeyEventArgs e )
 		{
 			bool isInInput = ActiveControl is ComboBox || ActiveControl is NumericUpDown;
@@ -252,7 +450,7 @@ namespace MyCAM.Editor.Dialog
 			}
 			e.Handled = true;
 			e.SuppressKeyPress = true;
-			RaiseToAction( () => InsertRequested?.Invoke() );
+			RaiseToAction( () => MoveAfterFlagRequested?.Invoke() );
 		}
 
 		Image m_imgExtrusionFirst_FromTop_Counterclockwise;
@@ -262,6 +460,10 @@ namespace MyCAM.Editor.Dialog
 		readonly LanguageManager.LanguageManager m_LanguageManager =
 			new LanguageManager.LanguageManager( "PathOrderDlg" );
 
+		const int FIRST_LAYER = 1;
+		const string PROCESS_MARK = "✓";
+		const string NO_PROCESS_MARK = "✗";
+		const string FLAG_MARK = "🚩";
 		const string SORT_METHOD_SHORTEST_PATH = "最短路徑";
 		const string SORT_METHOD_CYLINDER_VERTICAL = "圓管直排";
 		const string SORT_METHOD_CYLINDER_HORIZONTAL = "圓管橫排";

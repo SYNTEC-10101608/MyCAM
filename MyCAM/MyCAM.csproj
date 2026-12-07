@@ -175,6 +175,7 @@
       <DependentUpon>PathOrderDlg.cs</DependentUpon>
     </Compile>
     <Compile Include="Editor\Dialog\SortMethod.cs" />
+    <Compile Include="Editor\Dialog\PathOrderRow.cs" />
     <Compile Include="Editor\Dialog\SortParams.cs" />
     <Compile Include="Editor\Dialog\RCornerDlg.cs">
       <SubType>Form</SubType>
