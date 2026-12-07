@@ -323,16 +323,15 @@ namespace MyCAM.Helper
 				currentLongitudeAngle = currentPathStart.ModSlave_rad;
 			}
 			else {
-				// machine doesnt have rotaryAxis, always use clockwise direction
+				// machine doesnt have rotaryAxis, rotaryAngle considered as 0
 			}
 
-			// use angles to determine the rotate direction
-			bool clockwise = previousLongitudeAngle >= currentLongitudeAngle;
+			double rotaryAngle = currentLongitudeAngle - previousLongitudeAngle;
 
 			// Generate the sampled points and matching geometry edge for the boundary path
 			if( !TryBuildBoundaryPath( arcStart, arcEnd, axes, radius, isSphere,
-				OCCTool.GeometryTool.DEFAULT_DISCRETE_MAX_DEFLECTION, OCCTool.GeometryTool.DEFAULT_DISCRETE_MAX_LENGTH,
-				clockwise, out points ) ) {
+				GeometryTool.DEFAULT_DISCRETE_MAX_DEFLECTION, GeometryTool.DEFAULT_DISCRETE_MAX_LENGTH,
+				rotaryAngle, out points ) ) {
 				return false;
 			}
 
@@ -391,7 +390,7 @@ namespace MyCAM.Helper
 		}
 
 		static bool TryBuildBoundaryPath( gp_Pnt start, gp_Pnt end, gp_Ax3 axes, double radius, bool isSphere,
-			double maxDeflection, double maxEdgeLength, bool isClockWise, out List<gp_Pnt> points )
+			double maxDeflection, double maxEdgeLength, double rotaryAngle, out List<gp_Pnt> points )
 		{
 			points = new List<gp_Pnt>();
 			if( start == null || end == null || axes == null ||
@@ -410,7 +409,7 @@ namespace MyCAM.Helper
 			// U is longitude; V is axial height for a cylinder or latitude for a sphere
 			double startLongitude = Math.Atan2( startOffset.Dot( yDirection ), startOffset.Dot( xDirection ) );
 			double endLongitude = Math.Atan2( endOffset.Dot( yDirection ), endOffset.Dot( xDirection ) );
-			double longitudeChange = GetBoundaryAngleChange( startLongitude, endLongitude, isClockWise );
+			double longitudeChange = GetBoundaryAngleChange( startLongitude, endLongitude, rotaryAngle );
 			double startPosition = startOffset.Dot( axis );
 			double endPosition = endOffset.Dot( axis );
 
@@ -492,17 +491,27 @@ namespace MyCAM.Helper
 		}
 
 		// calculate traverse angle by rotate direction
-		static double GetBoundaryAngleChange( double startAngle, double endAngle, bool isClockWise )
+		static double GetBoundaryAngleChange( double startAngle, double endAngle, double rotaryAngle )
 		{
+			// use angle to determine the rotate direction
+			bool isClockwise = rotaryAngle < 0;
+
 			double signedAngle = Math.Atan2( Math.Sin( endAngle - startAngle ), Math.Cos( endAngle - startAngle ) );
 			if( Math.Abs( signedAngle ) < 1e-6 ) {
 				return 0;
 			}
 
-			if( isClockWise == false ) {
-				return signedAngle > 0 ? signedAngle : signedAngle + TWO_PI;
+			double clockwiseAngle = signedAngle < 0 ? signedAngle : signedAngle - TWO_PI;
+			double counterClockwiseAngle = signedAngle > 0 ? signedAngle : signedAngle + TWO_PI;
+
+			double traverseAngle = isClockwise ? clockwiseAngle : counterClockwiseAngle;
+
+			// need reverse
+			if( ( Math.Abs( traverseAngle ) - Math.Abs( rotaryAngle ) ) > Math.PI ) {
+				return isClockwise ? counterClockwiseAngle : clockwiseAngle;
 			}
-			return signedAngle < 0 ? signedAngle : signedAngle - TWO_PI;
+
+			return traverseAngle;
 		}
 
 		#endregion
@@ -582,11 +591,6 @@ namespace MyCAM.Helper
 					}
 					else {
 						double delta = Math.Atan2( Math.Sin( angle - previousAngle ), Math.Cos( angle - previousAngle ) );
-
-						// Unwrap cylinder paths clockwise, including segments that span exactly half a turn
-						if( !isSphere && delta > 1e-6 ) {
-							delta -= TWO_PI;
-						}
 						unwrappedAngle += delta;
 						if( isSphere ) {
 							maxAngularStep = Math.Max( maxAngularStep,
