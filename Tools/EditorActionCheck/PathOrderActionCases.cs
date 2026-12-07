@@ -5,10 +5,13 @@ using System.Linq;
 using System.Runtime.InteropServices;
 using System.Windows.Forms;
 using CommonUI.Controls;
+using CommonUI.Theme;
 using MyCAM.Data;
 using MyCAM.Editor;
 using MyCAM.Editor.Dialog;
+using OCC.AIS;
 using OCC.gp;
+using OCC.Quantity;
 
 namespace EditorActionCheck
 {
@@ -19,15 +22,18 @@ namespace EditorActionCheck
 	// AUTO-22189 TEST-10: the dialog list shows one row per path with its layer, machining state and flag, and its
 	// selection follows the shared selection from the tree, the canvas and the list without raising events of its
 	// own; the user's selection on the list goes to the shared selection. The selection is not limited while the
-	// path order runs and nothing of it is left after the end.
+	// path order runs, and the selection limit and the display pause are gone after the end. Without a path the list
+	// is empty, every operation is disabled and Complete ends the path order.
 	// AUTO-22189 TEST-11 (action part): a drop on the list moves the selected paths as one block.
 	// AUTO-22189 TEST-12: the manual buttons follow the enable table; "Set flag" and "Move after flag" move the flag
-	// and the path, and the flag stays on its path through drops and sorts. On the list a double click sets the flag
-// and Enter moves after it, although the selection rule takes the mouse press and the list has keys of its own; Esc
-// during a drag ends only the drag.
+	// and the path, and the flag stays on its path through drops and sorts; once the flag path is removed nothing
+	// moves after the flag. On the list a double click sets the flag and Enter moves after it, although the selection
+	// rule takes the mouse press and the list has keys of its own; Esc during a drag ends only the drag.
 	// AUTO-22189 TEST-13: the tech layer and the machining state are written only to the selected paths whose value
 	// differs, with one data event, and the action keeps running; the machining state counts as changed only when
-	// it differs from the start.
+	// it differs from the start. The tree and the canvas show the written paths at once, while the other paths stay
+	// paused, and the tree shows the machining state of the flag path again after the end. A changed machining
+	// state alone is optimized once at the end; a changed layer or no change is not.
 	// AUTO-22189 TEST-14: the cylinder axis is preselected from the tube direction of the machine.
 	internal static class PathOrderActionCases
 	{
@@ -49,6 +55,18 @@ namespace EditorActionCheck
 				() => CheckPathProperties( session ) );
 			caseList.Add( "path order: the cylinder axis is preselected from the tube direction",
 				() => CheckCylinderAxis( session ) );
+			caseList.Add( "path order end: the selection limit and the display pause are restored",
+				() => CheckEndRestores( session ) );
+			caseList.Add( "path order flag: Move after flag is disabled once the flag path is removed",
+				() => CheckFlagPathRemoved( session ) );
+			caseList.Add( "path order properties: the tree and the canvas show the written paths at once",
+				() => CheckPropertyDisplay( session ) );
+			caseList.Add( "path order end: a machining change alone is optimized once, a layer or nothing is not",
+				() => CheckProcessOptimize( session ) );
+
+			// last, since it empties the path list for a while
+			caseList.Add( "path order: without a path the list is empty, the operations are disabled, Complete ends",
+				() => CheckNoPath( session ) );
 		}
 
 		// TEST-9
@@ -83,7 +101,7 @@ namespace EditorActionCheck
 						CaseList.Check( sortedList[ sortBeforeList.IndexOf( szFirstID ) ] == szFirstID,
 							"the shortest path did not start at the first selected path" );
 					}
-					CheckSelectionSet( driver, selectedIDArray, szStep );
+					CheckListSelection( driver, GetList( dialog ), selectedIDArray, szStep );
 					CaseList.Check( GetFlagPathID( action ) == szFlagID, szStep + " moved the flag" );
 					CaseList.Check( GetProcessMap( orderBeforeList ).SequenceEqual( processMap ),
 						szStep + " changed a machining state" );
@@ -375,9 +393,7 @@ namespace EditorActionCheck
 			finally {
 				driver.ResetCAM();
 				RestoreProcess( processBeforeMap );
-				foreach( KeyValuePair<string, int> layerBefore in layerBeforeMap ) {
-					GetCraftData( layerBefore.Key ).TechLayer = layerBefore.Value;
-				}
+				RestoreLayer( layerBeforeMap );
 				RestoreOrder( driver, orderBeforeList );
 			}
 		}
@@ -406,6 +422,199 @@ namespace EditorActionCheck
 			}
 		}
 
+		// TEST-10: several paths selected at the entry stay selected through the end
+		private static void CheckEndRestores( TestSession session )
+		{
+			MainWindowDriver driver = session.Driver;
+			List<string> orderBeforeList = driver.DataManager.PathIDList.ToList();
+			SelectPathComponent selection =
+				Reflect.GetField<SelectPathComponent>( driver.CAMEditor, "m_SelectionComponent" );
+			object mainPathRenderer = Reflect.GetField<object>( driver.CAMEditor, "m_MainPathRenderer" );
+			object toolVecRenderer = Reflect.GetField<object>( driver.CAMEditor, "m_ToolVecRenderer" );
+			try {
+				string[] selectedIDArray = { orderBeforeList[ 1 ], orderBeforeList[ 3 ] };
+				PathOrderDlg dialog = StartPathOrder( driver, selectedIDArray );
+				CheckSelectionSet( driver, selectedIDArray, "the entry" );
+				CaseList.Check( Reflect.GetField<bool>( mainPathRenderer, "m_IsPauseRefresh" ),
+					"the main paths are not paused" );
+				CaseList.Check( Reflect.GetField<bool>( toolVecRenderer, "m_IsPauseRefreshAndHide" ),
+					"the tool vectors are not hidden" );
+				PressButton( dialog, "m_btnComplete" );
+				CaseList.Check( driver.CurrentCAMAction == null, "Complete did not end the path order" );
+				CaseList.Check( Reflect.GetField<object>( selection, "m_Constraint" ) == null,
+					"a selection constraint is left after the end" );
+				CaseList.Check( Reflect.GetField<bool>( mainPathRenderer, "m_IsPauseRefresh" ) == false,
+					"the main paths are still paused after the end" );
+				CaseList.Check( Reflect.GetField<bool>( toolVecRenderer, "m_IsPauseRefreshAndHide" ) == false,
+					"the tool vectors are still hidden after the end" );
+				CheckSelectionSet( driver, selectedIDArray, "the end" );
+			}
+			finally {
+				RestoreOrder( driver, orderBeforeList );
+			}
+		}
+
+		// TEST-12
+		private static void CheckFlagPathRemoved( TestSession session )
+		{
+			MainWindowDriver driver = session.Driver;
+			List<string> orderBeforeList = driver.DataManager.PathIDList.ToList();
+			string szFlagID = TestPathFactory.AddDisposablePath( driver.DataManager );
+			MainWindowDriver.Wait( 100 );
+			bool isRemoved = false;
+			try {
+				PathOrderDlg dialog = StartPathOrder( driver, szFlagID );
+				PathOrderAction action = (PathOrderAction)driver.CurrentCAMAction;
+				PressButton( dialog, "m_btnSetFlag" );
+				CaseList.Check( GetFlagPathID( action ) == szFlagID, "Set flag did not put the flag on the path" );
+				driver.SelectPaths( orderBeforeList[ 2 ] );
+				ThemedButton moveAfterFlag = Reflect.GetField<ThemedButton>( dialog, "m_btnMoveAfterFlag" );
+				CaseList.Check( moveAfterFlag.Enabled, "Move after flag is disabled with a flag path" );
+
+				driver.DataManager.RemovePath( szFlagID );
+				isRemoved = true;
+				MainWindowDriver.Wait( 100 );
+				CaseList.Check( GetFlagPathID( action ) == null, "the flag stays on the removed path" );
+				CaseList.Check( moveAfterFlag.Enabled == false, "Move after flag is enabled without the flag path" );
+				CheckRows( driver, dialog, null, "the removal of the flag path" );
+
+				// Enter has no flag to move the path after
+				List<string> orderList = driver.DataManager.PathIDList.ToList();
+				int nLogCount = driver.LogCount;
+				driver.PressCanvasKey( Keys.Enter );
+				CheckOrder( driver, orderList, "Enter without the flag path" );
+				CaseList.Check( driver.LogCount > nLogCount, "Enter without the flag path showed no hint" );
+				CaseList.Check( driver.CurrentCAMAction == action, "the removal of the flag path ended the action" );
+			}
+			finally {
+				driver.ResetCAM();
+				if( isRemoved == false ) {
+					driver.DataManager.RemovePath( szFlagID );
+				}
+				RestoreOrder( driver, orderBeforeList );
+			}
+		}
+
+		// TEST-13: the flag is on a path that is not machined, which the flag mark hides while the path order runs
+		private static void CheckPropertyDisplay( TestSession session )
+		{
+			MainWindowDriver driver = session.Driver;
+			List<string> orderBeforeList = driver.DataManager.PathIDList.ToList();
+			Dictionary<string, bool> processBeforeMap = GetProcessMap( orderBeforeList );
+			Dictionary<string, int> layerBeforeMap = GetLayerMap( orderBeforeList );
+			string szFlagID = orderBeforeList[ 0 ];
+			string[] selectedIDArray = { orderBeforeList[ 1 ], orderBeforeList[ 2 ] };
+			object mainPathRenderer = Reflect.GetField<object>( driver.CAMEditor, "m_MainPathRenderer" );
+			try {
+				foreach( string szPathID in selectedIDArray ) {
+					GetCraftData( szPathID ).ProcessPath = true;
+					GetCraftData( szPathID ).TechLayer = 1;
+				}
+				GetCraftData( szFlagID ).ProcessPath = false;
+				PathOrderDlg dialog = StartPathOrder( driver, selectedIDArray );
+				PressButton( dialog, "m_btnNoProcess" );
+				CheckPathDisplay( driver, selectedIDArray, NONE_PROCESS_COLOR_INDEX, ThemeColors.TEXT_DISABLED,
+					"No process" );
+				CaseList.Check( Reflect.GetField<bool>( mainPathRenderer, "m_IsPauseRefresh" ),
+					"the main paths are not paused again after No process" );
+
+				// "Process", then a layer
+				PressButton( dialog, "m_btnProcess" );
+				Reflect.GetField<ComboBox>( dialog, "m_cmbLayer" ).SelectedIndex = 2;
+				MainWindowDriver.Wait( 100 );
+				CaseList.Check( selectedIDArray.All( szPathID => GetCraftData( szPathID ).TechLayer == 3 ),
+					"the layer was not written to the selected paths" );
+				CheckPathDisplay( driver, selectedIDArray, 3, ThemeColors.TEXT, "Process and the layer" );
+				CaseList.Check( Reflect.GetField<bool>( mainPathRenderer, "m_IsPauseRefresh" ),
+					"the main paths are not paused again after the layer" );
+
+				driver.CAMEditor.EndCurrentAction();
+				MainWindowDriver.Wait( 100 );
+				CaseList.Check( driver.GetTreeNode( szFlagID ).ForeColor == ThemeColors.TEXT_DISABLED,
+					"after the end the tree does not show that the flag path is not machined" );
+			}
+			finally {
+				driver.ResetCAM();
+				RestoreProcess( processBeforeMap );
+				RestoreLayer( layerBeforeMap );
+				RestoreOrder( driver, orderBeforeList );
+			}
+		}
+
+		// TEST-13
+		private static void CheckProcessOptimize( TestSession session )
+		{
+			MainWindowDriver driver = session.Driver;
+			List<string> orderBeforeList = driver.DataManager.PathIDList.ToList();
+			Dictionary<string, bool> processBeforeMap = GetProcessMap( orderBeforeList );
+			Dictionary<string, int> layerBeforeMap = GetLayerMap( orderBeforeList );
+			string szPathID = orderBeforeList[ 1 ];
+			try {
+				GetCraftData( szPathID ).ProcessPath = true;
+				GetCraftData( szPathID ).TechLayer = 1;
+				int nOptimizeCount = CountOptimizeLogs( driver );
+				PathOrderDlg dialog = StartPathOrder( driver, szPathID );
+				PathOrderAction action = (PathOrderAction)driver.CurrentCAMAction;
+				PressButton( dialog, "m_btnNoProcess" );
+				CaseList.Check( CountOptimizeLogs( driver ) == nOptimizeCount, "No process was optimized at once" );
+				CaseList.Check( action.IsOrderChanged == false, "No process counts as an order change" );
+				PressButton( dialog, "m_btnComplete" );
+				CaseList.Check( CountOptimizeLogs( driver ) == nOptimizeCount + 1,
+					"a changed machining state alone was not optimized once at the end" );
+
+				// a layer does not take part in the axes
+				nOptimizeCount = CountOptimizeLogs( driver );
+				dialog = StartPathOrder( driver, szPathID );
+				Reflect.GetField<ComboBox>( dialog, "m_cmbLayer" ).SelectedIndex = 2;
+				MainWindowDriver.Wait( 100 );
+				CaseList.Check( GetCraftData( szPathID ).TechLayer == 3, "the layer was not written" );
+				PressButton( dialog, "m_btnComplete" );
+				CaseList.Check( CountOptimizeLogs( driver ) == nOptimizeCount, "a changed layer was optimized" );
+
+				dialog = StartPathOrder( driver, szPathID );
+				PressButton( dialog, "m_btnComplete" );
+				CaseList.Check( CountOptimizeLogs( driver ) == nOptimizeCount, "a path order without change was "
+					+ "optimized" );
+			}
+			finally {
+				driver.ResetCAM();
+				RestoreProcess( processBeforeMap );
+				RestoreLayer( layerBeforeMap );
+				RestoreOrder( driver, orderBeforeList );
+			}
+		}
+
+		// TEST-10: the paths stay in the data, only the path list is empty for a while
+		private static void CheckNoPath( TestSession session )
+		{
+			MainWindowDriver driver = session.Driver;
+			List<string> orderBeforeList = driver.DataManager.PathIDList.ToList();
+			try {
+				driver.ResetCAM();
+				driver.DataManager.SetSortedPathIDList( new List<string>() );
+				MainWindowDriver.Wait( 100 );
+				int nLogCount = driver.LogCount;
+				PathOrderDlg dialog = StartPathOrder( driver );
+				PathOrderAction action = (PathOrderAction)driver.CurrentCAMAction;
+				CaseList.Check( GetList( dialog ).Rows.Count == 0, "the list has rows without a path" );
+				CaseList.Check( GetFlagPathID( action ) == null, "the flag is set without a path" );
+				List<string> enabledList = OPERATION_NAME_ARRAY
+					.Where( szName => Reflect.GetField<Control>( dialog, szName ).Enabled ).ToList();
+				CaseList.Check( enabledList.Count == 0, "enabled without a path: " + string.Join( ", ", enabledList ) );
+				CaseList.Check( driver.LogCount == nLogCount, "the entry without a path showed a message" );
+				PressButton( dialog, "m_btnComplete" );
+				CaseList.Check( driver.CurrentCAMAction == null, "Complete did not end the path order without a path" );
+			}
+			finally {
+				RestoreOrder( driver, orderBeforeList );
+			}
+			List<string> missingIDList = orderBeforeList
+				.Where( szPathID => driver.ViewManager.TreeNodeMap.ContainsKey( szPathID ) == false
+					|| driver.ViewManager.ViewObjectMap.ContainsKey( szPathID ) == false ).ToList();
+			CaseList.Check( missingIDList.Count == 0, "the paths did not come back: " + string.Join( ", ",
+				missingIDList ) );
+		}
+
 		// start the path order with these paths selected; returns its dialog
 		private static PathOrderDlg StartPathOrder( MainWindowDriver driver, params string[] szSelectedIDArray )
 		{
@@ -431,6 +640,13 @@ namespace EditorActionCheck
 		{
 			foreach( KeyValuePair<string, bool> process in processMap ) {
 				GetCraftData( process.Key ).ProcessPath = process.Value;
+			}
+		}
+
+		private static void RestoreLayer( Dictionary<string, int> layerMap )
+		{
+			foreach( KeyValuePair<string, int> layer in layerMap ) {
+				GetCraftData( layer.Key ).TechLayer = layer.Value;
 			}
 		}
 
@@ -600,6 +816,28 @@ namespace EditorActionCheck
 				"after " + szStep + " the tree lost the flag mark" );
 		}
 
+		// the canvas draws the paths in the color of the index, the tree writes them in the color
+		private static void CheckPathDisplay( MainWindowDriver driver, string[] szPathIDArray, int nColorIndex,
+			Color treeColor, string szStep )
+		{
+			Quantity_Color expectedColor = PathLayerColor.GetPathColor( nColorIndex );
+			foreach( string szPathID in szPathIDArray ) {
+				AIS_Shape pathAIS = driver.ViewManager.ViewObjectMap[ szPathID ].AISHandle as AIS_Shape;
+				Quantity_Color canvasColor = new Quantity_Color();
+				pathAIS.Color( ref canvasColor );
+				CaseList.Check( canvasColor.IsEqual( expectedColor ), "after " + szStep + " the canvas draws "
+					+ szPathID + " in " + canvasColor.Name() + ", expected " + expectedColor.Name() );
+				Color nodeColor = driver.GetTreeNode( szPathID ).ForeColor;
+				CaseList.Check( nodeColor == treeColor, "after " + szStep + " the tree writes " + szPathID + " in "
+					+ nodeColor.Name + ", expected " + treeColor.Name );
+			}
+		}
+
+		private static int CountOptimizeLogs( MainWindowDriver driver )
+		{
+			return driver.GetLogTexts().Count( szText => szText.Contains( OPTIMIZE_LOG_TEXT ) );
+		}
+
 		private static void CheckEvents( List<List<string>> eventList, int nExpectedCount, string[] szExpectedIDArray,
 			string szStep )
 		{
@@ -611,6 +849,10 @@ namespace EditorActionCheck
 		}
 
 		private const string FLAG_MARK = " 🚩";
+		private const string OPTIMIZE_LOG_TEXT = "已完成起點旋轉軸自動優化";
+
+		// the color index of a path that is not machined
+		private const int NONE_PROCESS_COLOR_INDEX = 0;
 		private const int WM_KEYDOWN = 0x0100;
 		private const int WM_LBUTTONDOWN = 0x0201;
 		private const int WM_LBUTTONUP = 0x0202;
@@ -619,6 +861,9 @@ namespace EditorActionCheck
 
 		// no sort method has this value
 		private const int UNKNOWN_SORT_METHOD = 99;
+
+		private static readonly string[] OPERATION_NAME_ARRAY = { "m_cmbLayer", "m_btnProcess", "m_btnNoProcess",
+			"m_btnMoveToTop", "m_btnMoveUp", "m_btnMoveDown", "m_btnSetFlag", "m_btnMoveAfterFlag", "m_btnApply" };
 
 		[DllImport( "user32.dll" )]
 		private static extern IntPtr SendMessage( IntPtr hWnd, int msg, IntPtr wParam, IntPtr lParam );
