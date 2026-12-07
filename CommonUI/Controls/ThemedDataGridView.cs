@@ -1,16 +1,33 @@
-﻿using System.ComponentModel;
+﻿using System;
+using System.Collections.Generic;
+using System.ComponentModel;
 using System.Drawing;
+using System.Linq;
 using System.Windows.Forms;
 using CommonUI.Theme;
 
 namespace CommonUI.Controls
 {
 	/// <summary>
-	/// Read-only list with the theme colors: white surface, divider grid lines, flat header.
-	/// The colors are fixed here and not written to the designer file.
+	/// List with the theme colors: white surface, divider grid lines, flat header. The colors are fixed here and not
+	/// written to the designer file. Optionally the rows are selected by <see cref="SelectionRule"/> and the selected
+	/// rows can be dragged to request a move (<see cref="IsSelectionRuleEnabled"/>,
+	/// <see cref="IsDragReorderEnabled"/>); both are off by default and leave the list as before.
 	/// </summary>
 	public class ThemedDataGridView : DataGridView
 	{
+		/// <summary>
+		/// Occurs when the selection rule or <see cref="SetSelectedRowIndexes"/> changes the selected rows, once per
+		/// operation; not raised inside <see cref="BeginFill"/>.
+		/// </summary>
+		public event EventHandler SelectedRowsChanged;
+
+		/// <summary>
+		/// Occurs when the user drops the selected rows at an insert position; the rows are not moved, the owner
+		/// rebuilds them. Not raised inside <see cref="BeginFill"/>.
+		/// </summary>
+		public event EventHandler<RowMoveRequestedEventArgs> RowMoveRequested;
+
 		/// <summary>
 		/// Create a read-only list in the theme colors and fonts.
 		/// </summary>
@@ -45,6 +62,55 @@ namespace CommonUI.Controls
 			}
 		}
 
+		/// <summary>
+		/// True to select whole rows by <see cref="SelectionRule"/>: click and Up / Down with Ctrl / Shift, Ctrl+A,
+		/// Ctrl+R. Turning it on sets <see cref="DataGridView.MultiSelect"/> and full row selection; the rows then show
+		/// only the selection of the rule and <see cref="SetSelectedRowIndexes"/>. A left press on a row is handled
+		/// here: it raises no MouseDown or cell mouse down event, and with <see cref="IsDragReorderEnabled"/> no
+		/// MouseMove while the button is held.
+		/// </summary>
+		[Category( "Behavior" )]
+		[DefaultValue( false )]
+		public bool IsSelectionRuleEnabled
+		{
+			get => m_isSelectionRuleEnabled;
+			set
+			{
+				if( value == m_isSelectionRuleEnabled ) {
+					return;
+				}
+
+				// the rule starts from the rows selected so far
+				m_SelectedIndexList = GetRowsSelectedIndexList();
+				m_nAnchorIndex = SelectionRule.NO_INDEX;
+				m_nCurrentIndex = SelectionRule.NO_INDEX;
+				m_isSelectionRuleEnabled = value;
+				if( value ) {
+					MultiSelect = true;
+					SelectionMode = DataGridViewSelectionMode.FullRowSelect;
+				}
+			}
+		}
+
+		/// <summary>
+		/// True to let the user drag the selected rows and drop them before or after another row, which raises
+		/// <see cref="RowMoveRequested"/>. Takes effect only with <see cref="IsSelectionRuleEnabled"/>; a press on a
+		/// selected row then selects only that row on release when the mouse did not drag.
+		/// </summary>
+		[Category( "Behavior" )]
+		[DefaultValue( false )]
+		public bool IsDragReorderEnabled
+		{
+			get => m_isDragReorderEnabled;
+			set
+			{
+				if( value == false ) {
+					EndPress();
+				}
+				m_isDragReorderEnabled = value;
+			}
+		}
+
 		[Browsable( false )]
 		[EditorBrowsable( EditorBrowsableState.Never )]
 		[DesignerSerializationVisibility( DesignerSerializationVisibility.Hidden )]
@@ -72,6 +138,576 @@ namespace CommonUI.Controls
 			set => base.GridColor = value;
 		}
 
+		/// <summary>
+		/// Get the selected rows.
+		/// </summary>
+		/// <returns>0-based indexes of the selected rows in ascending order.</returns>
+		public IReadOnlyList<int> GetSelectedRowIndexList()
+		{
+			if( m_isSelectionRuleEnabled ) {
+				int nRowCount = Rows.Count;
+				return m_SelectedIndexList.Where( nIndex => nIndex < nRowCount ).ToList().AsReadOnly();
+			}
+			return GetRowsSelectedIndexList().AsReadOnly();
+		}
+
+		/// <summary>
+		/// Select exactly the given rows. With the selection rule, a different selection moves the anchor of Shift
+		/// and the row the arrow keys move from to its last row, and the same selection (e.g. set again after the rows
+		/// are rebuilt) keeps them. Raises <see cref="SelectedRowsChanged"/> when the selection changes.
+		/// </summary>
+		/// <param name="rowIndexes">0-based indexes of the rows to select; indexes out of range and null are
+		/// ignored.</param>
+		public void SetSelectedRowIndexes( IEnumerable<int> rowIndexes )
+		{
+			int nRowCount = Rows.Count;
+			List<int> newIndexList = ( rowIndexes ?? Enumerable.Empty<int>() )
+				.Where( nIndex => nIndex >= 0 && nIndex < nRowCount )
+				.Distinct()
+				.OrderBy( nIndex => nIndex )
+				.ToList();
+			bool isChanged = newIndexList.SequenceEqual( GetSelectedRowIndexList() ) == false;
+			if( m_isSelectionRuleEnabled ) {
+				if( isChanged ) {
+					int nLastIndex = newIndexList.Count > 0 ? newIndexList.Last() : SelectionRule.NO_INDEX;
+					m_nAnchorIndex = nLastIndex;
+					m_nCurrentIndex = nLastIndex;
+				}
+				m_SelectedIndexList = newIndexList;
+				SetCurrentRow( m_nCurrentIndex );
+			}
+			ApplySelectionToRows( newIndexList );
+			if( isChanged ) {
+				RaiseSelectedRowsChanged();
+			}
+		}
+
+		/// <summary>
+		/// Start filling the rows and the selection by code: until the returned object is disposed no
+		/// <see cref="SelectedRowsChanged"/> or <see cref="RowMoveRequested"/> is raised. Fills may nest; when the
+		/// outermost one ends, the rows show the selection set inside it, or the one before it.
+		/// </summary>
+		/// <returns>Dispose it to end the fill, e.g. with a using statement; disposing again does nothing.</returns>
+		public IDisposable BeginFill()
+		{
+			m_nFillDepth++;
+			return new FillScope( this );
+		}
+
+		protected override void OnMouseDown( MouseEventArgs e )
+		{
+			int nRowIndex = GetRowIndexAt( e.Location );
+			bool isRuleClick = m_isSelectionRuleEnabled && e.Button == MouseButtons.Left
+				&& nRowIndex != SelectionRule.NO_INDEX;
+
+			// other buttons, the headers and the empty area keep the default handling
+			if( isRuleClick == false ) {
+				base.OnMouseDown( e );
+				return;
+			}
+
+			// the default handling would select by itself and track the mouse for a range selection
+			if( Focused == false ) {
+				Focus();
+			}
+			bool isCtrl = ( ModifierKeys & Keys.Control ) == Keys.Control;
+			bool isShift = ( ModifierKeys & Keys.Shift ) == Keys.Shift;
+			PressRow( nRowIndex, e.Location, isCtrl, isShift );
+		}
+
+		protected override void OnMouseMove( MouseEventArgs e )
+		{
+			// the default handling of a press it did not see would set the row resize cursor over the row borders
+			if( m_isPressed == false ) {
+				base.OnMouseMove( e );
+				return;
+			}
+			if( m_isDragging == false ) {
+				if( IsBeyondDragSize( e.Location ) == false ) {
+					return;
+				}
+
+				// a press that unselected its row (Ctrl) has nothing to drag
+				if( GetSelectedRowIndexList().Contains( m_nPressRowIndex ) == false ) {
+					return;
+				}
+				StartDrag();
+			}
+			UpdateDrag( e.Location );
+		}
+
+		protected override void OnMouseUp( MouseEventArgs e )
+		{
+			if( m_isPressed && e.Button == MouseButtons.Left ) {
+				ReleasePress( e.Location );
+			}
+			base.OnMouseUp( e );
+		}
+
+		protected override void OnMouseWheel( MouseEventArgs e )
+		{
+			base.OnMouseWheel( e );
+
+			// the rows under the mouse changed
+			if( m_isDragging ) {
+				UpdateDrag( m_LastDragPoint );
+			}
+		}
+
+		protected override void OnMouseCaptureChanged( EventArgs e )
+		{
+			// another window took the mouse, e.g. a message box: the press ends without a move or a click
+			if( m_isPressed && Capture == false ) {
+				EndPress();
+			}
+			base.OnMouseCaptureChanged( e );
+		}
+
+		protected override bool ProcessDialogKey( Keys keyData )
+		{
+			// Esc ends the press or the drag without a move; the selection already changed stays
+			bool isEscape = ( keyData & Keys.KeyCode ) == Keys.Escape;
+			if( m_isPressed && isEscape ) {
+				EndPress();
+				return true;
+			}
+			return base.ProcessDialogKey( keyData );
+		}
+
+		protected override void OnKeyDown( KeyEventArgs e )
+		{
+			base.OnKeyDown( e );
+
+			// the default handling passes only its own keys to ProcessDataGridViewKey, which leaves out Ctrl+R
+			if( e.Handled == false && ProcessSelectionKey( e ) ) {
+				e.Handled = true;
+			}
+		}
+
+		protected override bool ProcessDataGridViewKey( KeyEventArgs e )
+		{
+			// other keys keep the default handling; a selection it makes is undone
+			if( ProcessSelectionKey( e ) ) {
+				return true;
+			}
+			return base.ProcessDataGridViewKey( e );
+		}
+
+		protected override void OnSelectionChanged( EventArgs e )
+		{
+			// the default handling selects rows by itself on focus, navigation keys and added rows; the rows show
+			// the selection of the rule only
+			if( m_isSelectionRuleEnabled && m_isApplyingSelection == false ) {
+				ApplySelectionToRows( m_SelectedIndexList );
+			}
+			base.OnSelectionChanged( e );
+		}
+
+		protected override void OnPaint( PaintEventArgs e )
+		{
+			base.OnPaint( e );
+			if( m_isDragging == false || m_nInsertIndex == SelectionRule.NO_INDEX ) {
+				return;
+			}
+			if( TryGetInsertLineY( m_nInsertIndex, out int nLineY ) == false ) {
+				return;
+			}
+			using( SolidBrush brush = new SolidBrush( ThemeColors.ACCENT ) ) {
+				e.Graphics.FillRectangle( brush, 0, nLineY - INSERT_LINE_WIDTH / 2, ClientSize.Width,
+					INSERT_LINE_WIDTH );
+			}
+		}
+
+		protected override void Dispose( bool disposing )
+		{
+			if( disposing ) {
+				m_AutoScrollTimer?.Dispose();
+				m_AutoScrollTimer = null;
+			}
+			base.Dispose( disposing );
+		}
+
+		// true when the key is a command of the selection rule
+		private bool ProcessSelectionKey( KeyEventArgs e )
+		{
+			if( m_isSelectionRuleEnabled == false ) {
+				return false;
+			}
+			SelectionRule.KeyCommand command = SelectionRule.GetKeyCommand( e.KeyData );
+
+			// the selection stays as it is while the mouse holds the rows
+			if( m_isPressed && command != SelectionRule.KeyCommand.None ) {
+				return true;
+			}
+			switch( command ) {
+				case SelectionRule.KeyCommand.MoveUp:
+					MoveCurrentRow( SelectionRule.MoveDirection.Up, e.Control, e.Shift );
+					return true;
+				case SelectionRule.KeyCommand.MoveDown:
+					MoveCurrentRow( SelectionRule.MoveDirection.Down, e.Control, e.Shift );
+					return true;
+				case SelectionRule.KeyCommand.SelectAll:
+					ApplyState( SelectionRule.SelectAll( Rows.Count, GetState(), true ) );
+					return true;
+				case SelectionRule.KeyCommand.Reverse:
+					ApplyState( SelectionRule.Reverse( Rows.Count, GetState(), true ) );
+					return true;
+				case SelectionRule.KeyCommand.None:
+					return false;
+				default:
+
+					// an unknown command keeps the default handling
+					return false;
+			}
+		}
+
+		// a plain press on a selected row of a draggable list keeps the selection so that it can be dragged; the
+		// release without a drag then selects only that row
+		private void PressRow( int nRowIndex, Point location, bool isCtrl, bool isShift )
+		{
+			bool isRowSelected = GetSelectedRowIndexList().Contains( nRowIndex );
+			bool isClickDeferred = m_isDragReorderEnabled && isRowSelected && isCtrl == false && isShift == false;
+			if( isClickDeferred == false ) {
+				ClickRow( nRowIndex, isCtrl, isShift );
+			}
+			if( m_isDragReorderEnabled == false ) {
+				return;
+			}
+			m_isPressed = true;
+			m_isClickPending = isClickDeferred;
+			m_nPressRowIndex = nRowIndex;
+			m_PressPoint = location;
+
+			// the mouse moves and the release outside the list still come here
+			Capture = true;
+		}
+
+		private void ReleasePress( Point location )
+		{
+			if( m_isDragging ) {
+				UpdateDrag( location );
+			}
+			bool isDropped = m_isDragging && m_nInsertIndex != SelectionRule.NO_INDEX;
+			int nInsertIndex = m_nInsertIndex;
+			bool isClickPending = m_isClickPending;
+			int nPressRowIndex = m_nPressRowIndex;
+			EndPress();
+			if( isDropped ) {
+				RaiseRowMoveRequested( new RowMoveRequestedEventArgs( GetSelectedRowIndexList(), nInsertIndex ) );
+			}
+			else if( isClickPending ) {
+				ClickRow( nPressRowIndex, false, false );
+			}
+		}
+
+		private void StartDrag()
+		{
+			m_isDragging = true;
+			m_isClickPending = false;
+			if( m_AutoScrollTimer == null ) {
+				m_AutoScrollTimer = new Timer();
+				m_AutoScrollTimer.Interval = AUTO_SCROLL_INTERVAL;
+				m_AutoScrollTimer.Tick += AutoScrollTimer_Tick;
+			}
+		}
+
+		private void UpdateDrag( Point location )
+		{
+			m_LastDragPoint = location;
+			int nInsertIndex = GetInsertIndex( location );
+			if( nInsertIndex != m_nInsertIndex ) {
+				m_nInsertIndex = nInsertIndex;
+				Invalidate();
+			}
+			Cursor = nInsertIndex == SelectionRule.NO_INDEX ? Cursors.No : Cursors.Default;
+			m_AutoScrollTimer.Enabled = GetAutoScrollStep( location ) != 0;
+		}
+
+		// clears the press and the drag; a release, Esc and a lost capture all end here
+		private void EndPress()
+		{
+			bool isDragging = m_isDragging;
+			m_isPressed = false;
+			m_isDragging = false;
+			m_isClickPending = false;
+			m_nPressRowIndex = SelectionRule.NO_INDEX;
+			m_nInsertIndex = SelectionRule.NO_INDEX;
+			m_AutoScrollTimer?.Stop();
+			if( isDragging ) {
+				Cursor = Cursors.Default;
+				Invalidate();
+			}
+			if( Capture ) {
+				Capture = false;
+			}
+		}
+
+		private bool IsBeyondDragSize( Point location )
+		{
+			Size dragSize = SystemInformation.DragSize;
+			Rectangle dragBounds = new Rectangle( m_PressPoint.X - dragSize.Width / 2,
+				m_PressPoint.Y - dragSize.Height / 2, dragSize.Width, dragSize.Height );
+			return dragBounds.Contains( location ) == false;
+		}
+
+		// index of the row the dragged rows would go before (the row count for after the last row), or NO_INDEX
+		// when the mouse is outside the list, not on a row or on a dragged row
+		private int GetInsertIndex( Point location )
+		{
+			if( ClientRectangle.Contains( location ) == false ) {
+				return SelectionRule.NO_INDEX;
+			}
+			int nRowIndex = GetRowIndexAtY( location.Y );
+			if( nRowIndex == SelectionRule.NO_INDEX ) {
+				return SelectionRule.NO_INDEX;
+			}
+			if( GetSelectedRowIndexList().Contains( nRowIndex ) ) {
+				return SelectionRule.NO_INDEX;
+			}
+			Rectangle rowBounds = GetRowDisplayRectangle( nRowIndex, false );
+			bool isUpperHalf = location.Y < rowBounds.Top + rowBounds.Height / 2;
+			return isUpperHalf ? nRowIndex : nRowIndex + 1;
+		}
+
+		private bool TryGetInsertLineY( int nInsertIndex, out int nLineY )
+		{
+			nLineY = 0;
+			Rectangle rowBounds;
+
+			// between two rows the line is on the top of the next one, after the last row on its bottom
+			if( nInsertIndex < Rows.Count ) {
+				rowBounds = GetRowDisplayRectangle( nInsertIndex, false );
+				nLineY = rowBounds.Top;
+			}
+			else {
+				rowBounds = GetRowDisplayRectangle( nInsertIndex - 1, false );
+				nLineY = rowBounds.Bottom - 1;
+			}
+
+			// the row is scrolled out of view
+			return rowBounds.Height > 0;
+		}
+
+		// -1 scrolls up, 1 down, 0 not: the mouse is within half a row of the top or the bottom of the rows, or beyond
+		private int GetAutoScrollStep( Point location )
+		{
+			int nZoneHeight = RowTemplate.Height / 2;
+			int nRowsTop = ColumnHeadersVisible ? ColumnHeadersHeight : 0;
+			int nScrollBarHeight = HorizontalScrollBar.Visible ? HorizontalScrollBar.Height : 0;
+			int nRowsBottom = ClientSize.Height - nScrollBarHeight;
+			if( location.Y < nRowsTop + nZoneHeight ) {
+				return -1;
+			}
+			if( location.Y >= nRowsBottom - nZoneHeight ) {
+				return 1;
+			}
+			return 0;
+		}
+
+		private void AutoScrollTimer_Tick( object sender, EventArgs e )
+		{
+			int nStep = GetAutoScrollStep( m_LastDragPoint );
+			int nFirstIndex = FirstDisplayedScrollingRowIndex;
+
+			// no rows, or nothing to scroll toward
+			if( nStep == 0 || nFirstIndex < 0 ) {
+				return;
+			}
+			bool isLastRowShown = nFirstIndex + DisplayedRowCount( false ) >= Rows.Count;
+			bool isAtEnd = nStep < 0 ? nFirstIndex == 0 : isLastRowShown;
+			if( isAtEnd ) {
+				return;
+			}
+			FirstDisplayedScrollingRowIndex = nFirstIndex + nStep;
+			UpdateDrag( m_LastDragPoint );
+		}
+
+		private void ClickRow( int nRowIndex, bool isCtrl, bool isShift )
+		{
+			ApplyState( SelectionRule.Click( Rows.Count, GetState(), nRowIndex, isCtrl, isShift, true ) );
+		}
+
+		private void MoveCurrentRow( SelectionRule.MoveDirection direction, bool isCtrl, bool isShift )
+		{
+			SelectionRule.State state = GetState();
+			SelectionRule.State newState = SelectionRule.Move( Rows.Count, state, direction, isCtrl, isShift, true );
+
+			// before the first or after the last row nothing moves and no event is raised
+			bool isMoved = newState.CurrentIndex != state.CurrentIndex;
+			if( isMoved == false ) {
+				return;
+			}
+			ApplyState( newState );
+		}
+
+		private SelectionRule.State GetState()
+		{
+			return new SelectionRule.State( GetSelectedRowIndexList(), m_nAnchorIndex, m_nCurrentIndex );
+		}
+
+		// the anchor is set before the event, so a handler mirroring the same selection back keeps it
+		private void ApplyState( SelectionRule.State newState )
+		{
+			bool isChanged = newState.SelectedIndexList.SequenceEqual( GetSelectedRowIndexList() ) == false;
+			m_SelectedIndexList = newState.SelectedIndexList.ToList();
+			m_nAnchorIndex = newState.AnchorIndex;
+			m_nCurrentIndex = newState.CurrentIndex;
+			SetCurrentRow( m_nCurrentIndex );
+			ApplySelectionToRows( m_SelectedIndexList );
+			if( isChanged ) {
+				RaiseSelectedRowsChanged();
+			}
+		}
+
+		// the current cell follows the current row, so the focus cue and the scrolling follow the arrow keys
+		private void SetCurrentRow( int nRowIndex )
+		{
+			// no current row, or a hidden one
+			if( nRowIndex < 0 || nRowIndex >= Rows.Count || Rows[ nRowIndex ].Visible == false ) {
+				return;
+			}
+			DataGridViewColumn column = Columns.GetFirstColumn( DataGridViewElementStates.Visible );
+
+			// no column to hold the current cell
+			if( column == null ) {
+				return;
+			}
+			bool isCurrent = CurrentCellAddress.Y == nRowIndex && CurrentCellAddress.X == column.Index;
+			if( isCurrent ) {
+				return;
+			}
+			CurrentCell = Rows[ nRowIndex ].Cells[ column.Index ];
+		}
+
+		private void ApplySelectionToRows( IEnumerable<int> selectedIndexes )
+		{
+			HashSet<int> selectedSet = new HashSet<int>( selectedIndexes );
+			m_isApplyingSelection = true;
+			try {
+				for( int i = 0; i < Rows.Count; i++ ) {
+					bool isSelected = selectedSet.Contains( i );
+					bool isShownSelected = ( Rows.GetRowState( i ) & DataGridViewElementStates.Selected ) != 0;
+					if( isSelected != isShownSelected ) {
+						Rows[ i ].Selected = isSelected;
+					}
+				}
+			}
+			finally {
+				m_isApplyingSelection = false;
+			}
+		}
+
+		private List<int> GetRowsSelectedIndexList()
+		{
+			return SelectedRows.Cast<DataGridViewRow>().Select( row => row.Index ).OrderBy( nIndex => nIndex ).ToList();
+		}
+
+		private int GetRowIndexAt( Point location )
+		{
+			HitTestInfo hitInfo = HitTest( location.X, location.Y );
+			bool isOnRow = hitInfo.Type == DataGridViewHitTestType.Cell
+				|| hitInfo.Type == DataGridViewHitTestType.RowHeader;
+			if( isOnRow == false || hitInfo.RowIndex < 0 ) {
+				return SelectionRule.NO_INDEX;
+			}
+			return hitInfo.RowIndex;
+		}
+
+		// by the height alone, so the empty area right of the columns also counts as the row
+		private int GetRowIndexAtY( int nY )
+		{
+			int nFirstIndex = FirstDisplayedScrollingRowIndex;
+
+			// no rows
+			if( nFirstIndex < 0 ) {
+				return SelectionRule.NO_INDEX;
+			}
+			int nLastIndex = Math.Min( Rows.Count - 1, nFirstIndex + DisplayedRowCount( true ) );
+			for( int i = nFirstIndex; i <= nLastIndex; i++ ) {
+				Rectangle rowBounds = GetRowDisplayRectangle( i, true );
+				if( nY >= rowBounds.Top && nY < rowBounds.Bottom ) {
+					return i;
+				}
+			}
+			return SelectionRule.NO_INDEX;
+		}
+
+		private void EndFill()
+		{
+			// disposed more often than begun
+			if( m_nFillDepth == 0 ) {
+				return;
+			}
+			m_nFillDepth--;
+			if( m_nFillDepth == 0 && m_isSelectionRuleEnabled ) {
+				ApplySelectionToRows( m_SelectedIndexList );
+			}
+		}
+
+		private void RaiseSelectedRowsChanged()
+		{
+			if( m_nFillDepth > 0 ) {
+				return;
+			}
+			SelectedRowsChanged?.Invoke( this, EventArgs.Empty );
+		}
+
+		private void RaiseRowMoveRequested( RowMoveRequestedEventArgs e )
+		{
+			if( m_nFillDepth > 0 ) {
+				return;
+			}
+			RowMoveRequested?.Invoke( this, e );
+		}
+
+		// ends one fill when disposed
+		private sealed class FillScope : IDisposable
+		{
+			public FillScope( ThemedDataGridView owner )
+			{
+				m_Owner = owner;
+			}
+
+			public void Dispose()
+			{
+				if( m_isDisposed ) {
+					return;
+				}
+				m_isDisposed = true;
+				m_Owner.EndFill();
+			}
+
+			private readonly ThemedDataGridView m_Owner;
+			private bool m_isDisposed = false;
+		}
+
+		// in pixels, as SectionPanel draws its accent line
+		private const int INSERT_LINE_WIDTH = 2;
+
+		// in milliseconds: one row per tick while the mouse is at the top or the bottom of the rows
+		private const int AUTO_SCROLL_INTERVAL = 50;
+
 		TextRole m_CellRole = TextRole.Body;
+		private bool m_isSelectionRuleEnabled = false;
+		private bool m_isDragReorderEnabled = false;
+
+		// the selection of the rule: the rows show it, and other selection of the default handling is undone
+		private List<int> m_SelectedIndexList = new List<int>();
+		private int m_nAnchorIndex = SelectionRule.NO_INDEX;
+		private int m_nCurrentIndex = SelectionRule.NO_INDEX;
+		private bool m_isApplyingSelection = false;
+		private int m_nFillDepth = 0;
+
+		// the left button is down on a row of a draggable list
+		private bool m_isPressed = false;
+
+		// a plain press on a selected row: the release without a drag selects only that row
+		private bool m_isClickPending = false;
+		private int m_nPressRowIndex = SelectionRule.NO_INDEX;
+		private Point m_PressPoint;
+		private bool m_isDragging = false;
+		private Point m_LastDragPoint;
+		private int m_nInsertIndex = SelectionRule.NO_INDEX;
+		private Timer m_AutoScrollTimer;
 	}
 }
