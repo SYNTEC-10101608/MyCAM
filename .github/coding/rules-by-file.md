@@ -7,6 +7,7 @@
 | 所有原始碼、腳本與設定檔 | [通用規範](general.md) |
 | `*.cs` | [C#](csharp.md) |
 | `*.c`、`*.cpp`、`*.h`、`*.hpp` | [C / C++](cpp.md) |
+| Editor 與 Action：`MyCAM/Editor/**` | [Editor 與 Action 架構](editor-action.md) |
 | 畫面：`*.Designer.cs`、畫面的 `*.cs`、`*.resx`、`CommonUI/**` | [UI 風格](ui-style.md) |
 | 工具列圖示：`MyCAM/Resource/IconSource/**` | [UI 風格第 11 節圖示設計](ui-style.md#11-圖示設計) |
 | 語系：`Language/*.xml` | [通用規範的多語系](general.md#多語系) |

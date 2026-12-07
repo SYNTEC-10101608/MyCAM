@@ -2,7 +2,6 @@
 using System.Linq;
 using System.Windows.Forms;
 using MyCAM.App;
-using MyCAM.Data;
 using OCC.AIS;
 using OCC.BRepBuilderAPI;
 using OCC.gp;
@@ -21,11 +20,10 @@ namespace MyCAM.Editor
 		BoundingBoxCenter = 3,
 	}
 
-	internal class AddPointAction : KeyMouseActionBase
+	internal class AddPointAction : FeaturePickActionBase
 	{
-		public AddPointAction( DataManager dataManager, Viewer viewer, TreeView treeView, ViewManager viewManager,
-			AddPointType addPointType )
-			: base( dataManager, viewer, treeView, viewManager )
+		public AddPointAction( EditorContext context, AddPointType addPointType )
+			: base( context )
 		{
 			m_AddPointType = addPointType;
 		}
@@ -36,9 +34,6 @@ namespace MyCAM.Editor
 
 			// clear selection
 			m_Viewer.GetAISContext().ClearSelected( true );
-
-			// disable tree view
-			m_TreeView.Enabled = false;
 
 			// activate edge slection mode
 			foreach( var partID in m_DataManager.PartIDList ) {
@@ -54,18 +49,15 @@ namespace MyCAM.Editor
 			}
 		}
 
-		public override void End()
+		protected override void OnEnd()
 		{
 			// clear selection
 			m_Viewer.GetAISContext().ClearSelected( false );
 			m_Viewer.UpdateView();
 
-			// enable tree view
-			m_TreeView.Enabled = true;
-
 			// deactivate
 			m_ViewManager.DeactiveAll();
-			base.End();
+			base.OnEnd();
 		}
 
 		public override EditActionType ActionType
@@ -137,13 +129,6 @@ namespace MyCAM.Editor
 
 			// end action if the point is added
 			if( isAdded ) {
-				End();
-			}
-		}
-
-		protected override void ViewerKeyDown( KeyEventArgs e )
-		{
-			if( e.KeyCode == Keys.Escape ) {
 				End();
 			}
 		}

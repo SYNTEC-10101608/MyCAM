@@ -11,14 +11,16 @@ using OCCViewer;
 
 namespace MyCAM.Editor
 {
-	internal class AddPathAction : EditActionBase
+	/// <summary>
+	/// Adds paths found on the workpiece, automatically or from picked faces and wires; the paths are added only when
+	/// the flow completes, which ends the action.
+	/// </summary>
+	internal class AddPathAction : FeaturePickActionBase
 	{
-		public AddPathAction( DataManager dataManager, Viewer viewer, TreeView treeView, ViewManager viewManager )
-			: base( dataManager )
+		public AddPathAction( EditorContext context )
+			: base( context )
 		{
-			m_Viewer = viewer;
-			m_TreeView = treeView;
-			m_ViewManager = viewManager;
+			m_TreeView = context.TreeView;
 			m_LanguageManager = new LanguageManager.LanguageManager( "AddPathAction" );
 		}
 
@@ -35,45 +37,32 @@ namespace MyCAM.Editor
 			base.Start();
 
 			m_AddPathDlg = new AddPathDlg();
-			m_AddPathDlg.AutoFindPathConfirm += OnAutoFindPathConfirm;
-			m_AddPathDlg.StartSelectFace += OnStartSelectFace;
-			m_AddPathDlg.FreezeSelectFace += OnFreezeSelectFace;
-			m_AddPathDlg.AutoFromFaceConfirm += OnAutoFromFaceConfirm;
-			m_AddPathDlg.StartWireSelect += OnStartWireSelect;
-			m_AddPathDlg.WireConfirm += OnWireConfirm;
-			m_AddPathDlg.Cancel += OnDlgCancel;
-			m_AddPathDlg.CancelSubAction += EndManualSubAction;
+			m_AddPathDlg.AutoFindPathRequested += OnAutoFindPathRequested;
+			m_AddPathDlg.SelectFaceStarted += OnStartSelectFace;
+			m_AddPathDlg.SelectFaceFrozen += OnFreezeSelectFace;
+			m_AddPathDlg.AutoFromFaceRequested += OnAutoFromFaceRequested;
+			m_AddPathDlg.WireSelectRequested += OnWireSelectRequested;
+			m_AddPathDlg.WireConfirmRequested += OnWireConfirmRequested;
 			m_AddPathDlg.D1ThresholdChanged += OnD1ThresholdChanged;
-			m_AddPathDlg.Show( MyApp.MainForm );
+			OpenDialog( m_AddPathDlg );
 		}
 
-		public override void End()
+		protected override void OnEnd()
 		{
+			// ended halfway, the picked faces and wires are dropped without adding paths
 			EndManualSubAction();
-
-			if( m_AddPathDlg != null ) {
-				m_AddPathDlg.AutoFindPathConfirm -= OnAutoFindPathConfirm;
-				m_AddPathDlg.StartSelectFace -= OnStartSelectFace;
-				m_AddPathDlg.FreezeSelectFace -= OnFreezeSelectFace;
-				m_AddPathDlg.AutoFromFaceConfirm -= OnAutoFromFaceConfirm;
-				m_AddPathDlg.StartWireSelect -= OnStartWireSelect;
-				m_AddPathDlg.WireConfirm -= OnWireConfirm;
-				m_AddPathDlg.Cancel -= OnDlgCancel;
-				m_AddPathDlg.CancelSubAction -= EndManualSubAction;
-				m_AddPathDlg.D1ThresholdChanged -= OnD1ThresholdChanged;
-
-				// Cancel is already unsubscribed above, so closing here will not re-enter OnDlgCancel.
-				if( !m_AddPathDlg.IsDisposed ) {
-					m_AddPathDlg.Close();
-				}
-				m_AddPathDlg = null;
-			}
-
-			base.End();
+			m_AddPathDlg.AutoFindPathRequested -= OnAutoFindPathRequested;
+			m_AddPathDlg.SelectFaceStarted -= OnStartSelectFace;
+			m_AddPathDlg.SelectFaceFrozen -= OnFreezeSelectFace;
+			m_AddPathDlg.AutoFromFaceRequested -= OnAutoFromFaceRequested;
+			m_AddPathDlg.WireSelectRequested -= OnWireSelectRequested;
+			m_AddPathDlg.WireConfirmRequested -= OnWireConfirmRequested;
+			m_AddPathDlg.D1ThresholdChanged -= OnD1ThresholdChanged;
+			base.OnEnd();
 		}
 
 		// Hat/Tube confirmed: run the corresponding auto path generation.
-		void OnAutoFindPathConfirm( EAddPathMode mode )
+		void OnAutoFindPathRequested( EAddPathMode mode )
 		{
 			switch( mode ) {
 				case EAddPathMode.Hat:
@@ -91,7 +80,7 @@ namespace MyCAM.Editor
 		void OnStartSelectFace()
 		{
 			EndManualSubAction();
-			m_SelectFaceAction = new SelectFaceAction( m_DataManager, m_Viewer, m_TreeView, m_ViewManager,
+			m_SelectFaceAction = new SelectFaceComponent( m_DataManager, m_Viewer, m_TreeView, m_ViewManager,
 				m_AddPathDlg.CurrentD1ThresholdDegrees );
 			m_SelectFaceAction.SelectionChanged += OnFaceSelectionChanged;
 			m_SelectFaceAction.Start();
@@ -99,7 +88,7 @@ namespace MyCAM.Editor
 
 		void OnFaceSelectionChanged()
 		{
-			m_AddPathDlg?.SetFaceSelected( m_SelectFaceAction?.HasSelection == true );
+			m_AddPathDlg.SetFaceSelected( m_SelectFaceAction?.HasSelection == true );
 		}
 
 		void OnD1ThresholdChanged( double d1ThresholdDegrees )
@@ -115,18 +104,18 @@ namespace MyCAM.Editor
 			}
 		}
 
-		string OnAutoFromFaceConfirm()
+		void OnAutoFromFaceRequested()
 		{
 			if( m_SelectFaceAction == null || m_SelectedFaceGroupList == null || m_SelectedFaceGroupList.Count == 0 ) {
-				string errorMeesage = m_LanguageManager.TryGetString( "PleaseSelectFace", PLEASE_SELECT_FACE );
-				MyApp.Logger.ShowOnLogPanel( errorMeesage, MyApp.NoticeType.Hint );
-				return errorMeesage;
+				m_AddPathDlg.ShowError( m_LanguageManager.TryGetString( "PleaseSelectFace", PLEASE_SELECT_FACE ) );
+				return;
 			}
 
 			FindWireOnOuterShellHelper.WireFindingResult result =
 				FindWireOnOuterShellHelper.ExtractFreeBoundariesFromFaceGroups( m_SelectedFaceGroupList );
 			if( !result.IsSuccess ) {
-				return FindWireOnOuterShellHelper.GetWireFindingErrorMessage( result.Error );
+				m_AddPathDlg.ShowError( FindWireOnOuterShellHelper.GetWireFindingErrorMessage( result.Error ) );
+				return;
 			}
 
 			m_SelectFaceAction.End();
@@ -134,13 +123,13 @@ namespace MyCAM.Editor
 			m_SelectedFaceGroupList = null;
 			AddPathToDataManager( result.Wires, result.EdgeFaceMap );
 			End();
-			return null;
 		}
 
-		string OnStartWireSelect()
+		void OnWireSelectRequested()
 		{
 			if( m_SelectedFaceGroupList == null || m_SelectedFaceGroupList.Count == 0 ) {
-				return m_LanguageManager.TryGetString( "PleaseSelectFace", PLEASE_SELECT_FACE );
+				m_AddPathDlg.ShowError( m_LanguageManager.TryGetString( "PleaseSelectFace", PLEASE_SELECT_FACE ) );
+				return;
 			}
 
 			if( m_SelectFaceAction != null ) {
@@ -148,40 +137,33 @@ namespace MyCAM.Editor
 				m_SelectFaceAction = null;
 			}
 
-			m_SelectWireAction = new SelectWireAction( m_DataManager, m_Viewer, m_TreeView, m_ViewManager, m_SelectedFaceGroupList );
+			m_SelectWireAction = new SelectWireComponent( m_DataManager, m_Viewer, m_TreeView, m_ViewManager,
+				m_SelectedFaceGroupList );
 			m_SelectWireAction.SelectionChanged += OnWireSelectionChanged;
 			m_SelectWireAction.Start();
-			return null;
+			m_AddPathDlg.ShowSelectWireStep();
 		}
 
 		void OnWireSelectionChanged()
 		{
-			m_AddPathDlg?.SetWireSelected( m_SelectWireAction?.HasSelection == true );
+			m_AddPathDlg.SetWireSelected( m_SelectWireAction?.HasSelection == true );
 		}
 
-		string OnWireConfirm()
+		void OnWireConfirmRequested()
 		{
 			if( m_SelectWireAction == null ) {
-				return m_LanguageManager.TryGetString( "PleaseSelectFace", PLEASE_SELECT_FACE );
+				m_AddPathDlg.ShowError( m_LanguageManager.TryGetString( "PleaseSelectFace", PLEASE_SELECT_FACE ) );
+				return;
 			}
 			string errorMessage = m_SelectWireAction.SelectDone(
 				m_AddPathDlg.AdvancedParams.MaxChordError, m_AddPathDlg.AdvancedParams.MaxLineLength,
 				m_AddPathDlg.AdvancedParams.DiscreteMethod );
-			if( string.IsNullOrEmpty( errorMessage ) ) {
-				m_SelectWireAction = null;
-				m_SelectedFaceGroupList = null;
-				End();
+			if( string.IsNullOrEmpty( errorMessage ) == false ) {
+				m_AddPathDlg.ShowError( errorMessage );
+				return;
 			}
-			return errorMessage;
-		}
-
-		// dialog closed without confirming (or mode switched mid-flow): end any in-progress sub-action.
-		void OnDlgCancel()
-		{
-			EndManualSubAction();
-
-			// dialog is closing itself; drop the reference before ending this action to avoid double-Close.
-			m_AddPathDlg = null;
+			m_SelectWireAction = null;
+			m_SelectedFaceGroupList = null;
 			End();
 		}
 
@@ -242,9 +224,6 @@ namespace MyCAM.Editor
 			if( partShapes.Count == 0 ) {
 				return;
 			}
-			if( m_AddPathDlg == null ) {
-				return;
-			}
 
 			// D1Threshold in the UI is entered in degrees; GeometryTool.IsD1Cont expects radians.
 			double d1ToleranceRad = m_AddPathDlg.CurrentD1ThresholdDegrees * System.Math.PI / 180.0;
@@ -263,10 +242,7 @@ namespace MyCAM.Editor
 		// Shared helper to commit wires to DataManager using current advanced params
 		void AddPathToDataManager( List<TopoDS_Wire> wires, OCC.TopTools.TopTools_IndexedDataMapOfShapeListOfShape edgeFaceMap )
 		{
-			if( m_AddPathDlg == null ) {
-				return;
-			}
-			m_DataManager.AddPath( wires, edgeFaceMap, true,
+			m_DataManager.AddPath( wires, edgeFaceMap,
 				m_AddPathDlg.AdvancedParams.MaxChordError, m_AddPathDlg.AdvancedParams.MaxLineLength,
 				m_AddPathDlg.AdvancedParams.DiscreteMethod );
 		}
@@ -300,14 +276,12 @@ namespace MyCAM.Editor
 			return new BoundingBox( compound );
 		}
 
-		readonly Viewer m_Viewer;
 		readonly TreeView m_TreeView;
-		readonly ViewManager m_ViewManager;
 		readonly LanguageManager.LanguageManager m_LanguageManager;
 
 		AddPathDlg m_AddPathDlg;
-		SelectFaceAction m_SelectFaceAction;
-		SelectWireAction m_SelectWireAction;
+		SelectFaceComponent m_SelectFaceAction;
+		SelectWireComponent m_SelectWireAction;
 		List<TopoDS_Shape> m_SelectedFaceGroupList;
 
 		const string PLEASE_SELECT_FACE = "[操作提醒]請先選擇面";

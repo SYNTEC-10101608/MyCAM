@@ -1,7 +1,5 @@
-﻿using System;
-using System.Collections.Generic;
+﻿using System.Collections.Generic;
 using System.Linq;
-using System.Windows.Forms;
 using MyCAM.App;
 using MyCAM.Data;
 using MyCAM.Editor.Dialog;
@@ -9,22 +7,14 @@ using MyCAM.Helper;
 using MyCAM.Helper.CAM;
 using MyCAM.PathCache;
 using OCC.TopoDS;
-using OCCViewer;
 
 namespace MyCAM.Editor
 {
-	internal class StartPointAction : EditActionBase
+	internal class StartPointAction : PointEditActionBase
 	{
-		public StartPointAction( DataManager dataManager, Viewer viewer, TreeView treeView, ViewManager viewManager, List<string> pathIDList, SelectPathAction pathIndexAction )
-			: base( dataManager )
+		public StartPointAction( EditorContext context )
+			: base( context )
 		{
-			m_Viewer = viewer;
-			m_TreeView = treeView;
-			m_ViewManager = viewManager;
-
-			// for path index control
-			m_PathIDList = pathIDList;
-			m_PathIndexAction = pathIndexAction;
 		}
 
 		public override EditActionType ActionType
@@ -35,208 +25,85 @@ namespace MyCAM.Editor
 			}
 		}
 
-		public Action<List<string>> PropertyChanged;
-
-		public override void Start()
+		protected override void OnStart()
 		{
-			base.Start();
-
-			// setup initial path
-			if( !TryChangePath( m_PathIDList ) ) {
-				End();
-				return;
-			}
-
-			// create dialog
 			m_Dlg = new StartPointDlg();
-			m_Dlg.Cancel += End;
 			m_Dlg.ModeChanged += OnModeChanged;
-			m_Dlg.Apply += OnApply;
+			m_Dlg.ApplyRequested += OnApplyRequested;
 			m_Dlg.AddOrRemoveStrategy += OnAddOrRemoveStrategy;
 			m_Dlg.IncreaseOrDecreasePriority += OnIncreaseOrDecreasePriority;
-			m_Dlg.Show( MyApp.MainForm );
+			m_Dlg.ToleranceChanged += OnToleranceChanged;
+			OpenDialog( m_Dlg );
 
-			// start path index action
-			m_PathIndexAction.AddLockedPaths( CreateLockList() );
-			m_PathIndexAction.Start();
-			m_PathIndexAction.SelectionChange += OnPathIndexChanged;
-
-			// activate point selection for initial path
-			if( IsSinglePathSelected ) {
-				ActivatePointSelection();
-			}
-
-			if( TryBuildStartPointParameter( !IsPointSelectionMode, IsSinglePathSelected, new List<StartPointSelectStrategy>(), 0.0 ) ) {
-				m_Dlg.ResetParam( m_Param );
-			}
+			// one selected path is picked by hand, more are chosen automatically
+			bool isManual = m_Context.Selection.GetSelectedIDs().Count == 1 && TrySwitchToSingle();
+			SetPointMode( isManual );
+			m_Param = new StartPointParam( !isManual, false, new List<StartPointSelectStrategy>(), 0.0 );
 		}
 
-		public override void End()
+		protected override void OnTargetsChanged( IReadOnlyList<string> targetIDList )
 		{
-			if( IsPointSelectionMode ) {
-				string pointPathID = m_PathIDList.First();
-				DeactivatePointSelection( pointPathID );
+			if( !TryLoadPaths( targetIDList ) ) {
+				m_Dlg.SetEditEnabled( false, null );
+				return;
 			}
+			m_Param.IsSingleSelectMode = targetIDList.Count == 1;
+			m_Dlg.ResetParam( m_Param );
+		}
 
-			m_PathIndexAction.SelectionChange -= OnPathIndexChanged;
-			m_PathIndexAction.End();
+		protected override void OnTargetsCleared()
+		{
+			m_CraftDataList.Clear();
+			m_PathCacheList.Clear();
+		}
 
+		protected override void OnPointSelected( int nSelectIndex, TopoDS_Shape selectedVertex )
+		{
+			if( m_CraftDataList.Count != 1 ) {
+				return;
+			}
+			SetStartPoint( EditingPathID, m_CraftDataList[ 0 ], nSelectIndex );
+			RaisePathDataChanged( new List<string> { EditingPathID } );
+			m_Context.Viewer.GetAISContext().ClearSelected( true );
+		}
+
+		protected override void OnEnd()
+		{
 			if( m_Dlg != null ) {
-				m_Dlg.Cancel -= End;
-				m_Dlg.Close();
-				m_Dlg = null;
+				m_Dlg.ModeChanged -= OnModeChanged;
+				m_Dlg.ApplyRequested -= OnApplyRequested;
+				m_Dlg.AddOrRemoveStrategy -= OnAddOrRemoveStrategy;
+				m_Dlg.IncreaseOrDecreasePriority -= OnIncreaseOrDecreasePriority;
+				m_Dlg.ToleranceChanged -= OnToleranceChanged;
 			}
-
-			base.End();
-		}
-
-		IEnumerable<string> CreateLockList()
-		{
-			List<string> lockList = new List<string>();
-			foreach( string pathID in m_DataManager.PathIDList ) {
-
-				// is not closed path, lock it
-				if( !DataGettingHelper.GetGeomDataByID( pathID, out IGeomData geomData ) || !geomData.IsClosed ) {
-					lockList.Add( pathID );
-				}
-			}
-			return lockList;
+			base.OnEnd();
 		}
 
 		#region Path Selection
 
-		bool TryChangePath( List<string> pathIDList )
+		bool TryLoadPaths( IReadOnlyList<string> pathIDList )
 		{
-			if( pathIDList == null ) {
-				return false;
+			m_CraftDataList.Clear();
+			m_PathCacheList.Clear();
+			foreach( string pathID in pathIDList ) {
+				if( !DataGettingHelper.GetCraftDataByID( pathID, out CraftData craftData )
+					|| !DataGettingHelper.GetPathCacheByID( pathID, out IPathCache pathCache ) ) {
+					string szMessage = string.Format( m_LanguageManager.TryGetString( "CannotGetPathCraftInfo",
+						CANNOT_GET_PATH_CRAFT_INFO ), m_DataManager.GetPathName( pathID ) );
+					MyApp.Logger.ShowOnLogPanel( szMessage, MyApp.NoticeType.Warning );
+					m_CraftDataList.Clear();
+					m_PathCacheList.Clear();
+					return false;
+				}
+				m_CraftDataList.Add( craftData );
+				m_PathCacheList.Add( pathCache );
 			}
-
-			List<string> newPathIDList = pathIDList;
-			List<CraftData> newCraftDataList = new List<CraftData>();
-			List<IPathCache> newPathCacheList = new List<IPathCache>();
-
-			foreach( string pathID in newPathIDList ) {
-
-				string pathName = m_DataManager.GetPathName( pathID );
-
-				// check is closed path
-				if( !DataGettingHelper.GetGeomDataByID( pathID, out IGeomData geomData ) ) {
-					MyApp.Logger.ShowOnLogPanel( string.Format( m_LanguageManager.TryGetString( "CannotGetPathGeomInfo", CANNOT_GET_PATH_GEOM_INFO ), pathName ), MyApp.NoticeType.Warning );
-					return false;
-				}
-				if( !geomData.IsClosed ) {
-					MyApp.Logger.ShowOnLogPanel( string.Format( m_LanguageManager.TryGetString( "PathNotClosed", PATH_NOT_CLOSED ), pathName ), MyApp.NoticeType.Warning );
-					return false;
-				}
-
-				// init data for current path
-				if( !DataGettingHelper.GetCraftDataByID( pathID, out CraftData craftData ) ) {
-					MyApp.Logger.ShowOnLogPanel( string.Format( m_LanguageManager.TryGetString( "CannotGetPathCraftInfo", CANNOT_GET_PATH_CRAFT_INFO ), pathName ), MyApp.NoticeType.Warning );
-					return false;
-				}
-				newCraftDataList.Add( craftData );
-
-				// init ContourCache data for current path
-				if( !DataGettingHelper.GetPathCacheByID( pathID, out IPathCache pathCache ) ) {
-					MyApp.Logger.ShowOnLogPanel( string.Format( m_LanguageManager.TryGetString( "CannotGetPathCraftInfo", CANNOT_GET_PATH_CRAFT_INFO ), pathName ), MyApp.NoticeType.Warning );
-					return false;
-				}
-				newPathCacheList.Add( pathCache );
-			}
-
-			m_PathIDList = newPathIDList;
-			m_CraftDataList = newCraftDataList;
-			m_PathCacheList = newPathCacheList;
-
 			return true;
-		}
-
-		void OnPathIndexChanged()
-		{
-			List<string> selectedIDs = m_PathIndexAction.GetSelectedIDs();
-
-			if( selectedIDs.Count() == 0 ) {
-				return;
-			}
-
-			// construct/ destruct point selection
-			if( m_SuppressPathSelectionChanged ) {
-				return;
-			}
-
-			bool isManulSelect = IsPointSelectionMode;
-			if( IsPointSelectionMode ) {
-				string oldPathID = m_PathIDList.First();
-				DeactivatePointSelection( oldPathID );
-			}
-
-			if( !TryChangePath( selectedIDs ) ) {
-				m_PathIDList.Clear();
-				m_CraftDataList.Clear();
-				m_PathCacheList.Clear();
-			}
-
-			if( isManulSelect ) {
-				ActivatePointSelection();
-			}
-
-			if( TryBuildStartPointParameter( !IsPointSelectionMode, IsSinglePathSelected, m_Param.Strategies, m_Param.Tolerance ) ) {
-				m_Dlg.ResetParam( m_Param );
-			}
 		}
 
 		#endregion
 
 		#region Point Selection
-
-		void ActivatePointSelection()
-		{
-			if( IsPointSelectionMode || !IsSinglePathSelected ) {
-				return;
-			}
-
-			string pathID = m_PathIDList.First();
-
-			CreatePointIndexAction( pathID );
-
-			m_SuppressPathSelectionChanged = true;
-			m_PathIndexAction.EnterSingleSelectMode();
-			m_PathIndexAction.ExcludeFromSelection( pathID );
-			m_SuppressPathSelectionChanged = false;
-		}
-
-		void CreatePointIndexAction( string pathID )
-		{
-			m_PointIndexAction = new IndexSelectAction( m_DataManager, m_Viewer, m_TreeView, m_ViewManager, pathID );
-			m_PointIndexAction.IndexChanged += OnPointIndexChanged;
-			m_PointIndexAction.Start();
-		}
-
-		void DeactivatePointSelection( string szOldPathID )
-		{
-			DestroyPointIndexAction();
-
-			m_SuppressPathSelectionChanged = true;
-			m_PathIndexAction.RestoreFromExclusion( m_PathIDList.First() );
-			m_PathIndexAction.ExitSingleSelectMode();
-			m_SuppressPathSelectionChanged = false;
-		}
-
-		void DestroyPointIndexAction()
-		{
-			if( m_PointIndexAction != null ) {
-				m_PointIndexAction.IndexChanged -= OnPointIndexChanged;
-				m_PointIndexAction.End();
-				m_PointIndexAction = null;
-			}
-		}
-
-		void OnPointIndexChanged( int nSelectIndex, TopoDS_Shape selectedVertex )
-		{
-			SetStartPoint( m_PathIDList.First(), m_CraftDataList.First(), nSelectIndex );
-			PropertyChanged?.Invoke( new List<string>() { m_PathIDList.First() } );
-			m_Viewer.GetAISContext().ClearSelected( true );
-		}
 
 		void SetStartPoint( string pathID, CraftData craftData, int cadIndex )
 		{
@@ -253,48 +120,33 @@ namespace MyCAM.Editor
 
 		#region Dialog Handling
 
-		bool TryBuildStartPointParameter( bool isAutoMode, bool isSingleSelectMode, List<StartPointSelectStrategy> strategies, double tolerance )
-		{
-			if( m_Dlg == null || tolerance < 0.0 ) {
-				return false;
-			}
-
-			m_Param = new StartPointParam( isAutoMode, isSingleSelectMode, strategies, tolerance );
-
-			return true;
-		}
-
+		// picking takes one path, the automatic choice any number of paths
 		void OnModeChanged()
 		{
-			if( m_Param == null ) {
-				return;
-			}
-
-			if( IsPointSelectionMode ) {
-				string oldPathID = m_PathIDList.First();
-				DeactivatePointSelection( oldPathID );
-				m_PathIndexAction.SelectPathByID( oldPathID );
-				m_Param.IsAutoMode = true;
+			if( m_Param.IsAutoMode ) {
+				if( !TrySwitchToSingle() ) {
+					m_Dlg.ResetParam( m_Param );
+					return;
+				}
+				m_Param.IsAutoMode = false;
+				SetPointMode( true );
 			}
 			else {
-				ActivatePointSelection();
-				m_Param.IsAutoMode = false;
+				SetPointMode( false );
+				SwitchToMulti();
+				m_Param.IsAutoMode = true;
 			}
-
-			if( TryBuildStartPointParameter( !IsPointSelectionMode, IsSinglePathSelected, m_Param.Strategies, m_Param.Tolerance ) ) {
-				m_Dlg.ResetParam( m_Param );
-			}
+			m_Dlg.ResetParam( m_Param );
 		}
 
-		void OnApply()
+		void OnApplyRequested()
 		{
-			if( m_Param == null || !m_Param.IsAutoMode ) {
+			if( !m_Param.IsAutoMode ) {
 				return;
 			}
 
-			for( int i = 0; i < m_PathIDList.Count; ++i ) {
-
-				string pathID = m_PathIDList[ i ];
+			for( int i = 0; i < m_CraftDataList.Count; ++i ) {
+				string pathID = TargetIDList[ i ];
 				IPathCache pathCache = m_PathCacheList[ i ];
 				CraftData craftdata = m_CraftDataList[ i ];
 
@@ -321,12 +173,12 @@ namespace MyCAM.Editor
 				SetStartPoint( pathID, craftdata, camPointList[ camIndex ].InitPathIndex );
 			}
 
-			PropertyChanged?.Invoke( m_PathIDList );
+			RaisePathDataChanged( TargetIDList );
 		}
 
 		void OnIncreaseOrDecreasePriority( StartPointSelectStrategy strategy, bool increaseOrDecrease )
 		{
-			if( m_Param == null || !m_Param.IsAutoMode ) {
+			if( !m_Param.IsAutoMode ) {
 				return;
 			}
 
@@ -347,7 +199,7 @@ namespace MyCAM.Editor
 
 		void OnAddOrRemoveStrategy( StartPointSelectStrategy strategy, bool addOrRemove )
 		{
-			if( m_Param == null || !m_Param.IsAutoMode ) {
+			if( !m_Param.IsAutoMode ) {
 				return;
 			}
 
@@ -363,32 +215,27 @@ namespace MyCAM.Editor
 			m_Dlg.ResetParam( m_Param );
 		}
 
+		void OnToleranceChanged( double dTolerance )
+		{
+			if( dTolerance < 0 ) {
+				m_Dlg.ResetParam( m_Param );
+				return;
+			}
+			m_Param.Tolerance = dTolerance;
+		}
+
 		#endregion
 
-		readonly Viewer m_Viewer;
-		readonly TreeView m_TreeView;
-		readonly ViewManager m_ViewManager;
-
 		// Path selection
-		bool IsSinglePathSelected { get { return m_PathIDList.Count() == 1; } }
-		List<string> m_PathIDList = null;
-		List<CraftData> m_CraftDataList = null;
-		List<IPathCache> m_PathCacheList = null;
-		bool m_SuppressPathSelectionChanged = false;
-		SelectPathAction m_PathIndexAction = null;
+		readonly List<CraftData> m_CraftDataList = new List<CraftData>();
+		readonly List<IPathCache> m_PathCacheList = new List<IPathCache>();
 
-		// Point selection
-		bool IsPointSelectionMode { get { return m_PointIndexAction != null; } }
-		IndexSelectAction m_PointIndexAction = null;
-
-		// Dialog Handling
+		// Dialog Handling: the mode and the strategies stay while the targets change
 		StartPointDlg m_Dlg = null;
 		StartPointParam m_Param = null;
 
 		readonly LanguageManager.LanguageManager m_LanguageManager = new LanguageManager.LanguageManager( "StartPointAction" );
 		const string CANNOT_GET_PATH_CRAFT_INFO = "無法獲取路徑 {0} 的加工資訊";
-		const string CANNOT_GET_PATH_GEOM_INFO = "無法獲取路徑 {0} 的幾何資訊";
 		const string CANNOT_GET_AUTO_START_POINT = "無法計算路徑 {0} 的自動起點";
-		const string PATH_NOT_CLOSED = "路徑 {0} 為非封閉路徑，無法設定起點";
 	}
 }

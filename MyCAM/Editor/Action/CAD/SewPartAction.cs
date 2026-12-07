@@ -1,64 +1,42 @@
-﻿using System;
-using System.Collections.Generic;
-using MyCAM.App;
+﻿using System.Collections.Generic;
 using MyCAM.Data;
-using OCC.AIS;
-using OCCViewer;
 
 namespace MyCAM.Editor
 {
+	/// <summary>
+	/// Sews the parts selected when it starts; the parts change only when the user finishes.
+	/// </summary>
 	internal class SewPartAction : EditActionBase
 	{
-		public SewPartAction( DataManager dataManager, Viewer viewer, ViewManager viewManager, List<string> szPartIDList )
-			: base( dataManager )
+		public SewPartAction( EditorContext context )
+			: base( context )
 		{
-			if( viewer == null || viewManager == null || szPartIDList == null || szPartIDList.Count == 0 ) {
-				throw new ArgumentNullException( "SewPartAction constructing argument null" );
-			}
-			m_Viewer = viewer;
-			m_ViewManager = viewManager;
-			m_PartIDList = szPartIDList;
 		}
 
-		public override EditActionType ActionType
-		{
-			get
-			{
-				return EditActionType.SewPart;
-			}
-		}
+		public override EditActionType ActionType => EditActionType.SewPart;
 
 		public override void Start()
 		{
-			m_Dlg = new SewPartDlg( 1e-3 );
-			m_Dlg.Confirm += ConfirmSewPart;
-			m_Dlg.Cancel += CancelSewPart;
-			m_Dlg.Show( MyApp.MainForm );
+			base.Start();
+
+			// the entry makes sure parts are selected
+			m_PartIDList = m_Context.Selection.GetSelectedIDs();
+			m_SewPartDlg = new SewPartDlg( DEFAULT_SEW_TOLERANCE );
+			m_SewPartDlg.CompleteRequested += Sew;
+			OpenDialog( m_SewPartDlg );
 		}
 
-		public override void End()
+		protected override void OnEnd()
 		{
-			if( m_Dlg != null ) {
-				m_Dlg.Confirm -= ConfirmSewPart;
-				m_Dlg.Cancel -= CancelSewPart;
-				m_Dlg.Close();
-				m_Dlg = null;
+			// the start may fail before the dialog exists
+			if( m_SewPartDlg != null ) {
+				m_SewPartDlg.CompleteRequested -= Sew;
+				m_SewPartDlg = null;
 			}
-			base.End();
+			base.OnEnd();
 		}
 
-		void ConfirmSewPart( double sewTol )
-		{
-			SewPart( sewTol );
-			End();
-		}
-
-		void CancelSewPart()
-		{
-			End();
-		}
-
-		void SewPart( double dSewTol )
+		void Sew( double dSewTolerance )
 		{
 			foreach( string szPartID in m_PartIDList ) {
 
@@ -66,17 +44,18 @@ namespace MyCAM.Editor
 				if( !DataGettingHelper.GetSewableObject( szPartID, out ISewableObject sewable ) ) {
 					continue;
 				}
-				sewable.SewShape( dSewTol );
+				sewable.SewShape( dSewTolerance );
 
 				// put the sewed shape back
-				m_ViewManager.ChangePartShape( szPartID, sewable.Shape );
+				m_Context.ViewManager.ChangePartShape( szPartID, sewable.Shape );
 			}
-			m_Viewer.UpdateView();
+			m_Context.Viewer.UpdateView();
+			End();
 		}
 
+		const double DEFAULT_SEW_TOLERANCE = 1e-3;
+
 		List<string> m_PartIDList;
-		Viewer m_Viewer;
-		ViewManager m_ViewManager;
-		SewPartDlg m_Dlg;
+		SewPartDlg m_SewPartDlg;
 	}
 }

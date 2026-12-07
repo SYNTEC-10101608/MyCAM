@@ -108,17 +108,19 @@ namespace MyCAM
 			m_DataManager.PartRemoved += OnCalibrationPartsRemoved;
 			UpdateThreePointCalibrationEntry();
 
+			// entry buttons by action type, before the editors report their states
+			InitEntryButtonMaps();
+
 			// CAD Editor
-			m_CADEditor = new CADEditor( m_DataManager, m_Viewer, m_TreeView, m_ViewManager );
-			m_CADEditor.RaiseCADActionStatusChange += OnCADActionStatusChange;
+			m_CADEditor = new CADEditor( m_DataManager, m_Viewer, m_TreeView, m_ViewManager, this );
+			m_CADEditor.ActionStatusChanged += OnCADActionStatusChange;
+			m_CADEditor.EntryEnableChanged += OnCADEntryEnableChanged;
 			m_CADEditor.RaiseFileImported += OnProjectFileImported;
 
 			// CAM Editor
-			m_CAMEditor = new CAMEditor( m_DataManager, m_Viewer, m_TreeView, m_ViewManager );
-			m_CAMEditor.PathPropertyChanged = OnCAMPathPropertyChanged;
-			m_CAMEditor.RaiseCAMActionStatusChange += OnCAMActionStatusChange;
-			m_CAMEditor.RaiseWithDlgActionStatusChange += OnCAMDlgActionStatusChange;
-			m_CAMEditor.PathShapeTypeChanged = OnPathShapeTypeChange;
+			m_CAMEditor = new CAMEditor( m_DataManager, m_Viewer, m_TreeView, m_ViewManager, this );
+			m_CAMEditor.ActionStatusChanged += OnCAMActionStatusChange;
+			m_CAMEditor.EntryEnableChanged += OnCAMEntryEnableChanged;
 			RaiseShowVecStatusChange += m_CAMEditor.SetShowToolVec;
 			RaiseShowOrderStatusChange += m_CAMEditor.SetShowOrder;
 			RaiseShowOrientStatusChange += m_CAMEditor.SetShowOrientation;
@@ -126,7 +128,7 @@ namespace MyCAM
 			RaiseShowMarkerStatusChange += m_CAMEditor.SetShowMarker;
 
 			// simu editor
-			m_SimuEditor = new SimuEditor( m_DataManager, m_Viewer, m_TreeView, m_ViewManager );
+			m_SimuEditor = new SimuEditor( m_DataManager, m_Viewer, m_TreeView, m_ViewManager, this );
 			m_SimuEditor.ReadStlSuccess = OnMachineStlReadSuccess;
 			m_SimuEditor.Init();
 
@@ -260,7 +262,7 @@ namespace MyCAM
 		void CloseCNCPanels()
 		{
 			if( m_CurrentEditor == m_CAMEditor ) {
-				m_CAMEditor?.EndAction();
+				m_CAMEditor?.EndCurrentAction();
 			}
 
 			if( Height > Width ) {
@@ -334,6 +336,10 @@ namespace MyCAM
 		// editors
 		CADEditor m_CADEditor;
 		CAMEditor m_CAMEditor;
+
+		// entry buttons by action type, for lighting the running action and enabling the entries
+		Dictionary<EditActionType, ToolStripItem[]> m_CADEntryButtonMap;
+		Dictionary<EditActionType, ToolStripItem[]> m_CAMEntryButtonMap;
 		SimuEditor m_SimuEditor;
 		IEditor m_CurrentEditor;
 
@@ -431,9 +437,6 @@ namespace MyCAM
 			SwitchEditor( EEditorType.CAM );
 			RefreshToolStripLayout( EUIStatus.CAM );
 
-			// ex CAM edtior might lock some entrance
-			EnableAllCAMEnterance();
-
 			// during cam editing viewer tool bar cam buttons can be used
 			VisibleCAMQuickToolBarButtons( true );
 			VisibleTechLayerButtons( true );
@@ -515,31 +518,6 @@ namespace MyCAM
 		void m_tsbManualTransform_Click( object sender, EventArgs e )
 		{
 			m_CADEditor.StartManualTransform();
-		}
-
-		void m_tsbManualTransPlane_Click( object sender, EventArgs e )
-		{
-			m_CADEditor.ApplyManualTransform( ETrsfConstraintType.Plane );
-		}
-
-		void m_tsbManualTransPlanePar_Click( object sender, EventArgs e )
-		{
-			m_CADEditor.ApplyManualTransform( ETrsfConstraintType.PlaneParallel );
-		}
-
-		void m_tsbManualTransAxial_Click( object sender, EventArgs e )
-		{
-			m_CADEditor.ApplyManualTransform( ETrsfConstraintType.Axial );
-		}
-
-		void m_tsbManualTransAxialPar_Click( object sender, EventArgs e )
-		{
-			m_CADEditor.ApplyManualTransform( ETrsfConstraintType.AxialParallel );
-		}
-
-		void m_tsbManualTransPointCoincide_Click( object sender, EventArgs e )
-		{
-			m_CADEditor.ApplyManualTransform( ETrsfConstraintType.Point );
 		}
 
 		// measure
@@ -637,14 +615,9 @@ namespace MyCAM
 		}
 
 		// sort
-		void m_tsbManualOrder_Click( object sender, EventArgs e )
+		void m_tsbPathOrder_Click( object sender, EventArgs e )
 		{
-			m_CAMEditor.SetManualOrder();
-		}
-
-		void m_tsbAutoOrder_Click( object sender, EventArgs e )
-		{
-			m_CAMEditor.AutoSortProcess();
+			m_CAMEditor.StartPathOrder();
 		}
 
 		// post parameter setting
@@ -686,22 +659,16 @@ namespace MyCAM
 		// convert NC
 		async void m_tsbConvertNC_Click( object sender, EventArgs e )
 		{
-			if( !m_tsbConvertNC.Enabled ) {
-				return;
-			}
-			m_tsbConvertNC.Enabled = false;
+			// the export's loading bar disables this window, so the entry cannot run again until the export ends
 			try {
 				await m_CAMEditor.ConvertNCAsync();
 			}
 			catch( Exception ex ) {
 				System.Diagnostics.Trace.TraceError( "NC export workflow failed: {0}", ex );
 				if( !IsDisposed && !Disposing ) {
-					MyApp.Logger.ShowOnLogPanel( string.Format( m_LanguageManager.TryGetString( "Log_NCExportError", LOG_NC_EXPORT_ERROR ), ex.Message ), MyApp.NoticeType.Warning );
-				}
-			}
-			finally {
-				if( !IsDisposed && !Disposing ) {
-					m_tsbConvertNC.Enabled = true;
+					string szErrorMessage = string.Format( m_LanguageManager.TryGetString( "Log_NCExportError",
+						LOG_NC_EXPORT_ERROR ), ex.Message );
+					MyApp.Logger.ShowOnLogPanel( szErrorMessage, MyApp.NoticeType.Warning );
 				}
 			}
 		}
@@ -798,81 +765,12 @@ namespace MyCAM
 		// cad action change event
 		void OnCADActionStatusChange( EditActionType action, EActionStatus actionStatus )
 		{
-			if( actionStatus == EActionStatus.End ) {
-				RefreshToolStripLayout( EUIStatus.CAD );
-				switch( action ) {
-					case EditActionType.AddPoint_CircArcCenter:
-						m_tsbAddPoint_AcrCenter.BackColor = DEFAULT_BtnColor;
-						return;
-					case EditActionType.AddPoint_EdgeMidPoint:
-						m_tsbAddPoint_EdgeCenter.BackColor = DEFAULT_BtnColor;
-						return;
-					case EditActionType.AddPoint_TwoVertexMidPoint:
-						m_tsbAddPoint_PointCenter.BackColor = DEFAULT_BtnColor;
-						return;
-					case EditActionType.AddLine:
-						m_tsbAddLine_TwoVertexConnect.BackColor = DEFAULT_BtnColor;
-						return;
-					case EditActionType.AxisTransform:
-						m_tsbAxisTransform.BackColor = DEFAULT_BtnColor;
-						return;
-					case EditActionType.ThreePtTransform:
-						m_tsb3PntTransform.BackColor = DEFAULT_BtnColor;
-						return;
-					case EditActionType.ManualTransform:
-						m_tsbManualTransform.BackColor = DEFAULT_BtnColor;
-						return;
-					case EditActionType.Measure:
-						m_tsbMeasureCAD.BackColor = DEFAULT_BtnColor;
-						return;
-					case EditActionType.WireDiscreteVertex:
-						m_tsbWireDiscreteVertex.BackColor = DEFAULT_BtnColor;
-						return;
-					case EditActionType.DesignSupportBracket:
-						m_tsbDesignSupportBracket.BackColor = DEFAULT_BtnColor;
-						return;
-					default:
-						return;
-				}
-			}
+			LightEntry( m_CADEntryButtonMap, action, actionStatus );
+		}
 
-			RefreshToolStripLayout( EUIStatus.CAD );
-
-			// turn on light
-			switch( action ) {
-				case EditActionType.AddPoint_CircArcCenter:
-					m_tsbAddPoint_AcrCenter.BackColor = ON_ButtonColor;
-					return;
-				case EditActionType.AddPoint_EdgeMidPoint:
-					m_tsbAddPoint_EdgeCenter.BackColor = ON_ButtonColor;
-					return;
-				case EditActionType.AddPoint_TwoVertexMidPoint:
-					m_tsbAddPoint_PointCenter.BackColor = ON_ButtonColor;
-					return;
-				case EditActionType.AddLine:
-					m_tsbAddLine_TwoVertexConnect.BackColor = ON_ButtonColor;
-					return;
-				case EditActionType.AxisTransform:
-					m_tsbAxisTransform.BackColor = ON_ButtonColor;
-					return;
-				case EditActionType.ThreePtTransform:
-					m_tsb3PntTransform.BackColor = ON_ButtonColor;
-					return;
-				case EditActionType.ManualTransform:
-					m_tsbManualTransform.BackColor = ON_ButtonColor;
-					return;
-				case EditActionType.Measure:
-					m_tsbMeasureCAD.BackColor = ON_ButtonColor;
-					return;
-				case EditActionType.WireDiscreteVertex:
-					m_tsbWireDiscreteVertex.BackColor = ON_ButtonColor;
-					return;
-				case EditActionType.DesignSupportBracket:
-					m_tsbDesignSupportBracket.BackColor = ON_ButtonColor;
-					return;
-				default:
-					return;
-			}
+		void OnCADEntryEnableChanged( IReadOnlyDictionary<EditActionType, bool> enableMap )
+		{
+			EnableEntries( m_CADEntryButtonMap, enableMap );
 		}
 
 		void UpdateFormTitle()
@@ -896,179 +794,89 @@ namespace MyCAM
 		}
 
 		// cam action change event
-		void OnCAMDlgActionStatusChange( EActionStatus actionStatus )
-		{
-			if( actionStatus == EActionStatus.Start ) {
-				m_tsCAMFunction.Enabled = false;
-				m_msMode.Enabled = false;
-				return;
-			}
-			m_tsCAMFunction.Enabled = true;
-			m_msMode.Enabled = true;
-		}
-
 		void OnCAMActionStatusChange( EditActionType action, EActionStatus actionStatus )
 		{
-			if( actionStatus == EActionStatus.End ) {
+			LightEntry( m_CAMEntryButtonMap, action, actionStatus );
+		}
 
-				// cam action is done, back to default cam lay out,
-				RefreshToolStripLayout( EUIStatus.CAM );
-				switch( action ) {
-					case EditActionType.AddPath:
-						m_tsbAddPath.BackColor = DEFAULT_BtnColor;
-						break;
-					case EditActionType.SplitPath:
-						m_tsbSplitPath.BackColor = DEFAULT_BtnColor;
-						break;
-					case EditActionType.StartPoint:
-						m_tsbStartPoint.BackColor = DEFAULT_BtnColor;
-						break;
-					case EditActionType.MicroJoint:
-						m_tsbMicroJoint.BackColor = DEFAULT_BtnColor;
-						break;
-					case EditActionType.RCorner:
-						m_tsbRCorner.BackColor = DEFAULT_BtnColor;
-						break;
-					case EditActionType.ExtendedGCode:
-						m_tsbExtendedGCode.BackColor = DEFAULT_BtnColor;
-						break;
-					case EditActionType.SetLead:
-						m_tsbSetLead.BackColor = DEFAULT_BtnColor;
+		void OnCAMEntryEnableChanged( IReadOnlyDictionary<EditActionType, bool> enableMap )
+		{
+			EnableEntries( m_CAMEntryButtonMap, enableMap );
+		}
 
-						// unlock form
-						OnCAMDlgActionStatusChange( actionStatus );
-						break;
-					case EditActionType.OverCut:
-						m_tsbOverCut.BackColor = DEFAULT_BtnColor;
-						OnCAMDlgActionStatusChange( actionStatus );
-						break;
-					case EditActionType.ToolVec:
-						m_tsbToolVec.BackColor = DEFAULT_BtnColor;
-						break;
-					case EditActionType.SetTraverse:
-						m_tsbSetTraverseData.BackColor = DEFAULT_BtnColor;
-						OnCAMDlgActionStatusChange( actionStatus );
-						break;
-					case EditActionType.FlyCut:
-						m_tsbFlyCut.BackColor = DEFAULT_BtnColor;
-						OnCAMDlgActionStatusChange( actionStatus );
-						break;
-					case EditActionType.SetEntryAndExitParam:
-						m_tsbEntryAndExitSetting.BackColor = DEFAULT_BtnColor;
-						OnCAMDlgActionStatusChange( actionStatus );
-						break;
-					case EditActionType.ManualOrder:
-						m_tsbManualOrder.BackColor = DEFAULT_BtnColor;
-						OnCAMDlgActionStatusChange( actionStatus );
-						break;
-					case EditActionType.Measure:
-						m_tsbMeasureCAM.BackColor = DEFAULT_BtnColor;
-						break;
-					case EditActionType.SpecialToolVecEdit:
-						m_tsbFixedToolVec.BackColor = DEFAULT_BtnColor;
-						break;
-					default:
-						break;
-				}
+		// the entry of a running action is lit
+		void LightEntry( Dictionary<EditActionType, ToolStripItem[]> buttonMap, EditActionType action,
+			EActionStatus actionStatus )
+		{
+			if( buttonMap.TryGetValue( action, out ToolStripItem[] buttonArray ) == false ) {
 				return;
 			}
-
-			// action start, need to relay out
-			RefreshToolStripLayout( EUIStatus.CAM );
-			switch( action ) {
-				case EditActionType.AddPath:
-					m_tsbAddPath.BackColor = ON_ButtonColor;
-					break;
-				case EditActionType.SplitPath:
-					m_tsbSplitPath.BackColor = ON_ButtonColor;
-					break;
-				case EditActionType.StartPoint:
-					m_tsbStartPoint.BackColor = ON_ButtonColor;
-					break;
-				case EditActionType.MicroJoint:
-					m_tsbMicroJoint.BackColor = ON_ButtonColor;
-					break;
-				case EditActionType.RCorner:
-					m_tsbRCorner.BackColor = ON_ButtonColor;
-					break;
-				case EditActionType.ExtendedGCode:
-					m_tsbExtendedGCode.BackColor = ON_ButtonColor;
-					break;
-				case EditActionType.SetLead:
-					m_tsbSetLead.BackColor = ON_ButtonColor;
-					// lock main from
-					OnCAMDlgActionStatusChange( actionStatus );
-					break;
-				case EditActionType.OverCut:
-					m_tsbOverCut.BackColor = ON_ButtonColor;
-					// lock main from
-					OnCAMDlgActionStatusChange( actionStatus );
-					break;
-				case EditActionType.ToolVec:
-					m_tsbToolVec.BackColor = ON_ButtonColor;
-					break;
-				case EditActionType.SetTraverse:
-					m_tsbSetTraverseData.BackColor = ON_ButtonColor;
-					OnCAMDlgActionStatusChange( actionStatus );
-					break;
-				case EditActionType.FlyCut:
-					m_tsbFlyCut.BackColor = ON_ButtonColor;
-					OnCAMDlgActionStatusChange( actionStatus );
-					break;
-				case EditActionType.SetEntryAndExitParam:
-					m_tsbEntryAndExitSetting.BackColor = ON_ButtonColor;
-					OnCAMDlgActionStatusChange( actionStatus );
-					break;
-				case EditActionType.ManualOrder:
-					m_tsbManualOrder.BackColor = ON_ButtonColor;
-					OnCAMDlgActionStatusChange( actionStatus );
-					break;
-				case EditActionType.Measure:
-					m_tsbMeasureCAM.BackColor = ON_ButtonColor;
-					break;
-				case EditActionType.SpecialToolVecEdit:
-					m_tsbFixedToolVec.BackColor = ON_ButtonColor;
-					break;
-				default:
-					break;
+			Color color = actionStatus == EActionStatus.Start ? ON_ButtonColor : DEFAULT_BtnColor;
+			foreach( ToolStripItem button in buttonArray ) {
+				button.BackColor = color;
 			}
 		}
 
-		// path property change event
-		void OnCAMPathPropertyChanged( EditableInfo editableInfo )
+		void EnableEntries( Dictionary<EditActionType, ToolStripItem[]> buttonMap,
+			IReadOnlyDictionary<EditActionType, bool> enableMap )
 		{
-			m_tsbStartPoint.Enabled = editableInfo.IsStartPointEditable;
-			m_tsbOverCut.Enabled = editableInfo.IsOverCutEditable;
-			m_tsbSetLead.Enabled = editableInfo.IsLeadLineEditable;
-			m_tsbToolVec.Enabled = editableInfo.IsToolVecEditable;
-			m_tsbToolVecReverse.Enabled = editableInfo.IsToolVecReverseEditable;
-			m_tsbFixedToolVec.Enabled = editableInfo.IsFixedToolVecEditable;
-			m_tsbAutoOrder.Enabled = editableInfo.IsAutoOrderEditable;
-			m_tsbReverse.Enabled = editableInfo.IsPathReverseEditable;
-			m_tsbPathCompensation.Enabled = editableInfo.IsPathCompensateEditable;
-			m_tsbMicroJoint.Enabled = editableInfo.IsMicroJointEditable;
-			m_tsbRCorner.Enabled = editableInfo.IsRCornerEditable;
-			m_tsbExtendedGCode.Enabled = editableInfo.IsExtendedGCodeEditable;
-			m_tsbContourEdit.Enabled = editableInfo.IsContourEditable;
-			m_tsbSetTraverseData.Enabled = editableInfo.IsTraverseEditable;
-			m_tsbFlyCut.Enabled = editableInfo.IsFlyCutEditable;
-			m_tsbPatternSetting.Enabled = editableInfo.IsStandardPatternEditable;
-			m_tsbPathEdit.Enabled = editableInfo.IsPathEditEditable;
+			foreach( KeyValuePair<EditActionType, bool> entry in enableMap ) {
+				if( buttonMap.TryGetValue( entry.Key, out ToolStripItem[] buttonArray ) == false ) {
+					continue;
+				}
+				foreach( ToolStripItem button in buttonArray ) {
+					button.Enabled = entry.Value;
+				}
+			}
 		}
 
-		// path type change event
-		void OnPathShapeTypeChange( PathType type )
+		void InitEntryButtonMaps()
 		{
-			if( type != PathType.Contour ) {
-				m_tsbReverse.Enabled = false;
-				m_tsbToolVec.Enabled = false;
-				m_tsbToolVecReverse.Enabled = false;
-			}
-			else {
-				m_tsbReverse.Enabled = true;
-				m_tsbToolVec.Enabled = true;
-				m_tsbToolVecReverse.Enabled = true;
-			}
+			m_CADEntryButtonMap = new Dictionary<EditActionType, ToolStripItem[]>
+			{
+				{ EditActionType.SewPart, new ToolStripItem[] { m_tsbSewPart } },
+				{ EditActionType.AddPoint_CircArcCenter, new ToolStripItem[] { m_tsbAddPoint_AcrCenter } },
+				{ EditActionType.AddPoint_EdgeMidPoint, new ToolStripItem[] { m_tsbAddPoint_EdgeCenter } },
+				{ EditActionType.AddPoint_TwoVertexMidPoint, new ToolStripItem[] { m_tsbAddPoint_PointCenter } },
+				{ EditActionType.AddPoint_BoundingBoxCenter, new ToolStripItem[] { m_tsbAddPoint_BoundingBoxCenter } },
+				{ EditActionType.AddLine, new ToolStripItem[] { m_tsbAddLine_TwoVertexConnect } },
+				{ EditActionType.AxisTransform, new ToolStripItem[] { m_tsbAxisTransform } },
+				{ EditActionType.ThreePtTransform, new ToolStripItem[] { m_tsb3PntTransform } },
+				{ EditActionType.ManualTransform, new ToolStripItem[] { m_tsbManualTransform } },
+				{ EditActionType.Measure, new ToolStripItem[] { m_tsbMeasureCAD } },
+				{ EditActionType.WireDiscreteVertex, new ToolStripItem[] { m_tsbWireDiscreteVertex } },
+				{ EditActionType.DesignSupportBracket, new ToolStripItem[] { m_tsbDesignSupportBracket } }
+			};
+			m_CAMEntryButtonMap = new Dictionary<EditActionType, ToolStripItem[]>
+			{
+				{ EditActionType.AddPath, new ToolStripItem[] { m_tsbAddPath } },
+				{ EditActionType.SplitPath, new ToolStripItem[] { m_tsbSplitPath } },
+				{ EditActionType.RemovePath, new ToolStripItem[] { m_tsbDeletePath } },
+				{ EditActionType.StartPoint, new ToolStripItem[] { m_tsbStartPoint } },
+				{ EditActionType.PathReverse, new ToolStripItem[] { m_tsbReverse } },
+				{ EditActionType.SetLead, new ToolStripItem[] { m_tsbSetLead } },
+				{ EditActionType.OverCut, new ToolStripItem[] { m_tsbOverCut } },
+				{ EditActionType.ToolVec, new ToolStripItem[] { m_tsbToolVec } },
+				{ EditActionType.ToolVecReverse, new ToolStripItem[] { m_tsbToolVecReverse } },
+				{ EditActionType.SpecialToolVecEdit, new ToolStripItem[] { m_tsbFixedToolVec } },
+				{ EditActionType.OptimizeIK, new ToolStripItem[] { m_tsbOptimizeIK } },
+				{ EditActionType.PathOrder, new ToolStripItem[] { m_tsbPathOrder } },
+				{ EditActionType.SetTraverse, new ToolStripItem[] { m_tsbSetTraverseData } },
+				{ EditActionType.FlyCut, new ToolStripItem[] { m_tsbFlyCut } },
+				{ EditActionType.SetEntryAndExitParam, new ToolStripItem[] { m_tsbEntryAndExitSetting } },
+				{ EditActionType.SetPattern, new ToolStripItem[] { m_tsbPatternSetting } },
+				{ EditActionType.PathEdit, new ToolStripItem[] { m_tsbPathEdit } },
+				{ EditActionType.ContourEdit, new ToolStripItem[] { m_tsbContourEdit } },
+				{ EditActionType.PathCompensation, new ToolStripItem[] { m_tsbPathCompensation } },
+				{ EditActionType.ConvertNC, new ToolStripItem[] { m_tsbConvertNC } },
+				{ EditActionType.MicroJoint, new ToolStripItem[] { m_tsbMicroJoint } },
+				{ EditActionType.ExtendedGCode, new ToolStripItem[] { m_tsbExtendedGCode } },
+				{ EditActionType.RCorner, new ToolStripItem[] { m_tsbRCorner } },
+				{ EditActionType.Measure, new ToolStripItem[] { m_tsbMeasureCAM } },
+				{ EditActionType.ProcessPath, new ToolStripItem[] { m_tsbNeedProcess, m_tsbLayerNone } },
+				{ EditActionType.TechLayer, new ToolStripItem[] { m_tsbLayer1, m_tsbLayer2, m_tsbLayer3, m_tsbLayer4,
+					m_tsbLayer5, m_tsbLayer6, m_tsbLayer7, m_tsbLayer8, m_tsbLayer9, m_tsbLayer10 } }
+			};
 		}
 
 		// ui display
@@ -1091,13 +899,6 @@ namespace MyCAM
 				}
 			}
 			UpdateMainLayout();
-		}
-
-		void EnableAllCAMEnterance()
-		{
-			foreach( ToolStripItem item in m_tsCAMFunction.Items ) {
-				item.Enabled = true;
-			}
 		}
 
 		void VisibleCAMQuickToolBarButtons( bool isVisible )
@@ -1373,7 +1174,7 @@ namespace MyCAM
 			if( e.Cancel ) {
 				return;
 			}
-			m_CAMEditor?.EndAction();
+			m_CAMEditor?.EndCurrentAction();
 			// check if there are any workpieces
 			if( m_DataManager != null && m_DataManager.PartIDList.Count > 0 ) {
 				string message = string.Format(
@@ -1646,8 +1447,7 @@ namespace MyCAM
 				return;
 			}
 			try {
-				m_CAMEditor.StartThreePointCalibration( this,
-					m_msMode, m_tsCADFunction, m_tsCAMFunction, m_tsMachiningFunction, m_tsSimuFunc, m_tsFileFunction, m_tsLayer );
+				m_CAMEditor.StartThreePointCalibration();
 			}
 			catch( Exception ex ) {
 				System.Diagnostics.Trace.TraceError( "CNC calibration initialization failed: {0}", ex );

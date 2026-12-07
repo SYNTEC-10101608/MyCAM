@@ -2,7 +2,6 @@
 using System.Linq;
 using System.Windows.Forms;
 using MyCAM.App;
-using MyCAM.Data;
 using OCC.AIS;
 using OCC.TopAbs;
 using OCC.TopoDS;
@@ -16,11 +15,10 @@ namespace MyCAM.Editor
 		TwoVertexConnectLine = 0,
 	}
 
-	internal class AddLineAction : KeyMouseActionBase
+	internal class AddLineAction : FeaturePickActionBase
 	{
-		public AddLineAction( DataManager dataManager, Viewer viewer, TreeView treeView, ViewManager viewManager,
-			AddLineType addLineType )
-			: base( dataManager, viewer, treeView, viewManager )
+		public AddLineAction( EditorContext context, AddLineType addLineType )
+			: base( context )
 		{
 			m_AddLineType = addLineType;
 		}
@@ -32,9 +30,6 @@ namespace MyCAM.Editor
 			// clear selection
 			m_Viewer.GetAISContext().ClearSelected( true );
 
-			// disable tree view
-			m_TreeView.Enabled = false;
-
 			// activate edge slection mode
 			foreach( var partID in m_DataManager.PartIDList ) {
 				if( m_ViewManager.ViewObjectMap[ partID ].Visible == false ) {
@@ -44,18 +39,15 @@ namespace MyCAM.Editor
 			}
 		}
 
-		public override void End()
+		protected override void OnEnd()
 		{
 			// clear selection
 			m_Viewer.GetAISContext().ClearSelected( false );
 			m_Viewer.UpdateView();
 
-			// enable tree view
-			m_TreeView.Enabled = true;
-
 			// deactivate
 			m_ViewManager.DeactiveAll();
-			base.End();
+			base.OnEnd();
 		}
 
 		public override EditActionType ActionType
@@ -92,13 +84,6 @@ namespace MyCAM.Editor
 			}
 			bool isAdded = AddLine2PointsConnectLine( v1, v2 );
 			if( isAdded ) {
-				End();
-			}
-		}
-
-		protected override void ViewerKeyDown( KeyEventArgs e )
-		{
-			if( e.KeyCode == Keys.Escape ) {
 				End();
 			}
 		}

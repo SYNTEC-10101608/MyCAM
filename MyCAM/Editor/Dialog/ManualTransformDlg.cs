@@ -1,10 +1,9 @@
 ﻿using System;
-using System.Windows.Forms;
 using CommonUI.Theme;
 
 namespace MyCAM.Editor
 {
-	internal partial class ManualTransformDlg : EditDialogBase<ETrsfConstraintType>
+	internal partial class ManualTransformDlg : ActionDialogBase
 	{
 		public ManualTransformDlg()
 		{
@@ -13,38 +12,39 @@ namespace MyCAM.Editor
 			InitMethodComboBox();
 		}
 
-		public Action<ETrsfConstraintType> ConstraintMethodChanged;
-		public Action<int> G54AxisPlaneSelectionChanged;
+		/// <summary>
+		/// The user chose another alignment method; the reference becomes the first axis or plane of it.
+		/// </summary>
+		public event Action<ETrsfConstraintType> ConstraintMethodChanged;
 
-		public void Initialize()
+		/// <summary>
+		/// The user chose another reference axis or plane by its index in the list.
+		/// </summary>
+		public event Action<int> G54AxisPlaneSelectionChanged;
+
+		/// <summary>
+		/// The user asked to align the picked workpiece feature by the method.
+		/// </summary>
+		public event Action<ETrsfConstraintType> ApplyRequested;
+
+		/// <summary>
+		/// Show the method and its first reference without raising events.
+		/// </summary>
+		public void SetMethod( ETrsfConstraintType type )
 		{
-			ETrsfConstraintType defaultType = ETrsfConstraintType.Point;
-
-			// Disable event handlers to prevent triggering business logic during initialization
-			m_enableEventHandlers = false;
-
-			// Set UI initial values
-			m_cmbMethod.SelectedIndex = (int)defaultType;
-			RefreshAxisPlaneComboBox( defaultType );
-			m_lblGuide.Text = GetGuideText( defaultType );
-
-			// Re-enable event handlers
-			m_enableEventHandlers = true;
-
-			// Trigger business logic once in a unified manner
-			ConstraintMethodChanged?.Invoke( defaultType );
-
-			G54AxisPlaneSelectionChanged?.Invoke( DEFAULT_AXIS_PLANE_INDEX );
+			using( BeginFill() ) {
+				m_cmbMethod.SelectedIndex = (int)type;
+			}
 		}
 
-		public void UpdateSelectionStatusAndEnableConfirm( bool isWorkpieceSelected )
+		public void UpdateSelectionStatusAndEnableApply( bool isWorkpieceSelected )
 		{
 			if( m_cmbMethod.SelectedIndex < 0 ) {
 				return;
 			}
 
-			// update confirm button status
-			m_btnConfirm.Enabled = isWorkpieceSelected;
+			// update apply button status
+			m_btnApply.Enabled = isWorkpieceSelected;
 
 			// update workpiece hint text
 			if( isWorkpieceSelected ) {
@@ -57,14 +57,16 @@ namespace MyCAM.Editor
 			}
 		}
 
+		/// <summary>
+		/// Show the reference picked on the canvas without raising <see cref="G54AxisPlaneSelectionChanged"/>.
+		/// </summary>
 		public void SetG54ComboBoxIndex( int index )
 		{
-			// Disable event handlers to avoid triggering business logic
-			m_enableEventHandlers = false;
-			if( index >= 0 && index < m_cmbAxisPlane.Items.Count ) {
-				m_cmbAxisPlane.SelectedIndex = index;
+			using( BeginFill() ) {
+				if( index >= 0 && index < m_cmbAxisPlane.Items.Count ) {
+					m_cmbAxisPlane.SelectedIndex = index;
+				}
 			}
-			m_enableEventHandlers = true;
 		}
 
 		public void ShowConstraintError( string message )
@@ -77,25 +79,6 @@ namespace MyCAM.Editor
 		{
 			m_lblError.Text = string.Empty;
 			m_lblError.Visible = false;
-		}
-
-		public void MarkConfirmSuccess()
-		{
-			m_ConfirmCheck = true;
-		}
-
-		protected override void RaiseConfirm( ETrsfConstraintType data )
-		{
-			Confirm?.Invoke( data );
-		}
-
-		protected override bool ProcessCmdKey( ref Message msg, Keys keyData )
-		{
-			if( keyData == Keys.Escape ) {
-				Close();
-				return true;
-			}
-			return base.ProcessCmdKey( ref msg, keyData );
 		}
 
 		void InitMethodComboBox()
@@ -139,50 +122,48 @@ namespace MyCAM.Editor
 			m_lblAxisPlane.Visible = true;
 			m_cmbAxisPlane.Visible = true;
 
-			// Disable event handlers to avoid triggering business logic
-			m_enableEventHandlers = false;
-			m_cmbAxisPlane.SelectedIndex = 0;
-			m_enableEventHandlers = true;
+			// the first reference comes with the method, the method change tells the action
+			using( BeginFill() ) {
+				m_cmbAxisPlane.SelectedIndex = DEFAULT_AXIS_PLANE_INDEX;
+			}
 		}
 
 		void m_cmbMethod_SelectedIndexChanged( object sender, EventArgs e )
-		{
-			// Return early if event handlers are disabled
-			if( !m_enableEventHandlers || m_cmbMethod.SelectedIndex < 0 ) {
-				return;
-			}
-
-			ETrsfConstraintType type = (ETrsfConstraintType)m_cmbMethod.SelectedIndex;
-			m_lblGuide.Text = GetGuideText( type );
-			m_btnConfirm.Enabled = false;
-			ClearConstraintError();
-
-			// Notify Action to switch constraint mode
-			ConstraintMethodChanged?.Invoke( type );
-
-			// Update AxisPlane ComboBox (event handlers disabled internally)
-			RefreshAxisPlaneComboBox( type );
-
-			// Notify Action to set default G54 reference
-			G54AxisPlaneSelectionChanged?.Invoke( DEFAULT_AXIS_PLANE_INDEX );
-		}
-
-		void m_cmbAxisPlane_SelectedIndexChanged( object sender, EventArgs e )
-		{
-			// Return early if event handlers are disabled
-			if( !m_enableEventHandlers || m_cmbAxisPlane.SelectedIndex < 0 || m_cmbMethod.SelectedIndex < 0 ) {
-				return;
-			}
-			G54AxisPlaneSelectionChanged?.Invoke( m_cmbAxisPlane.SelectedIndex );
-		}
-
-		void m_btnConfirm_Click( object sender, EventArgs e )
 		{
 			if( m_cmbMethod.SelectedIndex < 0 ) {
 				return;
 			}
 			ETrsfConstraintType type = (ETrsfConstraintType)m_cmbMethod.SelectedIndex;
-			RaiseConfirm( type );
+			m_lblGuide.Text = GetGuideText( type );
+			m_btnApply.Enabled = false;
+			ClearConstraintError();
+			RefreshAxisPlaneComboBox( type );
+
+			// notify action to switch constraint mode
+			RaiseToAction( () => ConstraintMethodChanged?.Invoke( type ) );
+		}
+
+		void m_cmbAxisPlane_SelectedIndexChanged( object sender, EventArgs e )
+		{
+			if( m_cmbAxisPlane.SelectedIndex < 0 || m_cmbMethod.SelectedIndex < 0 ) {
+				return;
+			}
+			int nIndex = m_cmbAxisPlane.SelectedIndex;
+			RaiseToAction( () => G54AxisPlaneSelectionChanged?.Invoke( nIndex ) );
+		}
+
+		void m_btnApply_Click( object sender, EventArgs e )
+		{
+			if( m_cmbMethod.SelectedIndex < 0 ) {
+				return;
+			}
+			ETrsfConstraintType type = (ETrsfConstraintType)m_cmbMethod.SelectedIndex;
+			RaiseToAction( () => ApplyRequested?.Invoke( type ) );
+		}
+
+		void m_btnComplete_Click( object sender, EventArgs e )
+		{
+			RequestClose();
 		}
 
 		string GetGuideText( ETrsfConstraintType type )
@@ -224,8 +205,6 @@ namespace MyCAM.Editor
 		const string AXIS_PLANE_XZ_PLANE = "XZ 平面";
 		const string ALIGNMENT_INVALID = "對齊無效，選取的物件並非平面、直線、或正圓弧，請重新選擇";
 
-		// Event handlers are enabled by default
-		bool m_enableEventHandlers = true;
 		readonly LanguageManager.LanguageManager m_LanguageManager = new LanguageManager.LanguageManager( "ManualTransformDlg" );
 	}
 }

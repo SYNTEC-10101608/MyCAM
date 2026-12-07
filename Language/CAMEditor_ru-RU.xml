@@ -3,8 +3,7 @@
 	<Message ID="PleaseAddWorkpiece" Content="[Напоминание об операции] Пожалуйста, сначала добавьте деталь" />
 	<Message ID="PleaseSelectFace" Content="[Напоминание об операции] Пожалуйста, сначала выберите лицо" />
 	<Message ID="NoClosedBoundaryFound" Content="[Напоминание об операции] Замкнутая граница не найдена" />
-	<Message ID="OnlyContourPathSupported" Content="[Напоминание об операции] Эта функция поддерживает только контурные пути" />
-	<Message ID="OnlyClosedPathsSupported" Content="[Напоминание об операции] Эта операция доступна только для замкнутых траекторий" />
+	<Message ID="UnsupportedPath" Content="[Напоминание об операции] Выбранные пути не поддерживаются этой функцией" />
 	<Message ID="PleaseSelectPath" Content="[Напоминание об операции] Пожалуйста, сначала выберите путь" />
 	<Message ID="OnlySinglePathEdit" Content="[Напоминание об операции] Для редактирования можно выбрать только один путь" />
 	<Message ID="AutoOptimizeIKDone" Content="[Операция завершена] Автоматическая оптимизация оси вращения начальной точки завершена" />

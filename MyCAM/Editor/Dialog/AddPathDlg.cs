@@ -1,14 +1,13 @@
 ﻿using System;
 using System.Windows.Forms;
 using CommonUI.Controls;
-using CommonUI.Forms;
 using CommonUI.Layout;
 using MyCAM.App;
 using OCCTool;
 
 namespace MyCAM.Editor.Dialog
 {
-	public partial class AddPathDlg : DialogBase
+	internal partial class AddPathDlg : ActionDialogBase
 	{
 		public AddPathDlg()
 		{
@@ -37,16 +36,40 @@ namespace MyCAM.Editor.Dialog
 			GoToStep( EDialogStep.ChooseMode );
 		}
 
-		// Callbacks wired up by AddPathAction.
-		internal Action<EAddPathMode> AutoFindPathConfirm;
-		internal Action Cancel;
-		internal Action StartSelectFace;
-		internal Action FreezeSelectFace;
-		internal Func<string> AutoFromFaceConfirm;
-		internal Func<string> StartWireSelect;
-		internal Func<string> WireConfirm;
-		internal Action CancelSubAction;
-		internal Action<double> D1ThresholdChanged;
+		/// <summary>
+		/// The user asked to find the paths automatically by the mode.
+		/// </summary>
+		public event Action<EAddPathMode> AutoFindPathRequested;
+
+		/// <summary>
+		/// The user went on to pick faces.
+		/// </summary>
+		public event Action SelectFaceStarted;
+
+		/// <summary>
+		/// The user finished picking faces and goes on to choose how the paths are taken from them.
+		/// </summary>
+		public event Action SelectFaceFrozen;
+
+		/// <summary>
+		/// The user asked for the free boundaries of the picked faces as paths.
+		/// </summary>
+		public event Action AutoFromFaceRequested;
+
+		/// <summary>
+		/// The user went on to pick wires of the picked faces; the action shows the step when it can start.
+		/// </summary>
+		public event Action WireSelectRequested;
+
+		/// <summary>
+		/// The user asked for the picked wires as paths.
+		/// </summary>
+		public event Action WireConfirmRequested;
+
+		/// <summary>
+		/// The user changed the angle under which neighboring faces count as continuous.
+		/// </summary>
+		public event Action<double> D1ThresholdChanged;
 
 		public AddPathAdvancedParams AdvancedParams { get; private set; } = new AddPathAdvancedParams();
 
@@ -70,6 +93,24 @@ namespace MyCAM.Editor.Dialog
 			}
 			m_hasWireSelection = hasSelection;
 			UpdateButtons();
+		}
+
+		/// <summary>
+		/// Show the wire picking step once the action started it.
+		/// </summary>
+		public void ShowSelectWireStep()
+		{
+			GoToStep( EDialogStep.SelectWire );
+		}
+
+		/// <summary>
+		/// Show why the last request failed; the dialog stays on its step.
+		/// </summary>
+		public void ShowError( string message )
+		{
+			m_lblError.Text = message;
+			m_lblError.Visible = true;
+			MyApp.Logger.ShowOnLogPanel( message, MyApp.NoticeType.Hint );
 		}
 
 		void GoToStep( EDialogStep step )
@@ -191,19 +232,14 @@ namespace MyCAM.Editor.Dialog
 			switch( m_currentStep ) {
 				case EDialogStep.ChooseMode:
 					GoToStep( EDialogStep.SelectFace );
-					StartSelectFace?.Invoke();
+					RaiseToAction( () => SelectFaceStarted?.Invoke() );
 					break;
 				case EDialogStep.SelectFace:
-					FreezeSelectFace?.Invoke();
+					RaiseToAction( () => SelectFaceFrozen?.Invoke() );
 					GoToStep( EDialogStep.ChooseWireMode );
 					break;
 				case EDialogStep.ChooseWireMode:
-					string err = StartWireSelect?.Invoke();
-					if( !string.IsNullOrEmpty( err ) ) {
-						ShowError( err );
-						return;
-					}
-					GoToStep( EDialogStep.SelectWire );
+					RaiseToAction( () => WireSelectRequested?.Invoke() );
 					break;
 			}
 		}
@@ -218,38 +254,15 @@ namespace MyCAM.Editor.Dialog
 			switch( m_currentStep ) {
 				case EDialogStep.ChooseMode: {
 						EAddPathMode autoMode = m_rdoAutoHat.Checked ? EAddPathMode.Hat : EAddPathMode.Tube;
-						AutoFindPathConfirm?.Invoke( autoMode );
-						m_isConfirmed = true;
-						Close();
+						RaiseToAction( () => AutoFindPathRequested?.Invoke( autoMode ) );
 						break;
 					}
-				case EDialogStep.ChooseWireMode: {
-						string err = AutoFromFaceConfirm?.Invoke();
-						if( !string.IsNullOrEmpty( err ) ) {
-							ShowError( err );
-							return;
-						}
-						m_isConfirmed = true;
-						Close();
-						break;
-					}
-				case EDialogStep.SelectWire: {
-						string err = WireConfirm?.Invoke();
-						if( !string.IsNullOrEmpty( err ) ) {
-							ShowError( err );
-							return;
-						}
-						m_isConfirmed = true;
-						Close();
-						break;
-					}
-			}
-		}
-
-		void AddPathDlg_FormClosing( object sender, FormClosingEventArgs e )
-		{
-			if( !m_isConfirmed ) {
-				Cancel?.Invoke();
+				case EDialogStep.ChooseWireMode:
+					RaiseToAction( () => AutoFromFaceRequested?.Invoke() );
+					break;
+				case EDialogStep.SelectWire:
+					RaiseToAction( () => WireConfirmRequested?.Invoke() );
+					break;
 			}
 		}
 
@@ -274,7 +287,7 @@ namespace MyCAM.Editor.Dialog
 		void m_numD1Threshold_TextChanged( object sender, EventArgs e )
 		{
 			if( TryGetValidD1Threshold( out double d1Threshold ) ) {
-				D1ThresholdChanged?.Invoke( d1Threshold );
+				RaiseToAction( () => D1ThresholdChanged?.Invoke( d1Threshold ) );
 			}
 		}
 
@@ -326,13 +339,6 @@ namespace MyCAM.Editor.Dialog
 			AdvancedParams.MaxLineLength = m_lastValidMaxLineLength;
 		}
 
-		void ShowError( string message )
-		{
-			m_lblError.Text = message;
-			m_lblError.Visible = true;
-			MyApp.Logger.ShowOnLogPanel( message, MyApp.NoticeType.Hint );
-		}
-
 		void ClearError()
 		{
 			if( !m_lblError.Visible ) {
@@ -355,7 +361,6 @@ namespace MyCAM.Editor.Dialog
 		double m_lastValidMaxLineLength;
 
 		EDialogStep m_currentStep = EDialogStep.ChooseMode;
-		bool m_isConfirmed = false;
 		bool m_hasFaceSelection = false;
 		bool m_hasWireSelection = false;
 
@@ -377,7 +382,7 @@ namespace MyCAM.Editor.Dialog
 		readonly LanguageManager.LanguageManager m_LanguageManager;
 	}
 
-	public enum EDialogStep
+	internal enum EDialogStep
 	{
 		ChooseMode,
 		SelectFace,
@@ -385,7 +390,7 @@ namespace MyCAM.Editor.Dialog
 		SelectWire,
 	}
 
-	public enum EAddPathMode
+	internal enum EAddPathMode
 	{
 		Hat,
 		Tube,
@@ -393,7 +398,7 @@ namespace MyCAM.Editor.Dialog
 		ManualSelectWire
 	}
 
-	public class AddPathAdvancedParams
+	internal class AddPathAdvancedParams
 	{
 		public double D1Threshold { get; set; } = 5.0;
 		public EDiscretizeMethod DiscreteMethod { get; set; } = EDiscretizeMethod.QuasiUniformDeflection;

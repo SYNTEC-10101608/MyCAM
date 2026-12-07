@@ -5,22 +5,25 @@ using MyCAM.Data;
 
 namespace MyCAM.Editor
 {
-	public partial class ToolVectorDlg : EditDialogBase<EToolVecInterpolateType>
+	internal partial class ToolVectorDlg : ActionDialogBase
 	{
-		public Action SetKeep;
-		public Action SetZdir;
-		public Action SetRevert;
-		public Action Clear;
-		public Action<double, double> MSAngleChanged;
-		public Action<double, double> ABAngleChanged;
-		public Action<EToolVecInterpolateType> TypeChanged;
-		public Action AddEditIndex;
-		public Action RemoveEditIndex;
-		public Action SwitchStartEnd;
-		public Action<bool> MoveIndex;
-		public Action<bool> MoveCtrlPnt;
-		public Action<bool> ToStartOrEnd;
-		public Action<bool> FlipRotaryAxis;
+		// events raised to the action; the user editing the point
+		public event Action SetKeep;
+		public event Action SetZdir;
+		public event Action SetRevert;
+		public event Action Clear;
+		public event Action<double, double> MSAngleChanged;
+		public event Action<double, double> ABAngleChanged;
+		public event Action<EToolVecInterpolateType> TypeChanged;
+		public event Action AddEditIndex;
+		public event Action RemoveEditIndex;
+
+		// events raised to the action; the user moving to another point
+		public event Action SwitchStartEnd;
+		public event Action<bool> MoveIndex;
+		public event Action<bool> MoveCtrlPnt;
+		public event Action<bool> ToStartOrEnd;
+		public event Action<bool> FlipRotaryAxis;
 
 		public ToolVectorDlg( EToolVecInterpolateType type, ref ToolVecParam param, bool isPathReverse, RotaryAxisConfig config )
 		{
@@ -72,30 +75,37 @@ namespace MyCAM.Editor
 
 		public void ResetType()
 		{
-			m_cmbInterpolateType.SelectedIndex = m_AvailableTypes.IndexOf( EToolVecInterpolateType.Normal );
+			using( BeginFill() ) {
+				m_cmbInterpolateType.SelectedIndex = m_AvailableTypes.IndexOf( EToolVecInterpolateType.Normal );
+			}
 		}
 
+		/// <summary>
+		/// Show the angles of the point without raising events; null when no point is edited.
+		/// </summary>
 		public void ResetToolVecParam( ToolVecParam toolVecParam )
 		{
-			m_ToolVecParam = toolVecParam;
+			using( BeginFill() ) {
+				m_ToolVecParam = toolVecParam;
 
-			// no selected index param, disable edit UI
-			// the start / end switch row sits in the point moving section but belongs to the index edit UI
-			if( m_ToolVecParam == null ) {
-				m_pnlIndexParam.Enabled = false;
-				m_pnlStartEndSwitch.Enabled = false;
-				return;
+				// no selected index param, disable edit UI
+				// the start / end switch row sits in the point moving section but belongs to the index edit UI
+				if( m_ToolVecParam == null ) {
+					m_pnlIndexParam.Enabled = false;
+					m_pnlStartEndSwitch.Enabled = false;
+					return;
+				}
+
+				// update index edit UI
+				m_pnlIndexParam.Enabled = true;
+				m_pnlStartEndSwitch.Enabled = true;
+				m_numAngleA.SilentSetValue = (decimal)( m_IsPathRevese ? -m_ToolVecParam.AngleA_deg
+					: m_ToolVecParam.AngleA_deg );
+				m_numAngleB.SilentSetValue = (decimal)( m_IsPathRevese ? -m_ToolVecParam.AngleB_deg
+					: m_ToolVecParam.AngleB_deg );
+				m_numMaster.SilentSetValue = (decimal)m_ToolVecParam.Master_deg;
+				m_numSlave.SilentSetValue = (decimal)m_ToolVecParam.Slave_deg;
 			}
-
-			// update index edit UI
-			m_pnlIndexParam.Enabled = true;
-			m_pnlStartEndSwitch.Enabled = true;
-			m_numAngleA.SilentSetValue = (decimal)( m_IsPathRevese ? -m_ToolVecParam.AngleA_deg
-				: m_ToolVecParam.AngleA_deg );
-			m_numAngleB.SilentSetValue = (decimal)( m_IsPathRevese ? -m_ToolVecParam.AngleB_deg
-				: m_ToolVecParam.AngleB_deg );
-			m_numMaster.SilentSetValue = (decimal)m_ToolVecParam.Master_deg;
-			m_numSlave.SilentSetValue = (decimal)m_ToolVecParam.Slave_deg;
 		}
 
 		public void EnableStartEndSwitch( bool enable, bool start )
@@ -106,27 +116,33 @@ namespace MyCAM.Editor
 			m_lblStartOrEnd.Text = start ? m_LanguageManager.TryGetString( "m_lblStartOrEnd_Start", START_OR_END_START ) : m_LanguageManager.TryGetString( "m_lblStartOrEnd_End", START_OR_END_END );
 		}
 
-		public void UIControlProtection( bool isControlPnt, bool isStartEndPnt = false, EToolVecInterpolateType interpolateType = EToolVecInterpolateType.Normal )
+		/// <summary>
+		/// Show which edits the point allows and its interpolation type without raising events.
+		/// </summary>
+		public void UIControlProtection( bool isControlPnt, bool isStartEndPnt = false,
+			EToolVecInterpolateType interpolateType = EToolVecInterpolateType.Normal )
 		{
-			// is control pnt
-			if( isControlPnt ) {
-				m_btnAdd.Enabled = false;
-				m_btnRemove.Enabled = true;
-				m_cmbInterpolateType.SelectedIndex = -1;
-				m_cmbInterpolateType.Enabled = false;
-			}
-			else {
-				m_btnAdd.Enabled = true;
-				m_btnRemove.Enabled = false;
-				if( isStartEndPnt ) {
+			using( BeginFill() ) {
+				// is control pnt
+				if( isControlPnt ) {
+					m_btnAdd.Enabled = false;
+					m_btnRemove.Enabled = true;
 					m_cmbInterpolateType.SelectedIndex = -1;
 					m_cmbInterpolateType.Enabled = false;
 				}
 				else {
-					m_cmbInterpolateType.Enabled = true;
+					m_btnAdd.Enabled = true;
+					m_btnRemove.Enabled = false;
+					if( isStartEndPnt ) {
+						m_cmbInterpolateType.SelectedIndex = -1;
+						m_cmbInterpolateType.Enabled = false;
+					}
+					else {
+						m_cmbInterpolateType.Enabled = true;
 
-					// type not in available list ( e.g. legacy data on single axis machine ) results in -1, no selection
-					m_cmbInterpolateType.SelectedIndex = m_AvailableTypes.IndexOf( interpolateType );
+						// type not in available list ( e.g. legacy data on single axis machine ) results in -1
+						m_cmbInterpolateType.SelectedIndex = m_AvailableTypes.IndexOf( interpolateType );
+					}
 				}
 			}
 		}
@@ -197,7 +213,7 @@ namespace MyCAM.Editor
 				return;
 			}
 			EToolVecInterpolateType selectedType = m_AvailableTypes[ m_cmbInterpolateType.SelectedIndex ];
-			TypeChanged?.Invoke( selectedType );
+			RaiseToAction( () => TypeChanged?.Invoke( selectedType ) );
 		}
 
 		// UI event - Index param value changed (debounced)
@@ -223,30 +239,28 @@ namespace MyCAM.Editor
 
 		void HandleABAngleChanged()
 		{
-			// Get AB angles from dialog
-			if( !GetABAngleFromDialog( out double angleA_deg, out double angleB_deg ) ) {
+				// Get AB angles from dialog
+			if( m_ToolVecParam == null || !GetABAngleFromDialog( out double angleA_deg, out double angleB_deg ) ) {
 				return;
 			}
 			if( Math.Abs( angleA_deg - m_ToolVecParam.AngleA_deg ) <= DOUBLE_COMPARISON_EPSILON
 				&& Math.Abs( angleB_deg - m_ToolVecParam.AngleB_deg ) <= DOUBLE_COMPARISON_EPSILON ) {
 				return;
 			}
-			ABAngleChanged?.Invoke( angleA_deg, angleB_deg );
-			ResetToolVecParam( m_ToolVecParam );
+			RaiseToAction( () => ABAngleChanged?.Invoke( angleA_deg, angleB_deg ) );
 		}
 
 		void HandleMSAngleChanged()
 		{
 			// Get MS angles from dialog
-			if( !GetMSAngleFromDialog( out double master_deg, out double slave_deg ) ) {
+			if( m_ToolVecParam == null || !GetMSAngleFromDialog( out double master_deg, out double slave_deg ) ) {
 				return;
 			}
 			if( Math.Abs( master_deg - m_ToolVecParam.Master_deg ) <= DOUBLE_COMPARISON_EPSILON
 				&& Math.Abs( slave_deg - m_ToolVecParam.Slave_deg ) <= DOUBLE_COMPARISON_EPSILON ) {
 				return;
 			}
-			MSAngleChanged?.Invoke( master_deg, slave_deg );
-			ResetToolVecParam( m_ToolVecParam );
+			RaiseToAction( () => MSAngleChanged?.Invoke( master_deg, slave_deg ) );
 		}
 
 		bool GetABAngleFromDialog( out double angleA_deg, out double angleB_deg )
@@ -270,65 +284,58 @@ namespace MyCAM.Editor
 		// UI event - Index Param button
 		void m_btnKeep_Click( object sender, EventArgs e )
 		{
-			SetTarget( SetKeep );
+			RaiseToAction( () => SetKeep?.Invoke() );
 		}
 
 		void m_btnZDir_Click( object sender, EventArgs e )
 		{
-			SetTarget( SetZdir );
+			RaiseToAction( () => SetZdir?.Invoke() );
 		}
 
 		void m_btnRevert_Click( object sender, EventArgs e )
 		{
-			SetTarget( SetRevert );
-		}
-
-		void SetTarget( Action setTargetFunc )
-		{
-			setTargetFunc?.Invoke();
-			ResetToolVecParam( m_ToolVecParam );
+			RaiseToAction( () => SetRevert?.Invoke() );
 		}
 
 		void m_btnAdd_Click( object sender, EventArgs e )
 		{
-			AddEditIndex?.Invoke();
-			m_btnAdd.Enabled = false;
-			m_btnRemove.Enabled = true;
+			RaiseToAction( () => AddEditIndex?.Invoke() );
 		}
 
 		void m_btnRemove_Click( object sender, EventArgs e )
 		{
-			RemoveEditIndex?.Invoke();
-			m_btnAdd.Enabled = true;
-			m_btnRemove.Enabled = false;
+			RaiseToAction( () => RemoveEditIndex?.Invoke() );
 		}
 
 		void m_btnSwitchStartEnd_Click( object sender, EventArgs e )
 		{
-			SwitchStartEnd?.Invoke();
+			RaiseToAction( () => SwitchStartEnd?.Invoke() );
 		}
 
 		void m_btnRotaryPos_Click( object sender, EventArgs e )
 		{
-			FlipRotaryAxis?.Invoke( true );
-			ResetToolVecParam( m_ToolVecParam );
+			RaiseToAction( () => FlipRotaryAxis?.Invoke( true ) );
 		}
 
 		void m_btnRotaryNeg_Click( object sender, EventArgs e )
 		{
-			FlipRotaryAxis?.Invoke( false );
-			ResetToolVecParam( m_ToolVecParam );
+			RaiseToAction( () => FlipRotaryAxis?.Invoke( false ) );
+		}
+
+		void m_btnComplete_Click( object sender, EventArgs e )
+		{
+			RequestClose();
 		}
 
 		// index moving
 		void m_btnToStart_Click( object sender, EventArgs e )
 		{
-			ToStartOrEnd?.Invoke( true );
+			RaiseToAction( () => ToStartOrEnd?.Invoke( true ) );
 		}
 
 		void m_btnToEnd_Click( object sender, EventArgs e )
 		{
-			ToStartOrEnd?.Invoke( false );
+			RaiseToAction( () => ToStartOrEnd?.Invoke( false ) );
 		}
 
 		bool m_IsPathRevese = false;
@@ -385,27 +392,27 @@ namespace MyCAM.Editor
 
 		void m_btnPreCtrlPnt_Click( object sender, EventArgs e )
 		{
-			MoveCtrlPnt?.Invoke( false );
+			RaiseToAction( () => MoveCtrlPnt?.Invoke( false ) );
 		}
 
 		void m_btnNextCtrlPnt_Click( object sender, EventArgs e )
 		{
-			MoveCtrlPnt?.Invoke( true );
+			RaiseToAction( () => MoveCtrlPnt?.Invoke( true ) );
 		}
 
 		void MoveToNextTick( object sender, EventArgs e )
 		{
-			MoveIndex?.Invoke( true );
+			RaiseToAction( () => MoveIndex?.Invoke( true ) );
 		}
 
 		void MoveToLastTick( object sender, EventArgs e )
 		{
-			MoveIndex?.Invoke( false );
+			RaiseToAction( () => MoveIndex?.Invoke( false ) );
 		}
 
 		void m_btnClear_Click( object sender, EventArgs e )
 		{
-			Clear?.Invoke();
+			RaiseToAction( () => Clear?.Invoke() );
 		}
 
 		void UpdateInterpolateTypeNames()
@@ -455,7 +462,7 @@ namespace MyCAM.Editor
 		readonly LanguageManager.LanguageManager m_LanguageManager = new LanguageManager.LanguageManager( "ToolVectorDlg" );
 	}
 
-	public class ToolVecParam
+	internal class ToolVecParam
 	{
 		public bool IsModified
 		{

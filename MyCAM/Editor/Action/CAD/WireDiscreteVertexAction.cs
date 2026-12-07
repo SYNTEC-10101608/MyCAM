@@ -1,6 +1,5 @@
 ﻿using System.Collections.Generic;
 using System.Windows.Forms;
-using MyCAM.Data;
 using OCC.AIS;
 using OCC.Aspect;
 using OCC.BRepAdaptor;
@@ -16,10 +15,10 @@ using OCCViewer;
 
 namespace MyCAM.Editor
 {
-	internal class WireDiscreteVertexAction : KeyMouseActionBase
+	internal class WireDiscreteVertexAction : FeaturePickActionBase
 	{
-		public WireDiscreteVertexAction( DataManager dataManager, Viewer viewer, TreeView treeView, ViewManager viewManager )
-			: base( dataManager, viewer, treeView, viewManager )
+		public WireDiscreteVertexAction( EditorContext context )
+			: base( context )
 		{
 			m_DiscretePoints = new List<gp_Pnt>();
 			m_VertexMap = new TopTools_DataMapOfShapeInteger();
@@ -35,7 +34,6 @@ namespace MyCAM.Editor
 		{
 			base.Start();
 			m_Viewer.GetAISContext().ClearSelected( true );
-			m_TreeView.Enabled = false;
 
 			foreach( var partID in m_DataManager.PartIDList ) {
 				if( m_ViewManager.ViewObjectMap[ partID ].Visible == false ) {
@@ -45,14 +43,13 @@ namespace MyCAM.Editor
 			}
 		}
 
-		public override void End()
+		protected override void OnEnd()
 		{
 			ClearDiscretePoints();
 			m_Viewer.GetAISContext().ClearSelected( false );
 			m_Viewer.UpdateView();
-			m_TreeView.Enabled = true;
 			m_ViewManager.DeactiveAll();
-			base.End();
+			base.OnEnd();
 		}
 
 		protected override void ViewerMouseClick( MouseEventArgs e )
@@ -72,13 +69,6 @@ namespace MyCAM.Editor
 
 			// try to handle click on edge to create new discrete points
 			TryHandleEdgeClick( selectedShape );
-		}
-
-		protected override void ViewerKeyDown( KeyEventArgs e )
-		{
-			if( e.KeyCode == Keys.Escape ) {
-				End();
-			}
 		}
 
 		TopoDS_Shape GetSelectedShape()

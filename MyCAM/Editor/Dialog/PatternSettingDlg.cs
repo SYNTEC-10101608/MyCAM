@@ -4,17 +4,40 @@ using MyCAM.Data;
 
 namespace MyCAM.Editor.Dialog
 {
-	public partial class PatternSettingDlg : EditDialogBase<IStdPatternGeomData>
+	internal partial class PatternSettingDlg : ActionDialogBase
 	{
-		public PatternSettingDlg( IStdPatternGeomData standardPatternGeomData )
+		public PatternSettingDlg()
 		{
-			m_StandardPatternGeomData = standardPatternGeomData;
-			m_PathType = standardPatternGeomData == null ? PathType.Contour : standardPatternGeomData.PathType;
 			InitializeComponent();
 			ApplyLanguage();
 			m_LanguageManager = new LanguageManager.LanguageManager( "PatternSettingDlg" );
 			InitLocalizedTexts();
-			InitializeControlsValue();
+		}
+
+		/// <summary>
+		/// The user changed the pattern; carries the whole pattern shown, null for a contour.
+		/// </summary>
+		public event Action<IStdPatternGeomData> ParamChanged;
+
+		/// <summary>
+		/// The user asked to recognize the pattern of each target from its contour.
+		/// </summary>
+		public event Action AutoRecognizeRequested;
+
+		/// <summary>
+		/// Show the pattern of the targets without raising <see cref="ParamChanged"/>.
+		/// </summary>
+		/// <param name="standardPatternGeomData">The pattern shown and then edited; null for a contour.</param>
+		public void SetParam( IStdPatternGeomData standardPatternGeomData )
+		{
+			using( BeginFill() ) {
+				m_StandardPatternGeomData = standardPatternGeomData;
+				m_PathType = standardPatternGeomData == null ? PathType.Contour : standardPatternGeomData.PathType;
+
+				// the pattern edited is taken when the type is selected, also when the type stays the same
+				m_cmbPathType.SelectedIndex = -1;
+				InitializeControlsValue();
+			}
 		}
 
 		// the labels of the pattern panels share their texts; the path types are localized at runtime
@@ -120,15 +143,17 @@ namespace MyCAM.Editor.Dialog
 			}
 		}
 
-		public Action AutoRecognizeAction;
 		void m_btnAutoRecognize_Click( object sender, EventArgs e )
 		{
-			AutoRecognizeAction?.Invoke();
+			RaiseToAction( () => AutoRecognizeRequested?.Invoke() );
 		}
 
 		void m_cmbPathType_SelectedIndexChanged( object sender, EventArgs e )
 		{
-			m_chkCoordReverse.Checked = false;
+			// the new type starts unreversed, which is part of this change and not a change of its own
+			using( BeginFill() ) {
+				m_chkCoordReverse.Checked = false;
+			}
 			IStdPatternGeomData newStandardPatternGeomData = null;
 			ShowSpecificPanel( m_cmbPathType.SelectedIndex );
 
@@ -155,8 +180,8 @@ namespace MyCAM.Editor.Dialog
 					newStandardPatternGeomData = null;
 					break;
 			}
-			RaisePreview( newStandardPatternGeomData );
 			m_NewStandardPatternGeomData = newStandardPatternGeomData;
+			RaiseParamChanged( m_NewStandardPatternGeomData );
 		}
 
 		IStdPatternGeomData CreateCirclePattern( PathType currentPathType )
@@ -379,9 +404,12 @@ namespace MyCAM.Editor.Dialog
 				if( !( m_NewStandardPatternGeomData is CircleGeomData circleGeomData ) ) {
 					return;
 				}
+				if( diameter == m_CircleDiameter ) {
+					return;
+				}
 				m_CircleDiameter = diameter;
 				circleGeomData.Diameter = m_CircleDiameter;
-				RaisePreview( m_NewStandardPatternGeomData );
+				RaiseParamChanged( m_NewStandardPatternGeomData );
 			}
 			else {
 				m_numCircleDiameter.Text = m_CircleDiameter.ToString( "F3" );
@@ -407,9 +435,12 @@ namespace MyCAM.Editor.Dialog
 				if( !( m_NewStandardPatternGeomData is CircleGeomData circleGeomData ) ) {
 					return;
 				}
+				if( angle == m_CirRotatedAngle_deg ) {
+					return;
+				}
 				m_CirRotatedAngle_deg = angle;
 				circleGeomData.RotatedAngle_deg = m_CirRotatedAngle_deg;
-				RaisePreview( m_NewStandardPatternGeomData );
+				RaiseParamChanged( m_NewStandardPatternGeomData );
 			}
 			else {
 				m_numCircleRotatedAngle.Text = m_CirRotatedAngle_deg.ToString( "F3" );
@@ -437,9 +468,12 @@ namespace MyCAM.Editor.Dialog
 				if( !( m_NewStandardPatternGeomData is RectangleGeomData rectangleGeomData ) ) {
 					return;
 				}
+				if( length == m_RectLength ) {
+					return;
+				}
 				m_RectLength = length;
 				rectangleGeomData.Length = m_RectLength;
-				RaisePreview( m_NewStandardPatternGeomData );
+				RaiseParamChanged( m_NewStandardPatternGeomData );
 			}
 			else {
 				m_numRecLength.Text = m_RectLength.ToString( "F3" );
@@ -466,9 +500,12 @@ namespace MyCAM.Editor.Dialog
 				if( !( m_NewStandardPatternGeomData is RectangleGeomData rectangleGeomData ) ) {
 					return;
 				}
+				if( width == m_RectWidth ) {
+					return;
+				}
 				m_RectWidth = width;
 				rectangleGeomData.Width = m_RectWidth;
-				RaisePreview( m_NewStandardPatternGeomData );
+				RaiseParamChanged( m_NewStandardPatternGeomData );
 			}
 			else {
 				m_numRecWidth.Text = m_RectWidth.ToString( "F3" );
@@ -495,9 +532,12 @@ namespace MyCAM.Editor.Dialog
 				if( !( m_NewStandardPatternGeomData is RectangleGeomData rectangleGeomData ) ) {
 					return;
 				}
+				if( cornerRadius == m_RectCornerRadius ) {
+					return;
+				}
 				m_RectCornerRadius = cornerRadius;
 				rectangleGeomData.CornerRadius = m_RectCornerRadius;
-				RaisePreview( m_NewStandardPatternGeomData );
+				RaiseParamChanged( m_NewStandardPatternGeomData );
 			}
 			else {
 				m_numRecCornerRadius.Text = m_RectCornerRadius.ToString( "F3" );
@@ -523,9 +563,12 @@ namespace MyCAM.Editor.Dialog
 				if( !( m_NewStandardPatternGeomData is RectangleGeomData rectangleGeomData ) ) {
 					return;
 				}
+				if( rotatedAngle_deg == m_RectRotatedAngle_deg ) {
+					return;
+				}
 				m_RectRotatedAngle_deg = rotatedAngle_deg;
 				rectangleGeomData.RotatedAngle_deg = m_RectRotatedAngle_deg;
-				RaisePreview( m_NewStandardPatternGeomData );
+				RaiseParamChanged( m_NewStandardPatternGeomData );
 			}
 			else {
 				m_numRecRotatedAngle.Text = m_RectRotatedAngle_deg.ToString( "F3" );
@@ -552,9 +595,12 @@ namespace MyCAM.Editor.Dialog
 				if( !( m_NewStandardPatternGeomData is RunwayGeomData runwayGeomData ) ) {
 					return;
 				}
+				if( length == m_RunwayLength ) {
+					return;
+				}
 				m_RunwayLength = length;
 				runwayGeomData.Length = m_RunwayLength;
-				RaisePreview( m_NewStandardPatternGeomData );
+				RaiseParamChanged( m_NewStandardPatternGeomData );
 			}
 			else {
 				m_numRunwayLength.Text = m_RunwayLength.ToString( "F3" );
@@ -580,9 +626,12 @@ namespace MyCAM.Editor.Dialog
 				if( !( m_NewStandardPatternGeomData is RunwayGeomData runwayGeomData ) ) {
 					return;
 				}
+				if( width == m_RunwayWidth ) {
+					return;
+				}
 				m_RunwayWidth = width;
 				runwayGeomData.Width = m_RunwayWidth;
-				RaisePreview( m_NewStandardPatternGeomData );
+				RaiseParamChanged( m_NewStandardPatternGeomData );
 			}
 			else {
 				m_numRunwayWidth.Text = m_RunwayWidth.ToString( "F3" );
@@ -608,9 +657,12 @@ namespace MyCAM.Editor.Dialog
 				if( !( m_NewStandardPatternGeomData is RunwayGeomData runwayGeomData ) ) {
 					return;
 				}
+				if( rotatedAngle_deg == m_RunwayRotatedAngle_deg ) {
+					return;
+				}
 				m_RunwayRotatedAngle_deg = rotatedAngle_deg;
 				runwayGeomData.RotatedAngle_deg = m_RunwayRotatedAngle_deg;
-				RaisePreview( m_NewStandardPatternGeomData );
+				RaiseParamChanged( m_NewStandardPatternGeomData );
 			}
 			else {
 				m_numRunwayRotatedAngle.Text = m_RunwayRotatedAngle_deg.ToString( "F3" );
@@ -645,9 +697,12 @@ namespace MyCAM.Editor.Dialog
 					return;
 				}
 
+				if( sideLength == m_PolygonSideLength ) {
+					return;
+				}
 				m_PolygonSideLength = sideLength;
 				polygonGeomData.SideLength = m_PolygonSideLength;
-				RaisePreview( m_NewStandardPatternGeomData );
+				RaiseParamChanged( m_NewStandardPatternGeomData );
 			}
 			else {
 				m_numPolygonSideLength.Text = m_PolygonSideLength.ToString( "F3" );
@@ -673,9 +728,12 @@ namespace MyCAM.Editor.Dialog
 				if( !( m_NewStandardPatternGeomData is PolygonGeomData polygonGeomData ) ) {
 					return;
 				}
+				if( rotatedAngle_deg == m_PolygonRotatedAngle_deg ) {
+					return;
+				}
 				m_PolygonRotatedAngle_deg = rotatedAngle_deg;
 				polygonGeomData.RotatedAngle_deg = m_PolygonRotatedAngle_deg;
-				RaisePreview( m_NewStandardPatternGeomData );
+				RaiseParamChanged( m_NewStandardPatternGeomData );
 			}
 			else {
 				m_numPolygonRotatedAngle.Text = m_PolygonRotatedAngle_deg.ToString( "F3" );
@@ -709,9 +767,12 @@ namespace MyCAM.Editor.Dialog
 					return;
 				}
 
+				if( cornerRadius == m_PolygonCornerRadius ) {
+					return;
+				}
 				m_PolygonCornerRadius = cornerRadius;
 				polygonGeomData.CornerRadius = m_PolygonCornerRadius;
-				RaisePreview( m_NewStandardPatternGeomData );
+				RaiseParamChanged( m_NewStandardPatternGeomData );
 			}
 			else {
 				m_numPolygonCornerRadius.Text = m_PolygonCornerRadius.ToString( "F3" );
@@ -720,13 +781,22 @@ namespace MyCAM.Editor.Dialog
 
 		void m_chkCoordReverse_CheckedChanged( object sender, EventArgs e )
 		{
+			// a contour has no coordinate to reverse
+			if( m_NewStandardPatternGeomData == null ) {
+				return;
+			}
 			m_NewStandardPatternGeomData.IsCoordinateReversed = m_chkCoordReverse.Checked;
-			RaisePreview( m_NewStandardPatternGeomData );
+			RaiseParamChanged( m_NewStandardPatternGeomData );
 		}
 
-		void m_btnConfirm_Click( object sender, EventArgs e )
+		void m_btnComplete_Click( object sender, EventArgs e )
 		{
-			RaiseConfirm( m_NewStandardPatternGeomData );
+			RequestClose();
+		}
+
+		void RaiseParamChanged( IStdPatternGeomData standardPatternGeomData )
+		{
+			RaiseToAction( () => ParamChanged?.Invoke( standardPatternGeomData ) );
 		}
 
 		bool IsPolygonGeometryValid( int sides, double sideLength, double cornerRadius )

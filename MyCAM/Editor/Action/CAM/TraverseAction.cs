@@ -1,5 +1,5 @@
-﻿using System;
-using System.Collections.Generic;
+﻿using System.Collections.Generic;
+using System.Linq;
 using MyCAM.App;
 using MyCAM.Data;
 using MyCAM.Editor.Renderer;
@@ -9,27 +9,15 @@ using OCCViewer;
 
 namespace MyCAM.Editor
 {
-	internal class TraverseAction : EditCAMActionBase
+	internal class TraverseAction : PathTargetActionBase
 	{
-		public TraverseAction( DataManager dataManager, List<string> pathIDList, Viewer viewer )
-			: base( dataManager, pathIDList )
+		public TraverseAction( EditorContext context )
+			: base( context )
 		{
-			m_Viewer = viewer;
-
-			m_CalculationInfo = TraverseHelper.BuildTraverseCalculationInfo( dataManager );
-
-			// checked in base constructor
-			// when user cancel the traverse setting, need to turn path back
-			m_BackupTraverseDataList = new List<TraverseData>();
-			foreach( var craftData in m_CraftDataList ) {
-				if( craftData == null ) {
-					throw new ArgumentNullException( "TraverseAction constructing argument craftData contains null craftData" );
-				}
-				TraverseData backup = ( craftData.TraverseData == null ) ? new TraverseData() : craftData.TraverseData.Clone();
-				InitializeSafeRadial( backup );
-				m_BackupTraverseDataList.Add( backup );
-			}
+			m_Viewer = context.Viewer;
+			m_CalculationInfo = TraverseHelper.BuildTraverseCalculationInfo( m_DataManager );
 		}
+
 
 		void InitializeSafeRadial( TraverseData traverseData )
 		{
@@ -60,6 +48,7 @@ namespace MyCAM.Editor
 			}
 		}
 
+
 		public override EditActionType ActionType
 		{
 			get
@@ -68,73 +57,87 @@ namespace MyCAM.Editor
 			}
 		}
 
-		public override void Start()
+		protected override void OnStart()
 		{
-			base.Start();
-
-			// TODO: check all CAMData has same traverse param or not
-			m_Dlg = new TraverseDlg( m_BackupTraverseDataList[ 0 ].Clone() );
-			m_Dlg.Confirm = ConfirmTraverseData;
-			m_Dlg.Preview = PreviewTraverseData;
-			m_Dlg.Cancel = CancelTraverseData;
-			PropertyChanged?.Invoke( m_PathIDList );
-			m_Dlg.Show( MyApp.MainForm );
+			m_Dlg = new TraverseDlg();
+			m_Dlg.ParamChanged += OnParamChanged;
+			OpenDialog( m_Dlg );
 		}
 
-		public override void End()
+		protected override void OnTargetsChanged( IReadOnlyList<string> targetIDList )
 		{
-			if( m_IsConfirmed == false ) {
-				RestoreBackupTraverseDatas();
-			}
+			TraverseData shownData = GetRepresentativeTraverse( targetIDList.Select( GetTraverseData ).ToList() );
+			m_Dlg.SetParam( shownData );
+			ShowSafeBoundary( shownData );
+		}
+
+		// the dialog shows the values of no target, without a safe boundary to preview
+		protected override void OnTargetsCleared()
+		{
+			m_Dlg.SetParam( GetRepresentativeTraverse( new List<TraverseData>() ) );
 			RemoveSafeBoundaryVisualization();
-			PropertyChanged?.Invoke( m_PathIDList );
+			m_Viewer.UpdateView();
+		}
+
+		protected override void OnEnd()
+		{
 			if( m_Dlg != null ) {
-				m_Dlg.Preview = null;
-				m_Dlg.Confirm = null;
-				m_Dlg.Cancel = null;
-				m_Dlg.Close();
-				m_Dlg = null;
+				m_Dlg.ParamChanged -= OnParamChanged;
 			}
-			base.End();
+			RemoveSafeBoundaryVisualization();
+			m_Viewer.UpdateView();
+			base.OnEnd();
 		}
 
-		void PreviewTraverseData( TraverseData data )
+		// the whole parameter set shown overwrites every target
+		void OnParamChanged( TraverseData data )
 		{
-			SetTraverseData( data );
+			foreach( string szPathID in TargetIDList ) {
+				if( DataGettingHelper.GetCraftDataByID( szPathID, out CraftData craftData ) ) {
+					craftData.TraverseData = data.Clone();
+				}
+			}
+			ShowSafeBoundary( data );
+			RaisePathDataChanged( TargetIDList );
+		}
 
+		void ShowSafeBoundary( TraverseData data )
+		{
 			RemoveSafeBoundaryVisualization();
-
 			if( data.TraverseMode != TraverseData.TraverseType.FrogLeap ) {
 				DrawSafeBoundaryVisualization( data );
 			}
-
-			PropertyChanged?.Invoke( m_PathIDList );
+			m_Viewer.UpdateView();
 		}
 
-		void ConfirmTraverseData( TraverseData data )
+		// a path without traverse shows the defaults, with the safe radii taken from the workpiece
+		TraverseData GetTraverseData( string szPathID )
 		{
-			SetTraverseData( data );
-			m_IsConfirmed = CollectTraverseResults( data, m_CalculationInfo, out _ );
-			End();
-		}
-
-		void CancelTraverseData()
-		{
-			End();
-		}
-
-		void SetTraverseData( TraverseData data )
-		{
-			foreach( var camData in m_CraftDataList ) {
-				camData.TraverseData = data.Clone();
+			TraverseData data = null;
+			if( DataGettingHelper.GetCraftDataByID( szPathID, out CraftData craftData ) ) {
+				data = craftData.TraverseData?.Clone();
 			}
+			if( data == null ) {
+				data = new TraverseData();
+			}
+			InitializeSafeRadial( data );
+			return data;
 		}
 
-		void RestoreBackupTraverseDatas()
+		// each field shows the value the targets agree on, otherwise its default
+		TraverseData GetRepresentativeTraverse( List<TraverseData> dataList )
 		{
-			for( int i = 0; i < m_CraftDataList.Count; i++ ) {
-				m_CraftDataList[ i ].TraverseData = m_BackupTraverseDataList[ i ].Clone();
-			}
+			TraverseData defaultData = new TraverseData();
+			InitializeSafeRadial( defaultData );
+			return new TraverseData(
+				GetRepresentative( dataList.Select( data => data.LiftUpDistance ), defaultData.LiftUpDistance ),
+				GetRepresentative( dataList.Select( data => data.CutDownDistance ), defaultData.CutDownDistance ),
+				GetRepresentative( dataList.Select( data => data.FollowSafeDistance ), defaultData.FollowSafeDistance ),
+				GetRepresentative( dataList.Select( data => data.TraverseMode ), defaultData.TraverseMode ),
+				GetRepresentative( dataList.Select( data => data.FrogLeapDistance ), defaultData.FrogLeapDistance ),
+				GetRepresentative( dataList.Select( data => data.SafePlaneDistance ), defaultData.SafePlaneDistance ),
+				GetRepresentative( dataList.Select( data => data.SafeCylinderRadius ), defaultData.SafeCylinderRadius ),
+				GetRepresentative( dataList.Select( data => data.SafeSphereRadius ), defaultData.SafeSphereRadius ) );
 		}
 
 		void RemoveSafeBoundaryVisualization()
@@ -194,7 +197,7 @@ namespace MyCAM.Editor
 			traverseResults = new List<TraversePathResult>();
 
 			List<string> processIDs = m_DataManager.GetProcessPathIDList( m_DataManager.PathIDList );
-			HashSet<string> targetIDs = new HashSet<string>( m_PathIDList );
+			HashSet<string> targetIDs = new HashSet<string>( TargetIDList );
 
 			for( int i = 1; i < processIDs.Count; ++i ) {
 				string currentPathID = processIDs[ i ];
@@ -216,12 +219,10 @@ namespace MyCAM.Editor
 
 		const double GEOMETRY_TOLERANCE = 1e-6;
 
-		Viewer m_Viewer;
+		readonly Viewer m_Viewer;
+		readonly TraverseCalculationInfo m_CalculationInfo;
 		Shape3DRendererBase m_ShapeRenderer;
-		List<TraverseData> m_BackupTraverseDataList;
-		TraverseCalculationInfo m_CalculationInfo;
 		TraverseDlg m_Dlg;
-		bool m_IsConfirmed = false;
 
 		readonly LanguageManager.LanguageManager m_LanguageManager = new LanguageManager.LanguageManager( "TraverseAction" );
 		const string CANNOT_BUILD_TRAVERSE = "無法產生空移";

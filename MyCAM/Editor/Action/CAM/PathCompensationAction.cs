@@ -9,13 +9,11 @@ using MyCAM.PathCache;
 
 namespace MyCAM.Editor
 {
-	internal class PathCompensationAction : EditCAMActionBase
+	internal class PathCompensationAction : PathTargetActionBase
 	{
-		public PathCompensationAction( DataManager dataManager, List<string> pathIDList )
-			: base( dataManager, dataManager.GetEditablePathIDList( pathIDList ) )
+		public PathCompensationAction( EditorContext context )
+			: base( context )
 		{
-			m_SelectedPathIDList = new List<string>( pathIDList );
-			BackupCompensatedDist();
 		}
 
 		public override EditActionType ActionType
@@ -26,85 +24,61 @@ namespace MyCAM.Editor
 			}
 		}
 
-		void BackupCompensatedDist()
+		protected override void OnStart()
 		{
-			foreach( var craftData in m_CraftDataList ) {
-				if( craftData == null ) {
-					throw new ArgumentNullException( "PathEditAction constructing argument craftDataList contains null craftData" );
+			m_Dlg = new PathCompensateDlg();
+			m_Dlg.ParamChanged += OnParamChanged;
+			OpenDialog( m_Dlg );
+		}
+
+		// the increments start from zero on the values the targets have now
+		protected override void OnTargetsChanged( IReadOnlyList<string> targetIDList )
+		{
+			m_PathIDList.Clear();
+			m_CraftDataList.Clear();
+			m_BackupCompensatedDistList.Clear();
+			m_BackupNormalCompensatedDistList.Clear();
+
+			// the members of a fly cut group are compensated, not the group
+			foreach( string szPathID in m_DataManager.GetEditablePathIDList( targetIDList.ToList() ) ) {
+				if( DataGettingHelper.GetCraftDataByID( szPathID, out CraftData craftData ) == false ) {
+					continue;
 				}
+				m_PathIDList.Add( szPathID );
+				m_CraftDataList.Add( craftData );
 				m_BackupCompensatedDistList.Add( craftData.CompensatedDistance );
 				m_BackupNormalCompensatedDistList.Add( craftData.NormalCompensatedDistance );
 			}
-		}
-
-		public override void Start()
-		{
-			base.Start();
-			m_Dlg = new PathCompensateDlg();
-			m_Dlg.Preview = PreviewCompensatedDist;
-			m_Dlg.Confirm = ConfirmCompensatedDist;
-			m_Dlg.Cancel += CancelCompensatedDist;
-			m_Dlg.IsGeomConstraintExceedsLimit = IsGeomConstraintExceedsLimit;
-			m_Dlg.Show( MyApp.MainForm );
-			PropertyChanged?.Invoke( m_SelectedPathIDList );
-
+			m_AcceptedData = new PathCompensateDlg.CompensationData();
+			m_Dlg.SetParam( m_AcceptedData );
 			UpdateDialog();
 		}
 
-		public override void End()
+		protected override void OnEnd()
 		{
-			if( !m_IsConfirmed ) {
-				RestoreBackupData();
-			}
 			if( m_Dlg != null ) {
-				m_Dlg.Preview = null;
-				m_Dlg.Confirm = null;
-				m_Dlg.Cancel = null;
-				m_Dlg.IsGeomConstraintExceedsLimit = null;
-				m_Dlg.Close();
-				m_Dlg = null;
+				m_Dlg.ParamChanged -= OnParamChanged;
 			}
-			base.End();
+			base.OnEnd();
 		}
 
-		void PreviewCompensatedDist( PathCompensateDlg.CompensationData data )
+		// a value any target cannot take is refused for all of them, and the dialog goes back to the accepted one
+		void OnParamChanged( PathCompensateDlg.CompensationData data )
 		{
-			ApplyCompensatedDist( data );
-			UpdateDialog();
-		}
-
-		void ConfirmCompensatedDist( PathCompensateDlg.CompensationData data )
-		{
-			ApplyCompensatedDist( data );
-			m_IsConfirmed = true;
-			End();
-		}
-
-		void ApplyCompensatedDist( PathCompensateDlg.CompensationData data )
-		{
+			if( IsGeomConstraintExceedsLimit( data ) ) {
+				m_Dlg.SetParam( m_AcceptedData );
+				return;
+			}
+			m_AcceptedData = data;
 			for( int i = 0; i < m_CraftDataList.Count; i++ ) {
 				m_CraftDataList[ i ].CompensatedDistance =
 					( data.ResetSize ? 0 : m_BackupCompensatedDistList[ i ] ) + data.SizeIncrement;
 				m_CraftDataList[ i ].NormalCompensatedDistance =
 					( data.ResetNormal ? 0 : m_BackupNormalCompensatedDistList[ i ] ) + data.NormalIncrement;
 			}
-			PropertyChanged?.Invoke( m_SelectedPathIDList );
-		}
-
-		void CancelCompensatedDist()
-		{
-			End();
-		}
-
-		void RestoreBackupData()
-		{
-			for( int i = 0; i < m_CraftDataList.Count; i++ ) {
-				m_CraftDataList[ i ].CompensatedDistance = m_BackupCompensatedDistList[ i ];
-				m_CraftDataList[ i ].NormalCompensatedDistance = m_BackupNormalCompensatedDistList[ i ];
-			}
-			PropertyChanged?.Invoke( m_SelectedPathIDList );
-
+			m_Dlg.SetParam( m_AcceptedData );
 			UpdateDialog();
+			RaisePathDataChanged( TargetIDList );
 		}
 
 		bool IsGeomConstraintExceedsLimit( PathCompensateDlg.CompensationData data )
@@ -119,7 +93,7 @@ namespace MyCAM.Editor
 				bool isInvalid = double.IsNaN( dSize ) || double.IsInfinity( dSize )
 					|| double.IsNaN( dNormal ) || double.IsInfinity( dNormal );
 				if( geomData is ContourGeomData contour ) {
-					if( !contour.IsClosed || contour.CADPointList.Count == 0 ) {
+					if( contour.CADPointList.Count == 0 ) {
 						ShowGeometryUnavailable( m_PathIDList[ i ] );
 						return true;
 					}
@@ -157,6 +131,11 @@ namespace MyCAM.Editor
 
 		void UpdateDialog()
 		{
+			// no path to compensate, e.g. nothing selected or an empty fly cut group: no compensation is shown
+			if( m_CraftDataList.Count == 0 ) {
+				m_Dlg.SetTotalCompsensation( 0, 0 );
+				return;
+			}
 			double reference = m_CraftDataList.First().CompensatedDistance;
 			bool isAllSame = m_CraftDataList.All( craftData => Math.Abs( craftData.CompensatedDistance - reference ) <= GEOMETRY_TOLERANCE );
 			double dNormalReference = m_CraftDataList.First().NormalCompensatedDistance;
@@ -191,10 +170,11 @@ namespace MyCAM.Editor
 			return true;
 		}
 
-		List<string> m_SelectedPathIDList;
-		List<double> m_BackupCompensatedDistList = new List<double>();
-		List<double> m_BackupNormalCompensatedDistList = new List<double>();
-		bool m_IsConfirmed = false;
+		readonly List<string> m_PathIDList = new List<string>();
+		readonly List<CraftData> m_CraftDataList = new List<CraftData>();
+		readonly List<double> m_BackupCompensatedDistList = new List<double>();
+		readonly List<double> m_BackupNormalCompensatedDistList = new List<double>();
+		PathCompensateDlg.CompensationData m_AcceptedData;
 		PathCompensateDlg m_Dlg;
 		const string COMPENSATION_EXCEEDS_LIMIT = "路徑超出補償範圍，請調整補償數值";
 		const string COMPENSATION_GEOMETRY_UNAVAILABLE = "路徑 {0} 的幾何資料不存在或不支援補償";

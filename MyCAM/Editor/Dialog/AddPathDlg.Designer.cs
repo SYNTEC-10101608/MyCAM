@@ -400,7 +400,6 @@
 			this.Controls.Add(this.m_btnConfirm);
 			this.Name = "AddPathDlg";
 			this.Text = "新增路徑";
-			this.FormClosing += new System.Windows.Forms.FormClosingEventHandler(this.AddPathDlg_FormClosing);
 			this.m_pnlStep1.ResumeLayout(false);
 			this.m_pnlStep1.PerformLayout();
 			this.m_pnlStep3.ResumeLayout(false);

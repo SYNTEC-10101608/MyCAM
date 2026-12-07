@@ -21,7 +21,7 @@
 			this.m_numMicroJointLength = new CommonUI.Controls.DebouncedNumericUpDown();
 			this.m_btnClearAll = new CommonUI.Controls.ThemedButton();
 			this.m_btnDelete = new CommonUI.Controls.ThemedButton();
-			this.m_btnCancel = new CommonUI.Controls.ThemedButton();
+			this.m_btnComplete = new CommonUI.Controls.ThemedButton();
 			this.m_pnlLength.SuspendLayout();
 			((System.ComponentModel.ISupportInitialize)(this.m_numMicroJointLength)).BeginInit();
 			this.SuspendLayout();
@@ -76,25 +76,25 @@
 			this.m_btnDelete.Text = "刪除";
 			this.m_btnDelete.Click += new System.EventHandler(this.m_btnDelete_Click);
 			//
-			// m_btnCancel
+			// m_btnComplete
 			//
-			this.m_btnCancel.CommonText = CommonUI.Controls.CommonButtonText.Confirm;
-			this.m_btnCancel.Kind = CommonUI.Controls.ButtonKind.Primary;
-			this.m_btnCancel.Location = new System.Drawing.Point(228, 71);
-			this.m_btnCancel.Name = "m_btnCancel";
-			this.m_btnCancel.Size = new System.Drawing.Size(80, 28);
-			this.m_btnCancel.TabIndex = 3;
-			this.m_btnCancel.Text = "確定";
-			this.m_btnCancel.Click += new System.EventHandler(this.m_btnCancel_Click);
+			this.m_btnComplete.CommonText = CommonUI.Controls.CommonButtonText.Complete;
+			this.m_btnComplete.Kind = CommonUI.Controls.ButtonKind.Primary;
+			this.m_btnComplete.Location = new System.Drawing.Point(228, 71);
+			this.m_btnComplete.Name = "m_btnComplete";
+			this.m_btnComplete.Size = new System.Drawing.Size(80, 28);
+			this.m_btnComplete.TabIndex = 3;
+			this.m_btnComplete.Text = "完成";
+			this.m_btnComplete.Click += new System.EventHandler(this.m_btnComplete_Click);
 			//
 			// MicroJointDlg
 			//
-			this.CancelButton = this.m_btnCancel;
+			this.CancelButton = this.m_btnComplete;
 			this.ClientSize = new System.Drawing.Size(320, 111);
 			this.Controls.Add(this.m_pnlLength);
 			this.Controls.Add(this.m_btnClearAll);
 			this.Controls.Add(this.m_btnDelete);
-			this.Controls.Add(this.m_btnCancel);
+			this.Controls.Add(this.m_btnComplete);
 			this.Name = "MicroJointDlg";
 			this.Text = "編輯微連";
 			this.m_pnlLength.ResumeLayout(false);
@@ -111,6 +111,6 @@
 		private CommonUI.Controls.DebouncedNumericUpDown m_numMicroJointLength;
 		private CommonUI.Controls.ThemedButton m_btnClearAll;
 		private CommonUI.Controls.ThemedButton m_btnDelete;
-		private CommonUI.Controls.ThemedButton m_btnCancel;
+		private CommonUI.Controls.ThemedButton m_btnComplete;
 	}
 }

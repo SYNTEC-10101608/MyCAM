@@ -95,13 +95,11 @@
     <Compile Include="Editor\Action\CAD\PlaceRingShapeAction.cs" />
     <Compile Include="Editor\Action\CAD\WireDiscreteVertexAction.cs" />
     <Compile Include="Editor\Action\CAM\AddPathAction.cs" />
-    <Compile Include="Editor\Action\CAM\AutoSortPathAction.cs" />
-    <Compile Include="Editor\Action\CAM\CalibrationREFAction.cs" />
     <Compile Include="Editor\Action\CAM\ContourEditAction.cs" />
     <Compile Include="Editor\Action\CAM\ExtendedGCodeAction.cs" />
     <Compile Include="Editor\Action\CAM\LockABAction.cs" />
     <Compile Include="Editor\Action\CAM\FlyCutAction.cs" />
-    <Compile Include="Editor\Action\CAM\ManualOrderAction.cs" />
+    <Compile Include="Editor\Action\CAM\PathOrderAction.cs" />
     <Compile Include="Editor\Action\CAM\PathCompensationAction.cs" />
     <Compile Include="Editor\Action\CAM\PathEditAction.cs" />
     <Compile Include="Editor\Action\CAM\RCornerAction.cs" />
@@ -114,19 +112,13 @@
     <Compile Include="Editor\Dialog\AddPathDlg.Designer.cs">
       <DependentUpon>AddPathDlg.cs</DependentUpon>
     </Compile>
-    <Compile Include="Editor\Dialog\CalibrationREFDlg.cs">
-      <SubType>Form</SubType>
-    </Compile>
-    <Compile Include="Editor\Dialog\CalibrationREFDlg.Designer.cs">
-      <DependentUpon>CalibrationREFDlg.cs</DependentUpon>
-    </Compile>
     <Compile Include="Editor\Dialog\DesignSupportBracketDlg.cs">
       <SubType>Form</SubType>
     </Compile>
     <Compile Include="Editor\Dialog\DesignSupportBracketDlg.Designer.cs">
       <DependentUpon>DesignSupportBracketDlg.cs</DependentUpon>
     </Compile>
-    <Compile Include="Editor\Dialog\EditDialogBase.cs">
+    <Compile Include="Editor\Dialog\ActionDialogBase.cs">
       <SubType>Form</SubType>
     </Compile>
     <Compile Include="Editor\Dialog\FlyCutDlg.cs">
@@ -144,12 +136,7 @@
     <Compile Include="Editor\Dialog\GlassDXFImportDlg.Designer.cs">
       <DependentUpon>GlassDXFImportDlg.cs</DependentUpon>
     </Compile>
-    <Compile Include="Editor\Dialog\AutoSortPathDlg.cs">
-      <SubType>Form</SubType>
-    </Compile>
-    <Compile Include="Editor\Dialog\AutoSortPathDlg.Designer.cs">
-      <DependentUpon>AutoSortPathDlg.cs</DependentUpon>
-    </Compile>
+    <Compile Include="Editor\Dialog\CylinderAxisType.cs" />
     <Compile Include="Editor\Dialog\LockMSAxisDlg.cs">
       <SubType>Form</SubType>
     </Compile>
@@ -181,12 +168,14 @@
     <Compile Include="Editor\Dialog\MicroJointDlg.Designer.cs">
       <DependentUpon>MicroJointDlg.cs</DependentUpon>
     </Compile>
-    <Compile Include="Editor\Dialog\OrderDialog.cs">
+    <Compile Include="Editor\Dialog\PathOrderDlg.cs">
       <SubType>Form</SubType>
     </Compile>
-    <Compile Include="Editor\Dialog\OrderDialog.Designer.cs">
-      <DependentUpon>OrderDialog.cs</DependentUpon>
+    <Compile Include="Editor\Dialog\PathOrderDlg.Designer.cs">
+      <DependentUpon>PathOrderDlg.cs</DependentUpon>
     </Compile>
+    <Compile Include="Editor\Dialog\SortMethod.cs" />
+    <Compile Include="Editor\Dialog\SortParams.cs" />
     <Compile Include="Editor\Dialog\RCornerDlg.cs">
       <SubType>Form</SubType>
     </Compile>
@@ -306,13 +295,11 @@
     </Compile>
     <Compile Include="Data\Craft\TraverseData.cs" />
     <Compile Include="Editor\Action\CAD\AddLineAction.cs" />
-    <Compile Include="Editor\Action\CAD\SelectPartAction.cs" />
     <Compile Include="Editor\Action\CAD\SewPartAction.cs" />
     <Compile Include="Editor\Action\CAM\PatternAction.cs" />
     <Compile Include="Editor\Action\CAM\EntryAndExitAction.cs" />
     <Compile Include="Editor\Action\CAM\LeadAction.cs" />
     <Compile Include="Editor\Action\CAM\OverCutAction.cs" />
-    <Compile Include="Editor\Action\CAM\SelectPathAction.cs" />
     <Compile Include="Editor\Action\CAM\TraverseAction.cs" />
     <Compile Include="Editor\Action\CAD\ReadProjectFileAction.cs" />
     <Compile Include="Editor\Action\CAD\SaveProjectFileAction.cs" />
@@ -340,7 +327,21 @@
     <Compile Include="Editor\Dialog\TraverseDlg.Designer.cs">
       <DependentUpon>TraverseDlg.cs</DependentUpon>
     </Compile>
+    <Compile Include="Editor\CAMActionRule.cs" />
+    <Compile Include="Editor\EditorContext.cs" />
+    <Compile Include="Editor\EEntryHint.cs" />
+    <Compile Include="Editor\EPathSelectionMode.cs" />
     <Compile Include="Editor\IEditor.cs" />
+    <Compile Include="Editor\Selection\CAMIndexSelectComponent.cs" />
+    <Compile Include="Editor\Selection\IndexSelectComponent.cs" />
+    <Compile Include="Editor\Selection\IndexSelectComponentBase.cs" />
+    <Compile Include="Editor\Selection\SelectFaceComponent.cs" />
+    <Compile Include="Editor\Selection\SelectionComponentBase.cs" />
+    <Compile Include="Editor\Selection\SelectionConstraint.cs" />
+    <Compile Include="Editor\Selection\SelectObjectComponent.cs" />
+    <Compile Include="Editor\Selection\SelectPartComponent.cs" />
+    <Compile Include="Editor\Selection\SelectPathComponent.cs" />
+    <Compile Include="Editor\Selection\SelectWireComponent.cs" />
     <Compile Include="Editor\Renderer\CAMRendererBase.cs" />
     <Compile Include="Editor\Renderer\CraftRenderer.cs" />
     <Compile Include="Editor\Renderer\ICAMRenderer.cs" />
@@ -369,20 +370,23 @@
     <Compile Include="Helper\CAM\LeadHelper.cs" />
     <Compile Include="FileManager\DataManagerDTO.cs" />
     <Compile Include="MyApp.cs" />
-    <Compile Include="Editor\Action\CAM\IndexSelectAction.cs" />
-    <Compile Include="Editor\Action\SelectFaceAction.cs" />
-    <Compile Include="Editor\Action\CAM\SelectWireAction.cs" />
     <Compile Include="Editor\Action\CAM\StartPointAction.cs" />
     <Compile Include="Editor\Action\CAD\TransformConstraints.cs" />
     <Compile Include="Editor\Action\CAD\ThreePtTransformAction.cs" />
     <Compile Include="Editor\Action\CAD\AddPointAction.cs" />
     <Compile Include="Editor\Action\CAM\ToolVectorAction.cs" />
-    <Compile Include="Editor\Action\SelectObjectAction.cs" />
+    <Compile Include="Editor\Action\EditActionBase.cs" />
+    <Compile Include="Editor\Action\FeaturePickActionBase.cs" />
+    <Compile Include="Editor\Action\PathTargetActionBase.cs" />
+    <Compile Include="Editor\Action\PointEditActionBase.cs" />
     <Compile Include="Editor\Action\IEditorAction.cs" />
+    <Compile Include="Editor\Action\IViewerInputReceiver.cs" />
+    <Compile Include="Editor\Action\ViewerInputHook.cs" />
     <Compile Include="Editor\Action\CAD\ManualTransformAction.cs" />
     <Compile Include="Editor\Action\CAD\TransformHelper.cs" />
     <Compile Include="Editor\CADEditor.cs" />
     <Compile Include="Data\DataManager.cs" />
+    <Compile Include="Data\PathListChange.cs" />
     <Compile Include="Editor\Dialog\ThreePtTransformDlg.cs">
       <SubType>Form</SubType>
     </Compile>
@@ -456,9 +460,6 @@
     <EmbeddedResource Include="Editor\Dialog\AxisTransformDlg.resx">
       <DependentUpon>AxisTransformDlg.cs</DependentUpon>
     </EmbeddedResource>
-    <EmbeddedResource Include="Editor\Dialog\CalibrationREFDlg.resx">
-      <DependentUpon>CalibrationREFDlg.cs</DependentUpon>
-    </EmbeddedResource>
     <EmbeddedResource Include="Editor\Dialog\CNCDlg.resx">
       <DependentUpon>CNCDlg.cs</DependentUpon>
     </EmbeddedResource>
@@ -472,9 +473,6 @@
       <DependentUpon>GlassDXFImportDlg.cs</DependentUpon>
       <SubType>Designer</SubType>
     </EmbeddedResource>
-    <EmbeddedResource Include="Editor\Dialog\AutoSortPathDlg.resx">
-      <DependentUpon>AutoSortPathDlg.cs</DependentUpon>
-    </EmbeddedResource>
     <EmbeddedResource Include="Editor\Dialog\ExtendedGCodeDlg.resx">
       <DependentUpon>ExtendedGCodeDlg.cs</DependentUpon>
     </EmbeddedResource>
@@ -484,8 +482,8 @@
     <EmbeddedResource Include="Editor\Dialog\MicroJointDlg.resx">
       <DependentUpon>MicroJointDlg.cs</DependentUpon>
     </EmbeddedResource>
-    <EmbeddedResource Include="Editor\Dialog\OrderDialog.resx">
-      <DependentUpon>OrderDialog.cs</DependentUpon>
+    <EmbeddedResource Include="Editor\Dialog\PathOrderDlg.resx">
+      <DependentUpon>PathOrderDlg.cs</DependentUpon>
     </EmbeddedResource>
     <EmbeddedResource Include="Editor\Dialog\PathCompensateDlg.resx">
       <DependentUpon>PathCompensateDlg.cs</DependentUpon>

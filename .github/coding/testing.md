@@ -9,6 +9,7 @@
 | C# 程式 | `Build.bat Debug`、`Build.bat Release`（見[建置](../setup/build.md)） | 建置成功 |
 | C++ 專案 | 該專案單獨建置 Debug、Release（`/p:Platform=x64`） | 建置成功 |
 | 畫面：`*.Designer.cs`、畫面的 `*.cs`、`*.resx` | `Tools\UICheck\UICheck.bat`；新增畫面或改版面時另跑 `runtime`（見 [UICheck](../../Tools/UICheck/README.md)） | 全部通過 |
+| Editor 與 Action：`MyCAM/Editor/**` | `Tools\EditorActionCheck`（建置與執行見 [EditorActionCheck](../../Tools/EditorActionCheck/README.md)） | 全部通過 |
 | 使用者可見文字 | 比對 `Language/` 中所有語系的 XML | 每個語系都已同步 |
 | 指引與議題文件 | `Tools\GuidelineCheck\GuidelineCheck.bat -Issue <議題資料夾>`（見 [GuidelineCheck](../../Tools/GuidelineCheck/README.md)）；抽查同一規則是否只寫一處（常駐文件通則） | 工具輸出 PASS；抽查沒有重複的條文 |
 

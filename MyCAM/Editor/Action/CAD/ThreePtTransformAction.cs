@@ -13,10 +13,13 @@ using OCCViewer;
 
 namespace MyCAM.Editor
 {
-	internal class ThreePtTransformAction : KeyMouseActionBase
+	/// <summary>
+	/// Moves all data by three picked points and their machine coordinates; the data moves only when the user finishes.
+	/// </summary>
+	internal class ThreePtTransformAction : FeaturePickActionBase
 	{
-		public ThreePtTransformAction( DataManager dataManager, Viewer viewer, TreeView treeView, ViewManager viewManager )
-			: base( dataManager, viewer, treeView, viewManager )
+		public ThreePtTransformAction( EditorContext context )
+			: base( context )
 		{
 			m_ActionStage = EActionStage.P1;
 
@@ -46,9 +49,6 @@ namespace MyCAM.Editor
 			// clear selection
 			m_Viewer.GetAISContext().ClearSelected( true );
 
-			// disable tree view
-			m_TreeView.Enabled = false;
-
 			// activate vertex selection mode
 			foreach( var partID in m_DataManager.PartIDList ) {
 				if( m_ViewManager.ViewObjectMap[ partID ].Visible == false ) {
@@ -59,7 +59,7 @@ namespace MyCAM.Editor
 			m_ActionStage = EActionStage.P1;
 		}
 
-		public override void End()
+		protected override void OnEnd()
 		{
 			// clear label
 			m_Viewer.GetAISContext().Remove( m_LabelO, false );
@@ -69,23 +69,21 @@ namespace MyCAM.Editor
 			m_Viewer.GetAISContext().ClearSelected( false );
 			m_Viewer.UpdateView();
 
-			// enable tree view
-			m_TreeView.Enabled = true;
-
 			// deactivate
 			m_ViewManager.DeactiveAll();
 
 			if( m_dialog != null ) {
-				m_dialog.Confirm = null;
-				m_dialog.Cancel = null;
-				m_dialog.Close();
-				m_dialog = null;
+				m_dialog.CompleteRequested -= StartTrans;
 			}
-			base.End();
+			base.OnEnd();
 		}
 
 		protected override void ViewerMouseClick( MouseEventArgs e )
 		{
+			// the points are taken once the machine coordinates are being entered
+			if( Dialog != null ) {
+				return;
+			}
 			if( e.Button == MouseButtons.Left ) {
 				m_Viewer.Select();
 				bool bSelected = GetSelectPoint( out gp_Pnt slectedPoint );
@@ -134,13 +132,6 @@ namespace MyCAM.Editor
 			}
 		}
 
-		protected override void ViewerKeyDown( KeyEventArgs e )
-		{
-			if( e.KeyCode == Keys.Escape ) {
-				End();
-			}
-		}
-
 		bool GetSelectPoint( out gp_Pnt point )
 		{
 			point = new gp_Pnt();
@@ -164,9 +155,8 @@ namespace MyCAM.Editor
 		{
 			// Create and show the 3-point transform dialog
 			m_dialog = new ThreePtTransformDlg( new TransParam( m_1stPoint, m_2ndPoint, m_3rdPoint ) );
-			m_dialog.Confirm += ( transParam ) => StartTrans( transParam );
-			m_dialog.Cancel += () => End();
-			m_dialog.Show( MyApp.MainForm );
+			m_dialog.CompleteRequested += StartTrans;
+			OpenDialog( m_dialog );
 		}
 
 		void StartTrans( TransParam transParam )

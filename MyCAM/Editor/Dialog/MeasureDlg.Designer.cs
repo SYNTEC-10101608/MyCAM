@@ -22,6 +22,7 @@
 			this.m_lblGuide = new CommonUI.Controls.ThemedLabel();
 			this.m_lblResult = new CommonUI.Controls.ThemedLabel();
 			this.m_txtResult = new System.Windows.Forms.TextBox();
+			this.m_btnComplete = new CommonUI.Controls.ThemedButton();
 			this.m_pnlMeasure.SuspendLayout();
 			this.SuspendLayout();
 			//
@@ -83,10 +84,23 @@
 			this.m_txtResult.Size = new System.Drawing.Size(276, 70);
 			this.m_txtResult.TabIndex = 4;
 			//
+			// m_btnComplete
+			//
+			this.m_btnComplete.CommonText = CommonUI.Controls.CommonButtonText.Complete;
+			this.m_btnComplete.Kind = CommonUI.Controls.ButtonKind.Primary;
+			this.m_btnComplete.Location = new System.Drawing.Point(228, 238);
+			this.m_btnComplete.Name = "m_btnComplete";
+			this.m_btnComplete.Size = new System.Drawing.Size(80, 28);
+			this.m_btnComplete.TabIndex = 1;
+			this.m_btnComplete.Text = "完成";
+			this.m_btnComplete.Click += new System.EventHandler(this.m_btnComplete_Click);
+			//
 			// MeasureDlg
 			//
-			this.ClientSize = new System.Drawing.Size(320, 234);
+			this.CancelButton = this.m_btnComplete;
+			this.ClientSize = new System.Drawing.Size(320, 278);
 			this.Controls.Add(this.m_pnlMeasure);
+			this.Controls.Add(this.m_btnComplete);
 			this.Name = "MeasureDlg";
 			this.Text = "量測";
 			this.m_pnlMeasure.ResumeLayout(false);
@@ -103,5 +117,6 @@
 		private CommonUI.Controls.ThemedLabel m_lblGuide;
 		private CommonUI.Controls.ThemedLabel m_lblResult;
 		private System.Windows.Forms.TextBox m_txtResult;
+		private CommonUI.Controls.ThemedButton m_btnComplete;
 	}
 }

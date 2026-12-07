@@ -22,7 +22,7 @@ namespace MyCAM.Helper
 			out List<int> originalIndexMap )
 		{
 			originalIndexMap = null;
-			if( cadPointList == null || cadPointList.Count == 0 || !isClosed
+			if( cadPointList == null || cadPointList.Count == 0
 				|| cadPointList.Any( point => point == null )
 				|| double.IsNaN( sizeDistance ) || double.IsInfinity( sizeDistance )
 				|| double.IsNaN( normalDistance ) || double.IsInfinity( normalDistance ) ) {
@@ -91,36 +91,31 @@ namespace MyCAM.Helper
 				return cadPointList.Select( p => p.Clone() ).ToList();
 			}
 
-			// not support non-closed path
-			if( !isClosed ) {
-				originalIndexMap = Enumerable.Range( 0, cadPointList.Count ).ToList();
-				return cadPointList.Select( p => p.Clone() ).ToList();
-			}
-
 			// Step A: find corner indices from ConnectPointMap
-			Dictionary<int, CADPoint> cornerConnectMap = BuildCornerIndexMap( cadPointList, connectPointMap );
+			Dictionary<int, CADPoint> cornerConnectMap = BuildCornerIndexMap( cadPointList, connectPointMap, isClosed );
 
 			// Step B: 5-degree check to filter out false corners
 			FilterFalseCorners( cadPointList, cornerConnectMap );
 
 			// Step C: offset all points, expanding corners into 2 points
 			List<OffsetPoint> offsetPoints = BuildOffsetPointList( cadPointList, cornerConnectMap, offsetDistance, isNormalOffset );
-			if( offsetPoints.Count < MIN_VALID_POINT_COUNT ) {
+			OffsetContext context = new OffsetContext( isClosed );
+			if( offsetPoints.Count < context.MinPointCount ) {
 				return null;
 			}
 
 			// Step D: detect collapsed arc regions and mark as corner pairs
-			if( !DetectCollapsedArcs( ref offsetPoints, rejectFullyCollapsed ) ) {
+			if( !DetectCollapsedArcs( ref offsetPoints, rejectFullyCollapsed, context ) ) {
 				return null;
 			}
 
 			// Step E: resolve corner intersections
-			if( !ResolveCornerIntersections( ref offsetPoints, trackJoinedCorners ) ) {
+			if( !ResolveCornerIntersections( ref offsetPoints, trackJoinedCorners, context ) ) {
 				return null;
 			}
 
 			// Step F: mark duplicate points as removed
-			if( !MarkDuplicatePoints( ref offsetPoints ) ) {
+			if( !MarkDuplicatePoints( ref offsetPoints, context ) ) {
 				return null;
 			}
 
@@ -139,7 +134,7 @@ namespace MyCAM.Helper
 			}
 
 			// result points count validation
-			if( result.Count < MIN_VALID_POINT_COUNT ) {
+			if( result.Count < context.MinPointCount ) {
 				return null;
 			}
 			originalIndexMap = indexMap;
@@ -170,7 +165,8 @@ namespace MyCAM.Helper
 
 		static Dictionary<int, CADPoint> BuildCornerIndexMap(
 			List<CADPoint> cadPointList,
-			Dictionary<CADPoint, CADPoint> connectPointMap )
+			Dictionary<CADPoint, CADPoint> connectPointMap,
+			bool isClosed )
 		{
 			Dictionary<int, CADPoint> cornerMap = new Dictionary<int, CADPoint>();
 			if( connectPointMap == null || connectPointMap.Count == 0 ) {
@@ -178,7 +174,9 @@ namespace MyCAM.Helper
 			}
 
 			for( int i = 0; i < cadPointList.Count; i++ ) {
-				if( connectPointMap.ContainsKey( cadPointList[ i ] ) ) {
+				// the ends of an open path are offset along their own normal, never joined as a corner
+				bool isOpenEnd = !isClosed && ( i == 0 || i == cadPointList.Count - 1 );
+				if( !isOpenEnd && connectPointMap.ContainsKey( cadPointList[ i ] ) ) {
 					cornerMap[ i ] = connectPointMap[ cadPointList[ i ] ];
 				}
 			}
@@ -288,10 +286,11 @@ namespace MyCAM.Helper
 
 		#region Step D: Detect collapsed arc regions
 
-		static bool DetectCollapsedArcs( ref List<OffsetPoint> points, bool rejectFullyCollapsed )
+		static bool DetectCollapsedArcs( ref List<OffsetPoint> points, bool rejectFullyCollapsed,
+			OffsetContext context )
 		{
 			int count = points.Count;
-			if( count < MIN_VALID_POINT_COUNT ) {
+			if( count < context.MinPointCount ) {
 				return false;
 			}
 
@@ -305,7 +304,7 @@ namespace MyCAM.Helper
 					isFlipped[ i ] = false;
 					continue;
 				}
-				int nextIdx = FindNextAlive( points, i );
+				int nextIdx = FindNextAlive( points, i, context );
 				if( nextIdx < 0 ) {
 					isFlipped[ i ] = false;
 					continue;
@@ -323,35 +322,40 @@ namespace MyCAM.Helper
 				}
 			}
 
-			if( rejectFullyCollapsed && nFlippedPointCount == count ) {
+			// the last point of an open path leaves along no segment
+			int nSegmentCount = context.IsClosed ? count : count - 1;
+			if( rejectFullyCollapsed && nFlippedPointCount == nSegmentCount ) {
 				return false;
 			}
 
 			// find collapsed regions based on flipped flags (Pin is the first flipped point, Pout is the first non-flipped point)
-			List<Tuple<int, int>> collapsedRegions = FindCollapsedRegions( points, isFlipped );
+			List<Tuple<int, int>> collapsedRegions = FindCollapsedRegions( points, isFlipped, context );
 
 			// process each collapsed region
 			foreach( var region in collapsedRegions ) {
 				int pinIdx = region.Item1;
 				int poutIdx = region.Item2;
-				MarkCollapsedRegion( points, pinIdx, poutIdx );
+				MarkCollapsedRegion( points, pinIdx, poutIdx, context );
 			}
 
-			return points.Count( p => !p.IsRemoved ) >= MIN_VALID_POINT_COUNT;
+			return points.Count( p => !p.IsRemoved ) >= context.MinPointCount;
 		}
 
-		static List<Tuple<int, int>> FindCollapsedRegions( List<OffsetPoint> points, bool[] isFlipped )
+		static List<Tuple<int, int>> FindCollapsedRegions( List<OffsetPoint> points, bool[] isFlipped,
+			OffsetContext context )
 		{
 			// tuple(in, out)
 			List<Tuple<int, int>> regions = new List<Tuple<int, int>>();
 			int count = points.Count;
 
-			// find a starting point that is alive and not flipped (to avoid starting inside a collapsed region)
+			// find a starting point that is alive and not flipped (to avoid starting inside a collapsed region);
+			// an open path is scanned from its first point, and its last point is never flipped
 			int startScan = -1;
 			for( int i = 0; i < count; i++ ) {
 
 				// in current design, there should be no removed point at this stage, just a safety check
-				if( !points[ i ].IsRemoved && !isFlipped[ i ] ) {
+				bool isStart = !context.IsClosed || !isFlipped[ i ];
+				if( !points[ i ].IsRemoved && isStart ) {
 					startScan = i;
 					break;
 				}
@@ -368,7 +372,8 @@ namespace MyCAM.Helper
 			int scanned = 0;
 			int current = startScan;
 
-			while( scanned < count ) {
+			int nScanCount = context.IsClosed ? count : count - startScan;
+			while( scanned < nScanCount ) {
 
 				// in current design, there should be no removed point at this stage, just a safety check
 				if( points[ current ].IsRemoved ) {
@@ -401,8 +406,8 @@ namespace MyCAM.Helper
 				scanned++;
 			}
 
-			// if we ended in collapsed state, the region wraps around
-			if( pinIdx != NORMAL_STATE_INDEX ) {
+			// if we ended in collapsed state, the region wraps around; an open path does not wrap
+			if( pinIdx != NORMAL_STATE_INDEX && context.IsClosed ) {
 
 				// pout is the first non-flipped alive point we started scanning from
 				regions.Add( new Tuple<int, int>( pinIdx, startScan ) );
@@ -411,7 +416,7 @@ namespace MyCAM.Helper
 			return regions;
 		}
 
-		static void MarkCollapsedRegion( List<OffsetPoint> points, int pinIdx, int poutIdx )
+		static void MarkCollapsedRegion( List<OffsetPoint> points, int pinIdx, int poutIdx, OffsetContext context )
 		{
 			// determine the InheritedCornerIndex from the outgoing point (consistent with Step C convention)
 			int cornerIdx = points[ poutIdx ].OriginalIndex;
@@ -432,10 +437,10 @@ namespace MyCAM.Helper
 			points[ poutIdx ].InheritedCornerIndex = cornerIdx;
 
 			// remove all points between Pin and Pout (exclusive, circular)
-			int current = FindNextAlive( points, pinIdx );
+			int current = FindNextAlive( points, pinIdx, context );
 			while( current != IVALID_SEARCH_INDEX && current != poutIdx ) {
 				points[ current ].IsRemoved = true;
-				current = FindNextAlive( points, current );
+				current = FindNextAlive( points, current, context );
 				if( current == pinIdx ) {
 					break;
 				}
@@ -446,7 +451,8 @@ namespace MyCAM.Helper
 
 		#region Step E: Resolve corner intersections
 
-		static bool ResolveCornerIntersections( ref List<OffsetPoint> points, bool trackJoinedCorners )
+		static bool ResolveCornerIntersections( ref List<OffsetPoint> points, bool trackJoinedCorners,
+			OffsetContext context )
 		{
 			int maxIterations = points.Count * MAX_ITERATION_FACTOR;
 			int iteration = 0;
@@ -466,28 +472,30 @@ namespace MyCAM.Helper
 					}
 
 					// find the corresponding incoming index
-					int incomingIdx = FindPrevAlive( points, i );
+					int incomingIdx = FindPrevAlive( points, i, context );
 					if( incomingIdx < 0 || !points[ incomingIdx ].IsCorner || points[ incomingIdx ].IsOutgoing ) {
 						continue;
 					}
 
-					// find the corresponding previous of oincoming
-					int prevOfIncoming = FindPrevAlive( points, incomingIdx );
-					if( prevOfIncoming < 0 ) {
-						continue;
-					}
-
-					// find the corresponding next of outgoing
-					int nextOfOutgoing = FindNextAlive( points, i );
-					if( nextOfOutgoing < 0 ) {
+					// find the corresponding previous of oincoming and next of outgoing; at the ends of an open path
+					// there is none, and the side runs along the end point's own tangent
+					int prevOfIncoming = FindPrevAlive( points, incomingIdx, context );
+					int nextOfOutgoing = FindNextAlive( points, i, context );
+					bool isIncomingEnd = prevOfIncoming < 0;
+					bool isOutgoingEnd = nextOfOutgoing < 0;
+					if( context.IsClosed && ( isIncomingEnd || isOutgoingEnd ) ) {
 						continue;
 					}
 
 					// i is the out going index
-					gp_Pnt p1 = points[ prevOfIncoming ].Point.Point;
 					gp_Pnt p2 = points[ incomingIdx ].Point.Point;
 					gp_Pnt p3 = points[ i ].Point.Point;
-					gp_Pnt p4 = points[ nextOfOutgoing ].Point.Point;
+					gp_Pnt p1 = isIncomingEnd
+						? p2.Translated( new gp_Vec( points[ incomingIdx ].Point.TangentVec ).Reversed() )
+						: points[ prevOfIncoming ].Point.Point;
+					gp_Pnt p4 = isOutgoingEnd
+						? p3.Translated( new gp_Vec( points[ i ].Point.TangentVec ) )
+						: points[ nextOfOutgoing ].Point.Point;
 
 					// for the definition of API，we need to put line2 as P4-P3
 					gp_Pnt intersection = GeometryTool.FindIntersectPoint(
@@ -546,6 +554,11 @@ namespace MyCAM.Helper
 					else {
 						bool trimIncoming = typeL1 == IntersectType.Inbetween || typeL1 == IntersectType.ReverseExtend;
 						bool trimOutgoing = typeL2 == IntersectType.Inbetween || typeL2 == IntersectType.ReverseExtend;
+
+						// the corner would eat an end of the open path, which is never moved or dropped
+						if( ( trimIncoming && isIncomingEnd ) || ( trimOutgoing && isOutgoingEnd ) ) {
+							return false;
+						}
 						if( trackJoinedCorners && ( trimIncoming || trimOutgoing ) ) {
 							trim = trim ?? new CornerTrim();
 							trim.IncomingTrimmed |= trimIncoming;
@@ -579,19 +592,25 @@ namespace MyCAM.Helper
 					break;
 				}
 
-				if( points.Count( p => !p.IsRemoved ) < MIN_VALID_POINT_COUNT ) {
+				if( points.Count( p => !p.IsRemoved ) < context.MinPointCount ) {
 					return false;
 				}
 			}
 
-			return points.Count( p => !p.IsRemoved ) >= MIN_VALID_POINT_COUNT;
+			return points.Count( p => !p.IsRemoved ) >= context.MinPointCount;
 		}
 
-		static int FindPrevAlive( List<OffsetPoint> points, int currentIdx )
+		static int FindPrevAlive( List<OffsetPoint> points, int currentIdx, OffsetContext context )
 		{
 			int count = points.Count;
 			for( int step = 1; step < count; step++ ) {
-				int idx = ( currentIdx - step + count ) % count;
+				int idx = currentIdx - step;
+
+				// an open path has nothing before its first point
+				if( idx < 0 && !context.IsClosed ) {
+					break;
+				}
+				idx = ( idx + count ) % count;
 				if( !points[ idx ].IsRemoved ) {
 					return idx;
 				}
@@ -599,11 +618,17 @@ namespace MyCAM.Helper
 			return IVALID_SEARCH_INDEX;
 		}
 
-		static int FindNextAlive( List<OffsetPoint> points, int currentIdx )
+		static int FindNextAlive( List<OffsetPoint> points, int currentIdx, OffsetContext context )
 		{
 			int count = points.Count;
 			for( int step = 1; step < count; step++ ) {
-				int idx = ( currentIdx + step ) % count;
+				int idx = currentIdx + step;
+
+				// an open path has nothing after its last point
+				if( idx >= count && !context.IsClosed ) {
+					break;
+				}
+				idx %= count;
 				if( !points[ idx ].IsRemoved ) {
 					return idx;
 				}
@@ -615,7 +640,7 @@ namespace MyCAM.Helper
 
 		#region Step F: Mark duplicate points
 
-		static bool MarkDuplicatePoints( ref List<OffsetPoint> points )
+		static bool MarkDuplicatePoints( ref List<OffsetPoint> points, OffsetContext context )
 		{
 			if( points == null || points.Count <= 1 ) {
 				return false;
@@ -627,7 +652,7 @@ namespace MyCAM.Helper
 					continue;
 				}
 				while( true ) {
-					int nextIdx = FindNextAlive( points, i );
+					int nextIdx = FindNextAlive( points, i, context );
 					if( nextIdx < 0 || nextIdx == i ) {
 						break;
 					}
@@ -649,7 +674,7 @@ namespace MyCAM.Helper
 				}
 			}
 
-			return points.Count( p => !p.IsRemoved ) >= MIN_VALID_POINT_COUNT;
+			return points.Count( p => !p.IsRemoved ) >= context.MinPointCount;
 		}
 
 		#endregion
@@ -700,6 +725,19 @@ namespace MyCAM.Helper
 			public readonly CADPoint Outgoing;
 		}
 
+		// whether neighbors wrap around, and how few points still make a path
+		private sealed class OffsetContext
+		{
+			public OffsetContext( bool isClosed )
+			{
+				IsClosed = isClosed;
+				MinPointCount = isClosed ? MIN_VALID_POINT_COUNT : MIN_VALID_OPEN_POINT_COUNT;
+			}
+
+			public readonly bool IsClosed;
+			public readonly int MinPointCount;
+		}
+
 		private sealed class CornerTrim
 		{
 			public bool IncomingTrimmed;
@@ -740,6 +778,7 @@ namespace MyCAM.Helper
 		const double NORMAL_DIRECTION_TOLERANCE = 1e-12;
 		const double CORNER_INTERPOLATION_PARAM = 0.5;
 		const int MIN_VALID_POINT_COUNT = 3;
+		const int MIN_VALID_OPEN_POINT_COUNT = 2;
 		const int MAX_ITERATION_FACTOR = 100;
 
 		#endregion

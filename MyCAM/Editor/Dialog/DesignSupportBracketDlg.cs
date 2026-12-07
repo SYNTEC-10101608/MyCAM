@@ -8,17 +8,44 @@ using MyCAM.Data;
 
 namespace MyCAM.Editor.Dialog
 {
-	public partial class DesignSupportBracketDlg : EditDialogBase<double>
+	internal partial class DesignSupportBracketDlg : ActionDialogBase
 	{
 		internal const int MaxPositionsPerAxis = 30;
 
-		internal Action NextStep;
-		internal Action BackStep;
-		internal Action<SupportBracketData> Generate;
-		internal Action<SupportBracketData> ParameterChanged;
-		internal Action<string> SaveDxf;
-		internal Action SkipSave;
-		internal Action ResetPositions;
+		/// <summary>
+		/// The user finished picking faces and goes on to the parameters.
+		/// </summary>
+		public event Action NextStep;
+
+		/// <summary>
+		/// The user went back to picking faces.
+		/// </summary>
+		public event Action BackStep;
+
+		/// <summary>
+		/// The user asked to generate the bracket with the parameters.
+		/// </summary>
+		public event Action<SupportBracketData> Generate;
+
+		/// <summary>
+		/// The user changed a parameter shown in the preview.
+		/// </summary>
+		public event Action<SupportBracketData> ParameterChanged;
+
+		/// <summary>
+		/// The user asked to save the generated bracket as DXF files in the folder.
+		/// </summary>
+		public event Action<string> SaveDxf;
+
+		/// <summary>
+		/// The user finished without saving DXF files.
+		/// </summary>
+		public event Action SkipSave;
+
+		/// <summary>
+		/// The user asked for the default positions; the action fills them.
+		/// </summary>
+		public event Action ResetPositions;
 
 		public DesignSupportBracketDlg()
 		{
@@ -57,7 +84,17 @@ namespace MyCAM.Editor.Dialog
 			m_picPinDimension.Image = Properties.Resources.Support_PinDimension;
 		}
 
-		internal void ResetPositionListsFromBBox( double[] xDefaults, double[] yDefaults, bool raiseChanged = true )
+		/// <summary>
+		/// Show the positions without raising <see cref="ParameterChanged"/>.
+		/// </summary>
+		internal void ResetPositionListsFromBBox( double[] xDefaults, double[] yDefaults )
+		{
+			using( BeginFill() ) {
+				ReplacePositionRows( xDefaults, yDefaults );
+			}
+		}
+
+		void ReplacePositionRows( double[] xDefaults, double[] yDefaults )
 		{
 			// Remove existing rows
 			foreach( var row in m_XRows ) {
@@ -79,9 +116,6 @@ namespace MyCAM.Editor.Dialog
 			m_pnlXPositions.Controls.Clear();
 			m_pnlYPositions.Controls.Clear();
 			InitializePositionListsCore( xDefaults, yDefaults );
-			if( raiseChanged ) {
-				RaiseParameterChanged();
-			}
 		}
 
 		void InitializePositionListsCore( double[] xDefaults, double[] yDefaults )
@@ -120,9 +154,12 @@ namespace MyCAM.Editor.Dialog
 			SectionStack.ShowPage( this, activePanel, m_pnlSelectFacePage, m_pnlInputParametersPage, m_pnlSaveDxfPage );
 		}
 
-		internal void TriggerInitialParameterChanged()
+		/// <summary>
+		/// The parameters as shown.
+		/// </summary>
+		internal SupportBracketData GetParams()
 		{
-			RaiseParameterChanged();
+			return CollectParams();
 		}
 
 		internal void SetFaceSelected( bool hasSelection )
@@ -161,61 +198,61 @@ namespace MyCAM.Editor.Dialog
 
 		void RaiseParameterChanged()
 		{
-			ParameterChanged?.Invoke( CollectParams() );
+			RaiseToAction( () => ParameterChanged?.Invoke( CollectParams() ) );
 		}
 
 		void m_btnNext_Click( object sender, EventArgs e )
 		{
-			NextStep?.Invoke();
+			RaiseToAction( () => NextStep?.Invoke() );
 		}
 
 		void m_btnBack_Click( object sender, EventArgs e )
 		{
-			BackStep?.Invoke();
+			RaiseToAction( () => BackStep?.Invoke() );
 		}
 
 		void m_btnGenerate_Click( object sender, EventArgs e )
 		{
-			Generate?.Invoke( CollectParams() );
+			RaiseToAction( () => Generate?.Invoke( CollectParams() ) );
 		}
 
 		void m_btnSaveDxf_Click( object sender, EventArgs e )
 		{
-			SaveDxf?.Invoke( m_txtSavePath.Text );
+			RaiseToAction( () => SaveDxf?.Invoke( m_txtSavePath.Text ) );
 		}
 
 		void m_btnSkipSave_Click( object sender, EventArgs e )
 		{
-			SkipSave?.Invoke();
+			RaiseToAction( () => SkipSave?.Invoke() );
 		}
 
 		void m_btnResetPositions_Click( object sender, EventArgs e )
 		{
-			ResetPositions?.Invoke();
+			RaiseToAction( () => ResetPositions?.Invoke() );
 		}
 
-		// Apply imported parameters to UI only
-		internal void ApplyParams( SupportBracketData parameters, bool raiseChanged = true )
+		/// <summary>
+		/// Show the parameters of the last design without raising <see cref="ParameterChanged"/>.
+		/// </summary>
+		internal void ApplyParams( SupportBracketData parameters )
 		{
 			if( parameters == null ) {
 				return;
 			}
+			using( BeginFill() ) {
+				m_numXExtension.SilentSetValue = (decimal)parameters.XExtension;
+				m_numYExtension.SilentSetValue = (decimal)parameters.YExtension;
+				m_numBaseThickness.SilentSetValue = (decimal)parameters.BaseThick;
+				m_numEngagementDepth.SilentSetValue = (decimal)parameters.CrossGap;
+				m_numXPinCount.SilentSetValue = (decimal)parameters.XPinCount;
+				m_numYPinCount.SilentSetValue = (decimal)parameters.YPinCount;
+				m_numWallThickness.SilentSetValue = (decimal)parameters.WallThick;
+				m_numRibHeight.SilentSetValue = (decimal)parameters.RibHeight;
+				m_numZExtension.SilentSetValue = (decimal)parameters.ZExtension;
+				m_numPinLength.SilentSetValue = (decimal)parameters.PinLength;
+				m_numFilletRadius.SilentSetValue = (decimal)parameters.FilletRadius;
 
-			m_numXExtension.SilentSetValue = (decimal)parameters.XExtension;
-			m_numYExtension.SilentSetValue = (decimal)parameters.YExtension;
-			m_numBaseThickness.SilentSetValue = (decimal)parameters.BaseThick;
-			m_numEngagementDepth.SilentSetValue = (decimal)parameters.CrossGap;
-			m_numXPinCount.SilentSetValue = (decimal)parameters.XPinCount;
-			m_numYPinCount.SilentSetValue = (decimal)parameters.YPinCount;
-			m_numWallThickness.SilentSetValue = (decimal)parameters.WallThick;
-			m_numRibHeight.SilentSetValue = (decimal)parameters.RibHeight;
-			m_numZExtension.SilentSetValue = (decimal)parameters.ZExtension;
-			m_numPinLength.SilentSetValue = (decimal)parameters.PinLength;
-			m_numFilletRadius.SilentSetValue = (decimal)parameters.FilletRadius;
-
-			ResetPositionListsFromBBox( parameters.XPositions, parameters.YPositions );
-			if( raiseChanged ) {
-				RaiseParameterChanged();
+				ReplacePositionRows( parameters.XPositions, parameters.YPositions );
 			}
 		}
 
@@ -320,6 +357,8 @@ namespace MyCAM.Editor.Dialog
 					m_numWallThickness, m_numPinLength,
 					m_numFilletRadius,
 					m_numXPinCount, m_numYPinCount } ) {
+				// the designer values are not user changes, so their pending notifications are dropped
+				nud.SilentSetValue = nud.Value;
 				nud.RestrictInvalidCharacters = true;
 				nud.ValueRejected += OnValueRejected;
 			}

@@ -46,6 +46,7 @@
 			this.m_numGroupWidth = new CommonUI.Controls.DebouncedNumericUpDown();
 			this.m_btnRemove = new CommonUI.Controls.ThemedButton();
 			this.m_btnAdd = new CommonUI.Controls.ThemedButton();
+			this.m_btnComplete = new CommonUI.Controls.ThemedButton();
 			this.m_pnlFlyCut.SuspendLayout();
 			this.m_pnlFlyCutType.SuspendLayout();
 			this.m_pnlSetting.SuspendLayout();
@@ -239,7 +240,7 @@
 			//
 			// m_btnRemove
 			//
-			this.m_btnRemove.Location = new System.Drawing.Point(200, 208);
+			this.m_btnRemove.Location = new System.Drawing.Point(112, 208);
 			this.m_btnRemove.Kind = CommonUI.Controls.ButtonKind.Danger;
 			this.m_btnRemove.Name = "m_btnRemove";
 			this.m_btnRemove.Size = new System.Drawing.Size(80, 28);
@@ -249,12 +250,23 @@
 			//
 			// m_btnAdd
 			//
-			this.m_btnAdd.Location = new System.Drawing.Point(288, 208);
+			this.m_btnAdd.Location = new System.Drawing.Point(200, 208);
 			this.m_btnAdd.Name = "m_btnAdd";
 			this.m_btnAdd.Size = new System.Drawing.Size(80, 28);
 			this.m_btnAdd.TabIndex = 3;
 			this.m_btnAdd.Text = "新增";
 			this.m_btnAdd.Click += new System.EventHandler(this.m_btnAdd_Click);
+			//
+			// m_btnComplete
+			//
+			this.m_btnComplete.CommonText = CommonUI.Controls.CommonButtonText.Complete;
+			this.m_btnComplete.Kind = CommonUI.Controls.ButtonKind.Primary;
+			this.m_btnComplete.Location = new System.Drawing.Point(288, 208);
+			this.m_btnComplete.Name = "m_btnComplete";
+			this.m_btnComplete.Size = new System.Drawing.Size(80, 28);
+			this.m_btnComplete.TabIndex = 4;
+			this.m_btnComplete.Text = "完成";
+			this.m_btnComplete.Click += new System.EventHandler(this.m_btnComplete_Click);
 			//
 			// FlyCutDlg
 			//
@@ -263,6 +275,7 @@
 			this.Controls.Add(this.m_pnlSetting);
 			this.Controls.Add(this.m_btnRemove);
 			this.Controls.Add(this.m_btnAdd);
+			this.Controls.Add(this.m_btnComplete);
 			this.Name = "FlyCutDlg";
 			this.Text = "飛行切割";
 			this.m_pnlFlyCut.ResumeLayout(false);
@@ -300,5 +313,6 @@
 		private CommonUI.Controls.DebouncedNumericUpDown m_numGroupWidth;
 		private CommonUI.Controls.ThemedButton m_btnRemove;
 		private CommonUI.Controls.ThemedButton m_btnAdd;
+		private CommonUI.Controls.ThemedButton m_btnComplete;
 	}
 }

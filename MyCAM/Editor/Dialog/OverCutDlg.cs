@@ -3,35 +3,52 @@ using MyCAM.App;
 
 namespace MyCAM.Editor.Dialog
 {
-	public partial class OverCutDlg : EditDialogBase<double>
+	internal partial class OverCutDlg : ActionDialogBase
 	{
-		public OverCutDlg( double overCutLength )
+		public OverCutDlg()
 		{
 			InitializeComponent();
 			ApplyLanguage();
-			m_OverCutLength = overCutLength;
-			m_numOverCutLength.SilentSetValue = (decimal)m_OverCutLength;
 		}
 
-		public Func<double, bool> CheckValueGeomRestriction;
+		/// <summary>
+		/// The user changed the over cut length.
+		/// </summary>
+		public event Action<double> ParamChanged;
+
+		/// <summary>
+		/// Show the over cut length of the targets without raising <see cref="ParamChanged"/>.
+		/// </summary>
+		public void SetParam( double dOverCutLength )
+		{
+			using( BeginFill() ) {
+				m_numOverCutLength.SilentSetValue = (decimal)dOverCutLength;
+			}
+		}
+
+		/// <summary>
+		/// The action refused the length for the geometry; show why and go back to the accepted length.
+		/// </summary>
+		public void RejectParam( double dAcceptedLength )
+		{
+			MyApp.Logger.ShowOnLogPanel( m_LanguageManager.TryGetString( "Error_ExceedGeometry",
+				ERROR_EXCEED_GEOMETRY ), MyApp.NoticeType.Warning );
+			SetParam( dAcceptedLength );
+		}
 
 		void m_numOverCutLength_DebouncedValueChanged( object sender, EventArgs e )
 		{
-			PreviewOverCutResult();
+			RaiseToAction( () =>
+			{
+				if( IsValidParam() ) {
+					ParamChanged?.Invoke( (double)m_numOverCutLength.Value );
+				}
+			} );
 		}
 
-		void m_btnSure_Click( object sender, EventArgs e )
+		void m_btnComplete_Click( object sender, EventArgs e )
 		{
-			if( IsValidParam() ) {
-				RaiseConfirm( m_OverCutLength );
-			}
-		}
-
-		void PreviewOverCutResult()
-		{
-			if( IsValidParam() ) {
-				RaisePreview( m_OverCutLength );
-			}
+			RequestClose();
 		}
 
 		bool IsValidParam()
@@ -41,15 +58,8 @@ namespace MyCAM.Editor.Dialog
 				MyApp.Logger.ShowOnLogPanel( m_LanguageManager.TryGetString( "Error_NegativeLength", ERROR_NEGATIVE_LENGTH ), MyApp.NoticeType.Warning );
 				return false;
 			}
-			if( CheckValueGeomRestriction?.Invoke( dOverCutLength ) == false ) {
-				MyApp.Logger.ShowOnLogPanel( m_LanguageManager.TryGetString( "Error_ExceedGeometry", ERROR_EXCEED_GEOMETRY ), MyApp.NoticeType.Warning );
-				return false;
-			}
-			m_OverCutLength = dOverCutLength;
 			return true;
 		}
-
-		double m_OverCutLength = 0;
 
 		const string ERROR_NEGATIVE_LENGTH = "長度需要大於0";
 		const string ERROR_EXCEED_GEOMETRY = "過切長度超出幾何限制";

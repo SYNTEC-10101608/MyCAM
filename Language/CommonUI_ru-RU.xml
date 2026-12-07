@@ -5,4 +5,5 @@
 	<Message ID="Reset" Content="Сброс" />
 	<Message ID="Preview" Content="Просмотр" />
 	<Message ID="Close" Content="Закрыть" />
+	<Message ID="Complete" Content="Готово" />
 </ResMap>

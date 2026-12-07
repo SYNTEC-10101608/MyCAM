@@ -2,108 +2,114 @@
 
 namespace MyCAM.Editor.Dialog
 {
-	public partial class FlyCutDlg : EditDialogBase<object>
+	internal partial class FlyCutDlg : ActionDialogBase
 	{
-		public Action AddFlyCut;
-		public Action RemoveFlyCut;
-		public Action<bool, bool> PositionChanged;
-		public Action<bool> DirectionChanged;
-		public Action<double> GroupWidthChanged;
-
 		public FlyCutDlg()
 		{
 			InitializeComponent();
 			ApplyLanguage();
 			m_numGroupWidth.Minimum = 0;
-
 		}
 
+		/// <summary>
+		/// The user asked to build a fly cut group of the targets.
+		/// </summary>
+		public event Action AddFlyCut;
+
+		/// <summary>
+		/// The user asked to release the fly cut groups among the targets.
+		/// </summary>
+		public event Action RemoveFlyCut;
+
+		public event Action<bool, bool> PositionChanged;
+
+		public event Action<bool> DirectionChanged;
+
+		public event Action<double> GroupWidthChanged;
+
+		/// <summary>
+		/// Show the parameters without raising the change events.
+		/// </summary>
 		public void ResetParam( FlyCutParam param )
 		{
 			if( param == null ) {
 				return;
 			}
+			using( BeginFill() ) {
+				m_Param = param;
 
-			m_bSuppressValueChanged = true;
-			m_Param = param;
+				m_rdoLeftTop.Checked = m_Param.IsLeftOrRight && m_Param.IsTopOrBottom;
+				m_rdoLeftBottom.Checked = m_Param.IsLeftOrRight && !m_Param.IsTopOrBottom;
+				m_rdoRightTop.Checked = !m_Param.IsLeftOrRight && m_Param.IsTopOrBottom;
+				m_rdoRightBottom.Checked = !m_Param.IsLeftOrRight && !m_Param.IsTopOrBottom;
 
-			m_rdoLeftTop.Checked = m_Param.IsLeftOrRight && m_Param.IsTopOrBottom;
-			m_rdoLeftBottom.Checked = m_Param.IsLeftOrRight && !m_Param.IsTopOrBottom;
-			m_rdoRightTop.Checked = !m_Param.IsLeftOrRight && m_Param.IsTopOrBottom;
-			m_rdoRightBottom.Checked = !m_Param.IsLeftOrRight && !m_Param.IsTopOrBottom;
+				m_rdoVertical.Checked = m_Param.IsVerticalOrHorizontal;
+				m_rdoHorizontal.Checked = !m_Param.IsVerticalOrHorizontal;
 
-			m_rdoVertical.Checked = m_Param.IsVerticalOrHorizontal;
-			m_rdoHorizontal.Checked = !m_Param.IsVerticalOrHorizontal;
-
-			m_numGroupWidth.SilentSetValue = (decimal)m_Param.GroupWidth;
-			m_lblGroupWidth.Text = m_Param.IsGroupWidthAngle
-				? m_LanguageManager.TryGetString( "GroupAngle", GROUP_ANGLE )
-				: m_LanguageManager.TryGetString( "GroupWidth", GROUP_WIDTH );
-
-			m_bSuppressValueChanged = false;
+				m_numGroupWidth.SilentSetValue = (decimal)m_Param.GroupWidth;
+				m_lblGroupWidth.Text = m_Param.IsGroupWidthAngle
+					? m_LanguageManager.TryGetString( "GroupAngle", GROUP_ANGLE )
+					: m_LanguageManager.TryGetString( "GroupWidth", GROUP_WIDTH );
+			}
 		}
 
 		void m_btnAdd_Click( object sender, EventArgs e )
 		{
-			if( m_bSuppressValueChanged || m_Param == null ) {
+			if( m_Param == null ) {
 				return;
 			}
-
-			AddFlyCut?.Invoke();
+			RaiseToAction( () => AddFlyCut?.Invoke() );
 		}
 
 		void m_btnRemove_Click( object sender, EventArgs e )
 		{
-			if( m_bSuppressValueChanged || m_Param == null ) {
+			if( m_Param == null ) {
 				return;
 			}
+			RaiseToAction( () => RemoveFlyCut?.Invoke() );
+		}
 
-			RemoveFlyCut?.Invoke();
+		void m_btnComplete_Click( object sender, EventArgs e )
+		{
+			RequestClose();
 		}
 
 		void StartPosition_CheckChanged( object sender, EventArgs e )
 		{
-			if( m_bSuppressValueChanged || m_Param == null ) {
+			if( m_Param == null ) {
 				return;
 			}
-
 			bool isLeftOrRight = m_rdoLeftTop.Checked || m_rdoLeftBottom.Checked;
 			bool isTopOrBottom = m_rdoLeftTop.Checked || m_rdoRightTop.Checked;
-
-			PositionChanged?.Invoke( isLeftOrRight, isTopOrBottom );
+			RaiseToAction( () => PositionChanged?.Invoke( isLeftOrRight, isTopOrBottom ) );
 		}
 
 		void Direction_CheckChanged( object sender, EventArgs e )
 		{
-			if( m_bSuppressValueChanged || m_Param == null ) {
+			if( m_Param == null ) {
 				return;
 			}
-
 			bool isVerticalOrHorizontal = m_rdoVertical.Checked;
-
-			DirectionChanged?.Invoke( isVerticalOrHorizontal );
+			RaiseToAction( () => DirectionChanged?.Invoke( isVerticalOrHorizontal ) );
 		}
 
 		void m_numGroupWidth_ValueChanged( object sender, EventArgs e )
 		{
-			if( m_bSuppressValueChanged || m_Param == null ) {
+			if( m_Param == null ) {
 				return;
 			}
-
-			GroupWidthChanged?.Invoke( (double)m_numGroupWidth.Value );
+			RaiseToAction( () => GroupWidthChanged?.Invoke( (double)m_numGroupWidth.Value ) );
 		}
 
-		bool m_bSuppressValueChanged = false;
 		FlyCutParam m_Param = null;
 
 		readonly LanguageManager.LanguageManager m_LanguageManager = new LanguageManager.LanguageManager( "FlyCutDlg" );
 
 		const string GROUP_ANGLE = "分組角度";
 		const string GROUP_WIDTH = "分組間距";
-
 	}
 
-	public class FlyCutParam
+	internal class FlyCutParam
 	{
 		public bool IsLeftOrRight
 		{

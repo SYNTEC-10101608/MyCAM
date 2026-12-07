@@ -1,84 +1,49 @@
 ﻿using System;
-using MyCAM.App;
 using MyCAM.Data;
 
 namespace MyCAM.Editor
 {
+	/// <summary>
+	/// Edits the entry and exit distances of the whole program; each change is written at once.
+	/// </summary>
 	internal class EntryAndExitAction : EditActionBase
 	{
-		public EntryAndExitAction( DataManager dataManager )
-			: base( dataManager )
+		public EntryAndExitAction( EditorContext context )
+			: base( context )
 		{
-			m_BackupData = dataManager.EntryAndExitData.Clone();
 		}
 
-		public Action PropertyChanged;
+		/// <summary>
+		/// The entry and exit data was written; the editor redraws the paths.
+		/// </summary>
+		public event Action DataChanged;
 
-		public override EditActionType ActionType
-		{
-			get
-			{
-				return EditActionType.SetEntryAndExitParam;
-			}
-		}
+		public override EditActionType ActionType => EditActionType.SetEntryAndExitParam;
 
 		public override void Start()
 		{
 			base.Start();
-			m_Dlg = new EntryAndExitDlg( m_DataManager.EntryAndExitData.Clone() );
-			m_Dlg.Confirm = ConfirmEntryAndExitParam;
-			m_Dlg.Preview = PreviewEntryAndExitParam;
-			m_Dlg.Cancel = CancelEntryAndExitParam;
-			m_Dlg.Show( MyApp.MainForm );
+			m_EntryAndExitDlg = new EntryAndExitDlg( m_DataManager.EntryAndExitData.Clone() );
+			m_EntryAndExitDlg.ParamChanged += SetEntryAndExitParam;
+			OpenDialog( m_EntryAndExitDlg );
 		}
 
-		public override void End()
+		protected override void OnEnd()
 		{
-			if( !m_IsConfirmed ) {
-				RestoreBackupData();
+			// the start may fail before the dialog exists
+			if( m_EntryAndExitDlg != null ) {
+				m_EntryAndExitDlg.ParamChanged -= SetEntryAndExitParam;
+				m_EntryAndExitDlg = null;
 			}
-			if( m_Dlg != null ) {
-				m_Dlg.Preview = null;
-				m_Dlg.Confirm = null;
-				m_Dlg.Cancel = null;
-				m_Dlg.Close();
-				m_Dlg = null;
-			}
-			base.End();
-		}
-
-		void PreviewEntryAndExitParam( EntryAndExitData data )
-		{
-			SetEntryAndExitParam( data );
-			PropertyChanged?.Invoke();
-		}
-
-		void ConfirmEntryAndExitParam( EntryAndExitData data )
-		{
-			SetEntryAndExitParam( data );
-			PropertyChanged?.Invoke();
-			m_IsConfirmed = true;
-			End();
-		}
-
-		void CancelEntryAndExitParam()
-		{
-			End();
-		}
-
-		void RestoreBackupData()
-		{
-			SetEntryAndExitParam( m_BackupData );
-			PropertyChanged?.Invoke();
+			base.OnEnd();
 		}
 
 		void SetEntryAndExitParam( EntryAndExitData data )
 		{
 			m_DataManager.EntryAndExitData = data;
+			DataChanged?.Invoke();
 		}
 
-		EntryAndExitData m_BackupData;
-		EntryAndExitDlg m_Dlg;
-		bool m_IsConfirmed = false;
+		EntryAndExitDlg m_EntryAndExitDlg;
 	}
 }

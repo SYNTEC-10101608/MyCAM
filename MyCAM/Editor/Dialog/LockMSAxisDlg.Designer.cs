@@ -53,8 +53,7 @@
 			this.m_rdoMasterAuto = new System.Windows.Forms.RadioButton();
 			this.m_rdoMasterManual = new System.Windows.Forms.RadioButton();
 			this.m_numMaster = new CommonUI.Controls.DebouncedNumericUpDown();
-			this.m_btnCancel = new CommonUI.Controls.ThemedButton();
-			this.m_btnConfirm = new CommonUI.Controls.ThemedButton();
+			this.m_btnComplete = new CommonUI.Controls.ThemedButton();
 			this.m_pnlMode.SuspendLayout();
 			this.m_pnlLockAB.SuspendLayout();
 			this.m_pnlSlaveSettings.SuspendLayout();
@@ -338,34 +337,23 @@
 			this.m_numMaster.TabIndex = 3;
 			this.m_numMaster.ValueChanged += new System.EventHandler(this.m_numMaster_ValueChanged);
 			// 
-			// m_btnCancel
+			// m_btnComplete
 			// 
-			this.m_btnCancel.CommonText = CommonUI.Controls.CommonButtonText.Cancel;
-			this.m_btnCancel.Location = new System.Drawing.Point(260, 418);
-			this.m_btnCancel.Name = "m_btnCancel";
-			this.m_btnCancel.Size = new System.Drawing.Size(80, 28);
-			this.m_btnCancel.TabIndex = 2;
-			this.m_btnCancel.Text = "取消";
-			this.m_btnCancel.Click += new System.EventHandler(this.m_btnCancel_Click);
-			// 
-			// m_btnConfirm
-			// 
-			this.m_btnConfirm.CommonText = CommonUI.Controls.CommonButtonText.Confirm;
-			this.m_btnConfirm.Kind = CommonUI.Controls.ButtonKind.Primary;
-			this.m_btnConfirm.Location = new System.Drawing.Point(348, 418);
-			this.m_btnConfirm.Name = "m_btnConfirm";
-			this.m_btnConfirm.Size = new System.Drawing.Size(80, 28);
-			this.m_btnConfirm.TabIndex = 3;
-			this.m_btnConfirm.Text = "確定";
-			this.m_btnConfirm.Click += new System.EventHandler(this.m_btnConfirm_Click);
+			this.m_btnComplete.CommonText = CommonUI.Controls.CommonButtonText.Complete;
+			this.m_btnComplete.Kind = CommonUI.Controls.ButtonKind.Primary;
+			this.m_btnComplete.Location = new System.Drawing.Point(348, 418);
+			this.m_btnComplete.Name = "m_btnComplete";
+			this.m_btnComplete.Size = new System.Drawing.Size(80, 28);
+			this.m_btnComplete.TabIndex = 3;
+			this.m_btnComplete.Text = "完成";
+			this.m_btnComplete.Click += new System.EventHandler(this.m_btnComplete_Click);
 			// 
 			// LockMSAxisDlg
 			// 
 			this.ClientSize = new System.Drawing.Size(440, 458);
 			this.Controls.Add(this.m_pnlMode);
 			this.Controls.Add(this.m_pnlLockAB);
-			this.Controls.Add(this.m_btnCancel);
-			this.Controls.Add(this.m_btnConfirm);
+			this.Controls.Add(this.m_btnComplete);
 			this.Name = "LockMSAxisDlg";
 			this.Text = "鎖軸設定";
 			this.m_pnlMode.ResumeLayout(false);
@@ -415,7 +403,6 @@
 		private System.Windows.Forms.RadioButton m_rdoMasterAuto;
 		private System.Windows.Forms.RadioButton m_rdoMasterManual;
 		private CommonUI.Controls.DebouncedNumericUpDown m_numMaster;
-		private CommonUI.Controls.ThemedButton m_btnCancel;
-		private CommonUI.Controls.ThemedButton m_btnConfirm;
+		private CommonUI.Controls.ThemedButton m_btnComplete;
 	}
 }

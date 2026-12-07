@@ -31,6 +31,7 @@
 			this.m_lblPathCountValue = new CommonUI.Controls.ThemedLabel();
 			this.m_btnSplit = new CommonUI.Controls.ThemedButton();
 			this.m_lblPathCount = new CommonUI.Controls.ThemedLabel();
+			this.m_btnComplete = new CommonUI.Controls.ThemedButton();
 			this.m_pnlPathCount.SuspendLayout();
 			this.SuspendLayout();
 			//
@@ -55,8 +56,7 @@
 			//
 			// m_btnSplit
 			//
-			this.m_btnSplit.Kind = CommonUI.Controls.ButtonKind.Primary;
-			this.m_btnSplit.Location = new System.Drawing.Point(228, 71);
+			this.m_btnSplit.Location = new System.Drawing.Point(140, 71);
 			this.m_btnSplit.Name = "m_btnSplit";
 			this.m_btnSplit.Size = new System.Drawing.Size(80, 28);
 			this.m_btnSplit.TabIndex = 2;
@@ -72,10 +72,23 @@
 			this.m_lblPathCount.TabIndex = 0;
 			this.m_lblPathCount.Text = "預計路徑數：";
 			//
+			// m_btnComplete
+			//
+			this.m_btnComplete.CommonText = CommonUI.Controls.CommonButtonText.Complete;
+			this.m_btnComplete.Kind = CommonUI.Controls.ButtonKind.Primary;
+			this.m_btnComplete.Location = new System.Drawing.Point(228, 71);
+			this.m_btnComplete.Name = "m_btnComplete";
+			this.m_btnComplete.Size = new System.Drawing.Size(80, 28);
+			this.m_btnComplete.TabIndex = 3;
+			this.m_btnComplete.Text = "完成";
+			this.m_btnComplete.Click += new System.EventHandler(this.m_btnComplete_Click);
+			//
 			// SplitPathDlg
 			//
+			this.CancelButton = this.m_btnComplete;
 			this.ClientSize = new System.Drawing.Size(320, 111);
 			this.Controls.Add(this.m_btnSplit);
+			this.Controls.Add(this.m_btnComplete);
 			this.Controls.Add(this.m_pnlPathCount);
 			this.Name = "SplitPathDlg";
 			this.Text = "分割路徑";
@@ -91,5 +104,6 @@
 		private CommonUI.Controls.ThemedLabel m_lblPathCountValue;
 		private CommonUI.Controls.ThemedButton m_btnSplit;
 		private CommonUI.Controls.ThemedLabel m_lblPathCount;
+		private CommonUI.Controls.ThemedButton m_btnComplete;
 	}
 }

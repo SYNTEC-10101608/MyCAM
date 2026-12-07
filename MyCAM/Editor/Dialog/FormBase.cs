@@ -5,7 +5,7 @@ using MyCAM.Helper.FormShow;
 namespace MyCAM.Editor
 {
 	// behavior base: how a tool dialog is shown; its appearance comes from DialogBase
-	public class FormBase : DialogBase
+	internal class FormBase : DialogBase
 	{
 		protected FormBase()
 		{

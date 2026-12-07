@@ -1,4 +1,5 @@
 ﻿using System.Reflection;
+using System.Runtime.CompilerServices;
 using System.Runtime.InteropServices;
 
 // General Information about an assembly is controlled through the following
@@ -17,6 +18,10 @@ using System.Runtime.InteropServices;
 // to COM components.  If you need to access a type in this assembly from
 // COM, set the ComVisible attribute to true on that type.
 [assembly: ComVisible( false )]
+
+// the test tools drive the editor and data layers directly, so a renamed member breaks their build instead of a run
+[assembly: InternalsVisibleTo( "EditorActionCheck" )]
+[assembly: InternalsVisibleTo( "ContourCompensationCheck" )]
 
 // The following GUID is for the ID of the typelib if this project is exposed to COM
 [assembly: Guid( "4cb64d75-a76d-4b75-8d20-6668700c4208" )]

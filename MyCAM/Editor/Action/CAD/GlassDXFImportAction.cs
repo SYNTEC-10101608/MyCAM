@@ -1,5 +1,6 @@
 ﻿using System;
 using System.Collections.Generic;
+using System.Windows.Forms;
 using MyCAM.App;
 using MyCAM.Data;
 using MyCAM.Editor.Dialog;
@@ -30,18 +31,15 @@ namespace MyCAM.Editor
 			get; private set;
 		}
 
-		public GlassDXFImportAction( DataManager dataManager, Viewer viewer, ViewManager viewManager, string filePath )
-			: base( dataManager )
+		public GlassDXFImportAction( EditorContext context, string filePath )
+			: base( context )
 		{
 			if( string.IsNullOrEmpty( filePath ) ) {
 				throw new ArgumentNullException( nameof( filePath ) );
 			}
-			if( viewer == null || viewManager == null ) {
-				throw new ArgumentNullException( "GlassDXFImportAction constructing argument null" );
-			}
 			m_FilePath = filePath;
-			m_Viewer = viewer;
-			m_ViewManager = viewManager;
+			m_Viewer = context.Viewer;
+			m_ViewManager = context.ViewManager;
 			IsImportSuccess = false;
 			ImportedFileName = System.IO.Path.GetFileName( filePath );
 		}
@@ -62,7 +60,7 @@ namespace MyCAM.Editor
 
 				// Show parameter dialog
 				GlassDXFImportDlg dlg = new GlassDXFImportDlg();
-				dlg.ShowDialog( MyApp.MainForm );
+				dlg.ShowDialog( m_Context.DialogOwner );
 				if( !dlg.Accepted ) {
 					End();
 					return;
@@ -79,18 +77,18 @@ namespace MyCAM.Editor
 			}
 		}
 
-		public override void End()
+		protected override void OnEnd()
 		{
 			m_LoadingBarManager?.Dispose();
 			m_LoadingBarManager = null;
 			ActionCompleted?.Invoke();
-			base.End();
+			base.OnEnd();
 		}
 
 		void ExecuteImport( string szFileName, double radius, double height )
 		{
 			try {
-				m_LoadingBarManager = new LoadingBarManager( MyApp.MainForm );
+				m_LoadingBarManager = new LoadingBarManager( m_Context.DialogOwner as Form );
 				m_LoadingBarManager.ShowImport( ImportedFileName, LoadingWorkflow.DxfImport );
 				Helper.FileIO.DxfReader reader = new Helper.FileIO.DxfReader();
 				TopoDS_Shape shape = reader.Read( szFileName, m_LoadingBarManager.Report );
@@ -129,7 +127,7 @@ namespace MyCAM.Editor
 				TopTools_IndexedDataMapOfShapeListOfShape edgeMap = BuildEdgeMapForFace( projectedWires, targetFace, m_LoadingBarManager.Report );
 
 				// Batch add part and paths without triggering events
-				m_DataManager.AddPartAndPathsSilently( partCompound, projectedWires, edgeMap, m_LoadingBarManager.Report );
+				m_DataManager.AddPartAndPaths( partCompound, projectedWires, edgeMap, m_LoadingBarManager.Report );
 
 				// Manually update view
 				UpdateAllViewData();

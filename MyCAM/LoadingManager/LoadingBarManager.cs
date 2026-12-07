@@ -63,6 +63,13 @@ namespace MyCAM.LoadingManager
 				LoadingHelper.Get( LoadingText.SimulationTopic ), LoadingStep.PrepareSimulation );
 		}
 
+		public void ShowNCExport( string szFileName )
+		{
+			m_Workflow = LoadingWorkflow.NCExport;
+			Show( LoadingHelper.Get( LoadingText.NCExportTitle ),
+				LoadingHelper.Format( LoadingText.FileTopicFormat, szFileName ), LoadingStep.GenerateNC );
+		}
+
 		void Show( string szTitle, string szTopic, LoadingStep initialStep )
 		{
 			if( IsDisposed || m_Dialog != null ) {

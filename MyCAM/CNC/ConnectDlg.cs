@@ -5,7 +5,7 @@ using MyCAM.App;
 
 namespace MyCAM.Editor.Dialog
 {
-	public partial class ConnectDlg : DialogBase
+	internal partial class ConnectDlg : DialogBase
 	{
 
 		public ConnectDlg()

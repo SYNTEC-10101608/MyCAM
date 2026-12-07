@@ -11,14 +11,14 @@ using OCCViewer;
 
 namespace MyCAM.Editor.Renderer
 {
-	public enum MarkerType
+	internal enum MarkerType
 	{
 		MicroJoint,
 		ExtendedGCode,
 		RCorner
 	}
 
-	public class MarkerData
+	internal class MarkerData
 	{
 		public MarkerType Type
 		{
@@ -41,7 +41,7 @@ namespace MyCAM.Editor.Renderer
 		}
 	}
 
-	public class MarkerContext
+	internal class MarkerContext
 	{
 		public ContourCache ContourCache
 		{
@@ -59,7 +59,7 @@ namespace MyCAM.Editor.Renderer
 		}
 	}
 
-	public interface IMarkerProvider
+	internal interface IMarkerProvider
 	{
 		MarkerType Type
 		{
@@ -69,7 +69,7 @@ namespace MyCAM.Editor.Renderer
 		IEnumerable<MarkerData> GetMarkers( MarkerContext context );
 	}
 
-	public class MicroJointMarkerProvider : IMarkerProvider
+	internal class MicroJointMarkerProvider : IMarkerProvider
 	{
 		public MarkerType Type
 		{
@@ -109,7 +109,7 @@ namespace MyCAM.Editor.Renderer
 		}
 	}
 
-	public class RCornerMarkerProvider : IMarkerProvider
+	internal class RCornerMarkerProvider : IMarkerProvider
 	{
 		public MarkerType Type
 		{
@@ -165,7 +165,7 @@ namespace MyCAM.Editor.Renderer
 		}
 	}
 
-	public class ExtendedGCodeMarkerProvider : IMarkerProvider
+	internal class ExtendedGCodeMarkerProvider : IMarkerProvider
 	{
 		public MarkerType Type
 		{
