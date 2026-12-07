@@ -80,6 +80,7 @@ namespace EditorActionCheck
 			FeasibilityCases.Add( caseList, session );
 			ActionFlowCases.Add( caseList, session );
 			SelectionStateCases.Add( caseList, session );
+			SelectionRuleCases.AddMainTree( caseList, session );
 			EntryEnableCases.Add( caseList, session );
 			HandshakeCases.Add( caseList, session );
 			PathListCases.Add( caseList, session );

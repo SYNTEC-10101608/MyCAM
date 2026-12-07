@@ -45,6 +45,7 @@ msbuild .\Tools\EditorActionCheck\EditorActionCheck.csproj /t:Build /p:Configura
 | `FeasibilityCases.cs` | 測試路徑與操作的前提 | — |
 | `ActionFlowCases.cs` | 結束方式與插斷 | TEST-2、TEST-7 |
 | `SelectionStateCases.cs` | tree 與共用選取 | TEST-7 |
+| `SelectionRuleCases.cs`（主視窗部分） | 主樹套用選取規則；單選 Action 與模擬中選取不變 | AUTO-22189 TEST-7 |
 | `EntryEnableCases.cs` | 入口使能與驗證 | TEST-5 |
 | `HandshakeCases.cs` | 主視窗交握與檔案 Action 的狀態事件 | TEST-10 |
 | `PathListCases.cs` | 路徑清單異動 | TEST-6 |

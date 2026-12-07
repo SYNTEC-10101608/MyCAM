@@ -1,6 +1,9 @@
-﻿using System.Linq;
+﻿using System;
+using System.Collections.Generic;
+using System.Linq;
 using System.Windows.Forms;
 using CommonUI.Controls;
+using MyCAM.Editor;
 using State = CommonUI.Controls.SelectionRule.State;
 
 namespace EditorActionCheck
@@ -8,7 +11,10 @@ namespace EditorActionCheck
 	// AUTO-22189 TEST-6, TEST-7 (rule part): the selection rule shared by the path list and the path tree gives the
 	// result of each row of the selection table (click, arrow keys, Ctrl, Shift, Ctrl+Shift, Ctrl+A, Ctrl+R), and
 	// without multi selection every modifier acts as a plain click or arrow key and Ctrl+A, Ctrl+R change nothing.
-	// The rule is a pure function, so the cases need no main window state.
+	// The path tree applies the rule to its nodes in traversal order, keeps SelectedNodes in the selecting order and
+	// raises one selection event per operation; without multi selection, in a single select action and in the
+	// simulation, it selects as before the rule. The rule and the tree control on its own need no main window state;
+	// the main tree cases need the test paths.
 	internal static class SelectionRuleCases
 	{
 		public static void Add( CaseList caseList )
@@ -36,6 +42,28 @@ namespace EditorActionCheck
 				CheckSingleSelectModifier );
 			caseList.Add( "selection rule: without multi selection Ctrl+A and Ctrl+R change nothing",
 				CheckSingleSelectAllAndReverse );
+			caseList.Add( "path tree control: clicks with Ctrl, Shift and Ctrl+Shift follow the rule", CheckTreeClick );
+			caseList.Add( "path tree control: arrow keys with Ctrl and Shift follow the rule from the current node",
+				CheckTreeMove );
+			caseList.Add( "path tree control: Ctrl+A, Ctrl+R and the selected nodes in the selecting order",
+				CheckTreeSelectAllAndReverse );
+			caseList.Add( "path tree control: one selection event per operation, none when nothing is done",
+				CheckTreeEvent );
+			caseList.Add( "path tree control: without multi selection the selection is as before the rule",
+				CheckTreeSingleSelect );
+		}
+
+		/// <summary>
+		/// Cases on the main tree, after the test paths are added.
+		/// </summary>
+		public static void AddMainTree( CaseList caseList, TestSession session )
+		{
+			caseList.Add( "main tree: Ctrl+Shift+click adds the range to the shared selection",
+				() => CheckCAMTreeCtrlShiftClick( session ) );
+			caseList.Add( "main tree in a single select action: modifiers act as plain, Ctrl+A and Ctrl+R do nothing",
+				() => CheckSingleSelectAction( session ) );
+			caseList.Add( "main tree in the simulation: modifiers act as plain, Ctrl+A and Ctrl+R do nothing",
+				() => CheckSimulation( session ) );
 		}
 
 		private static void CheckClick()
@@ -225,6 +253,319 @@ namespace EditorActionCheck
 			CheckState( "Ctrl+R", SelectionRule.Reverse( ITEM_COUNT, state, false ), new int[] { 2 }, 2, 2 );
 		}
 
+		// the tree control applies the rule to its nodes in traversal order, keeps the selecting order and raises one
+		// event per operation
+		private static void CheckTreeClick()
+		{
+			TreeFixture fixture = new TreeFixture();
+			using( fixture.Tree ) {
+				fixture.Click( 1, false, false );
+				fixture.CheckSelection( "click 1", 1 );
+				fixture.Click( 4, true, false );
+				fixture.CheckSelection( "Ctrl+click 4", 1, 4 );
+				fixture.Click( 2, true, true );
+				fixture.CheckSelection( "Ctrl+Shift+click 2 adds the range from the anchor 4", 1, 4, 2, 3 );
+				fixture.Click( 5, false, true );
+				fixture.CheckSelection( "Shift+click 5 replaces by the range from the anchor 4", 4, 5 );
+				fixture.Click( 4, true, false );
+				fixture.CheckSelection( "Ctrl+click the selected 4", 5 );
+			}
+		}
+
+		private static void CheckTreeMove()
+		{
+			TreeFixture fixture = new TreeFixture();
+			using( fixture.Tree ) {
+				fixture.Press( Keys.Down );
+				fixture.CheckSelection( "Down without a selection", 0 );
+				fixture.Click( 3, false, false );
+				fixture.Press( Keys.Shift | Keys.Down );
+				fixture.CheckSelection( "Shift+Down from the anchor 3", 3, 4 );
+
+				// back over the anchor the range follows the current node instead of the last selected one
+				fixture.Press( Keys.Shift | Keys.Up );
+				fixture.Press( Keys.Shift | Keys.Up );
+				fixture.Press( Keys.Shift | Keys.Up );
+				fixture.CheckSelection( "Shift+Up three times", 3, 2, 1 );
+				fixture.Press( Keys.Control | Keys.Down );
+				fixture.CheckSelection( "Ctrl+Down to the selected 2", 3, 1 );
+				fixture.Press( Keys.Control | Keys.Shift | Keys.Down );
+				fixture.CheckSelection( "Ctrl+Shift+Down adds the range from the anchor 2", 3, 1, 2 );
+
+				// a selection set by code moves the arrow keys to its last node, as before
+				fixture.Tree.ClearSelection();
+				fixture.Tree.SelectNode( fixture.NodeList[ 2 ] );
+				fixture.Press( Keys.Down );
+				fixture.CheckSelection( "Down after selecting 2 by code", 3 );
+				fixture.Tree.ClearSelection();
+				fixture.Press( Keys.Down );
+				fixture.CheckSelection( "Down after clearing by code", 0 );
+			}
+		}
+
+		private static void CheckTreeSelectAllAndReverse()
+		{
+			TreeFixture fixture = new TreeFixture();
+			using( fixture.Tree ) {
+				fixture.Click( 4, false, false );
+				fixture.Click( 1, true, false );
+				fixture.Click( 3, true, false );
+				fixture.CheckSelection( "Ctrl+click 1 and 3 after 4", 4, 1, 3 );
+				fixture.Press( Keys.Control | Keys.A );
+				fixture.CheckSelection( "Ctrl+A", 4, 1, 3, 0, 2, 5 );
+				fixture.Press( Keys.Control | Keys.R );
+				fixture.CheckSelection( "Ctrl+R on all" );
+				fixture.Press( Keys.Control | Keys.R );
+				fixture.CheckSelection( "Ctrl+R on none", 0, 1, 2, 3, 4, 5 );
+			}
+		}
+
+		private static void CheckTreeEvent()
+		{
+			TreeFixture fixture = new TreeFixture();
+			using( fixture.Tree ) {
+				fixture.Click( 1, false, false );
+				fixture.CheckEventCount( "click", 1 );
+				fixture.Click( 3, false, true );
+				fixture.CheckEventCount( "Shift+click", 1 );
+				fixture.Click( 5, true, true );
+				fixture.CheckEventCount( "Ctrl+Shift+click", 1 );
+				fixture.Press( Keys.Down );
+				fixture.CheckEventCount( "Down at the last node", 0 );
+				fixture.Press( Keys.Up );
+				fixture.CheckEventCount( "Up", 1 );
+				fixture.Press( Keys.Shift | Keys.Up );
+				fixture.CheckEventCount( "Shift+Up", 1 );
+				fixture.Press( Keys.Control | Keys.A );
+				fixture.CheckEventCount( "Ctrl+A", 1 );
+				fixture.Press( Keys.Control | Keys.R );
+				fixture.CheckEventCount( "Ctrl+R", 1 );
+				fixture.Tree.isAllowMultiSelect = false;
+				fixture.Press( Keys.Control | Keys.A );
+				fixture.CheckEventCount( "Ctrl+A without multi selection", 0 );
+				fixture.Press( Keys.Control | Keys.R );
+				fixture.CheckEventCount( "Ctrl+R without multi selection", 0 );
+			}
+		}
+
+		// as before the change: only the clicked or moved to node is selected, Ctrl+A and Ctrl+R do nothing
+		private static void CheckTreeSingleSelect()
+		{
+			TreeFixture fixture = new TreeFixture();
+			using( fixture.Tree ) {
+				fixture.Tree.isAllowMultiSelect = false;
+				foreach( bool isCtrl in BOOL_ARRAY ) {
+					foreach( bool isShift in BOOL_ARRAY ) {
+						string szModifier = "Ctrl " + isCtrl + ", Shift " + isShift + ": ";
+						Keys ctrlKey = isCtrl ? Keys.Control : Keys.None;
+						Keys modifierKeys = ctrlKey | ( isShift ? Keys.Shift : Keys.None );
+						fixture.Click( 3, false, false );
+						fixture.Click( 1, isCtrl, isShift );
+						fixture.CheckSelection( szModifier + "click 1 after 3", 1 );
+						fixture.Click( 1, isCtrl, isShift );
+						fixture.CheckSelection( szModifier + "click the selected 1", 1 );
+						fixture.Click( 3, false, false );
+						fixture.Press( modifierKeys | Keys.Down );
+						fixture.CheckSelection( szModifier + "Down from 3", 4 );
+						fixture.Press( modifierKeys | Keys.Up );
+						fixture.CheckSelection( szModifier + "Up from 4", 3 );
+					}
+				}
+				fixture.Press( Keys.Control | Keys.A );
+				fixture.CheckSelection( "Ctrl+A", 3 );
+				fixture.Press( Keys.Control | Keys.R );
+				fixture.CheckSelection( "Ctrl+R", 3 );
+			}
+		}
+
+		// the shared selection follows the tree: a click, then a Ctrl+click and a Ctrl+Shift+click on path nodes
+		private static void CheckCAMTreeCtrlShiftClick( TestSession session )
+		{
+			MainWindowDriver driver = session.Driver;
+			session.RequirePathSet();
+			driver.ResetCAM();
+			try {
+				List<TreeNode> pathNodeList = GetPathNodeList( driver );
+				ClickTree( driver.TreeView, pathNodeList[ 0 ], false, false );
+				ClickTree( driver.TreeView, pathNodeList[ 4 ], true, false );
+				ClickTree( driver.TreeView, pathNodeList[ 2 ], true, true );
+				MainWindowDriver.Wait( 100 );
+				HashSet<string> expectedIDSet = new HashSet<string>( new int[] { 0, 2, 3, 4 }
+					.Select( nIndex => pathNodeList[ nIndex ].Tag as string ) );
+				List<string> selectedIDList = driver.GetSelectedPathIDList();
+				CaseList.Check( expectedIDSet.SetEquals( selectedIDList ), "expected the paths ["
+					+ string.Join( ",", expectedIDSet ) + "], actual [" + string.Join( ",", selectedIDList ) + "]" );
+				List<string> treeIDList = GetTreeIDList( driver.TreeView );
+				CaseList.Check( expectedIDSet.SetEquals( treeIDList ), "the tree shows ["
+					+ string.Join( ",", treeIDList ) + "] for [" + string.Join( ",", expectedIDSet ) + "]" );
+			}
+			finally {
+				driver.ResetCAM();
+			}
+		}
+
+		// a single select action: the start point
+		private static void CheckSingleSelectAction( TestSession session )
+		{
+			MainWindowDriver driver = session.Driver;
+			ActionEntry entry = ActionEntry.CreateCAMEntries()
+				.First( candidate => candidate.ActionType == EditActionType.StartPoint );
+			driver.ResetCAM();
+			try {
+				entry.SelectOnly( session );
+				entry.Invoke( session );
+				IEditorAction action = driver.CurrentCAMAction;
+				CaseList.Check( action != null && action.ActionType == EditActionType.StartPoint,
+					"the start point did not start" );
+				CaseList.Check( driver.TreeView.isAllowMultiSelect == false, "the tree allows multi selection" );
+				CheckSingleSelectTree( driver, session.PathSet.ClosedIDList );
+				CaseList.Check( driver.CurrentCAMAction == action, "the keys or clicks ended the action" );
+			}
+			finally {
+				driver.ResetCAM();
+			}
+		}
+
+		private static void CheckSimulation( TestSession session )
+		{
+			MainWindowDriver driver = session.Driver;
+			List<string> closedIDList = session.RequirePathSet().ClosedIDList;
+			driver.ResetCAM();
+
+			// the entry is disabled when the machine model fails to load, as it does here; the tree is set up by the
+			// simulation page whether the model is shown or not
+			Reflect.Invoke( driver.MainForm, "m_tsmiSimulation_Click", null, EventArgs.Empty );
+			MainWindowDriver.Wait( 100 );
+			try {
+				CaseList.Check( driver.CurrentEditor.Type == EEditorType.Simulation, "the simulation did not start" );
+				CaseList.Check( driver.TreeView.isAllowMultiSelect == false, "the tree allows multi selection" );
+				CheckSingleSelectTree( driver, closedIDList );
+			}
+			finally {
+				driver.Click( "m_tsmiCAM" );
+				driver.ResetCAM();
+			}
+		}
+
+		// every modifier gives the result of the plain click or arrow key, and Ctrl+A, Ctrl+R keep the selection
+		private static void CheckSingleSelectTree( MainWindowDriver driver, List<string> closedIDList )
+		{
+			string szFirstID = closedIDList[ 0 ];
+			string szSecondID = closedIDList[ 1 ];
+			MultiSelectTreeView tree = driver.TreeView;
+			driver.SelectPaths( szFirstID );
+			PressTreeKey( tree, Keys.Control | Keys.A );
+			CheckTreeIDs( driver, "Ctrl+A", new List<string> { szFirstID } );
+			PressTreeKey( tree, Keys.Control | Keys.R );
+			CheckTreeIDs( driver, "Ctrl+R", new List<string> { szFirstID } );
+			foreach( Keys arrowKey in new Keys[] { Keys.Down, Keys.Up } ) {
+				driver.SelectPaths( szFirstID );
+				PressTreeKey( tree, arrowKey );
+				List<string> plainIDList = GetTreeIDList( tree );
+				foreach( Keys modifierKeys in MODIFIER_KEYS_ARRAY ) {
+					driver.SelectPaths( szFirstID );
+					PressTreeKey( tree, modifierKeys | arrowKey );
+					CheckTreeIDs( driver, ( modifierKeys | arrowKey ).ToString(), plainIDList );
+				}
+			}
+			foreach( Keys modifierKeys in MODIFIER_KEYS_ARRAY ) {
+				driver.SelectPaths( szFirstID );
+				bool isCtrl = ( modifierKeys & Keys.Control ) == Keys.Control;
+				bool isShift = ( modifierKeys & Keys.Shift ) == Keys.Shift;
+				ClickTree( tree, driver.GetTreeNode( szSecondID ), isCtrl, isShift );
+				MainWindowDriver.Wait( 100 );
+				CheckTreeIDs( driver, modifierKeys + " click", new List<string> { szSecondID } );
+			}
+		}
+
+		private static void CheckTreeIDs( MainWindowDriver driver, string szOperation, List<string> expectedIDList )
+		{
+			List<string> treeIDList = GetTreeIDList( driver.TreeView );
+			CaseList.Check( treeIDList.SequenceEqual( expectedIDList ), szOperation + ": expected the tree ["
+				+ string.Join( ",", expectedIDList ) + "], actual [" + string.Join( ",", treeIDList ) + "]" );
+		}
+
+		private static List<TreeNode> GetPathNodeList( MainWindowDriver driver )
+		{
+			return driver.ViewManager.PathNode.Nodes.Cast<TreeNode>().ToList();
+		}
+
+		private static List<string> GetTreeIDList( MultiSelectTreeView tree )
+		{
+			return tree.SelectedNodes.Select( node => node.Tag as string ).ToList();
+		}
+
+		// the mouse handler only adds the modifier keys, which a program cannot press on the hidden desktop
+		private static void ClickTree( MultiSelectTreeView tree, TreeNode node, bool isCtrl, bool isShift )
+		{
+			Reflect.Invoke( tree, "ClickNode", node, isCtrl, isShift );
+		}
+
+		private static void PressTreeKey( MultiSelectTreeView tree, Keys keyData )
+		{
+			Reflect.Invoke( tree, "OnKeyDown", new KeyEventArgs( keyData ) );
+			MainWindowDriver.Wait( 100 );
+		}
+
+		// a tree of its own, so the selected nodes and the events are the control's alone; node 1 has node 2 as its
+		// child, so the traversal order is the order of the indexes
+		private sealed class TreeFixture
+		{
+			public TreeFixture()
+			{
+				for( int i = 0; i < ITEM_COUNT; i++ ) {
+					NodeList.Add( new TreeNode( i.ToString() ) );
+				}
+				Tree.Nodes.Add( NodeList[ 0 ] );
+				Tree.Nodes.Add( NodeList[ 1 ] );
+				NodeList[ 1 ].Nodes.Add( NodeList[ 2 ] );
+				for( int i = 3; i < ITEM_COUNT; i++ ) {
+					Tree.Nodes.Add( NodeList[ i ] );
+				}
+				Tree.SelectionChanged += ( sender, e ) => m_nEventCount++;
+			}
+
+			public MultiSelectTreeView Tree
+			{
+				get;
+			} = new MultiSelectTreeView();
+
+			public List<TreeNode> NodeList
+			{
+				get;
+			} = new List<TreeNode>();
+
+			public void Click( int nIndex, bool isCtrl, bool isShift )
+			{
+				ClickTree( Tree, NodeList[ nIndex ], isCtrl, isShift );
+			}
+
+			public void Press( Keys keyData )
+			{
+				Reflect.Invoke( Tree, "OnKeyDown", new KeyEventArgs( keyData ) );
+			}
+
+			// the expected indexes are in the order the nodes were selected
+			public void CheckSelection( string szOperation, params int[] expectedIndexArray )
+			{
+				int[] actualIndexArray = Tree.SelectedNodes.Select( node => NodeList.IndexOf( node ) ).ToArray();
+				CaseList.Check( actualIndexArray.SequenceEqual( expectedIndexArray ), szOperation + ": expected ["
+					+ string.Join( ", ", expectedIndexArray ) + "], actual [" + string.Join( ", ", actualIndexArray )
+					+ "]" );
+			}
+
+			// the events since the last check
+			public void CheckEventCount( string szOperation, int nExpectedCount )
+			{
+				int nActualCount = m_nEventCount;
+				m_nEventCount = 0;
+				CaseList.Check( nActualCount == nExpectedCount, szOperation + ": expected " + nExpectedCount
+					+ " selection events, actual " + nActualCount );
+			}
+
+			private int m_nEventCount = 0;
+		}
+
 		private static State CreateState( int[] selectedIndexArray, int nAnchorIndex, int nCurrentIndex )
 		{
 			return new State( selectedIndexArray, nAnchorIndex, nCurrentIndex );
@@ -258,5 +599,7 @@ namespace EditorActionCheck
 		private const SelectionRule.MoveDirection UP = SelectionRule.MoveDirection.Up;
 		private const SelectionRule.MoveDirection DOWN = SelectionRule.MoveDirection.Down;
 		private static readonly bool[] BOOL_ARRAY = new bool[] { false, true };
+		private static readonly Keys[] MODIFIER_KEYS_ARRAY =
+			new Keys[] { Keys.Control, Keys.Shift, Keys.Control | Keys.Shift };
 	}
 }
