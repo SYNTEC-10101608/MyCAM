@@ -1,6 +1,17 @@
 ﻿<?xml version="1.0" encoding="utf-8"?>
 <ResMap>
 	<Message ID="PathOrderDlg" Content="Сортировка пути" />
+	<Message ID="m_pnlPathList" Content="Список путей" />
+	<Message ID="m_colOrder" Content="Порядок" />
+	<Message ID="m_colLayer" Content="Слой" />
+	<Message ID="m_colProcess" Content="Обработка" />
+	<Message ID="m_colFlag" Content="Флаг" />
+	<Message ID="m_pnlProperty" Content="Свойства пути" />
+	<Message ID="m_lblLayer" Content="Слой технологии:" />
+	<Message ID="m_btnProcess" Content="Обрабатывать" />
+	<Message ID="m_btnNoProcess" Content="Не обрабатывать" />
+	<Message ID="m_btnSetFlag" Content="Установить флаг" />
+	<Message ID="m_btnMoveAfterFlag" Content="После флага" />
 	<Message ID="m_pnlManual" Content="Ручная сортировка" />
 	<Message ID="m_lblInsertGuide" Content="Дважды щелкните путь, чтобы отметить его флагом; выберите путь и нажмите Enter, чтобы разместить его после отмеченного." />
 	<Message ID="m_btnMoveUp" Content="Вверх" />

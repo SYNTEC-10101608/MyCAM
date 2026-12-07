@@ -3,7 +3,7 @@
 	<Message ID="PleaseSelectPath" Content="[操作提醒]請選擇路徑" />
 	<Message ID="OnlySinglePath" Content="[操作提醒]只能選擇一個路徑" />
 	<Message ID="InvalidFlagPosition" Content="[操作提醒]旗標位置無效" />
-	<Message ID="Log_InsufficientPaths" Content="[路徑排序] 路徑數量不足，至少需要 2 條路徑" />
+	<Message ID="Log_InsufficientPaths" Content="[路徑排序] 請選擇 2 條以上的路徑" />
 	<Message ID="Log_SortFailed" Content="[路徑排序] {0}排序未產生有效結果，請確認路徑資料是否正確" />
 	<Message ID="SortMethod_ShortestPath" Content="最短路徑" />
 	<Message ID="SortMethod_CylinderVertical" Content="圓管直排" />

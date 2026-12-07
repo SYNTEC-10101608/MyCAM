@@ -1,6 +1,17 @@
 ﻿<?xml version="1.0" encoding="utf-8"?>
 <ResMap>
 	<Message ID="PathOrderDlg" Content="路徑排序" />
+	<Message ID="m_pnlPathList" Content="路徑清單" />
+	<Message ID="m_colOrder" Content="順序" />
+	<Message ID="m_colLayer" Content="圖層" />
+	<Message ID="m_colProcess" Content="加工" />
+	<Message ID="m_colFlag" Content="旗標" />
+	<Message ID="m_pnlProperty" Content="路徑屬性" />
+	<Message ID="m_lblLayer" Content="工藝圖層:" />
+	<Message ID="m_btnProcess" Content="加工" />
+	<Message ID="m_btnNoProcess" Content="不加工" />
+	<Message ID="m_btnSetFlag" Content="設為旗標" />
+	<Message ID="m_btnMoveAfterFlag" Content="排到旗標後" />
 	<Message ID="m_pnlManual" Content="手動排序" />
 	<Message ID="m_lblInsertGuide" Content="雙擊路徑設為旗標；選取路徑後按 Enter，插入到旗標路徑之後。" />
 	<Message ID="m_btnMoveUp" Content="上移" />
