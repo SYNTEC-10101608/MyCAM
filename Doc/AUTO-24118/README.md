@@ -5,7 +5,7 @@
 | 分支 | `AUTO-24118_f_ActionHandshakeRefactor` |
 | 分支起點 | `3af58216`（RLS_0.50.0） |
 | 類型 | feature（重構，可接受規格與架構異動） |
-| 狀態 | 階段 11 final review 進行中：委託 review 已結束（第 3～5 回合，依人的決定修正，STEP-14）；TEST-20、TEST-21 待人工 |
+| 狀態 | 階段 11 final review 中回溯：TEST-21 發現兩個問題，人決定 DEC-58、DEC-59，待更新規格並施工（STEP-15）；之後重跑測試、續 TEST-20、TEST-21 |
 
 ## 文件
 
@@ -20,12 +20,17 @@
 
 ## 交接
 
-1. 目前階段：階段 11 final review 進行中，尚未通過。規劃審查於 2026-12-05 通過；階段 10 自我 review 為 Review 第 1、2 回合。final review 委託 GitHub Copilot CLI 進行三回合，委託 review 已結束：第 3 回合審整個分支，第 4、5 回合各增量複審前一回合的修正；三回合的發現都已依人於 2026-12-06 決定的方向處置，修正記在 STEP-14（見 [Review.md](Review.md)）。剩人工門檻 TEST-20、TEST-21 與人的確認，未完成前 final review 不能通過。人於 2026-12-06 決定範圍外檔案 Action 一併遷移（DEC-53，STEP-13 已完成），並確認 Review 第 1 回合各項與下方注意第 4 項的實作細節。測試結果見 `Plan.md` 第 1.4 節（2026-12-06：Debug、Release 建置成功，`EditorActionCheck` 156 個案例全過，UICheck、GuidelineCheck 通過）。
-2. 下一步（人工接手，AI 協助）：
-   1. 執行 TEST-20（既有專案的 NC 輸出不變，專案檔由人自備，TODO-5）與 TEST-21（真實滑鼠與目視操作，`Plan.md` 第 1.3 節的表，含 2026-12-06 新增的模型縫補「完成」、只有 1 條路徑時「套用」停用、三點校正「完成」、轉出 NC 進度條四列），結果填入 TEST-21 表與 `Plan.md` 第 1.4 節；發現問題時依議題流程第 4 節回溯。
-   2. 由人依 TEST-20、TEST-21 的結果與委託 review 第 3～5 回合的處置判定 final review 是否通過；通過後依 release-note skill 定稿 Release Note（草稿在本檔 Release Note 一節）、組 merge log。
-   3. DoD 尚未勾選：第 1 段第 1 項、第 3 段第 1 項（待 TEST-20、TEST-21），final review 組 3 項。
-   4. 已 push 到 `origin`（GitHub）的同名分支並設定追蹤；之後的 commit 照常 push 到同一分支。
+1. 目前階段：階段 11 final review 進行中，尚未通過；2026-12-07 人執行 TEST-21 時發現兩個問題，人已決定處置（DEC-58、DEC-59），依議題流程第 4 節回溯到規格，再施工。規劃審查於 2026-12-05 通過；階段 10 自我 review 為 Review 第 1、2 回合。final review 委託 GitHub Copilot CLI 進行三回合，委託 review 已結束：第 3 回合審整個分支，第 4、5 回合各增量複審前一回合的修正；三回合的發現都已依人於 2026-12-06 決定的方向處置，修正記在 STEP-14（見 [Review.md](Review.md)）。人於 2026-12-06 決定範圍外檔案 Action 一併遷移（DEC-53，STEP-13 已完成），並確認 Review 第 1 回合各項與下方注意第 4 項的實作細節。測試結果見 `Plan.md` 第 1.4 節（2026-12-06：Debug、Release 建置成功，`EditorActionCheck` 156 個案例全過，UICheck、GuidelineCheck 通過）。
+2. 下一步（AI 接續，從第 1 項開始）：
+   1. 回溯 DEC-58、DEC-59（決策全文見 [Discussion.md](Discussion.md)），新增 STEP-15 記錄，完成後依修改範圍重跑必跑檢查：
+      1. 文件：`Goal.md` 現況盤點補「`ShowAllCAMData` 會重建 tree 與畫布路徑清單」（DEC-37）；`Spec.md` 第 1.3 節第 3 項加 DEC-58 的路徑點 Action 例外、SPEC-23 改寫重建與同步的位置（DEC-59）；`Plan.md` TEST-6 補兩個案例、TEST-21 表補兩列人工操作；本檔 Release Note 草稿補對應項目。
+      2. DEC-58 實作：路徑點 Action 執行中（共用選取的限制帶有路徑點判斷時），畫布點選沒有命中任何路徑就不改變共用選取；命中其他路徑照常換。入口在 `SelectObjectComponent.SyncSelectionFromView`（現在只在全部命中路徑點時略過），可能要讓 `SelectionConstraint` 表達「點空白處不清空」。注意：零件也是畫布物件，要確認點到零件時 `pickedIDSet` 的內容。案例：點空白處與零件後選取、路徑點、dialog 都不變；tree 取消選取仍清空。拿掉修正時案例要失敗。
+      3. DEC-59 實作：`CAMEditor.ShowAllCAMData` 移除 `SyncPaths`、`SyncPathTree`；在 `OnPathListChanged`、初始化、讀檔等改變清單的地方先同步清單與 tree，再 `SetSelectedIDs`。逐一檢查呼叫端（`CAMEditor.cs` 第 77、336、481、630、755、771、823、885、1037 行附近）：排序會改變 tree 順序與節點名稱，確認它經 `PathListChanged` 重建，不再靠重畫順便完成，旗標圖示仍由 `PathOrderAction` 重標；飛切與分割照舊經清單異動。另確認飛邊姿態編輯期間 `ErasePath`／`DisplayPath` 後畫布選取是否恢復，未恢復時一併處理。案例：選一條路徑進飛邊姿態按「完成」，tree 與畫布仍選中同一條；鎖定 AB、優化軸向同樣檢查。
+      4. 這兩項都屬已審查規格的修改，人已決定；實作中再遇到清單外的架構異動照常煞車。
+   2. 執行 TEST-20（既有專案的 NC 輸出不變，專案檔由人自備，TODO-5）與 TEST-21（真實滑鼠與目視操作，`Plan.md` 第 1.3 節的表，含 2026-12-06 新增的模型縫補「完成」、只有 1 條路徑時「套用」停用、三點校正「完成」、轉出 NC 進度條四列），結果填入 TEST-21 表與 `Plan.md` 第 1.4 節；發現問題時依議題流程第 4 節回溯。
+   3. 由人依 TEST-20、TEST-21 的結果與委託 review 第 3～5 回合的處置判定 final review 是否通過；通過後依 release-note skill 定稿 Release Note（草稿在本檔 Release Note 一節）、組 merge log。
+   4. DoD 尚未勾選：第 1 段第 1 項、第 3 段第 1 項（待 TEST-20、TEST-21），final review 組 3 項。
+   5. 已 push 到 `origin`（GitHub）的同名分支並設定追蹤；之後的 commit 照常 push 到同一分支。
 3. 注意：
    1. 本議題整體屬於重點對象清單第 3 類（實作架構異動），`Spec.md` 第 2 節開頭統一聲明需人工確認。
    2. **盤點異動必停（DEC-37）**：任何階段發現 `Goal.md` 的現況盤點或 `Spec.md` 依據的現況有誤或有新補充，停下受影響的工作，在對話提出並寫入待討論，決定後記錄到主文件與 `Discussion.md`。
@@ -86,7 +91,7 @@
 
 ## 待討論
 
-無。
+無。DEC-58、DEC-59 已決定，處理見交接第 2.1 項。
 
 ## DoD
 
