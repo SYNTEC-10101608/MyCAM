@@ -202,7 +202,7 @@ flowchart LR
 
 1. `CAMEditor` 在排序 Action 期間訂閱其路徑資料改變事件：更新主樹顏色、重畫這些路徑；主路徑渲染在排序中暫停，重畫這些路徑時暫時解除暫停。
 2. 結束時「順序有變或加工狀態有變」才做一次軸向優化。
-3. `DirectActionCases.cs` 依第 1.3 節改寫既有案例；`PathOrderListCases.cs` 加入 TEST-9、TEST-10、TEST-11 第 4 項、TEST-12～TEST-14。
+3. `DirectActionCases.cs` 依第 1.3 節改寫既有案例；`PathOrderActionCases.cs` 加入 TEST-9、TEST-10、TEST-11 第 4 項、TEST-12～TEST-14。
 
 #### 規範與語系 `STEP-8`
 

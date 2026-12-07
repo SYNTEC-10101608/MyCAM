@@ -18,8 +18,8 @@
 
 ## 交接
 
-1. 目前階段：階段 8 程式實作；STEP-1～STEP-6 已完成並 commit（Debug 建置、UICheck 靜態與 `runtime`、四語系鍵一致、`EditorActionCheck` 203 案例全過）；STEP-6 的卡片欄容器待人決定（待討論第 1 項）。
-2. 下一步：STEP-7，依 `CLAUDE.local.md` 的長時間施工方式（每個 STEP 交子 agent 依序施工，主 session 驗證後 commit）。
+1. 目前階段：階段 8 程式實作；STEP-1～STEP-7 已完成並 commit（Debug 建置、UICheck 靜態與 `runtime`、四語系鍵一致、`EditorActionCheck` 208 案例全過）；待討論 2 項待人決定。
+2. 下一步：STEP-8（第 1 項的 `ui-style.md` 卡片欄用途等待討論第 1 項決定，其餘照做），依 `CLAUDE.local.md` 的長時間施工方式（每個 STEP 交子 agent 依序施工，主 session 驗證後 commit）。
 3. 注意：
    1. 原分支 `origin/AUTO-22189_f_PartitionPathSorting`（起點 0.48.0）只作規格參考，不沿用程式（DEC-1）。
    2. 現況以 AUTO-24118 合併後的 `PathOrderAction`、`PathOrderDlg` 與 `.github/coding/editor-action.md` 為準；`EditorActionCheck` 的建置與執行見其 `README.md`。
@@ -62,13 +62,17 @@
       5. dialog 事件：`SelectedRowsChanged`、`MoveRowsRequested`、`SetFlagRequested`、`MoveAfterFlagRequested`（原 `InsertRequested` 改名）、`LayerChangeRequested`、`ProcessChangeRequested`；回填：`SetPathRows`、`SetFlagRow`、`SetSelectedRows`、`SetLayer`（`NO_LAYER` 不顯示）、`SetPropertyEnabled`、`SetManualEnabled`、`SetApplyEnabled`、`SetCylinderAxis`。
       6. 「排序」使能改依選取數（原依路徑總數）。
       7. 改寫的既有案例：`an order back where it started is not optimized at the end` 原本未選取時按鈕已停用，案例在什麼都沒做的情況下通過，改為先全選。
-      8. 留給 STEP-7（處理後刪除本項）：TEST-10 沒有路徑時開啟、TEST-12 旗標路徑被刪除後「排到旗標後」停用的案例；TEST-13 的主樹與畫布顏色、結束時優化。
    6. STEP-6 `PathOrderDlg` 版面：
       1. 視窗 624×816：左「路徑清單」卡片（保留語系鍵 `m_pnlPathList`），右側無外觀 `Panel m_pnlOperation` 包路徑屬性、手動排序、自動排序三張卡片（見待討論第 1 項）。
       2. 符號：加工 `✓`、不加工 `✕`、旗標 `🚩`（文字符號，未新增圖示）；旗標字色用預設，未比照主樹用紅色。
       3. 圖層欄以 `PathLayerColor` 色塊為底色，選取時維持色塊；各欄內容與標題置中（程式設定 `Alignment`，避免 Designer 區域變數）。
       4. 手動排序按鈕依 Spec 排為「置頂、上移、下移」；「套用」改為「排序」（控制項名稱仍為 `m_btnApply`）；`m_lblStartPath` 改為「以選取中順序最前的路徑為起點」。
       5. 已自動驗證：開啟選取規則後雙擊仍能設旗標；拖曳中 Esc 只取消拖曳；清單有焦點時 Enter 觸發「排到旗標後」。
+   7. STEP-7 `CAMEditor`：
+      1. 排序的路徑資料改變另寫 `OnPathOrderDataChanged`（暫時解除主路徑渲染暫停重畫、更新樹顏色、更新入口使能），不共用 `OnPathDataChanged`。
+      2. 結束時對全部路徑重設樹顏色：取消旗標的 `SetFlagNode( false )` 把字色設回預設，不加工的旗標路徑結束後會顯示成加工；這是 0.51 已有的問題，稍超出議題範圍，改動一行。
+      3. 只改圖層結束時不做軸向優化（Spec 第 1.1 節「順序或加工狀態有變」）。
+      4. 主路徑原始線在測試路徑上不顯示、隱藏桌面 3D 空白，畫面上的重畫與顏色留給 TEST-15 目視。
 
 ## 待討論
 
@@ -76,6 +80,10 @@
    1. 問題：Spec 第 1.2 節要左清單、右三張卡片；`ui-style.md` 第 4 節第 4 項的 `Panel` 用途沒有「卡片欄容器」，第 5 節第 1 項只寫兩張卡片並排。目前以無外觀 `Panel` 包右側三張卡片，UICheck 通過，但屬擴大解讀規範。
    2. 建議：保留現做法，在 STEP-8 於 `ui-style.md` 第 4 節第 4 項補上「對話框中與另一張卡片並排的卡片欄」作為 `Panel` 用途（STEP-8 本就要改該節）。
    3. 另一選項：不改規範，在 UICheck `StaticExceptions.txt` 為 `PathOrderDlg` 登錄 DialogGrid 例外並寫明議題編號；版面不變，只是改為例外。
+2. 排序期間樹上旗標節點的顏色（STEP-7 發現，重點對象第 3 類）：
+   1. 問題：旗標從不加工路徑移走時，`MultiSelectTreeView.SetFlagNode( node, false )` 把字色設回預設，排序期間該路徑在樹上顯示成加工，直到樹重建或結束（結束時已修正）；旗標節點固定紅色，看不出加工狀態。
+   2. 建議：維持現狀，列為已知限制，由 TEST-15 確認是否可接受；要修時再定方式。
+   3. 另一選項：取消旗標後由 Action 通知 Editor 重設該節點顏色（改 Action 與 Editor 的資料流），或 `SetFlagNode` 記下並還原原字色（改 `CommonUI` 公開元件行為，期間改過加工狀態會還原成舊色）。
 
 ## DoD
 
