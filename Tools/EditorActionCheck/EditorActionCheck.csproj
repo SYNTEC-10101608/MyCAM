@@ -51,6 +51,7 @@
     <Compile Include="MainWindowDriver.cs" />
     <Compile Include="ModalDialog.cs" />
     <Compile Include="PathListCases.cs" />
+    <Compile Include="PathOrderActionCases.cs" />
     <Compile Include="PathOrderListCases.cs" />
     <Compile Include="PathTargetCases.cs" />
     <Compile Include="PointEditCases.cs" />

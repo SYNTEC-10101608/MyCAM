@@ -54,6 +54,7 @@ msbuild .\Tools\EditorActionCheck\EditorActionCheck.csproj /t:Build /p:Configura
 | `PointEditCases.cs` | 編輯路徑點的 Action | TEST-2、TEST-3、TEST-4、TEST-6、TEST-8 |
 | `FeaturePickCases.cs` | 在零件上選特徵或操作操縱器的 Action | TEST-2、TEST-3、TEST-7、TEST-8 |
 | `DirectActionCases.cs` | 直接繼承 `EditActionBase` 的 Action | TEST-3、TEST-9 |
+| `PathOrderActionCases.cs` | 路徑排序 Action：分區排序、清單與共用選取同步、拖曳移動、手動與旗標、路徑屬性、圓管軸向預選 | AUTO-22189 TEST-9～TEST-14 |
 | `LanguageCases.cs` | 客製語系檔的檔名 | TEST-17 |
 
 ## 5. 新增案例

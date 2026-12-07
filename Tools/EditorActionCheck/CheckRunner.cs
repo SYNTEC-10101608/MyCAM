@@ -89,6 +89,7 @@ namespace EditorActionCheck
 			PointEditCases.Add( caseList, session );
 			FeaturePickCases.Add( caseList, session );
 			DirectActionCases.Add( caseList, session );
+			PathOrderActionCases.Add( caseList, session );
 			LanguageCases.Add( caseList, session );
 			return caseList.RunAll();
 		}
