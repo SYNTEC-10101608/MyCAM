@@ -18,8 +18,12 @@
 
 ## 交接
 
-1. 目前階段：階段 8 程式實作；STEP-1～STEP-7 已完成並 commit（Debug 建置、UICheck 靜態與 `runtime`、四語系鍵一致、`EditorActionCheck` 208 案例全過）；待討論 2 項待人決定。
-2. 下一步：STEP-8（第 1 項的 `ui-style.md` 卡片欄用途等待討論第 1 項決定，其餘照做），依 `CLAUDE.local.md` 的長時間施工方式（每個 STEP 交子 agent 依序施工，主 session 驗證後 commit）。
+1. 目前階段：階段 8 程式實作完成（STEP-1～STEP-8 皆已 commit）；階段 9 的自動測試結果記在 `Plan.md` 第 1.4 節，Release 建置與 TEST-15 人工測試尚未執行；待討論 2 項待人決定。
+2. 下一步：
+   1. 人決定待討論第 1、2 項；第 1 項若採建議，補 `ui-style.md` 第 4 節 `Panel` 用途（STEP-8 的延續）。
+   2. 人在 `MyCAM\bin\Release` 放入 `FCLTool.dll`（或同意複製 Debug 版：Debug 組態下 `FCLTool` 以 Release 設定編譯）後，跑 `Build.bat Release` 與 Release 版 `EditorActionCheck`。
+   3. 人執行 TEST-15，含交接第 4 項各 STEP 列出的目視與實機項目。
+   4. 之後進入階段 10 自我 review。
 3. 注意：
    1. 原分支 `origin/AUTO-22189_f_PartitionPathSorting`（起點 0.48.0）只作規格參考，不沿用程式（DEC-1）。
    2. 現況以 AUTO-24118 合併後的 `PathOrderAction`、`PathOrderDlg` 與 `.github/coding/editor-action.md` 為準；`EditorActionCheck` 的建置與執行見其 `README.md`。
@@ -73,6 +77,10 @@
       2. 結束時對全部路徑重設樹顏色：取消旗標的 `SetFlagNode( false )` 把字色設回預設，不加工的旗標路徑結束後會顯示成加工；這是 0.51 已有的問題，稍超出議題範圍，改動一行。
       3. 只改圖層結束時不做軸向優化（Spec 第 1.1 節「順序或加工狀態有變」）。
       4. 主路徑原始線在測試路徑上不顯示、隱藏桌面 3D 空白，畫面上的重畫與顏色留給 TEST-15 目視。
+   8. STEP-8 規範：
+      1. `editor-action.md` 第 7 節第 1 項把 `SetSelectedIDs` 加入「不呼叫」清單，並寫唯一例外（dialog 清單的使用者選取，`PathOrderAction`）。
+      2. `ui-style.md` 第 4 節表格「唯讀清單與欄」改為「清單與欄（唯讀，或可拖曳排序）」。
+      3. `ArchitectureCases` 以型別名稱 `PathOrderAction` 放行（含其 lambda 與巢狀型別）；違規驗證以 `SewPartAction` 呼叫 `SetSelectedIDs`，案例失敗。
 
 ## 待討論
 
