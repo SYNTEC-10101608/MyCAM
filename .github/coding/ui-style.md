@@ -50,7 +50,7 @@
 | 非數值文字輸入（IP、路徑、G-code 等） | `TextBox` | `m_txt` |
 | 選項 | `CheckBox` / `RadioButton` / `ComboBox` / `CheckedListBox` | `m_chk` / `m_rdo` / `m_cmb` / `m_clb` |
 | 樹 | `MultiSelectTreeView` | `m_tv` |
-| 唯讀清單與欄 | `ThemedDataGridView`、`DataGridViewTextBoxColumn` | `m_dgv`、`m_col` |
+| 清單與欄（唯讀，或可拖曳排序） | `ThemedDataGridView`、`DataGridViewTextBoxColumn` | `m_dgv`、`m_col` |
 | 進度 | `LoadingBar`、`RoundedProgressBar` | `m_prg` |
 | 資料色的色塊 / 圓點 | `ColorSwatch` | `m_swt` |
 | 其他 | `TrackBar` / `PictureBox` / `ToolTip` / `Timer` | `m_trb` / `m_pic` / `m_ttp` / `m_tmr` |
