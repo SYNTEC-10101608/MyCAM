@@ -18,14 +18,21 @@
 
 ## 交接
 
-1. 目前階段：規格審查、規劃審查皆於 2026-12-07 由人確認通過；進入階段 8 程式實作。
-2. 下一步：新 session 從 `Plan.md` 的 STEP-1 開始施工，依 `CLAUDE.local.md` 的長時間施工方式（每個 STEP 交子 agent 依序施工，主 session 驗證後 commit）。
+1. 目前階段：階段 8 程式實作；STEP-1 已完成並 commit（Debug 建置、`EditorActionCheck` 172 案例全過）。
+2. 下一步：STEP-2，依 `CLAUDE.local.md` 的長時間施工方式（每個 STEP 交子 agent 依序施工，主 session 驗證後 commit）。
 3. 注意：
    1. 原分支 `origin/AUTO-22189_f_PartitionPathSorting`（起點 0.48.0）只作規格參考，不沿用程式（DEC-1）。
    2. 現況以 AUTO-24118 合併後的 `PathOrderAction`、`PathOrderDlg` 與 `.github/coding/editor-action.md` 為準；`EditorActionCheck` 的建置與執行見其 `README.md`。
    3. 規劃審查已核可的重點對象：`Plan.md` 第 1.3 節現有測試的異動、STEP-8 第 2 項 `ArchitectureCases` 禁止 `SetSelectedIDs`、STEP-1 第 2 項 `CommonUI` 的 `InternalsVisibleTo`、STEP-7 第 1 項排序中暫時解除主路徑渲染暫停；照做，不再煞車。
    4. 環境：`MyCAM\bin\Debug` 已有 `FCLTool.dll`、`PostTool.dll`、`Custom/`；`MyCAM\bin\Release` 尚無 `FCLTool.dll`，跑 Release 建置或 Release 版 `EditorActionCheck` 前要先告訴人，不自行建置 `FCLTool`。這台是終端機（`MYCAM_UICHECK_UNATTENDED=1`），UICheck `runtime` 可直接執行。
    5. 尚未 push；push 前先詢問 remote 與分支。
+   6. 新 worktree 的 `MyCAM\bin\Debug\Resource\Language` 原本是空的，已執行 `CopyRef.bat`；修改 `Language/` 後要再執行一次，`EditorActionCheck` 的語系案例才會讀到新內容。
+4. 施工中已定、可由人否決的細節（交給人時一次列出）：
+   1. STEP-1 `SelectionRule`：
+      1. 介面拆成 `Click`、`Move( MoveDirection )`、`SelectAll`、`Reverse`、`GetKeyCommand`，以 `State`（選取索引、起點、目前項目）輸入輸出。
+      2. 輸出另含「目前項目」，作為方向鍵的起始項目；現有路徑樹以最後選取的節點當起始項目，Shift+↑ 越過起點後會卡住。
+      3. 選取以遞增索引表示，不保留選取先後順序。
+      4. 沒有選取時按方向鍵移到第 0 項（現況是可視範圍第一個節點）。
 
 ## 待討論
 
