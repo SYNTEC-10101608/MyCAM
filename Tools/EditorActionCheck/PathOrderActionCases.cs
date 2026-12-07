@@ -1,6 +1,8 @@
 ﻿using System;
 using System.Collections.Generic;
+using System.Drawing;
 using System.Linq;
+using System.Runtime.InteropServices;
 using System.Windows.Forms;
 using CommonUI.Controls;
 using MyCAM.Data;
@@ -20,7 +22,9 @@ namespace EditorActionCheck
 	// path order runs and nothing of it is left after the end.
 	// AUTO-22189 TEST-11 (action part): a drop on the list moves the selected paths as one block.
 	// AUTO-22189 TEST-12: the manual buttons follow the enable table; "Set flag" and "Move after flag" move the flag
-	// and the path, and the flag stays on its path through drops and sorts.
+	// and the path, and the flag stays on its path through drops and sorts. On the list a double click sets the flag
+// and Enter moves after it, although the selection rule takes the mouse press and the list has keys of its own; Esc
+// during a drag ends only the drag.
 	// AUTO-22189 TEST-13: the tech layer and the machining state are written only to the selected paths whose value
 	// differs, with one data event, and the action keeps running; the machining state counts as changed only when
 	// it differs from the start.
@@ -39,6 +43,8 @@ namespace EditorActionCheck
 				() => CheckDropMove( session ) );
 			caseList.Add( "path order manual: the buttons follow the enable table, the flag stays on its path",
 				() => CheckManualAndFlag( session ) );
+			caseList.Add( "path order list: a double click sets the flag, Enter moves after it, Esc ends only a drag",
+				() => CheckListMouseAndKeys( session ) );
 			caseList.Add( "path order properties: only the changed field of the selected paths is written",
 				() => CheckPathProperties( session ) );
 			caseList.Add( "path order: the cylinder axis is preselected from the tube direction",
@@ -254,6 +260,52 @@ namespace EditorActionCheck
 			}
 		}
 
+		// TEST-12: the mouse and the keys go through the window messages, as the message loop delivers them
+		private static void CheckListMouseAndKeys( TestSession session )
+		{
+			MainWindowDriver driver = session.Driver;
+			List<string> orderBeforeList = driver.DataManager.PathIDList.ToList();
+			try {
+				string szFlagID = orderBeforeList[ 3 ];
+				PathOrderDlg dialog = StartPathOrder( driver, szFlagID );
+				PathOrderAction action = (PathOrderAction)driver.CurrentCAMAction;
+				ThemedDataGridView list = GetList( dialog );
+				DoubleClickRow( list, driver.DataManager.PathIndexOf( szFlagID ) );
+				CheckFlag( driver, dialog, action, szFlagID, "a double click on the list" );
+
+				// Enter on the list moves the selected path after the flag and the flag follows it
+				string szMovedID = orderBeforeList[ 6 ];
+				driver.SelectPaths( szMovedID );
+				CaseList.Check( list.Focus(), "the list cannot take the focus" );
+				PressKey( list, Keys.Enter );
+				CaseList.Check( driver.DataManager.PathIndexOf( szMovedID )
+					== driver.DataManager.PathIndexOf( szFlagID ) + 1, "Enter on the list did not move the path" );
+				CheckFlag( driver, dialog, action, szMovedID, "Enter on the list" );
+				CheckListSelection( driver, list, new[] { szMovedID }, "Enter on the list" );
+
+				// Esc during a drag ends the drag; the release moves nothing and the dialog stays
+				List<string> orderList = driver.DataManager.PathIDList.ToList();
+				Point pressPoint = GetRowCenter( list, driver.DataManager.PathIndexOf( szMovedID ) );
+				Point dragPoint = GetRowCenter( list, 0 );
+				Reflect.Invoke( list, "OnMouseDown", new MouseEventArgs( MouseButtons.Left, 1, pressPoint.X,
+					pressPoint.Y, 0 ) );
+				Reflect.Invoke( list, "OnMouseMove", new MouseEventArgs( MouseButtons.Left, 0, dragPoint.X,
+					dragPoint.Y, 0 ) );
+				CaseList.Check( Reflect.GetField<bool>( list, "m_isDragging" ), "the drag did not start" );
+				PressKey( list, Keys.Escape );
+				CaseList.Check( Reflect.GetField<bool>( list, "m_isPressed" ) == false, "Esc did not end the drag" );
+				Reflect.Invoke( list, "OnMouseUp", new MouseEventArgs( MouseButtons.Left, 1, dragPoint.X,
+					dragPoint.Y, 0 ) );
+				MainWindowDriver.Wait( 100 );
+				CheckOrder( driver, orderList, "the release after Esc" );
+				CaseList.Check( dialog.Visible && driver.CurrentCAMAction == action,
+					"Esc during a drag closed the dialog" );
+			}
+			finally {
+				RestoreOrder( driver, orderBeforeList );
+			}
+		}
+
 		// TEST-13
 		private static void CheckPathProperties( TestSession session )
 		{
@@ -396,6 +448,35 @@ namespace EditorActionCheck
 			MainWindowDriver.Wait( 100 );
 		}
 
+		// two presses on the row as the system sends a double click
+		private static void DoubleClickRow( ThemedDataGridView list, int nRowIndex )
+		{
+			Point point = GetRowCenter( list, nRowIndex );
+			IntPtr lParam = (IntPtr)( ( point.Y << 16 ) | ( point.X & 0xFFFF ) );
+			SendMessage( list.Handle, WM_LBUTTONDOWN, (IntPtr)MK_LBUTTON, lParam );
+			SendMessage( list.Handle, WM_LBUTTONUP, IntPtr.Zero, lParam );
+			SendMessage( list.Handle, WM_LBUTTONDBLCLK, (IntPtr)MK_LBUTTON, lParam );
+			SendMessage( list.Handle, WM_LBUTTONUP, IntPtr.Zero, lParam );
+			MainWindowDriver.Wait( 100 );
+		}
+
+		// the command and dialog keys first, then the key message to the control, as the message loop does
+		private static void PressKey( Control control, Keys keyData )
+		{
+			Message msg = Message.Create( control.Handle, WM_KEYDOWN, (IntPtr)keyData, IntPtr.Zero );
+			PreProcessControlState state = control.PreProcessControlMessage( ref msg );
+			if( state != PreProcessControlState.MessageProcessed ) {
+				SendMessage( control.Handle, WM_KEYDOWN, (IntPtr)keyData, IntPtr.Zero );
+			}
+			MainWindowDriver.Wait( 100 );
+		}
+
+		private static Point GetRowCenter( ThemedDataGridView list, int nRowIndex )
+		{
+			Rectangle bounds = list.GetRowDisplayRectangle( nRowIndex, false );
+			return new Point( bounds.Left + bounds.Width / 2, bounds.Top + bounds.Height / 2 );
+		}
+
 		private static ThemedDataGridView GetList( PathOrderDlg dialog )
 		{
 			return Reflect.GetField<ThemedDataGridView>( dialog, "m_dgvPathList" );
@@ -530,8 +611,16 @@ namespace EditorActionCheck
 		}
 
 		private const string FLAG_MARK = " 🚩";
+		private const int WM_KEYDOWN = 0x0100;
+		private const int WM_LBUTTONDOWN = 0x0201;
+		private const int WM_LBUTTONUP = 0x0202;
+		private const int WM_LBUTTONDBLCLK = 0x0203;
+		private const int MK_LBUTTON = 0x0001;
 
 		// no sort method has this value
 		private const int UNKNOWN_SORT_METHOD = 99;
+
+		[DllImport( "user32.dll" )]
+		private static extern IntPtr SendMessage( IntPtr hWnd, int msg, IntPtr wParam, IntPtr lParam );
 	}
 }
