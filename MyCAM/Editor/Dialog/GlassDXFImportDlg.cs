@@ -3,7 +3,7 @@ using MyCAM.App;
 
 namespace MyCAM.Editor.Dialog
 {
-	public partial class GlassDXFImportDlg : FormBase
+	internal partial class GlassDXFImportDlg : FormBase
 	{
 		public double Radius { get; private set; }
 		public double SurfaceHeight { get; private set; }

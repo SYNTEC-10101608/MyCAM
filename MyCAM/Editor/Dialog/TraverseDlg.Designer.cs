@@ -60,7 +60,7 @@
 			this.m_lblSafeSphereRadius = new CommonUI.Controls.ThemedLabel();
 			this.m_numSafeSphereRadius = new CommonUI.Controls.DebouncedNumericUpDown();
 			this.m_lblSafeSphereRadiusUnit = new CommonUI.Controls.ThemedLabel();
-			this.m_btnConfirm = new CommonUI.Controls.ThemedButton();
+			this.m_btnComplete = new CommonUI.Controls.ThemedButton();
 			this.m_pnlDistance.SuspendLayout();
 			this.m_pnlTraverseMode.SuspendLayout();
 			this.m_pnlTraverseModeOption.SuspendLayout();
@@ -427,16 +427,16 @@
 			this.m_lblSafeSphereRadiusUnit.TabIndex = 2;
 			this.m_lblSafeSphereRadiusUnit.Text = "mm";
 			// 
-			// m_btnConfirm
+			// m_btnComplete
 			// 
-			this.m_btnConfirm.CommonText = CommonUI.Controls.CommonButtonText.Confirm;
-			this.m_btnConfirm.Kind = CommonUI.Controls.ButtonKind.Primary;
-			this.m_btnConfirm.Location = new System.Drawing.Point(288, 259);
-			this.m_btnConfirm.Name = "m_btnConfirm";
-			this.m_btnConfirm.Size = new System.Drawing.Size(80, 28);
-			this.m_btnConfirm.TabIndex = 3;
-			this.m_btnConfirm.Text = "確定";
-			this.m_btnConfirm.Click += new System.EventHandler(this.m_btnConfirm_Click);
+			this.m_btnComplete.CommonText = CommonUI.Controls.CommonButtonText.Complete;
+			this.m_btnComplete.Kind = CommonUI.Controls.ButtonKind.Primary;
+			this.m_btnComplete.Location = new System.Drawing.Point(288, 259);
+			this.m_btnComplete.Name = "m_btnComplete";
+			this.m_btnComplete.Size = new System.Drawing.Size(80, 28);
+			this.m_btnComplete.TabIndex = 3;
+			this.m_btnComplete.Text = "完成";
+			this.m_btnComplete.Click += new System.EventHandler(this.m_btnComplete_Click);
 			// 
 			// TraverseDlg
 			// 
@@ -444,7 +444,7 @@
 			this.Controls.Add(this.m_pnlDistance);
 			this.Controls.Add(this.m_pnlTraverseMode);
 			this.Controls.Add(this.m_pnlTraverse);
-			this.Controls.Add(this.m_btnConfirm);
+			this.Controls.Add(this.m_btnComplete);
 			this.Name = "TraverseDlg";
 			this.Text = "空移參數設定";
 			this.m_pnlDistance.ResumeLayout(false);
@@ -507,6 +507,6 @@
 		private CommonUI.Controls.ThemedLabel m_lblSafeSphereRadius;
 		private CommonUI.Controls.DebouncedNumericUpDown m_numSafeSphereRadius;
 		private CommonUI.Controls.ThemedLabel m_lblSafeSphereRadiusUnit;
-		private CommonUI.Controls.ThemedButton m_btnConfirm;
+		private CommonUI.Controls.ThemedButton m_btnComplete;
 	}
 }

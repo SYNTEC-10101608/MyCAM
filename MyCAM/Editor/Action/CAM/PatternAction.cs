@@ -1,7 +1,5 @@
-﻿using System;
-using System.Collections.Generic;
+﻿using System.Collections.Generic;
 using System.Linq;
-using MyCAM.App;
 using MyCAM.Data;
 using MyCAM.Editor.Dialog;
 using MyCAM.Helper;
@@ -12,37 +10,13 @@ using OCCViewer;
 
 namespace MyCAM.Editor
 {
-	internal class PatternAction : EditActionBase
+	internal class PatternAction : PathTargetActionBase
 	{
-		public PatternAction( DataManager dataManager, Viewer viewer, ViewManager viewManager, List<string> szPathIDList )
-			: base( dataManager )
+		public PatternAction( EditorContext context )
+			: base( context )
 		{
-			if( szPathIDList == null || szPathIDList.Count == 0 ) {
-				throw new ArgumentException( "PatternAction constructing argument szPathIDList invalid" );
-			}
-
-			foreach( string pathID in szPathIDList ) {
-				if( !( dataManager.ObjectMap.ContainsKey( pathID ) && dataManager.ObjectMap[ pathID ] is PathObject ) ) {
-					throw new ArgumentException( "PatternAction constructing argument szPathIDList invalid pathID: " + pathID );
-				}
-			}
-
-			foreach( string pathID in szPathIDList ) {
-				if( !DataGettingHelper.GetGeomDataByID( pathID, out IGeomData geomData ) ) {
-					continue;
-				}
-				if( m_GeomData == null ) {
-					m_GeomData = geomData;
-					m_BackFirstPathType = geomData.PathType;
-				}
-				m_BackUpPathObjectList.Add( pathID, dataManager.ObjectMap[ pathID ] as PathObject );
-				m_BackUpGeomDataList.Add( pathID, geomData.Clone() );
-			}
-			m_Viewer = viewer;
-			m_szPathIDList = szPathIDList;
+			m_Viewer = context.Viewer;
 		}
-
-		public Action<PathType, List<string>> PropertyChanged;
 
 		public override EditActionType ActionType
 		{
@@ -52,61 +26,124 @@ namespace MyCAM.Editor
 			}
 		}
 
-		public override void Start()
+		protected override void OnStart()
 		{
-			base.Start();
-			IStdPatternGeomData standardPatternGeomData = ( m_GeomData is IStdPatternGeomData ) ? (IStdPatternGeomData)m_GeomData.Clone() : null;
-			m_Dlg = new PatternSettingDlg( standardPatternGeomData );
-			m_Dlg.AutoRecognizeAction = OnAutoRecognize;
-			m_Dlg.Confirm = ConfirmPatternSetting;
-			m_Dlg.Preview = PreviewPatternSetting;
-			m_Dlg.Cancel = CancelPatternSetting;
-			m_Dlg.Show( MyApp.MainForm );
+			m_Dlg = new PatternSettingDlg();
+			m_Dlg.ParamChanged += OnParamChanged;
+			m_Dlg.AutoRecognizeRequested += OnAutoRecognize;
+			OpenDialog( m_Dlg );
 		}
 
-		public override void End()
+		protected override void OnTargetsChanged( IReadOnlyList<string> targetIDList )
 		{
-			if( m_IsConfirmed == false ) {
-				PatternRestore();
-				PropertyChanged?.Invoke( m_BackFirstPathType, m_szPathIDList );
+			RemoveTrihedron();
+			m_Viewer.UpdateView();
+			m_Dlg.SetParam( GetRepresentativePattern( targetIDList ) );
+		}
+
+		protected override void OnEnd()
+		{
+			if( m_Dlg != null ) {
+				m_Dlg.ParamChanged -= OnParamChanged;
+				m_Dlg.AutoRecognizeRequested -= OnAutoRecognize;
 			}
 			RemoveTrihedron();
-			if( m_Dlg != null ) {
-				m_Dlg.AutoRecognizeAction = null;
-				m_Dlg.Preview = null;
-				m_Dlg.Confirm = null;
-				m_Dlg.Cancel = null;
-				m_Dlg.Close();
-				m_Dlg = null;
+			m_Viewer.UpdateView();
+			base.OnEnd();
+		}
+
+		// the whole pattern shown overwrites every target
+		void OnParamChanged( IStdPatternGeomData standardPatternGeomData )
+		{
+			PatternCreate( standardPatternGeomData );
+			RaisePathDataChanged( TargetIDList );
+		}
+
+		// the targets agreeing on a pattern type show it field by field; otherwise they show a contour
+		static IStdPatternGeomData GetRepresentativePattern( IReadOnlyList<string> targetIDList )
+		{
+			List<IGeomData> geomDataList = new List<IGeomData>();
+			foreach( string szPathID in targetIDList ) {
+				if( DataGettingHelper.GetGeomDataByID( szPathID, out IGeomData geomData ) ) {
+					geomDataList.Add( geomData );
+				}
 			}
-			base.End();
+			PathType pathType = GetRepresentative( geomDataList.Select( geomData => geomData.PathType ),
+				PathType.Contour );
+			List<IStdPatternGeomData> patternList = geomDataList.OfType<IStdPatternGeomData>().ToList();
+			if( pathType == PathType.Contour || patternList.Count != geomDataList.Count ) {
+				return null;
+			}
+			gp_Ax1 refCenterDir = patternList[ 0 ].RefCenterDir;
+			double dRotatedAngle_deg =
+				GetRepresentative( patternList.Select( pattern => pattern.RotatedAngle_deg ), 0.0 );
+			bool isReversed = GetRepresentative( patternList.Select( pattern => pattern.IsCoordinateReversed ), false );
+			switch( pathType ) {
+				case PathType.Circle:
+					return GetRepresentativeCircle( patternList.Cast<CircleGeomData>().ToList(), refCenterDir,
+						dRotatedAngle_deg, isReversed );
+				case PathType.Rectangle:
+					return GetRepresentativeRectangle( patternList.Cast<RectangleGeomData>().ToList(), refCenterDir,
+						dRotatedAngle_deg, isReversed );
+				case PathType.Runway:
+					return GetRepresentativeRunway( patternList.Cast<RunwayGeomData>().ToList(), refCenterDir,
+						dRotatedAngle_deg, isReversed );
+				case PathType.Triangle:
+				case PathType.Square:
+				case PathType.Pentagon:
+				case PathType.Hexagon:
+					return GetRepresentativePolygon( patternList.Cast<PolygonGeomData>().ToList(), refCenterDir,
+						dRotatedAngle_deg, isReversed );
+				default:
+					return null;
+			}
 		}
 
-		void PreviewPatternSetting( IStdPatternGeomData standardPatternGeomData )
+		static CircleGeomData GetRepresentativeCircle( List<CircleGeomData> circleList, gp_Ax1 refCenterDir,
+			double dRotatedAngle_deg, bool isReversed )
 		{
-			PatternCreate( standardPatternGeomData );
-			PathType pathType = ( standardPatternGeomData == null ) ? PathType.Contour : standardPatternGeomData.PathType;
-			PropertyChanged?.Invoke( pathType, m_szPathIDList );
+			CircleGeomData defaultData = new CircleGeomData();
+			return new CircleGeomData( refCenterDir,
+				GetRepresentative( circleList.Select( circle => circle.Diameter ), defaultData.Diameter ),
+				dRotatedAngle_deg, isReversed );
 		}
 
-		void ConfirmPatternSetting( IStdPatternGeomData standardPatternGeomData )
+		static RectangleGeomData GetRepresentativeRectangle( List<RectangleGeomData> rectangleList,
+			gp_Ax1 refCenterDir, double dRotatedAngle_deg, bool isReversed )
 		{
-			PatternCreate( standardPatternGeomData );
-			PathType pathType = ( standardPatternGeomData == null ) ? PathType.Contour : standardPatternGeomData.PathType;
-			PropertyChanged?.Invoke( pathType, m_szPathIDList );
-			m_IsConfirmed = true;
-			End();
+			RectangleGeomData defaultData = new RectangleGeomData();
+			return new RectangleGeomData( refCenterDir,
+				GetRepresentative( rectangleList.Select( rectangle => rectangle.Width ), defaultData.Width ),
+				GetRepresentative( rectangleList.Select( rectangle => rectangle.Length ), defaultData.Length ),
+				GetRepresentative( rectangleList.Select( rectangle => rectangle.CornerRadius ),
+					defaultData.CornerRadius ),
+				dRotatedAngle_deg, isReversed );
 		}
 
-		void CancelPatternSetting()
+		static RunwayGeomData GetRepresentativeRunway( List<RunwayGeomData> runwayList, gp_Ax1 refCenterDir,
+			double dRotatedAngle_deg, bool isReversed )
 		{
-			End();
+			RunwayGeomData defaultData = new RunwayGeomData();
+			return new RunwayGeomData( refCenterDir,
+				GetRepresentative( runwayList.Select( runway => runway.Length ), defaultData.Length ),
+				GetRepresentative( runwayList.Select( runway => runway.Width ), defaultData.Width ),
+				dRotatedAngle_deg, isReversed );
+		}
+
+		static PolygonGeomData GetRepresentativePolygon( List<PolygonGeomData> polygonList, gp_Ax1 refCenterDir,
+			double dRotatedAngle_deg, bool isReversed )
+		{
+			PolygonGeomData defaultData = new PolygonGeomData( polygonList[ 0 ].Sides );
+			return new PolygonGeomData( refCenterDir, polygonList[ 0 ].Sides,
+				GetRepresentative( polygonList.Select( polygon => polygon.SideLength ), defaultData.SideLength ),
+				GetRepresentative( polygonList.Select( polygon => polygon.CornerRadius ), defaultData.CornerRadius ),
+				dRotatedAngle_deg, isReversed );
 		}
 
 		void PatternCreate( IStdPatternGeomData standardPatternGeomData )
 		{
 			RemoveTrihedron();
-			foreach( var szID in m_szPathIDList ) {
+			foreach( var szID in TargetIDList ) {
 				ProcessSinglePath( szID, standardPatternGeomData );
 			}
 			m_Viewer.UpdateView();
@@ -155,8 +192,9 @@ namespace MyCAM.Editor
 				}
 
 				// create new path object
-				if( m_BackUpPathObjectList.ContainsKey( szID ) ) {
-					PathObject newPathObject = CreatePathObject( szID, standardPatternGeomData, contourPathObject, m_BackUpPathObjectList[ szID ] );
+				if( m_DataManager.ObjectMap.TryGetValue( szID, out IObject currentObject ) ) {
+					PathObject newPathObject = CreatePathObject( szID, standardPatternGeomData, contourPathObject,
+						currentObject as PathObject );
 					if( newPathObject != null ) {
 						m_DataManager.ObjectMap[ szID ] = newPathObject;
 					}
@@ -184,52 +222,6 @@ namespace MyCAM.Editor
 					break;
 			}
 		}
-
-		void PatternRestore()
-		{
-			RemoveTrihedron();
-			foreach( var szID in m_szPathIDList ) {
-				if( !m_BackUpPathObjectList.ContainsKey( szID ) || m_BackUpPathObjectList[ szID ] == null ) {
-					continue;
-				}
-				if( !m_DataManager.ObjectMap.ContainsKey( szID ) ) {
-					continue;
-				}
-				PathObject currentPathObject = m_DataManager.ObjectMap[ szID ] as PathObject;
-				if( currentPathObject == null ) {
-					continue;
-				}
-				if( m_BackUpPathObjectList[ szID ].PathType != PathType.Contour && currentPathObject.PathType == m_BackUpPathObjectList[ szID ].PathType ) {
-
-					// reset geom data to back up value, because the path object may be reused if only geom data is updated in PatternCreate
-					if( !m_BackUpGeomDataList.ContainsKey( szID ) ) {
-						continue;
-					}
-					switch( m_BackUpPathObjectList[ szID ].PathType ) {
-						case PathType.Circle:
-							UpdateCircleGeomData( ( m_BackUpPathObjectList[ szID ] as CirclePathObject ).GeomData as CircleGeomData, ( m_BackUpGeomDataList[ szID ] as CircleGeomData ) );
-							break;
-						case PathType.Rectangle:
-							UpdateRectangleGeomData( ( m_BackUpPathObjectList[ szID ] as RectanglePathObject ).GeomData as RectangleGeomData, ( m_BackUpGeomDataList[ szID ] as RectangleGeomData ) );
-							break;
-						case PathType.Runway:
-							UpdateRunwayGeomData( ( m_BackUpPathObjectList[ szID ] as RunwayPathObject ).GeomData as RunwayGeomData, ( m_BackUpGeomDataList[ szID ] as RunwayGeomData ) );
-							break;
-						case PathType.Triangle:
-						case PathType.Square:
-						case PathType.Pentagon:
-						case PathType.Hexagon:
-							UpdatePolygonGeomData( ( m_BackUpPathObjectList[ szID ] as PolygonPathObject ).GeomData as PolygonGeomData, ( m_BackUpGeomDataList[ szID ] as PolygonGeomData ) );
-							break;
-						default:
-							break;
-					}
-				}
-				m_DataManager.ObjectMap[ szID ] = m_BackUpPathObjectList[ szID ];
-			}
-			m_Viewer.UpdateView();
-		}
-
 		void ShowStdPatternTrihedron( string szID, IStdPatternGeomData standardPatternGeomData, bool isTypeChanged )
 		{
 			if( standardPatternGeomData == null ) {
@@ -387,37 +379,30 @@ namespace MyCAM.Editor
 			}
 		}
 
+
+		// each target is recognized on its own; the action keeps running for further edits
 		void OnAutoRecognize()
 		{
 			if( !TryBuildRecognizedGeomDataMap(
 				out Dictionary<string, IStdPatternGeomData> geomDataMap ) ) {
 				return;
 			}
-
+			RemoveTrihedron();
 			foreach( var item in geomDataMap ) {
 				ProcessSinglePath( item.Key, item.Value );
 			}
-
 			m_Viewer.UpdateView();
+			RaisePathDataChanged( geomDataMap.Keys.ToList() );
 
-			foreach( var typeGroup in geomDataMap
-				.GroupBy( item => item.Value.PathType ) ) {
-				List<string> pathIDList = typeGroup
-					.Select( item => item.Key )
-					.ToList();
-
-				PropertyChanged?.Invoke( typeGroup.Key, pathIDList );
-			}
-
-			m_IsConfirmed = true;
-			End();
+			// the recognized patterns are shown as the targets' values
+			m_Dlg.SetParam( GetRepresentativePattern( TargetIDList ) );
 		}
 
 		bool TryBuildRecognizedGeomDataMap( out Dictionary<string, IStdPatternGeomData> geomDataMap )
 		{
 			geomDataMap = new Dictionary<string, IStdPatternGeomData>();
 
-			foreach( string pathID in m_szPathIDList ) {
+			foreach( string pathID in TargetIDList ) {
 				if( !DataGettingHelper.GetPathObject( pathID, out IPathObject pathObject ) ||
 					!GetContourPathObject( pathObject, out ContourPathObject contourPathObject ) ||
 					contourPathObject?.GeomData == null ||
@@ -490,14 +475,8 @@ namespace MyCAM.Editor
 			}
 		}
 
-		Viewer m_Viewer;
-		List<string> m_szPathIDList = new List<string>();
-		List<AIS_Trihedron> m_TrihedronList = new List<AIS_Trihedron>();
-		IGeomData m_GeomData;
-		PathType m_BackFirstPathType;
-		Dictionary<string, PathObject> m_BackUpPathObjectList = new Dictionary<string, PathObject>();
-		Dictionary<string, IGeomData> m_BackUpGeomDataList = new Dictionary<string, IGeomData>();
+		readonly Viewer m_Viewer;
+		readonly List<AIS_Trihedron> m_TrihedronList = new List<AIS_Trihedron>();
 		PatternSettingDlg m_Dlg;
-		bool m_IsConfirmed = false;
 	}
 }

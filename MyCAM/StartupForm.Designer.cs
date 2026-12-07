@@ -14,7 +14,7 @@
 		protected override void Dispose( bool disposing )
 		{
 			if( disposing ) {
-				m_CAMEditor?.EndAction( resumeDefaultAction: false );
+				m_CAMEditor?.EndCurrentAction();
 				if( m_DataManager != null ) {
 					m_DataManager.PartChanged -= UpdateThreePointCalibrationEntry;
 					m_DataManager.PartRemoved -= OnCalibrationPartsRemoved;
@@ -57,8 +57,7 @@
 			this.m_tsbAddPath = new System.Windows.Forms.ToolStripButton();
 			this.m_tsbSplitPath = new System.Windows.Forms.ToolStripButton();
 			this.m_tsbDeletePath = new System.Windows.Forms.ToolStripButton();
-			this.m_tsbAutoOrder = new System.Windows.Forms.ToolStripButton();
-			this.m_tsbManualOrder = new System.Windows.Forms.ToolStripButton();
+			this.m_tsbPathOrder = new System.Windows.Forms.ToolStripButton();
 			this.m_tsbStartPoint = new System.Windows.Forms.ToolStripButton();
 			this.m_tsbReverse = new System.Windows.Forms.ToolStripButton();
 			this.m_tsbEntryAndExitSetting = new System.Windows.Forms.ToolStripButton();
@@ -259,8 +258,7 @@
             this.m_tsbAddPath,
 			this.m_tsbSplitPath,
 			this.m_tsbDeletePath,
-            this.m_tsbAutoOrder,
-            this.m_tsbManualOrder,
+            this.m_tsbPathOrder,
             this.m_tsbStartPoint,
             this.m_tsbReverse,
             this.m_tsbEntryAndExitSetting,
@@ -316,25 +314,15 @@
 			this.m_tsbDeletePath.ToolTipText = "刪除選取的路徑";
 			this.m_tsbDeletePath.Click += new System.EventHandler(this.m_tsbDeletePath_Click);
 			// 
-			// m_tsbAutoOrder
+			// m_tsbPathOrder
 			// 
-			this.m_tsbAutoOrder.Image = global::MyCAM.Properties.Resources.CAM_AutoOrder;
-			this.m_tsbAutoOrder.Name = "m_tsbAutoOrder";
-			this.m_tsbAutoOrder.Size = new System.Drawing.Size(59, 72);
-			this.m_tsbAutoOrder.Text = "自動排序";
-			this.m_tsbAutoOrder.TextImageRelation = System.Windows.Forms.TextImageRelation.ImageAboveText;
-			this.m_tsbAutoOrder.ToolTipText = "選擇自動排序路徑的方式";
-			this.m_tsbAutoOrder.Click += new System.EventHandler(this.m_tsbAutoOrder_Click);
-			// 
-			// m_tsbManualOrder
-			// 
-			this.m_tsbManualOrder.Image = global::MyCAM.Properties.Resources.CAM_ManualOrder;
-			this.m_tsbManualOrder.Name = "m_tsbManualOrder";
-			this.m_tsbManualOrder.Size = new System.Drawing.Size(59, 72);
-			this.m_tsbManualOrder.Text = "手動排序";
-			this.m_tsbManualOrder.TextImageRelation = System.Windows.Forms.TextImageRelation.ImageAboveText;
-			this.m_tsbManualOrder.ToolTipText = "手動排序路徑";
-			this.m_tsbManualOrder.Click += new System.EventHandler(this.m_tsbManualOrder_Click);
+			this.m_tsbPathOrder.Image = global::MyCAM.Properties.Resources.CAM_ManualOrder;
+			this.m_tsbPathOrder.Name = "m_tsbPathOrder";
+			this.m_tsbPathOrder.Size = new System.Drawing.Size(59, 72);
+			this.m_tsbPathOrder.Text = "路徑排序";
+			this.m_tsbPathOrder.TextImageRelation = System.Windows.Forms.TextImageRelation.ImageAboveText;
+			this.m_tsbPathOrder.ToolTipText = "手動或自動排序路徑";
+			this.m_tsbPathOrder.Click += new System.EventHandler(this.m_tsbPathOrder_Click);
 			// 
 			// m_tsbStartPoint
 			// 
@@ -1385,7 +1373,7 @@
 		private System.Windows.Forms.ToolStripButton m_tsbOverCut;
 		private System.Windows.Forms.ToolStripButton m_tsbToolVecReverse;
 		private System.Windows.Forms.ToolStripButton m_tsbToolVec;
-		private System.Windows.Forms.ToolStripButton m_tsbAutoOrder;
+		private System.Windows.Forms.ToolStripButton m_tsbPathOrder;
 		private System.Windows.Forms.Panel m_pnlToolBar;
 		private System.Windows.Forms.ToolStrip m_tsCADFunction;
 		private System.Windows.Forms.ToolStripButton m_tsbSetTraverseData;
@@ -1472,7 +1460,6 @@
 		private System.Windows.Forms.ToolStripButton m_tsbMicroJoint;
 		private System.Windows.Forms.ToolStripButton m_tsbRCorner;
 		private System.Windows.Forms.ToolStripButton m_tsbExtendedGCode;
-		private System.Windows.Forms.ToolStripButton m_tsbManualOrder;
 		private System.Windows.Forms.ToolStripButton m_tsbAddTube;
 		private System.Windows.Forms.ToolStripButton m_tsbAddRevolution;
 		private System.Windows.Forms.ToolStripMenuItem m_tsmiLanguage;

@@ -71,7 +71,7 @@
 			this.m_numMachineY3 = new CommonUI.Controls.DebouncedNumericUpDown();
 			this.m_lblMachineZ3 = new CommonUI.Controls.ThemedLabel();
 			this.m_numMachineZ3 = new CommonUI.Controls.DebouncedNumericUpDown();
-			this.m_btnOK = new CommonUI.Controls.ThemedButton();
+			this.m_btnComplete = new CommonUI.Controls.ThemedButton();
 			this.m_pnlCADCoord.SuspendLayout();
 			this.m_pnlMachineCoord.SuspendLayout();
 			((System.ComponentModel.ISupportInitialize)(this.m_numMachineX1)).BeginInit();
@@ -505,23 +505,23 @@
 			this.m_numMachineZ3.Size = new System.Drawing.Size(76, 23);
 			this.m_numMachineZ3.TabIndex = 20;
 			// 
-			// m_btnOK
+			// m_btnComplete
 			// 
-			this.m_btnOK.CommonText = CommonUI.Controls.CommonButtonText.Confirm;
-			this.m_btnOK.Kind = CommonUI.Controls.ButtonKind.Primary;
-			this.m_btnOK.Location = new System.Drawing.Point(308, 294);
-			this.m_btnOK.Name = "m_btnOK";
-			this.m_btnOK.Size = new System.Drawing.Size(80, 28);
-			this.m_btnOK.TabIndex = 2;
-			this.m_btnOK.Text = "確定";
-			this.m_btnOK.Click += new System.EventHandler(this.m_btnOK_Click);
+			this.m_btnComplete.CommonText = CommonUI.Controls.CommonButtonText.Complete;
+			this.m_btnComplete.Kind = CommonUI.Controls.ButtonKind.Primary;
+			this.m_btnComplete.Location = new System.Drawing.Point(308, 294);
+			this.m_btnComplete.Name = "m_btnComplete";
+			this.m_btnComplete.Size = new System.Drawing.Size(80, 28);
+			this.m_btnComplete.TabIndex = 2;
+			this.m_btnComplete.Text = "完成";
+			this.m_btnComplete.Click += new System.EventHandler(this.m_btnComplete_Click);
 			// 
 			// ThreePtTransformDlg
 			// 
 			this.ClientSize = new System.Drawing.Size(400, 334);
 			this.Controls.Add(this.m_pnlCADCoord);
 			this.Controls.Add(this.m_pnlMachineCoord);
-			this.Controls.Add(this.m_btnOK);
+			this.Controls.Add(this.m_btnComplete);
 			this.Name = "ThreePtTransformDlg";
 			this.Text = "三點轉換";
 			this.m_pnlCADCoord.ResumeLayout(false);
@@ -587,6 +587,6 @@
 		private CommonUI.Controls.DebouncedNumericUpDown m_numMachineY3;
 		private CommonUI.Controls.ThemedLabel m_lblMachineZ3;
 		private CommonUI.Controls.DebouncedNumericUpDown m_numMachineZ3;
-		private CommonUI.Controls.ThemedButton m_btnOK;
+		private CommonUI.Controls.ThemedButton m_btnComplete;
 	}
 }

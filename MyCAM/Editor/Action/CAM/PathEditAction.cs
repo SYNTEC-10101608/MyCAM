@@ -1,7 +1,6 @@
 ﻿using System;
 using System.Collections.Generic;
 using System.Linq;
-using MyCAM.App;
 using MyCAM.Data;
 using MyCAM.Editor.Dialog;
 using MyCAM.Helper;
@@ -12,15 +11,12 @@ using OCCViewer;
 
 namespace MyCAM.Editor
 {
-	internal class PathEditAction : EditCAMActionBase
+	internal class PathEditAction : PathTargetActionBase
 	{
-		public PathEditAction( DataManager dataManager, List<string> pathIDList, Viewer viewer )
-			: base( dataManager, dataManager.GetEditablePathIDList( pathIDList ) )
+		public PathEditAction( EditorContext context )
+			: base( context )
 		{
-			m_SelectedPathIDList = new List<string>( pathIDList );
-			m_Viewer = viewer;
-			m_BackupTrsfMatrixList = new List<gp_Trsf>();
-			BackupTransformMatrices();
+			m_Viewer = context.Viewer;
 		}
 
 		public override EditActionType ActionType
@@ -31,33 +27,68 @@ namespace MyCAM.Editor
 			}
 		}
 
-		public override void Start()
+		protected override void OnStart()
 		{
-			base.Start();
 			m_Dlg = new PathEditDlg();
-			m_Dlg.Confirm = ConfirmPathEditData;
-			m_Dlg.Preview = PreviewPathEditData;
-			m_Dlg.Cancel = CancelPathEditData;
-			m_Dlg.Reset = ResetPathEditData;
-			m_Dlg.Show( MyApp.MainForm );
-			PropertyChanged?.Invoke( m_SelectedPathIDList );
+			m_Dlg.ParamChanged += OnParamChanged;
+			m_Dlg.ResetRequested += OnResetRequested;
+			OpenDialog( m_Dlg );
 		}
 
-		public override void End()
+		// the offsets start from zero on the positions the targets have now
+		protected override void OnTargetsChanged( IReadOnlyList<string> targetIDList )
 		{
-			if( !m_IsConfirmed ) {
-				RestoreBackupData();
+			m_PathIDList.Clear();
+			m_CraftDataList.Clear();
+			m_BackupTrsfMatrixList.Clear();
+
+			// the members of a fly cut group are moved, not the group
+			foreach( string szPathID in m_DataManager.GetEditablePathIDList( targetIDList.ToList() ) ) {
+				if( DataGettingHelper.GetCraftDataByID( szPathID, out CraftData craftData ) ) {
+					m_PathIDList.Add( szPathID );
+					m_CraftDataList.Add( craftData );
+				}
+			}
+			BackupTransformMatrices();
+			m_IsResetClicked = false;
+			m_Dlg.ClearOffsets();
+			PathEditData zeroData = new PathEditData( m_Dlg.RefCoordinateType, 0, 0, 0 );
+			RemoveTrihedron();
+			DisplayRefCoordinates( zeroData );
+			RefreshViewer();
+			UpdateDialog( zeroData );
+		}
+
+		protected override void OnEnd()
+		{
+			if( m_Dlg != null ) {
+				m_Dlg.ParamChanged -= OnParamChanged;
+				m_Dlg.ResetRequested -= OnResetRequested;
 			}
 			RemoveTrihedron();
-			if( m_Dlg != null ) {
-				m_Dlg.Preview = null;
-				m_Dlg.Confirm = null;
-				m_Dlg.Cancel = null;
-				m_Dlg.Reset = null;
-				m_Dlg.Close();
-				m_Dlg = null;
+			RefreshViewer();
+			base.OnEnd();
+		}
+
+		void OnParamChanged( PathEditData data )
+		{
+			RemoveTrihedron();
+			UpdatePathData( data );
+			RaisePathDataChanged( TargetIDList );
+		}
+
+		// the offsets the targets had are dropped; the increments then start from no offset
+		void OnResetRequested( PathEditData data )
+		{
+			for( int i = 0; i < m_CraftDataList.Count; i++ ) {
+				m_CraftDataList[ i ].CumulativeTrsfMatrix = new gp_Trsf();
 			}
-			base.End();
+			RemoveTrihedron();
+			DisplayRefCoordinates( new PathEditData( data.RefCoordType, 0, 0, 0 ) );
+			RefreshViewer();
+			m_IsResetClicked = true;
+			UpdateDialog( data );
+			RaisePathDataChanged( TargetIDList );
 		}
 
 		void RemoveTrihedron()
@@ -66,44 +97,6 @@ namespace MyCAM.Editor
 				m_Viewer.GetAISContext().Remove( trihedron, false );
 			}
 			m_RefCoordTrihedronList.Clear();
-		}
-
-		void PreviewPathEditData( PathEditData data )
-		{
-			RemoveTrihedron();
-			UpdatePathData( data );
-		}
-
-		void ConfirmPathEditData( PathEditData data )
-		{
-			UpdatePathData( data );
-			m_IsConfirmed = true;
-			End();
-		}
-
-		void CancelPathEditData()
-		{
-			End();
-		}
-
-		void RestoreBackupData()
-		{
-			for( int i = 0; i < m_BackupTrsfMatrixList.Count; i++ ) {
-				m_CraftDataList[ i ].CumulativeTrsfMatrix = m_BackupTrsfMatrixList[ i ];
-			}
-			PropertyChanged?.Invoke( m_SelectedPathIDList );
-		}
-
-		void ResetPathEditData( PathEditData data )
-		{
-			for( int i = 0; i < m_CraftDataList.Count; i++ ) {
-				m_CraftDataList[ i ].CumulativeTrsfMatrix = new gp_Trsf();
-			}
-			RemoveTrihedron();
-			DisplayRefCoordinates( new PathEditData( data.RefCoordType, 0, 0, 0 ) );
-			PropertyChanged?.Invoke( m_SelectedPathIDList );
-			m_IsResetClicked = true;
-			UpdateDialog( data );
 		}
 
 		void UpdatePathData( PathEditData data )
@@ -178,11 +171,15 @@ namespace MyCAM.Editor
 		void RefreshViewer()
 		{
 			m_Viewer.UpdateView();
-			PropertyChanged?.Invoke( m_SelectedPathIDList );
 		}
 
 		void UpdateDialog( PathEditData data )
 		{
+			// no path to move, e.g. nothing selected: no offset is shown
+			if( m_PathIDList.Count == 0 ) {
+				m_Dlg.SetTotaloffset( 0, 0, 0 );
+				return;
+			}
 			List<gp_XYZ> totalOffsetList = new List<gp_XYZ>();
 			for( int i = 0; i < m_PathIDList.Count; ++i ) {
 				totalOffsetList.Add( GetTotalOffset( i, data.RefCoordType ) );
@@ -278,24 +275,24 @@ namespace MyCAM.Editor
 			return null;
 		}
 
-		readonly List<string> m_SelectedPathIDList;
-		List<gp_Trsf> m_BackupTrsfMatrixList;
-		List<AIS_Trihedron> m_RefCoordTrihedronList = new List<AIS_Trihedron>();
-		Viewer m_Viewer;
+		readonly List<string> m_PathIDList = new List<string>();
+		readonly List<CraftData> m_CraftDataList = new List<CraftData>();
+		readonly List<gp_Trsf> m_BackupTrsfMatrixList = new List<gp_Trsf>();
+		readonly List<AIS_Trihedron> m_RefCoordTrihedronList = new List<AIS_Trihedron>();
+		readonly Viewer m_Viewer;
 		bool m_IsResetClicked = false;
-		bool m_IsConfirmed = false;
 		PathEditDlg m_Dlg;
 
 		const double GEOMETRY_TOLERANCE = 1e-3;
 	}
 
-	public enum RefCoordinateType
+	internal enum RefCoordinateType
 	{
 		World,
 		Local,
 	}
 
-	public class PathEditData
+	internal class PathEditData
 	{
 		public PathEditData( RefCoordinateType refCoordType, double xDirOffset, double yDirOffset, double zDirOffset )
 		{

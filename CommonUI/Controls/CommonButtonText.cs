@@ -21,6 +21,12 @@
 		Preview,
 
 		/// <summary>Close.</summary>
-		Close
+		Close,
+
+		/// <summary>
+		/// Done. Only the shared text: what the button does is up to its dialog, e.g. end an edit that keeps every
+		/// change as it is made, or commit a flow and end it.
+		/// </summary>
+		Complete
 	}
 }

@@ -86,10 +86,8 @@
 	<Message ID="m_tsbFixedToolVec_ToolTip" Content="Резка с фиксированной осью" />
 	<Message ID="m_tsbOptimizeIK" Content="Оптимизировать ось" />
 	<Message ID="m_tsbOptimizeIK_ToolTip" Content="Оптимизировать ось" />
-	<Message ID="m_tsbManualOrder" Content="Ручная сортировка" />
-	<Message ID="m_tsbManualOrder_ToolTip" Content="Ручная сортировка" />
-	<Message ID="m_tsbAutoOrder" Content="Автоматическая сортировка" />
-	<Message ID="m_tsbAutoOrder_ToolTip" Content="Автоматическая сортировка" />
+	<Message ID="m_tsbPathOrder" Content="Сортировка" />
+	<Message ID="m_tsbPathOrder_ToolTip" Content="Ручная или автоматическая сортировка путей" />
 	<Message ID="m_tsbSetTraverseData" Content="Холостой ход" />
 	<Message ID="m_tsbSetTraverseData_ToolTip" Content="Холостой ход" />
 	<Message ID="m_tsbEntryAndExitSetting" Content="Вход/Выход" />

@@ -1,16 +1,26 @@
 ﻿using System;
 using System.Collections.Generic;
 using System.Windows.Forms;
+using CommonUI.Controls;
 
 namespace MyCAM.Editor.Dialog
 {
-	public partial class AxisTransformDlg : FormBase
+	internal partial class AxisTransformDlg : ActionDialogBase
 	{
-		internal Action<decimal, EAxisTransformDirection> Displace;
-		internal Action<decimal, EAxisTransformDirection> Rotate;
-		internal Action FormConfirm;
-		internal Action FormCancel;
-		internal Action FormReset;
+		/// <summary>
+		/// The user moved along an axis by the given distance.
+		/// </summary>
+		public event Action<decimal, EAxisTransformDirection> Displace;
+
+		/// <summary>
+		/// The user rotated about an axis by the given angle in degrees.
+		/// </summary>
+		public event Action<decimal, EAxisTransformDirection> Rotate;
+
+		/// <summary>
+		/// The user reset the accumulated transform.
+		/// </summary>
+		public event Action ResetRequested;
 
 		public AxisTransformDlg()
 		{
@@ -21,42 +31,41 @@ namespace MyCAM.Editor.Dialog
 			RegisterValueChangedEvents();
 		}
 
-		internal void UpdateDisplacementFromManipulator( double dx, double dy, double dz )
+		/// <summary>
+		/// Add a manipulator move to the shown displacement without raising <see cref="Displace"/>.
+		/// </summary>
+		public void UpdateDisplacementFromManipulator( double dx, double dy, double dz )
 		{
-			m_isIgnoreValueChange = true;
-			UpdateNumericValue( m_numX, dx );
-			UpdateNumericValue( m_numY, dy );
-			UpdateNumericValue( m_numZ, dz );
-			m_isIgnoreValueChange = false;
-		}
-
-		internal void UpdateRotationFromManipulator( double drx, double dry, double drz )
-		{
-			m_isIgnoreValueChange = true;
-			UpdateRotationValueFromManipulator( m_numRx, drx );
-			UpdateRotationValueFromManipulator( m_numRy, dry );
-			UpdateRotationValueFromManipulator( m_numRz, drz );
-			m_isIgnoreValueChange = false;
-		}
-
-		internal void ResetAllValues()
-		{
-			m_isIgnoreValueChange = true;
-			foreach( var nud in GetAllNumericControls() ) {
-				nud.Value = 0;
-				m_PrevValues[ nud ] = 0;
+			using( BeginFill() ) {
+				UpdateNumericValue( m_numX, dx );
+				UpdateNumericValue( m_numY, dy );
+				UpdateNumericValue( m_numZ, dz );
 			}
-			m_isIgnoreValueChange = false;
 		}
 
-		protected override bool ProcessCmdKey( ref Message msg, Keys keyData )
+		/// <summary>
+		/// Add a manipulator rotation to the shown angles without raising <see cref="Rotate"/>.
+		/// </summary>
+		public void UpdateRotationFromManipulator( double drx, double dry, double drz )
 		{
-			// Get esc to close dlg
-			if( keyData == Keys.Escape ) {
-				m_btnCancel_Click( null, null );
-				return true;
+			using( BeginFill() ) {
+				UpdateRotationValueFromManipulator( m_numRx, drx );
+				UpdateRotationValueFromManipulator( m_numRy, dry );
+				UpdateRotationValueFromManipulator( m_numRz, drz );
 			}
-			return base.ProcessCmdKey( ref msg, keyData );
+		}
+
+		/// <summary>
+		/// Show no displacement and rotation without raising events.
+		/// </summary>
+		public void ResetAllValues()
+		{
+			using( BeginFill() ) {
+				foreach( DebouncedNumericUpDown nud in GetAllNumericControls() ) {
+					nud.SilentSetValue = 0;
+					m_PrevValues[ nud ] = 0;
+				}
+			}
 		}
 
 		void InitialControlBoundarySetting()
@@ -168,7 +177,7 @@ namespace MyCAM.Editor.Dialog
 		// Unified value change handler
 		void HandleValueChanged( NumericUpDown nud, EAxisTransformDirection axis, Action<decimal, EAxisTransformDirection> callback )
 		{
-			if( m_isIgnoreValueChange ) {
+			if( IsFilling ) {
 				return;
 			}
 
@@ -196,19 +205,19 @@ namespace MyCAM.Editor.Dialog
 		}
 
 		// Update NumericUpDown by adding delta (used for displacement from manipulator)
-		void UpdateNumericValue( NumericUpDown nud, double delta )
+		void UpdateNumericValue( DebouncedNumericUpDown nud, double delta )
 		{
 			if( delta == 0 ) {
 				return;
 			}
 
 			decimal newValue = nud.Value + (decimal)delta;
-			nud.Value = newValue;
+			nud.SilentSetValue = newValue;
 			m_PrevValues[ nud ] = nud.Value;
 		}
 
 		// Update rotation value from manipulator with integer-degree snapping
-		void UpdateRotationValueFromManipulator( NumericUpDown nud, double delta )
+		void UpdateRotationValueFromManipulator( DebouncedNumericUpDown nud, double delta )
 		{
 			if( delta == 0 ) {
 				return;
@@ -222,31 +231,18 @@ namespace MyCAM.Editor.Dialog
 
 			// Apply integer change while preserving user-entered fractional part
 			decimal newValue = nud.Value + (decimal)intDegreeChange;
-			nud.Value = newValue;
+			nud.SilentSetValue = newValue;
 			m_PrevValues[ nud ] = nud.Value;
 		}
 
-		void m_btnOK_Click( object sender, EventArgs e )
+		void m_btnComplete_Click( object sender, EventArgs e )
 		{
-			FormConfirm?.Invoke();
-			Close();
-		}
-
-		void m_btnCancel_Click( object sender, EventArgs e )
-		{
-			FormCancel?.Invoke();
-			FormCancel = null;
-			Close();
+			RequestClose();
 		}
 
 		void m_btnReset_Click( object sender, EventArgs e )
 		{
-			FormReset?.Invoke();
-		}
-
-		void AxisTransformDlg_FormClosing( object sender, FormClosingEventArgs e )
-		{
-			FormCancel?.Invoke();
+			RaiseToAction( () => ResetRequested?.Invoke() );
 		}
 
 		void m_numStepDistance_Leave( object sender, EventArgs e )
@@ -329,8 +325,5 @@ namespace MyCAM.Editor.Dialog
 
 		// Previous values for delta calculation
 		readonly Dictionary<NumericUpDown, decimal> m_PrevValues = new Dictionary<NumericUpDown, decimal>();
-
-		// If value is change by action (not user input from dlg), ignore the ValueChanged event to prevent feedback loop
-		bool m_isIgnoreValueChange = false;
 	}
 }

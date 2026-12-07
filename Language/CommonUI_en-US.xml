@@ -5,4 +5,5 @@
 	<Message ID="Reset" Content="Reset" />
 	<Message ID="Preview" Content="Preview" />
 	<Message ID="Close" Content="Close" />
+	<Message ID="Complete" Content="Done" />
 </ResMap>

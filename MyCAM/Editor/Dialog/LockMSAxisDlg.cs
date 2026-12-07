@@ -6,15 +6,15 @@ using MyCAM.Helper;
 
 namespace MyCAM.Editor
 {
-	internal partial class LockMSAxisDlg : EditDialogBase<object>
+	internal partial class LockMSAxisDlg : ActionDialogBase
 	{
 		public event Action<bool> OnNormalMode;
-		public Action<bool> FlipRotaryAxis;
+		public event Action<bool> FlipRotaryAxis;
 		public event Action<bool> checkLockMasterChanged;
 		public event Action<bool> checkLockSlaveChanged;
 		public event Action<double> MasterChanged;
 		public event Action<double> SlaveChanged;
-		public Action<EMachiningDir> MachiningDirChanged;
+		public event Action<EMachiningDir> MachiningDirChanged;
 
 		public LockMSAxisDlg( RotaryAxisConfig config, FiveAxisType machineType )
 		{
@@ -31,8 +31,7 @@ namespace MyCAM.Editor
 
 		public void SwitchTypeAsNormal( bool isNormal )
 		{
-			m_IsUpdatingModeUI = true;
-			try {
+			using( BeginFill() ) {
 				if( isNormal ) {
 					m_rdoDefault.Checked = true;
 				}
@@ -40,21 +39,14 @@ namespace MyCAM.Editor
 					m_rdoLockAB.Checked = true;
 				}
 			}
-			finally {
-				m_IsUpdatingModeUI = false;
-			}
 			UpdateModeUI( isNormal );
 		}
 
 		public void CheckLockMSArea( bool isLockMaster, bool isLockSlave, bool isSingleSelect = false )
 		{
-			m_IsUpdatingModeUI = true;
-			try {
+			using( BeginFill() ) {
 				m_chkLockMaster.Checked = isLockMaster;
 				m_chkLockSlave.Checked = isLockSlave;
-			}
-			finally {
-				m_IsUpdatingModeUI = false;
 			}
 			EnableLockMArea( isLockMaster );
 			EnableLockSArea( isLockSlave, isSingleSelect );
@@ -91,30 +83,25 @@ namespace MyCAM.Editor
 			if( nIndex < 0 || nIndex >= m_cmbMachiningDir.Items.Count ) {
 				return;
 			}
-			m_IsUpdatingMachiningDirUI = true;
-			m_cmbMachiningDir.SelectedIndex = nIndex;
-			m_IsUpdatingMachiningDirUI = false;
+			using( BeginFill() ) {
+				m_cmbMachiningDir.SelectedIndex = nIndex;
+			}
 		}
 
 		public void ResetMSAngle( double master_deg, double slave_deg, bool isMasterAssigned = false, bool isSlaveAssigned = false )
 		{
-			m_IsUpdatingMSAngleUI = true;
-			try {
+			using( BeginFill() ) {
 				m_numMaster.SilentSetValue = (decimal)master_deg;
 				m_numSlave.SilentSetValue = (decimal)slave_deg;
 				ShowMAngleAsAssignMode( isMasterAssigned );
 				ShowSAngleAsAssignMode( isSlaveAssigned );
-			}
-			finally {
-				m_IsUpdatingMSAngleUI = false;
 			}
 		}
 
 		public void ShowMAngleAsAssignMode( bool isAssigned )
 		{
 			ThemeText.SetRole( isAssigned ? TextRole.Body : TextRole.Secondary, m_numMaster );
-			m_IsUpdatingMSAngleUI = true;
-			try {
+			using( BeginFill() ) {
 				if( isAssigned ) {
 					m_rdoMasterManual.Checked = true;
 				}
@@ -122,25 +109,18 @@ namespace MyCAM.Editor
 					m_rdoMasterAuto.Checked = true;
 				}
 			}
-			finally {
-				m_IsUpdatingMSAngleUI = false;
-			}
 		}
 
 		public void ShowSAngleAsAssignMode( bool isAssigned )
 		{
 			ThemeText.SetRole( isAssigned ? TextRole.Body : TextRole.Secondary, m_numSlave );
-			m_IsUpdatingMSAngleUI = true;
-			try {
+			using( BeginFill() ) {
 				if( isAssigned ) {
 					m_rdoSlaveManual.Checked = true;
 				}
 				else {
 					m_rdoSlaveAuto.Checked = true;
 				}
-			}
-			finally {
-				m_IsUpdatingMSAngleUI = false;
 			}
 		}
 
@@ -156,7 +136,7 @@ namespace MyCAM.Editor
 
 		void m_rdoSlaveAuto_CheckedChanged( object sender, EventArgs e )
 		{
-			if( m_rdoSlaveAuto.Checked && !m_IsUpdatingMSAngleUI ) {
+			if( m_rdoSlaveAuto.Checked ) {
 				NoticeSNeedBeSetAsAUTO();
 			}
 		}
@@ -170,12 +150,8 @@ namespace MyCAM.Editor
 
 		void m_numSlave_ValueChanged( object sender, EventArgs e )
 		{
-			if( m_IsUpdatingMSAngleUI ) {
-				return;
-			}
 			if( m_chkLockSlave.Checked ) {
-				SlaveChanged?.Invoke( (double)m_numSlave.Value );
-				return;
+				RaiseToAction( () => SlaveChanged?.Invoke( (double)m_numSlave.Value ) );
 			}
 		}
 
@@ -196,14 +172,9 @@ namespace MyCAM.Editor
 
 		void m_numMaster_ValueChanged( object sender, EventArgs e )
 		{
-			if( m_IsUpdatingMSAngleUI ) {
-				return;
-			}
-
 			// set assignMS
 			if( m_chkLockMaster.Checked ) {
-				MasterChanged?.Invoke( (double)m_numMaster.Value );
-				return;
+				RaiseToAction( () => MasterChanged?.Invoke( (double)m_numMaster.Value ) );
 			}
 		}
 
@@ -219,47 +190,37 @@ namespace MyCAM.Editor
 
 		void m_rdoDefault_CheckedChanged( object sender, EventArgs e )
 		{
-			if( m_IsUpdatingModeUI ) {
+			// the action switches the mode UI itself when it fills the mode
+			if( IsFilling ) {
 				return;
 			}
 			UpdateModeUI( m_rdoDefault.Checked );
-			if( m_rdoDefault.Checked ) {
-				OnNormalMode?.Invoke( true );
-				return;
-			}
-			OnNormalMode?.Invoke( false );
+			bool isNormal = m_rdoDefault.Checked;
+			RaiseToAction( () => OnNormalMode?.Invoke( isNormal ) );
 		}
 
 		void m_btnRotaryPos_Click( object sender, EventArgs e )
 		{
-			FlipRotaryAxis?.Invoke( true );
+			RaiseToAction( () => FlipRotaryAxis?.Invoke( true ) );
 		}
 
 		void m_btnRotaryNeg_Click( object sender, EventArgs e )
 		{
-			FlipRotaryAxis?.Invoke( false );
+			RaiseToAction( () => FlipRotaryAxis?.Invoke( false ) );
 		}
 
 		void m_cmbMachiningDir_SelectedIndexChanged( object sender, EventArgs e )
 		{
-			if( m_IsUpdatingMachiningDirUI ) {
-				return;
-			}
 			int nIndex = m_cmbMachiningDir.SelectedIndex;
 			if( nIndex < 0 || nIndex >= m_MachiningDirList.Count ) {
 				return;
 			}
-			MachiningDirChanged?.Invoke( m_MachiningDirList[ nIndex ] );
+			RaiseToAction( () => MachiningDirChanged?.Invoke( m_MachiningDirList[ nIndex ] ) );
 		}
 
-		void m_btnConfirm_Click( object sender, EventArgs e )
+		void m_btnComplete_Click( object sender, EventArgs e )
 		{
-			Close();
-		}
-
-		void m_btnCancel_Click( object sender, EventArgs e )
-		{
-			Close();
+			RequestClose();
 		}
 
 		#endregion
@@ -287,16 +248,16 @@ namespace MyCAM.Editor
 
 		void BuildMachiningDirItems()
 		{
-			m_IsUpdatingMachiningDirUI = true;
-			m_cmbMachiningDir.Items.Clear();
-			foreach( EMachiningDir dir in m_MachiningDirList ) {
-				string szName = ( dir == EMachiningDir.None )
-					? m_LanguageManager.TryGetString( "MachiningDir_None", "無" )
-					: RotaryAxisHelper.ConvertMachiningDirName( dir, m_RotaryAxisConfig.RotaryAxisType );
-				m_cmbMachiningDir.Items.Add( szName );
+			using( BeginFill() ) {
+				m_cmbMachiningDir.Items.Clear();
+				foreach( EMachiningDir dir in m_MachiningDirList ) {
+					string szName = ( dir == EMachiningDir.None )
+						? m_LanguageManager.TryGetString( "MachiningDir_None", "無" )
+						: RotaryAxisHelper.ConvertMachiningDirName( dir, m_RotaryAxisConfig.RotaryAxisType );
+					m_cmbMachiningDir.Items.Add( szName );
+				}
+				m_cmbMachiningDir.SelectedIndex = 0;
 			}
-			m_cmbMachiningDir.SelectedIndex = 0;
-			m_IsUpdatingMachiningDirUI = false;
 		}
 
 		void UpdateModeUI( bool isNormal )
@@ -310,26 +271,14 @@ namespace MyCAM.Editor
 
 		void NoticeSNeedBeSetAsAUTO()
 		{
-			if( m_IsUpdatingModeUI || m_IsUpdatingMSAngleUI ) {
-				return;
-			}
-			if( m_chkLockSlave.Checked ) {
-				checkLockSlaveChanged?.Invoke( true );
-				return;
-			}
-			checkLockSlaveChanged?.Invoke( false );
+			bool isChecked = m_chkLockSlave.Checked;
+			RaiseToAction( () => checkLockSlaveChanged?.Invoke( isChecked ) );
 		}
 
 		void NoticeMNeedBeSetAsAUTO()
 		{
-			if( m_IsUpdatingModeUI || m_IsUpdatingMSAngleUI ) {
-				return;
-			}
-			if( m_chkLockMaster.Checked ) {
-				checkLockMasterChanged?.Invoke( true );
-				return;
-			}
-			checkLockMasterChanged?.Invoke( false );
+			bool isChecked = m_chkLockMaster.Checked;
+			RaiseToAction( () => checkLockMasterChanged?.Invoke( isChecked ) );
 		}
 
 		readonly LanguageManager.LanguageManager m_LanguageManager =
@@ -337,13 +286,6 @@ namespace MyCAM.Editor
 
 		RotaryAxisConfig m_RotaryAxisConfig;
 		readonly bool m_IsSpindle;
-
-		bool m_IsUpdatingModeUI = false;
-		bool m_IsUpdatingMachiningDirUI = false;
-
-		// to stop MS Change evnet
-		bool m_IsUpdatingMSAngleUI = false;
-
 
 		// defines the combo box order
 		readonly List<EMachiningDir> m_MachiningDirList = new List<EMachiningDir>

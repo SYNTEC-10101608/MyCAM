@@ -30,7 +30,7 @@
 			this.m_pnlSew = new CommonUI.Controls.SectionPanel();
 			this.m_lblSewTol = new CommonUI.Controls.ThemedLabel();
 			this.m_numSewTol = new CommonUI.Controls.DebouncedNumericUpDown();
-			this.m_btnOK = new CommonUI.Controls.ThemedButton();
+			this.m_btnComplete = new CommonUI.Controls.ThemedButton();
 			this.m_pnlSew.SuspendLayout();
 			((System.ComponentModel.ISupportInitialize)(this.m_numSewTol)).BeginInit();
 			this.SuspendLayout();
@@ -81,22 +81,22 @@
             0,
             196608});
 			//
-			// m_btnOK
+			// m_btnComplete
 			//
-			this.m_btnOK.CommonText = CommonUI.Controls.CommonButtonText.Confirm;
-			this.m_btnOK.Kind = CommonUI.Controls.ButtonKind.Primary;
-			this.m_btnOK.Location = new System.Drawing.Point(228, 71);
-			this.m_btnOK.Name = "m_btnOK";
-			this.m_btnOK.Size = new System.Drawing.Size(80, 28);
-			this.m_btnOK.TabIndex = 1;
-			this.m_btnOK.Text = "確定";
-			this.m_btnOK.Click += new System.EventHandler(this.m_btnOK_Click);
+			this.m_btnComplete.CommonText = CommonUI.Controls.CommonButtonText.Complete;
+			this.m_btnComplete.Kind = CommonUI.Controls.ButtonKind.Primary;
+			this.m_btnComplete.Location = new System.Drawing.Point(228, 71);
+			this.m_btnComplete.Name = "m_btnComplete";
+			this.m_btnComplete.Size = new System.Drawing.Size(80, 28);
+			this.m_btnComplete.TabIndex = 1;
+			this.m_btnComplete.Text = "完成";
+			this.m_btnComplete.Click += new System.EventHandler(this.m_btnComplete_Click);
 			//
 			// SewPartDlg
 			//
 			this.ClientSize = new System.Drawing.Size(320, 111);
 			this.Controls.Add(this.m_pnlSew);
-			this.Controls.Add(this.m_btnOK);
+			this.Controls.Add(this.m_btnComplete);
 			this.Name = "SewPartDlg";
 			this.Text = "縫補設置";
 			this.m_pnlSew.ResumeLayout(false);
@@ -111,6 +111,6 @@
 		private CommonUI.Controls.SectionPanel m_pnlSew;
 		private CommonUI.Controls.ThemedLabel m_lblSewTol;
 		private CommonUI.Controls.DebouncedNumericUpDown m_numSewTol;
-		private CommonUI.Controls.ThemedButton m_btnOK;
+		private CommonUI.Controls.ThemedButton m_btnComplete;
 	}
 }

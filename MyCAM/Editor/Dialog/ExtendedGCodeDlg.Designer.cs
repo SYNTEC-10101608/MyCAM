@@ -44,7 +44,7 @@
 			this.m_txtGCode = new System.Windows.Forms.TextBox();
 			this.m_btnAdd = new CommonUI.Controls.ThemedButton();
 			this.m_btnDelete = new CommonUI.Controls.ThemedButton();
-			this.m_btnDone = new CommonUI.Controls.ThemedButton();
+			this.m_btnComplete = new CommonUI.Controls.ThemedButton();
 			this.m_pnlExtendedGCode.SuspendLayout();
 			this.m_pnlRadioButton.SuspendLayout();
 			this.m_pnlToStartOrEnd.SuspendLayout();
@@ -224,26 +224,25 @@
 			this.m_btnDelete.Text = "刪除";
 			this.m_btnDelete.Click += new System.EventHandler(this.m_btnDelete_Click);
 			//
-			// m_btnDone
+			// m_btnComplete
 			//
-			this.m_btnDone.CommonText = CommonUI.Controls.CommonButtonText.Confirm;
-			this.m_btnDone.DialogResult = System.Windows.Forms.DialogResult.Cancel;
-			this.m_btnDone.Kind = CommonUI.Controls.ButtonKind.Primary;
-			this.m_btnDone.Location = new System.Drawing.Point(408, 318);
-			this.m_btnDone.Name = "m_btnDone";
-			this.m_btnDone.Size = new System.Drawing.Size(80, 28);
-			this.m_btnDone.TabIndex = 3;
-			this.m_btnDone.Text = "確定";
-			this.m_btnDone.Click += new System.EventHandler(this.m_btnDone_Click);
+			this.m_btnComplete.CommonText = CommonUI.Controls.CommonButtonText.Complete;
+			this.m_btnComplete.Kind = CommonUI.Controls.ButtonKind.Primary;
+			this.m_btnComplete.Location = new System.Drawing.Point(408, 318);
+			this.m_btnComplete.Name = "m_btnComplete";
+			this.m_btnComplete.Size = new System.Drawing.Size(80, 28);
+			this.m_btnComplete.TabIndex = 3;
+			this.m_btnComplete.Text = "完成";
+			this.m_btnComplete.Click += new System.EventHandler(this.m_btnComplete_Click);
 			//
 			// ExtendedGCodeDlg
 			//
-			this.CancelButton = this.m_btnDone;
+			this.CancelButton = this.m_btnComplete;
 			this.ClientSize = new System.Drawing.Size(500, 358);
 			this.Controls.Add(this.m_pnlExtendedGCode);
 			this.Controls.Add(this.m_btnAdd);
 			this.Controls.Add(this.m_btnDelete);
-			this.Controls.Add(this.m_btnDone);
+			this.Controls.Add(this.m_btnComplete);
 			this.Name = "ExtendedGCodeDlg";
 			this.Text = "編輯G碼";
 			this.Deactivate += new System.EventHandler(this.ExtendedGCodeDlg_Deactivate);
@@ -276,6 +275,6 @@
 		private System.Windows.Forms.TextBox m_txtGCode;
 		private CommonUI.Controls.ThemedButton m_btnAdd;
 		private CommonUI.Controls.ThemedButton m_btnDelete;
-		private CommonUI.Controls.ThemedButton m_btnDone;
+		private CommonUI.Controls.ThemedButton m_btnComplete;
 	}
 }

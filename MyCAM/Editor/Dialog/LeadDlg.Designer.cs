@@ -49,7 +49,7 @@
 			this.m_lblLeadOutAngleUnit = new CommonUI.Controls.ThemedLabel();
 			this.m_pnlOption = new CommonUI.Controls.SectionPanel();
 			this.m_chkFlip = new System.Windows.Forms.CheckBox();
-			this.m_btnOK = new CommonUI.Controls.ThemedButton();
+			this.m_btnComplete = new CommonUI.Controls.ThemedButton();
 			this.m_pnlLeadIn.SuspendLayout();
 			this.m_pnlLeadOut.SuspendLayout();
 			this.m_pnlOption.SuspendLayout();
@@ -291,16 +291,16 @@
 			this.m_chkFlip.Text = "引線反向";
 			this.m_chkFlip.CheckedChanged += new System.EventHandler(this.m_chkFlip_CheckedChanged);
 			// 
-			// m_btnOK
+			// m_btnComplete
 			// 
-			this.m_btnOK.CommonText = CommonUI.Controls.CommonButtonText.Confirm;
-			this.m_btnOK.Kind = CommonUI.Controls.ButtonKind.Primary;
-			this.m_btnOK.Location = new System.Drawing.Point(228, 345);
-			this.m_btnOK.Name = "m_btnOK";
-			this.m_btnOK.Size = new System.Drawing.Size(80, 28);
-			this.m_btnOK.TabIndex = 3;
-			this.m_btnOK.Text = "確定";
-			this.m_btnOK.Click += new System.EventHandler(this.m_btnOK_Click);
+			this.m_btnComplete.CommonText = CommonUI.Controls.CommonButtonText.Complete;
+			this.m_btnComplete.Kind = CommonUI.Controls.ButtonKind.Primary;
+			this.m_btnComplete.Location = new System.Drawing.Point(228, 345);
+			this.m_btnComplete.Name = "m_btnComplete";
+			this.m_btnComplete.Size = new System.Drawing.Size(80, 28);
+			this.m_btnComplete.TabIndex = 3;
+			this.m_btnComplete.Text = "完成";
+			this.m_btnComplete.Click += new System.EventHandler(this.m_btnComplete_Click);
 			// 
 			// LeadDlg
 			// 
@@ -308,7 +308,7 @@
 			this.Controls.Add(this.m_pnlLeadIn);
 			this.Controls.Add(this.m_pnlLeadOut);
 			this.Controls.Add(this.m_pnlOption);
-			this.Controls.Add(this.m_btnOK);
+			this.Controls.Add(this.m_btnComplete);
 			this.Name = "LeadDlg";
 			this.Text = "引線設置";
 			this.m_pnlLeadIn.ResumeLayout(false);
@@ -351,6 +351,6 @@
 		private CommonUI.Controls.ThemedLabel m_lblLeadOutAngleUnit;
 		private CommonUI.Controls.SectionPanel m_pnlOption;
 		private System.Windows.Forms.CheckBox m_chkFlip;
-		private CommonUI.Controls.ThemedButton m_btnOK;
+		private CommonUI.Controls.ThemedButton m_btnComplete;
 	}
 }

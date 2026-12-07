@@ -1,7 +1,6 @@
 ﻿using System;
 using System.Collections.Generic;
 using System.Windows.Forms;
-using MyCAM.App;
 using MyCAM.Data;
 using OCC.AIS;
 using OCC.Aspect;
@@ -26,10 +25,13 @@ namespace MyCAM.Editor
 		PlaneParallel
 	}
 
-	internal class ManualTransformAction : KeyMouseActionBase
+	/// <summary>
+	/// Aligns the workpiece to G54 by a picked feature; each apply moves the data at once and the action keeps running.
+	/// </summary>
+	internal class ManualTransformAction : FeaturePickActionBase
 	{
-		public ManualTransformAction( DataManager dataManager, Viewer viewer, TreeView treeView, ViewManager viewManager )
-			: base( dataManager, viewer, treeView, viewManager )
+		public ManualTransformAction( EditorContext context )
+			: base( context )
 		{
 			// make a coordinate system as reference
 			MakeG54Coord();
@@ -47,9 +49,6 @@ namespace MyCAM.Editor
 		{
 			base.Start();
 
-			// disable tree view
-			m_TreeView.Enabled = false;
-
 			// show transform part and G54 coordinate system
 			ShowG54Coord();
 			m_Viewer.UpdateView();
@@ -58,20 +57,14 @@ namespace MyCAM.Editor
 			ShowManualTransformDialog();
 		}
 
-		public override void End()
+		protected override void OnEnd()
 		{
-			// close dialog if still open — unhook Cancel to prevent it calling End() again
-			if( m_ManualTransformDlg != null && !m_ManualTransformDlg.IsDisposed ) {
-				m_ManualTransformDlg.Cancel = null;
-				m_ManualTransformDlg.Close();
-			}
-			m_ManualTransformDlg = null;
+			m_ManualTransformDlg.ConstraintMethodChanged -= OnConstraintMethodChanged;
+			m_ManualTransformDlg.G54AxisPlaneSelectionChanged -= SetG54RefFromDropDown;
+			m_ManualTransformDlg.ApplyRequested -= OnApplyRequested;
 
 			// clear selection
 			m_Viewer.GetAISContext().ClearSelected( false );
-
-			// enable tree view
-			m_TreeView.Enabled = true;
 
 			// deactivate
 			m_ViewManager.DeactiveAll();
@@ -79,7 +72,7 @@ namespace MyCAM.Editor
 			// hide part and G54 coordinate system
 			HideG54Coord();
 			m_Viewer.UpdateView();
-			base.End();
+			base.OnEnd();
 		}
 
 		protected override void ViewerMouseClick( MouseEventArgs e )
@@ -124,7 +117,7 @@ namespace MyCAM.Editor
 
 				// notify dialog to sync dropdown
 				int dropdownIndex = GetG54DropdownIndex( clickedShape );
-				if( dropdownIndex >= 0 && m_ManualTransformDlg != null && !m_ManualTransformDlg.IsDisposed ) {
+				if( dropdownIndex >= 0 ) {
 					m_ManualTransformDlg.SetG54ComboBoxIndex( dropdownIndex );
 				}
 			}
@@ -145,7 +138,7 @@ namespace MyCAM.Editor
 			RebuildVisualSelection();
 		}
 
-		public bool ApplyTransform( ETrsfConstraintType type )
+		bool ApplyTransform( ETrsfConstraintType type )
 		{
 			if( m_RefShape == null || m_WorkpieceShape == null ) {
 				return false;
@@ -188,7 +181,7 @@ namespace MyCAM.Editor
 			return true;
 		}
 
-		public void SwitchConstrainMethod( ETrsfConstraintType type )
+		void SwitchConstrainMethod( ETrsfConstraintType type )
 		{
 			// store current mode for index mapping
 			m_CurrentMode = type;
@@ -258,7 +251,7 @@ namespace MyCAM.Editor
 			UpdateConfirmButtonState();
 		}
 
-		public void SetG54RefFromDropDown( int dropdownIndex )
+		void SetG54RefFromDropDown( int dropdownIndex )
 		{
 			// G54AISList: [0]=XY face, [1]=YZ face, [2]=XZ face, [3]=X axis, [4]=Y axis, [5]=Z axis, [6]=origin
 			int aisIndex;
@@ -295,44 +288,34 @@ namespace MyCAM.Editor
 		void ShowManualTransformDialog()
 		{
 			m_ManualTransformDlg = new ManualTransformDlg();
+			m_ManualTransformDlg.ConstraintMethodChanged += OnConstraintMethodChanged;
+			m_ManualTransformDlg.G54AxisPlaneSelectionChanged += SetG54RefFromDropDown;
+			m_ManualTransformDlg.ApplyRequested += OnApplyRequested;
+			m_ManualTransformDlg.SetMethod( ETrsfConstraintType.Point );
+			OpenDialog( m_ManualTransformDlg );
+			OnConstraintMethodChanged( ETrsfConstraintType.Point );
+		}
 
-			m_ManualTransformDlg.ConstraintMethodChanged += ( type ) =>
-			{
-				SwitchConstrainMethod( type );
-			};
+		void OnConstraintMethodChanged( ETrsfConstraintType type )
+		{
+			SwitchConstrainMethod( type );
 
-			m_ManualTransformDlg.G54AxisPlaneSelectionChanged += ( selectedIndex ) =>
-			{
-				SetG54RefFromDropDown( selectedIndex );
-			};
+			// a new method starts from its first reference axis or plane
+			SetG54RefFromDropDown( DEFAULT_G54_REF_INDEX );
+		}
 
-			m_ManualTransformDlg.Confirm += ( type ) =>
-			{
-				bool isSuccess = ApplyTransform( type );
-				if( isSuccess ) {
-					m_ManualTransformDlg.MarkConfirmSuccess();
-					End();
-				}
-				else {
-					m_ManualTransformDlg.ShowConstraintError( "ShowConstraintError" );
-				}
-			};
-
-			m_ManualTransformDlg.Cancel += () =>
-			{
-				End();
-			};
-
-			m_ManualTransformDlg.Initialize();
-			m_ManualTransformDlg.Show( MyApp.MainForm );
+		// the data moves at once and the action keeps running, so the user can align by another feature
+		void OnApplyRequested( ETrsfConstraintType type )
+		{
+			if( ApplyTransform( type ) == false ) {
+				m_ManualTransformDlg.ShowConstraintError( "ShowConstraintError" );
+			}
 		}
 
 		void UpdateConfirmButtonState()
 		{
 			bool isWorkpieceSelected = m_WorkpieceShape != null;
-			if( m_ManualTransformDlg != null && !m_ManualTransformDlg.IsDisposed ) {
-				m_ManualTransformDlg.UpdateSelectionStatusAndEnableConfirm( isWorkpieceSelected );
-			}
+			m_ManualTransformDlg.UpdateSelectionStatusAndEnableApply( isWorkpieceSelected );
 		}
 
 		int GetG54DropdownIndex( TopoDS_Shape shape )
@@ -587,6 +570,7 @@ namespace MyCAM.Editor
 		SelectMgr_EntityOwner m_WorkpieceOwner;
 
 		ManualTransformDlg m_ManualTransformDlg;
+		const int DEFAULT_G54_REF_INDEX = 0;
 
 		enum EG54AISIndex
 		{

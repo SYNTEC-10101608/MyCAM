@@ -5,4 +5,5 @@
 	<Message ID="Reset" Content="重置" />
 	<Message ID="Preview" Content="预览" />
 	<Message ID="Close" Content="关闭" />
+	<Message ID="Complete" Content="完成" />
 </ResMap>

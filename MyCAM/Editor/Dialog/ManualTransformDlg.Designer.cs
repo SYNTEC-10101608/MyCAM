@@ -24,7 +24,8 @@
 			this.m_cmbAxisPlane = new System.Windows.Forms.ComboBox();
 			this.m_lblMoveStatus = new CommonUI.Controls.ThemedLabel();
 			this.m_lblError = new CommonUI.Controls.ThemedLabel();
-			this.m_btnConfirm = new CommonUI.Controls.ThemedButton();
+			this.m_btnApply = new CommonUI.Controls.ThemedButton();
+			this.m_btnComplete = new CommonUI.Controls.ThemedButton();
 			this.m_pnlAlign.SuspendLayout();
 			this.SuspendLayout();
 			//
@@ -110,23 +111,34 @@
 			this.m_lblError.TabIndex = 6;
 			this.m_lblError.Visible = false;
 			//
-			// m_btnConfirm
+			// m_btnApply
 			//
-			this.m_btnConfirm.CommonText = CommonUI.Controls.CommonButtonText.Confirm;
-			this.m_btnConfirm.Enabled = false;
-			this.m_btnConfirm.Kind = CommonUI.Controls.ButtonKind.Primary;
-			this.m_btnConfirm.Location = new System.Drawing.Point(228, 221);
-			this.m_btnConfirm.Name = "m_btnConfirm";
-			this.m_btnConfirm.Size = new System.Drawing.Size(80, 28);
-			this.m_btnConfirm.TabIndex = 1;
-			this.m_btnConfirm.Text = "確定";
-			this.m_btnConfirm.Click += new System.EventHandler(this.m_btnConfirm_Click);
+			this.m_btnApply.Enabled = false;
+			this.m_btnApply.Location = new System.Drawing.Point(140, 221);
+			this.m_btnApply.Name = "m_btnApply";
+			this.m_btnApply.Size = new System.Drawing.Size(80, 28);
+			this.m_btnApply.TabIndex = 1;
+			this.m_btnApply.Text = "套用";
+			this.m_btnApply.Click += new System.EventHandler(this.m_btnApply_Click);
+			//
+			// m_btnComplete
+			//
+			this.m_btnComplete.CommonText = CommonUI.Controls.CommonButtonText.Complete;
+			this.m_btnComplete.Kind = CommonUI.Controls.ButtonKind.Primary;
+			this.m_btnComplete.Location = new System.Drawing.Point(228, 221);
+			this.m_btnComplete.Name = "m_btnComplete";
+			this.m_btnComplete.Size = new System.Drawing.Size(80, 28);
+			this.m_btnComplete.TabIndex = 2;
+			this.m_btnComplete.Text = "完成";
+			this.m_btnComplete.Click += new System.EventHandler(this.m_btnComplete_Click);
 			//
 			// ManualTransformDlg
 			//
+			this.CancelButton = this.m_btnComplete;
 			this.ClientSize = new System.Drawing.Size(320, 261);
 			this.Controls.Add(this.m_pnlAlign);
-			this.Controls.Add(this.m_btnConfirm);
+			this.Controls.Add(this.m_btnApply);
+			this.Controls.Add(this.m_btnComplete);
 			this.Name = "ManualTransformDlg";
 			this.Text = "工件對齊";
 			this.m_pnlAlign.ResumeLayout(false);
@@ -145,6 +157,7 @@
 		private System.Windows.Forms.ComboBox m_cmbAxisPlane;
 		private CommonUI.Controls.ThemedLabel m_lblMoveStatus;
 		private CommonUI.Controls.ThemedLabel m_lblError;
-		private CommonUI.Controls.ThemedButton m_btnConfirm;
+		private CommonUI.Controls.ThemedButton m_btnApply;
+		private CommonUI.Controls.ThemedButton m_btnComplete;
 	}
 }

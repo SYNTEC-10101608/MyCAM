@@ -70,4 +70,8 @@
 	<Message ID="ProjectContourEdges" Content="逐边投影轮廓" />
 	<Message ID="DisplayParts" Content="显示模型" />
 	<Message ID="DisplayPaths" Content="显示路径" />
+	<Message ID="NCExportTitle" Content="转出NC" />
+	<Message ID="GenerateNC" Content="生成NC文件" />
+	<Message ID="TransmitNC" Content="传输NC文件" />
+	<Message ID="AssignMainProgram" Content="指定加工文件" />
 </ResMap>

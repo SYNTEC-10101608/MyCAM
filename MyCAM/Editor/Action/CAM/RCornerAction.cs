@@ -1,7 +1,5 @@
-﻿using System;
-using System.Collections.Generic;
+﻿using System.Collections.Generic;
 using System.Linq;
-using System.Windows.Forms;
 using MyCAM.App;
 using MyCAM.Data;
 using MyCAM.Editor.Renderer;
@@ -15,18 +13,12 @@ using OCCViewer;
 
 namespace MyCAM.Editor
 {
-	internal class RCornerAction : EditActionBase
+	internal class RCornerAction : PointEditActionBase
 	{
-		public RCornerAction( DataManager dataManager, Viewer viewer, TreeView treeView, ViewManager viewManager, string pathID, SelectPathAction pathIndexAction )
-			: base( dataManager )
+		public RCornerAction( EditorContext context )
+			: base( context )
 		{
-			m_Viewer = viewer;
-			m_TreeView = treeView;
-			m_ViewManager = viewManager;
-
-			// for path index control
-			m_CurrentPathID = pathID;
-			m_PathIndexAction = pathIndexAction;
+			m_Viewer = context.Viewer;
 		}
 
 		public override EditActionType ActionType
@@ -37,198 +29,69 @@ namespace MyCAM.Editor
 			}
 		}
 
-		public Action<List<string>> PropertyChanged;
-
-		public override void Start()
+		protected override void OnStart()
 		{
-			base.Start();
-
-			// setup initial path, may be empty; user can select a path after entering
-			bool hasInitialPath = !string.IsNullOrEmpty( m_CurrentPathID );
-			if( hasInitialPath && !TryChangePath( m_CurrentPathID ) ) {
-				End();
-				return;
-			}
-
-			// create dialog
 			m_Dlg = new RCornerDlg();
-			m_Dlg.Cancel += End;
-			m_Dlg.DeleteRequest += OnDeleteRequest;
-			m_Dlg.SwitchStartOrEndRequest += OnSwitchStartOrEndRequest;
-			m_Dlg.Show( MyApp.MainForm );
+			m_Dlg.DeleteRequested += OnDeleteRequested;
+			m_Dlg.SwitchStartOrEndRequested += OnSwitchStartOrEndRequested;
+			OpenDialog( m_Dlg );
+			m_RCornerRenderer = new RCornerRenderer( m_Viewer, m_DataManager );
+		}
 
-			// start path index action
-			m_PathIndexAction.AddLockedPaths( m_DataManager.PathIDList.Where(
-				id => !DataGettingHelper.GetPathType( id, out PathType type ) || type != PathType.Contour ) );
-			m_PathIndexAction.Start();
-			m_PathIndexAction.SelectionChange += OnPathIndexChanged;
-			m_PathIndexAction.EnterSingleSelectMode();
-
-			// disable delete-key path removal while RCorner editing is active
-			m_OriginalRemovePathHandler = m_PathIndexAction.RemovePath;
-			m_PathIndexAction.RemovePath = null;
-
-			if( hasInitialPath ) {
-				// activate point selection for initial path
-				ActivatePointSelection();
-
-				// create and show the R corner segment renderer
-				m_RCornerRenderer = new RCornerRenderer( m_Viewer, m_DataManager );
-				m_RCornerRenderer.Show( new List<string>() { m_CurrentPathID }, true );
+		protected override void OnTargetsChanged( IReadOnlyList<string> targetIDList )
+		{
+			ResetPointSelection();
+			m_RCornerRenderer.Remove( true );
+			if( !TryLoadPath( EditingPathID ) ) {
+				m_Dlg.SetEditEnabled( false, null );
+				return;
 			}
-
+			m_RCornerRenderer.Show( new List<string> { EditingPathID }, true );
 			UpdateDialogState();
 		}
 
-		public override void End()
+		protected override void OnTargetsCleared()
 		{
-			// restore delete-key path removal handler
-			m_PathIndexAction.RemovePath = m_OriginalRemovePathHandler;
-
-			// remove the R corner segment renderer
-			if( m_RCornerRenderer != null ) {
-				m_RCornerRenderer.Remove( true );
-				m_RCornerRenderer = null;
-			}
-
-			m_PathIndexAction.ExitSingleSelectMode();
-			DeactivatePointSelection( m_CurrentPathID );
-
-			// cleanup path index action
-			m_PathIndexAction.SelectionChange -= OnPathIndexChanged;
-			m_PathIndexAction.End();
-
-			// close dialog
-			if( m_Dlg != null && !m_Dlg.IsDisposed ) {
-				m_Dlg.Cancel -= End;
-				m_Dlg.DeleteRequest -= OnDeleteRequest;
-				m_Dlg.SwitchStartOrEndRequest -= OnSwitchStartOrEndRequest;
-				m_Dlg.Close();
-				m_Dlg = null;
-			}
-
-			base.End();
+			ResetPointSelection();
+			m_RCornerRenderer.Remove( true );
+			m_CraftData = null;
+			m_PathCache = null;
 		}
 
-		#region Path Selection
-
-		string m_CurrentPathID = null;
-		SelectPathAction m_PathIndexAction = null;
-		Action m_OriginalRemovePathHandler = null;
-
-		const string NOT_CONTOUR_PATH = "路徑 {0} 不是輪廓路徑，無法編輯";
-		const string CANNOT_GET_PATH_CRAFT_INFO = "無法獲取路徑 {0} 的加工資訊";
-
-		void OnPathIndexChanged()
+		protected override void OnEnd()
 		{
-			List<string> selectedIDs = m_PathIndexAction.GetSelectedIDs();
-			if( selectedIDs.Count != 1 ) {
-				return;
+			HideSelectedVertexHighlight();
+			m_RCornerRenderer?.Remove( true );
+			m_RCornerRenderer = null;
+			if( m_Dlg != null ) {
+				m_Dlg.DeleteRequested -= OnDeleteRequested;
+				m_Dlg.SwitchStartOrEndRequested -= OnSwitchStartOrEndRequested;
 			}
-			string newPathID = selectedIDs.First();
-			if( newPathID == m_CurrentPathID ) {
-				return;
-			}
-
-			// keep the old path ID and selection for rollback before TryChangePath updates the current path
-			string szOldPathID = m_CurrentPathID;
-			List<string> szRollBackIDs = new List<string>( selectedIDs );
-			if( !TryChangePath( newPathID ) ) {
-
-				// failed: stay on the old path and roll back the selection
-				ResetPathSelection( szRollBackIDs );
-				return;
-			}
-			bool hasOldPath = !string.IsNullOrEmpty( szOldPathID );
-
-			// cleanup old state
-			if( hasOldPath ) {
-				DeactivatePointSelection( szOldPathID );
-			}
-
-			// activate point selection for new path
-			ActivatePointSelection();
-
-			// create or refresh the segment renderer for the new path
-			if( m_RCornerRenderer == null ) {
-				m_RCornerRenderer = new RCornerRenderer( m_Viewer, m_DataManager );
-			}
-			if( hasOldPath ) {
-				m_RCornerRenderer.Remove( new List<string>() { szOldPathID } );
-			}
-			m_RCornerRenderer.Show( new List<string>() { m_CurrentPathID }, true );
-
-			UpdateDialogState();
+			base.OnEnd();
 		}
 
-		bool TryChangePath( string pathID )
+		bool TryLoadPath( string szPathID )
 		{
-			if( string.IsNullOrEmpty( pathID ) ) {
+			m_CraftData = null;
+			m_PathCache = null;
+			bool isLoaded = DataGettingHelper.GetCraftDataByID( szPathID, out CraftData craftData )
+				&& DataGettingHelper.GetContourCacheByID( szPathID, out m_PathCache );
+			if( isLoaded == false ) {
+				m_PathCache = null;
+				MyApp.Logger.ShowOnLogPanel( string.Format( m_LanguageManager.TryGetString( "CannotGetPathCraftInfo",
+					CANNOT_GET_PATH_CRAFT_INFO ), szPathID ), MyApp.NoticeType.Warning );
 				return false;
 			}
-
-			// validate new path, contour only
-			if( !DataGettingHelper.GetPathType( pathID, out PathType pathType ) || pathType != PathType.Contour ) {
-				MyApp.Logger.ShowOnLogPanel( string.Format( m_LanguageManager.TryGetString( "NotContourPath", NOT_CONTOUR_PATH ), pathID ), MyApp.NoticeType.Warning );
-				return false;
-			}
-
-			// init craft data for current path
-			if( !DataGettingHelper.GetCraftDataByID( pathID, out CraftData craftData ) ) {
-				MyApp.Logger.ShowOnLogPanel( string.Format( m_LanguageManager.TryGetString( "CannotGetPathCraftInfo", CANNOT_GET_PATH_CRAFT_INFO ), pathID ), MyApp.NoticeType.Warning );
-				return false;
-			}
-
-			// init contour cache for current path
-			if( !DataGettingHelper.GetContourCacheByID( pathID, out ContourCache pathCache ) ) {
-				MyApp.Logger.ShowOnLogPanel( string.Format( m_LanguageManager.TryGetString( "CannotGetPathCraftInfo", CANNOT_GET_PATH_CRAFT_INFO ), pathID ), MyApp.NoticeType.Warning );
-				return false;
-			}
-
-			// update all path state only after validation succeeds
 			m_CraftData = craftData;
-			m_PathCache = pathCache;
-			m_CurrentPathID = pathID;
 			return true;
 		}
 
-		// change path failed: keep the old path but drop all selection
-		void ResetPathSelection( List<string> rollBackIDs )
-		{
-			if( string.IsNullOrEmpty( m_CurrentPathID ) ) {
-				return;
-			}
-
-			// clear point selection on the old path
-			ResetPointSelection();
-			UpdateDialogState();
-
-			// clear path selection (tree + viewer highlight)
-			m_PathIndexAction.ClearSelection();
-
-			// restore the path selectability; keep the roll back IDs untouched
-			DeactivatePointSelection( m_CurrentPathID );
-			ActivatePointSelection();
-		}
-
-		#endregion
-
 		#region Point Selection
 
-		IndexSelectAction m_PointIndexSelectAction;
 		int? m_FirstSelectedCADIndex = null;
 		RCornerData m_SelectedRange = null;
 		AIS_Shape m_SelectedVertexHighlight = null;
 		RCornerRenderer m_RCornerRenderer = null;
-
-		void ActivatePointSelection()
-		{
-			m_PathIndexAction.ExcludeFromSelection( m_CurrentPathID );
-			CreatePointIndexAction( m_CurrentPathID );
-
-			m_FirstSelectedCADIndex = null;
-			m_SelectedRange = null;
-		}
 
 		void ResetPointSelection()
 		{
@@ -237,30 +100,9 @@ namespace MyCAM.Editor
 			HideSelectedVertexHighlight();
 		}
 
-		void CreatePointIndexAction( string pathID )
+		protected override void OnPointSelected( int nSelectIndex, TopoDS_Shape selectedVertex )
 		{
-			m_PointIndexSelectAction = new IndexSelectAction( m_DataManager, m_Viewer, m_TreeView, m_ViewManager, pathID );
-			m_PointIndexSelectAction.IndexChanged += OnPointIndexChanged;
-			m_PointIndexSelectAction.Start();
-		}
-
-		void DeactivatePointSelection( string szOldPathID )
-		{
-			ResetPointSelection();
-
-			// cleanup point index action
-			if( m_PointIndexSelectAction != null ) {
-				m_PointIndexSelectAction.IndexChanged -= OnPointIndexChanged;
-				m_PointIndexSelectAction.End();
-				m_PointIndexSelectAction = null;
-			}
-
-			m_PathIndexAction.RestoreFromExclusion( szOldPathID );
-		}
-
-		void OnPointIndexChanged( int nSelectIndex, TopoDS_Shape selectedVertex )
-		{
-			// no valid path data yet; nothing to do
+			// no valid path data; nothing to do
 			if( m_CraftData == null ) {
 				return;
 			}
@@ -369,7 +211,7 @@ namespace MyCAM.Editor
 		void FinishAddPoint()
 		{
 			ResetPointSelection();
-			PropertyChanged?.Invoke( new List<string>() { m_CurrentPathID } );
+			RaisePathDataChanged( new List<string> { EditingPathID } );
 			RefreshSegmentRenderer();
 		}
 
@@ -422,8 +264,8 @@ namespace MyCAM.Editor
 
 		void RefreshSegmentRenderer()
 		{
-			if( m_RCornerRenderer != null && !string.IsNullOrEmpty( m_CurrentPathID ) ) {
-				m_RCornerRenderer.Show( new List<string>() { m_CurrentPathID }, true );
+			if( m_RCornerRenderer != null && !string.IsNullOrEmpty( EditingPathID ) ) {
+				m_RCornerRenderer.Show( new List<string>() { EditingPathID }, true );
 			}
 		}
 
@@ -436,22 +278,22 @@ namespace MyCAM.Editor
 		const string RCORNER_ADD_FAIL = "無法新增：與現有區段重疊";
 		const string STATUS_SELECT_MODE = "點選端點新增，點區段中間選取";
 		const string STATUS_ADD_SECOND = "請點選第二點";
-		const string STATUS_SELECT_PATH = "請先選擇一條輪廓路徑";
+		const string CANNOT_GET_PATH_CRAFT_INFO = "無法獲取路徑 {0} 的加工資訊";
 
-		void OnDeleteRequest()
+		void OnDeleteRequested()
 		{
 			if( m_SelectedRange == null || m_CraftData == null ) {
 				return;
 			}
 			if( m_CraftData.RemoveRCorner( m_SelectedRange ) ) {
 				ResetPointSelection();
-				PropertyChanged?.Invoke( new List<string>() { m_CurrentPathID } );
+				RaisePathDataChanged( new List<string> { EditingPathID } );
 				RefreshSegmentRenderer();
 			}
 			UpdateDialogState();
 		}
 
-		void OnSwitchStartOrEndRequest()
+		void OnSwitchStartOrEndRequested()
 		{
 			if( m_SelectedRange == null || m_CraftData == null ) {
 				return;
@@ -461,29 +303,23 @@ namespace MyCAM.Editor
 			if( !m_PathCache.TryBuildSwitchRCornerChange( m_SelectedRange, GetPathStartCADIndex(),
 				out List<RCornerData> rangesToRemove, out RCornerData rangeToAdd )
 				|| !m_CraftData.ApplyRCornerChange( rangesToRemove, rangeToAdd ) ) {
-				MyApp.Logger.ShowOnLogPanel( m_LanguageManager.TryGetString( "RCornerAddFail", RCORNER_ADD_FAIL ), MyApp.NoticeType.Warning );
+				MyApp.Logger.ShowOnLogPanel( m_LanguageManager.TryGetString( "RCornerAddFail", RCORNER_ADD_FAIL ),
+					MyApp.NoticeType.Warning );
 				return;
 			}
 
 			// back to state 0 (clear selection and highlight)
 			ResetPointSelection();
 
-			PropertyChanged?.Invoke( new List<string>() { m_CurrentPathID } );
+			RaisePathDataChanged( new List<string> { EditingPathID } );
 			RefreshSegmentRenderer();
 			UpdateDialogState();
 		}
 
 		void UpdateDialogState()
 		{
-			if( m_Dlg == null || m_Dlg.IsDisposed ) {
-				return;
-			}
-
 			// status text
-			if( string.IsNullOrEmpty( m_CurrentPathID ) ) {
-				m_Dlg.SetStatus( m_LanguageManager.TryGetString( "StatusSelectPath", STATUS_SELECT_PATH ) );
-			}
-			else if( m_FirstSelectedCADIndex != null ) {
+			if( m_FirstSelectedCADIndex != null ) {
 				m_Dlg.SetStatus( m_LanguageManager.TryGetString( "StatusAddSecond", STATUS_ADD_SECOND ) );
 			}
 			else {
@@ -494,7 +330,8 @@ namespace MyCAM.Editor
 			m_Dlg.SetDeleteEnabled( m_SelectedRange != null );
 
 			// switch button: only when the selected range touches a path start/end point and is not the whole path
-			m_Dlg.SetSwitchEnabled( m_SelectedRange != null && !IsWholePath( m_SelectedRange ) && RangeContainsPathStartOrEndPoint( m_SelectedRange ) );
+			m_Dlg.SetSwitchEnabled( m_SelectedRange != null && !IsWholePath( m_SelectedRange )
+				&& RangeContainsPathStartOrEndPoint( m_SelectedRange ) );
 		}
 
 		bool IsWholePath( RCornerData range )
@@ -512,9 +349,7 @@ namespace MyCAM.Editor
 		CraftData m_CraftData;
 		ContourCache m_PathCache;
 
-		Viewer m_Viewer;
-		TreeView m_TreeView;
-		ViewManager m_ViewManager;
+		readonly Viewer m_Viewer;
 		readonly LanguageManager.LanguageManager m_LanguageManager = new LanguageManager.LanguageManager( "RCornerAction" );
 	}
 }

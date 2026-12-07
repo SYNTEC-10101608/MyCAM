@@ -3,16 +3,8 @@ using System.Windows.Forms;
 
 namespace MyCAM.Editor
 {
-	internal partial class ContourEditDlg : EditDialogBase<object>
+	internal partial class ContourEditDlg : ActionDialogBase
 	{
-		// --- events raised to Action ---
-		public Action AddEditIndex;
-		public Action RemoveEditIndex;
-		public Action SaveEditIndex;
-		public Action<double, double, double, RefCoordinateType> DisplacementChanged;
-		public Action ResetDisplacement;
-		public Action<bool> ToStartOrEnd;
-
 		public ContourEditDlg()
 		{
 			InitializeComponent();
@@ -22,41 +14,62 @@ namespace MyCAM.Editor
 			m_rdoLocalCoord.Tag = RefCoordinateType.Local;
 		}
 
+		/// <summary>
+		/// The user made the picked point a control point.
+		/// </summary>
+		public event Action AddEditIndex;
+
+		/// <summary>
+		/// The user removed the control point.
+		/// </summary>
+		public event Action RemoveEditIndex;
+
+		/// <summary>
+		/// The user kept the displacement as the new base of the control point.
+		/// </summary>
+		public event Action SaveEditIndex;
+
+		/// <summary>
+		/// The user changed the displacement or its coordinate.
+		/// </summary>
+		public event Action<double, double, double, RefCoordinateType> DisplacementChanged;
+
+		/// <summary>
+		/// The user reset the control point to where it was before the contour edit.
+		/// </summary>
+		public event Action ResetDisplacement;
+
+		/// <summary>
+		/// The user moved to the start (true) or end (false) point.
+		/// </summary>
+		public event Action<bool> ToStartOrEnd;
+
 		#region Update UI
 
-		// Refresh the dialog UI to reflect the given param.
-		// Pass null to indicate no point is selected.
+		/// <summary>
+		/// Show the picked point without raising events; null when no point is picked.
+		/// </summary>
 		public void ResetParam( ContourEditParam param )
 		{
-			m_bSuppressValueChanged = true;
-			m_Param = param;
+			using( BeginFill() ) {
+				m_Param = param;
+				m_numDX.SilentSetValue = 0;
+				m_numDY.SilentSetValue = 0;
+				m_numDZ.SilentSetValue = 0;
 
-			// should not happen, but just in case
-			if( m_Param == null ) {
-				m_pnlIndexParam.Enabled = false;
-				m_numDX.Value = 0;
-				m_numDY.Value = 0;
-				m_numDZ.Value = 0;
-				m_bSuppressValueChanged = false;
-				return;
+				// should not happen, but just in case
+				if( m_Param == null ) {
+					m_pnlIndexParam.Enabled = false;
+					return;
+				}
+				m_pnlIndexParam.Enabled = true;
+				m_rdoWorldCoord.Checked = ( m_Param.RefCoordinateType == RefCoordinateType.World );
+				m_rdoLocalCoord.Checked = ( m_Param.RefCoordinateType == RefCoordinateType.Local );
+				SetInputEnabled( m_Param.IsModified );
+				m_rdoToStart.Checked = m_Param.IsPathStartPoint == true;
+				m_rdoToEnd.Checked = m_Param.IsPathStartPoint == false;
+				UpdateTotalDisplacement();
 			}
-
-			m_pnlIndexParam.Enabled = true;
-
-			m_rdoWorldCoord.Checked = ( m_Param.RefCoordinateType == RefCoordinateType.World );
-			m_rdoLocalCoord.Checked = ( m_Param.RefCoordinateType == RefCoordinateType.Local );
-
-			m_numDX.Value = 0;
-			m_numDY.Value = 0;
-			m_numDZ.Value = 0;
-
-			SetInputEnabled( m_Param.IsModified );
-
-			m_rdoToStart.Checked = m_Param.IsPathStartPoint == true;
-			m_rdoToEnd.Checked = m_Param.IsPathStartPoint == false;
-
-			UpdateTotalDisplacement();
-			m_bSuppressValueChanged = false;
 		}
 
 		public void UpdateTotalDisplacement()
@@ -101,85 +114,71 @@ namespace MyCAM.Editor
 
 		void HandleDisplacementChanged()
 		{
-			if( m_bSuppressValueChanged ) {
-				return;
-			}
 			if( m_Param == null || !m_Param.IsModified ) {
 				return;
 			}
-			if( !GetDisplacementFromDialog( out double dx, out double dy, out double dz ) ) {
-				return;
-			}
-			DisplacementChanged?.Invoke( dx, dy, dz, m_Param.RefCoordinateType );
+			RaiseToAction( () => DisplacementChanged?.Invoke( (double)m_numDX.Value, (double)m_numDY.Value,
+				(double)m_numDZ.Value, m_Param.RefCoordinateType ) );
 		}
 
 		void RefCoord_CheckedChanged( object sender, EventArgs e )
 		{
-			if( m_bSuppressValueChanged || m_Param == null ) {
+			if( m_Param == null || !( sender is RadioButton rbtn ) || !rbtn.Checked ) {
 				return;
 			}
-
-			if( sender is RadioButton rbtn && rbtn.Checked ) {
-				GetDisplacementFromDialog( out double dx, out double dy, out double dz );
-				DisplacementChanged?.Invoke( dx, dy, dz, (RefCoordinateType)rbtn.Tag );
-			}
+			RaiseToAction( () => DisplacementChanged?.Invoke( (double)m_numDX.Value, (double)m_numDY.Value,
+				(double)m_numDZ.Value, (RefCoordinateType)rbtn.Tag ) );
 		}
 
 		void ToStartOrEnd_CheckedChanged( object sender, EventArgs e )
 		{
-			if( m_bSuppressValueChanged || m_Param == null ) {
+			if( m_Param == null || !( sender is RadioButton rbtn ) || !rbtn.Checked ) {
 				return;
 			}
-
-			if( sender is RadioButton rbtn && rbtn.Checked ) {
-				ToStartOrEnd?.Invoke( rbtn == m_rdoToStart );
-			}
+			RaiseToAction( () => ToStartOrEnd?.Invoke( rbtn == m_rdoToStart ) );
 		}
 
+		// the action shows the reset point again, which zeroes the inputs
 		void m_btnReset_Click( object sender, EventArgs e )
 		{
-			m_numDX.Value = 0;
-			m_numDY.Value = 0;
-			m_numDZ.Value = 0;
-			ResetDisplacement?.Invoke();
+			RaiseToAction( () => ResetDisplacement?.Invoke() );
 		}
 
+		// the inputs are zeroed silently, so only this one change reaches the action
 		void m_btnClear_Click( object sender, EventArgs e )
 		{
-			m_numDX.Value = 0;
-			m_numDY.Value = 0;
-			m_numDZ.Value = 0;
+			if( m_Param == null || IsFilling ) {
+				return;
+			}
+			m_numDX.SilentSetValue = 0;
+			m_numDY.SilentSetValue = 0;
+			m_numDZ.SilentSetValue = 0;
 			DisplacementChanged?.Invoke( 0, 0, 0, m_Param.RefCoordinateType );
 		}
 
 		void m_btnSave_Click( object sender, EventArgs e )
 		{
-			SaveEditIndex?.Invoke();
+			RaiseToAction( () => SaveEditIndex?.Invoke() );
 		}
 
 		void m_btnAdd_Click( object sender, EventArgs e )
 		{
-			AddEditIndex?.Invoke();
+			RaiseToAction( () => AddEditIndex?.Invoke() );
 		}
 
 		void m_btnRemove_Click( object sender, EventArgs e )
 		{
-			RemoveEditIndex?.Invoke();
+			RaiseToAction( () => RemoveEditIndex?.Invoke() );
 		}
 
-		bool GetDisplacementFromDialog( out double dx, out double dy, out double dz )
+		void m_btnComplete_Click( object sender, EventArgs e )
 		{
-			dx = (double)m_numDX.Value;
-			dy = (double)m_numDY.Value;
-			dz = (double)m_numDZ.Value;
-			return true;
+			RequestClose();
 		}
 
 		#endregion
 
-		bool m_bSuppressValueChanged = false;
 		ContourEditParam m_Param = null;
-
 	}
 
 	internal class ContourEditParam

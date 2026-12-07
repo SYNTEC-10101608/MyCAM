@@ -1,6 +1,4 @@
 ﻿using System.Windows.Forms;
-using MyCAM.App;
-using MyCAM.Data;
 using OCC.AIS;
 using OCC.BRep;
 using OCC.BRepGProp;
@@ -23,10 +21,10 @@ namespace MyCAM.Editor
 		AngleBetweenLines = 4,
 	}
 
-	internal class MeasureAction : KeyMouseActionBase
+	internal class MeasureAction : FeaturePickActionBase
 	{
-		public MeasureAction( DataManager dataManager, Viewer viewer, TreeView treeView, ViewManager viewManager )
-			: base( dataManager, viewer, treeView, viewManager )
+		public MeasureAction( EditorContext context )
+			: base( context )
 		{
 		}
 
@@ -42,36 +40,24 @@ namespace MyCAM.Editor
 		{
 			base.Start();
 
-			// disable tree view
-			m_TreeView.Enabled = false;
-
 			// create and show dialog
 			ShowMeasureDialog();
 		}
 
-		public override void End()
+		protected override void OnEnd()
 		{
-			// unsubscribe events and close dialog
-			if( m_MeasureDlg != null && !m_MeasureDlg.IsDisposed ) {
-				m_MeasureDlg.MeasureMethodChanged = null;
-				m_MeasureDlg.Cancel = null;
-				m_MeasureDlg.Close();
-			}
-			m_MeasureDlg = null;
+			m_MeasureDlg.MeasureMethodChanged -= SwitchMeasureMethod;
 
 			// clear selection
 			m_Viewer.GetAISContext().ClearSelected( false );
 
-			// enable tree view
-			m_TreeView.Enabled = true;
-
 			// deactivate
 			m_ViewManager.DeactiveAll();
 			m_Viewer.UpdateView();
-			base.End();
+			base.OnEnd();
 		}
 
-		public void SwitchMeasureMethod( EMeasureType type )
+		void SwitchMeasureMethod( EMeasureType type )
 		{
 			if( type == m_CurrentMode ) {
 				return;
@@ -319,29 +305,13 @@ namespace MyCAM.Editor
 			return dDistance < DISTANCE_TOLERANCE;
 		}
 
-		protected override void ViewerKeyDown( KeyEventArgs e )
-		{
-			if( e.KeyCode == Keys.Escape ) {
-				End();
-			}
-		}
-
 		void ShowMeasureDialog()
 		{
 			m_MeasureDlg = new MeasureDlg();
-
-			m_MeasureDlg.MeasureMethodChanged += ( type ) =>
-			{
-				SwitchMeasureMethod( type );
-			};
-
-			m_MeasureDlg.Cancel += () =>
-			{
-				End();
-			};
-
-			m_MeasureDlg.Initialize();
-			m_MeasureDlg.Show( MyApp.MainForm );
+			m_MeasureDlg.MeasureMethodChanged += SwitchMeasureMethod;
+			m_MeasureDlg.SetMethod( EMeasureType.PointCoordinate );
+			OpenDialog( m_MeasureDlg );
+			SwitchMeasureMethod( EMeasureType.PointCoordinate );
 		}
 
 		void ShowPointCoordinate( gp_Pnt point )
@@ -381,7 +351,7 @@ namespace MyCAM.Editor
 
 		void ShowResultText( string text )
 		{
-			if( m_MeasureDlg == null || m_MeasureDlg.IsDisposed ) {
+			if( m_MeasureDlg.IsDisposed ) {
 				return;
 			}
 			m_MeasureDlg.ShowResult( text );

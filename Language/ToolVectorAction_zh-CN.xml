@@ -7,5 +7,4 @@
 	<Message ID="NoPreControlPoint" Content="没有上一个控制点" />
 	<Message ID="CannotGetMachineInfo" Content="无法获取机台资讯" />
 	<Message ID="CannotCalculateLaserHeadPosition" Content="无法计算激光头位置" />
-	<Message ID="PathCannotSelect" Content="选取到的路径不支持飞边姿态" />
 </ResMap>

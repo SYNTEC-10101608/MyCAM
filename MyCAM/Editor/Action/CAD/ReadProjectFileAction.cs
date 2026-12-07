@@ -26,14 +26,11 @@ namespace MyCAM.Editor
 			get; private set;
 		}
 
-		public ReadProjectFileAction( DataManager dataManager, Viewer viewer, ViewManager viewManager )
-			: base( dataManager )
+		public ReadProjectFileAction( EditorContext context )
+			: base( context )
 		{
-			if( viewer == null || viewManager == null ) {
-				throw new ArgumentNullException( "ReadProjectFileAction constructing argument null" );
-			}
-			m_Viewer = viewer;
-			m_ViewManager = viewManager;
+			m_Viewer = context.Viewer;
+			m_ViewManager = context.ViewManager;
 			IsImportSuccess = false;
 			ImportedFileName = string.Empty;
 		}
@@ -51,6 +48,7 @@ namespace MyCAM.Editor
 			if( m_IsRunning ) {
 				return;
 			}
+			base.Start();
 			m_IsRunning = true;
 			try {
 				// get file path
@@ -63,7 +61,7 @@ namespace MyCAM.Editor
 
 					// IO protection
 					try {
-						m_LoadingBarManager = new LoadingBarManager( MyApp.MainForm );
+						m_LoadingBarManager = new LoadingBarManager( m_Context.DialogOwner as Form );
 						m_LoadingBarManager.ShowImport( Path.GetFileName( filePath ), LoadingWorkflow.ProjectImport );
 						XmlSerializer serializer = new XmlSerializer( typeof( DataManagerDTO ) );
 						DataManagerDTO dataManagerDTO;
@@ -105,12 +103,12 @@ namespace MyCAM.Editor
 			}
 		}
 
-		public override void End()
+		protected override void OnEnd()
 		{
 			m_LoadingBarManager?.Dispose();
 			m_LoadingBarManager = null;
 			ActionCompleted?.Invoke();
-			base.End();
+			base.OnEnd();
 		}
 
 		void UpdateAllViewData()
@@ -131,7 +129,7 @@ namespace MyCAM.Editor
 				fileDialog.Multiselect = false;
 
 				// double click file or click ok
-				if( fileDialog.ShowDialog( MyApp.MainForm ) == DialogResult.OK ) {
+				if( fileDialog.ShowDialog( m_Context.DialogOwner ) == DialogResult.OK ) {
 					return fileDialog.FileName;
 				}
 

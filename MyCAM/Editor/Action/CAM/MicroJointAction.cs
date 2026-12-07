@@ -1,26 +1,15 @@
-﻿using System;
-using System.Collections.Generic;
-using System.Linq;
-using System.Windows.Forms;
+﻿using System.Collections.Generic;
 using MyCAM.App;
 using MyCAM.Data;
 using OCC.TopoDS;
-using OCCViewer;
 
 namespace MyCAM.Editor
 {
-	internal class MicroJointAction : EditActionBase
+	internal class MicroJointAction : PointEditActionBase
 	{
-		public MicroJointAction( DataManager dataManager, Viewer viewer, TreeView treeView, ViewManager viewManager, string pathID, SelectPathAction pathIndexAction )
-			: base( dataManager )
+		public MicroJointAction( EditorContext context )
+			: base( context )
 		{
-			m_Viewer = viewer;
-			m_TreeView = treeView;
-			m_ViewManager = viewManager;
-
-			// for path index control
-			m_PathIndexAction = pathIndexAction;
-			m_CurrentPathID = pathID;
 		}
 
 		public override EditActionType ActionType
@@ -31,229 +20,110 @@ namespace MyCAM.Editor
 			}
 		}
 
-		public Action<List<string>> PropertyChanged;
-
-		public override void Start()
+		protected override void OnStart()
 		{
-			base.Start();
+			m_Dlg = new MicroJointDlg();
+			m_Dlg.ClearAllRequested += OnClearAllRequested;
+			m_Dlg.DeleteRequested += OnDeleteRequested;
+			m_Dlg.LengthChanged += OnLengthChanged;
+			OpenDialog( m_Dlg );
+		}
 
-			// setup initial path
-			if( !SetupPath( m_CurrentPathID ) ) {
-				End();
+		protected override void OnTargetsChanged( IReadOnlyList<string> targetIDList )
+		{
+			m_CurrentSelectIndex = UNSELECTED_INDEX;
+			if( !DataGettingHelper.GetCraftDataByID( EditingPathID, out m_CraftData ) ) {
+				MyApp.Logger.ShowOnLogPanel( string.Format( m_LanguageManager.TryGetString( "CannotGetPathCraftInfo",
+					CANNOT_GET_PATH_CRAFT_INFO ), EditingPathID ), MyApp.NoticeType.Warning );
+				m_Dlg.SetEditEnabled( false, null );
 				return;
 			}
-
-			// create dialog
-			m_Dialog = new MicroJointDlg();
-			m_Dialog.ClearAllAction = OnClearAllClicked;
-			m_Dialog.DeleteAction = OnDeleteClicked;
-			m_Dialog.LengthChangedAction = OnLengthChanged;
-			m_Dialog.Cancel += End;
-			m_Dialog.Show( MyApp.MainForm );
-
-			// start path index action
-			m_PathIndexAction.AddLockedPaths( m_DataManager.PathIDList.Where(
-				id => !DataGettingHelper.GetPathType( id, out PathType type ) || type != PathType.Contour ) );
-			m_PathIndexAction.Start();
-			m_PathIndexAction.SelectionChange += OnPathIndexChanged;
-
-			// activate point selection for initial path
-			ActivatePointSelection();
+			UpdateDialogState();
 		}
 
-		public override void End()
+		protected override void OnTargetsCleared()
 		{
-			DeactivatePointSelection( m_CurrentPathID );
-
-			// cleanup path index action
-			m_PathIndexAction.SelectionChange -= OnPathIndexChanged;
-			m_PathIndexAction.End();
-
-			// this end is triiger by other editor will need to close Dlg
-			if( m_Dialog != null && !m_Dialog.IsDisposed ) {
-
-				// avoid other event cause error after dialog closed
-				m_Dialog.Cancel -= End;
-				m_Dialog.Close();
-				m_Dialog.Dispose();
-				m_Dialog = null;
-			}
-			base.End();
+			m_CraftData = null;
+			m_CurrentSelectIndex = UNSELECTED_INDEX;
 		}
 
-		bool SetupPath( string pathID )
+		protected override void OnPointSelected( int nIndex, TopoDS_Shape selectedVertex )
 		{
-			if( string.IsNullOrEmpty( pathID ) ) {
-				return false;
-			}
-
-			// validate new path (contour only)
-			if( !DataGettingHelper.GetPathType( pathID, out PathType pathType ) || pathType != PathType.Contour ) {
-				MyApp.Logger.ShowOnLogPanel( string.Format( m_LanguageManager.TryGetString( "NotContourPath", NOT_CONTOUR_PATH ), pathID ), MyApp.NoticeType.Warning );
-				return false;
-			}
-
-			// init data for current path
-			m_CurrentPathID = pathID;
-			if( !DataGettingHelper.GetCraftDataByID( pathID, out m_CraftData ) ) {
-				MyApp.Logger.ShowOnLogPanel( string.Format( m_LanguageManager.TryGetString( "CannotGetPathCraftInfo", CANNOT_GET_PATH_CRAFT_INFO ), pathID ), MyApp.NoticeType.Warning );
-				return false;
-			}
-			return true;
-		}
-
-		void ActivatePointSelection()
-		{
-			m_PathIndexAction.ExcludeFromSelection( m_CurrentPathID );
-			CreatePointIndexAction( m_CurrentPathID );
-			m_CurrentSelectIndex = DEFAULT_UnselectIdx;
-			DisableDlgDeleteButton( true );
-			ChangeClearAllState();
-		}
-
-		void DeactivatePointSelection( string szOldPathID )
-		{
-			m_CurrentSelectIndex = DEFAULT_UnselectIdx;
-
-			DestroyPointIndexAction();
-			m_PathIndexAction.RestoreFromExclusion( szOldPathID );
-		}
-
-		void CreatePointIndexAction( string pathID )
-		{
-			m_PointIndexAction = new IndexSelectAction( m_DataManager, m_Viewer, m_TreeView, m_ViewManager, pathID );
-			m_PointIndexAction.IndexChanged += OnPointIndexChanged;
-			m_PointIndexAction.Start();
-		}
-
-		void DestroyPointIndexAction()
-		{
-			if( m_PointIndexAction != null ) {
-				m_PointIndexAction.IndexChanged -= OnPointIndexChanged;
-				m_PointIndexAction.End();
-				m_PointIndexAction = null;
-			}
-		}
-
-		void OnPathIndexChanged()
-		{
-			List<string> selectedIDs = m_PathIndexAction.GetSelectedIDs();
-			if( selectedIDs.Count != 1 ) {
+			if( m_CraftData == null ) {
 				return;
 			}
-			string newPathID = selectedIDs.First();
-			if( newPathID == m_CurrentPathID ) {
-				return;
-			}
-			string szOldPathID = m_CurrentPathID;
-			if( !SetupPath( newPathID ) ) {
-				return;
-			}
-
-			// cleanup old state
-			DeactivatePointSelection( szOldPathID );
-
-			// activate point selection for new path
-			ActivatePointSelection();
-		}
-
-		void OnPointIndexChanged( int nIndex, TopoDS_Shape selectedVertex )
-		{
 			m_CurrentSelectIndex = nIndex;
-			m_Viewer.GetAISContext().ClearSelected( true );
+			m_Context.Viewer.GetAISContext().ClearSelected( true );
 
-			// check if the selected point is already a micro joint start point
-			if( m_CraftData.MicroJointStartIdxMap.ContainsKey( nIndex ) ) {
-				double currentLength = m_CraftData.MicroJointStartIdxMap[ nIndex ];
-				if( m_Dialog != null && !m_Dialog.IsDisposed ) {
-					m_Dialog.SetMicroJointLength( currentLength );
-				}
+			// a point that already starts a micro joint shows its length, another one starts a new micro joint
+			if( m_CraftData.MicroJointStartIdxMap.TryGetValue( nIndex, out double dCurrentLength ) ) {
+				m_Dlg.SetMicroJointLength( dCurrentLength );
 			}
 			else {
-				double newLength = m_Dialog?.GetMicroJointLength() ?? DEFAULT_Length;
-				m_CraftData.AddMicroJointStartIdx( nIndex, newLength );
-				PropertyChanged?.Invoke( new List<string>() { m_CurrentPathID } );
+				m_CraftData.AddMicroJointStartIdx( nIndex, m_Dlg.GetMicroJointLength() );
+				RaisePathDataChanged( new List<string> { EditingPathID } );
 			}
-
-			// this pnt is micro joint start pnt
-			DisableDlgDeleteButton( false );
-			ChangeClearAllState();
+			UpdateDialogState();
 		}
 
-		const int DEFAULT_UnselectIdx = -1;
-		const double DEFAULT_Length = 2;
-
-		// path index control
-		string m_CurrentPathID;
-		CraftData m_CraftData;
-
-		// point index control
-		int m_CurrentSelectIndex = DEFAULT_UnselectIdx;
-
-		// action utility
-		MicroJointDlg m_Dialog;
-
-		// composition references
-		Viewer m_Viewer;
-		TreeView m_TreeView;
-		ViewManager m_ViewManager;
-		SelectPathAction m_PathIndexAction;
-		IndexSelectAction m_PointIndexAction;
-
-		#region UI event
-
-		void OnClearAllClicked()
+		protected override void OnEnd()
 		{
-			m_CraftData.ClearMicroJointStartIdx();
-			PropertyChanged?.Invoke( new List<string>() { m_CurrentPathID } );
-			DisableDlgDeleteButton( true );
-			ChangeClearAllState();
-		}
-
-		void OnDeleteClicked()
-		{
-			if( m_CurrentSelectIndex != DEFAULT_UnselectIdx && m_CraftData.MicroJointStartIdxMap.ContainsKey( m_CurrentSelectIndex ) ) {
-				m_CraftData.RemoveMicroJointStartIdx( m_CurrentSelectIndex );
-				PropertyChanged?.Invoke( new List<string>() { m_CurrentPathID } );
-				DisableDlgDeleteButton( true );
-				ChangeClearAllState();
+			if( m_Dlg != null ) {
+				m_Dlg.ClearAllRequested -= OnClearAllRequested;
+				m_Dlg.DeleteRequested -= OnDeleteRequested;
+				m_Dlg.LengthChanged -= OnLengthChanged;
 			}
+			base.OnEnd();
 		}
 
-		void OnLengthChanged( double newLength )
+		void OnClearAllRequested()
 		{
-			if( m_CurrentSelectIndex != DEFAULT_UnselectIdx && m_CraftData.MicroJointStartIdxMap.ContainsKey( m_CurrentSelectIndex ) ) {
-				m_CraftData.AddMicroJointStartIdx( m_CurrentSelectIndex, newLength );
-				PropertyChanged?.Invoke( new List<string>() { m_CurrentPathID } );
-			}
-		}
-
-		#endregion
-
-		#region UI Protection
-
-		void ChangeClearAllState()
-		{
-			// this path do not have micro joint
-			if( m_CraftData.MicroJointStartIdxMap.Count == 0 ) {
-
-				// can't click clear all
-				m_Dialog.DisableClearAllButton( true );
+			if( m_CraftData == null ) {
 				return;
 			}
-			m_Dialog.DisableClearAllButton( false );
+			m_CraftData.ClearMicroJointStartIdx();
+			RaisePathDataChanged( new List<string> { EditingPathID } );
+			UpdateDialogState();
 		}
 
-		void DisableDlgDeleteButton( bool bNeedDisable )
+		void OnDeleteRequested()
 		{
-			m_Dialog.DisableDeleteButton( bNeedDisable );
+			if( IsOnMicroJoint() == false ) {
+				return;
+			}
+			m_CraftData.RemoveMicroJointStartIdx( m_CurrentSelectIndex );
+			RaisePathDataChanged( new List<string> { EditingPathID } );
+			UpdateDialogState();
 		}
 
-		#endregion
+		void OnLengthChanged( double dLength )
+		{
+			if( IsOnMicroJoint() == false ) {
+				return;
+			}
+			m_CraftData.AddMicroJointStartIdx( m_CurrentSelectIndex, dLength );
+			RaisePathDataChanged( new List<string> { EditingPathID } );
+		}
 
-		const string NOT_CONTOUR_PATH = "路徑 {0} 不是輪廓路徑，無法編輯";
+		bool IsOnMicroJoint()
+		{
+			return m_CraftData != null && m_CraftData.MicroJointStartIdxMap.ContainsKey( m_CurrentSelectIndex );
+		}
+
+		// delete needs a picked micro joint, clear all needs any micro joint
+		void UpdateDialogState()
+		{
+			m_Dlg.SetDeleteEnabled( IsOnMicroJoint() );
+			m_Dlg.SetClearAllEnabled( m_CraftData != null && m_CraftData.MicroJointStartIdxMap.Count > 0 );
+		}
+
+		const int UNSELECTED_INDEX = -1;
+		MicroJointDlg m_Dlg;
+		CraftData m_CraftData;
+		int m_CurrentSelectIndex = UNSELECTED_INDEX;
+
 		const string CANNOT_GET_PATH_CRAFT_INFO = "無法獲取路徑 {0} 的加工資訊";
-		readonly LanguageManager.LanguageManager m_LanguageManager = new LanguageManager.LanguageManager( "MicroJointAction" );
+		readonly LanguageManager.LanguageManager m_LanguageManager =
+			new LanguageManager.LanguageManager( "MicroJointAction" );
 	}
 }
-

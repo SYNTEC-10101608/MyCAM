@@ -37,6 +37,7 @@
 			this.m_btnIncreasePriority = new CommonUI.Controls.ThemedButton();
 			this.m_btnDecreasePriority = new CommonUI.Controls.ThemedButton();
 			this.m_btnApply = new CommonUI.Controls.ThemedButton();
+			this.m_btnComplete = new CommonUI.Controls.ThemedButton();
 			this.m_pnlStartPoint.SuspendLayout();
 			this.m_pnlAutoSelect.SuspendLayout();
 			((System.ComponentModel.ISupportInitialize)(this.m_numTolerance)).BeginInit();
@@ -155,10 +156,23 @@
 			this.m_btnApply.Text = "應用";
 			this.m_btnApply.Click += new System.EventHandler(this.m_btnApply_Click);
 			//
+			// m_btnComplete
+			//
+			this.m_btnComplete.CommonText = CommonUI.Controls.CommonButtonText.Complete;
+			this.m_btnComplete.Kind = CommonUI.Controls.ButtonKind.Primary;
+			this.m_btnComplete.Location = new System.Drawing.Point(288, 251);
+			this.m_btnComplete.Name = "m_btnComplete";
+			this.m_btnComplete.Size = new System.Drawing.Size(80, 28);
+			this.m_btnComplete.TabIndex = 1;
+			this.m_btnComplete.Text = "完成";
+			this.m_btnComplete.Click += new System.EventHandler(this.m_btnComplete_Click);
+			//
 			// StartPointDlg
 			//
-			this.ClientSize = new System.Drawing.Size(380, 247);
+			this.CancelButton = this.m_btnComplete;
+			this.ClientSize = new System.Drawing.Size(380, 291);
 			this.Controls.Add(this.m_pnlStartPoint);
+			this.Controls.Add(this.m_btnComplete);
 			this.Name = "StartPointDlg";
 			this.Text = "起點";
 			this.m_pnlStartPoint.ResumeLayout(false);
@@ -182,5 +196,6 @@
 		private CommonUI.Controls.ThemedButton m_btnIncreasePriority;
 		private CommonUI.Controls.ThemedButton m_btnDecreasePriority;
 		private CommonUI.Controls.ThemedButton m_btnApply;
+		private CommonUI.Controls.ThemedButton m_btnComplete;
 	}
 }

@@ -2,16 +2,23 @@
 
 namespace MyCAM.Editor
 {
-	internal partial class RCornerDlg : EditDialogBase<object>
+	internal partial class RCornerDlg : ActionDialogBase
 	{
-		public Action DeleteRequest;
-		public Action SwitchStartOrEndRequest;
-
 		public RCornerDlg()
 		{
 			InitializeComponent();
 			ApplyLanguage();
 		}
+
+		/// <summary>
+		/// The user deleted the selected range.
+		/// </summary>
+		public event Action DeleteRequested;
+
+		/// <summary>
+		/// The user moved the selected range to the other side of the path start.
+		/// </summary>
+		public event Action SwitchStartOrEndRequested;
 
 		public void SetStatus( string szStatus )
 		{
@@ -30,17 +37,17 @@ namespace MyCAM.Editor
 
 		void m_btnDelete_Click( object sender, EventArgs e )
 		{
-			DeleteRequest?.Invoke();
+			RaiseToAction( () => DeleteRequested?.Invoke() );
 		}
 
 		void m_btnSwitchStartOrEnd_Click( object sender, EventArgs e )
 		{
-			SwitchStartOrEndRequest?.Invoke();
+			RaiseToAction( () => SwitchStartOrEndRequested?.Invoke() );
 		}
 
-		void m_btnDone_Click( object sender, EventArgs e )
+		void m_btnComplete_Click( object sender, EventArgs e )
 		{
-			Close();
+			RequestClose();
 		}
 	}
 }

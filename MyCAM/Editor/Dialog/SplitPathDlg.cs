@@ -2,10 +2,8 @@
 
 namespace MyCAM.Editor
 {
-	public partial class SplitPathDlg : EditDialogBase<object>
+	internal partial class SplitPathDlg : ActionDialogBase
 	{
-		public Action SplitRequested;
-
 		public SplitPathDlg()
 		{
 			InitializeComponent();
@@ -13,6 +11,14 @@ namespace MyCAM.Editor
 			SetPathCount( null, false );
 		}
 
+		/// <summary>
+		/// The user split the path at the picked points.
+		/// </summary>
+		public event Action SplitRequested;
+
+		/// <summary>
+		/// Show how many paths the split makes; the count is a result, not a parameter.
+		/// </summary>
 		public void SetPathCount( int? nPathCount, bool canSplit )
 		{
 			m_lblPathCountValue.Text = nPathCount.HasValue ? nPathCount.Value.ToString() : PATH_COUNT_UNAVAILABLE;
@@ -21,7 +27,12 @@ namespace MyCAM.Editor
 
 		private void m_btnSplit_Click( object sender, EventArgs e )
 		{
-			SplitRequested?.Invoke();
+			RaiseToAction( () => SplitRequested?.Invoke() );
+		}
+
+		private void m_btnComplete_Click( object sender, EventArgs e )
+		{
+			RequestClose();
 		}
 
 		private const string PATH_COUNT_UNAVAILABLE = "—";

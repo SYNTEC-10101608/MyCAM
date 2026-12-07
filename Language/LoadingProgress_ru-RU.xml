@@ -70,4 +70,8 @@
 	<Message ID="ProjectContourEdges" Content="Проецирование отдельных рёбер" />
 	<Message ID="DisplayParts" Content="Отображение моделей" />
 	<Message ID="DisplayPaths" Content="Отображение траекторий" />
+	<Message ID="NCExportTitle" Content="Вывод NC" />
+	<Message ID="GenerateNC" Content="Создание файла NC" />
+	<Message ID="TransmitNC" Content="Передача файла NC" />
+	<Message ID="AssignMainProgram" Content="Назначение файла обработки" />
 </ResMap>

@@ -42,7 +42,7 @@
 			this.m_lblTotalDZ = new CommonUI.Controls.ThemedLabel();
 			this.m_btnReset = new CommonUI.Controls.ThemedButton();
 			this.m_btnClear = new CommonUI.Controls.ThemedButton();
-			this.m_btnConfirm = new CommonUI.Controls.ThemedButton();
+			this.m_btnComplete = new CommonUI.Controls.ThemedButton();
 			this.m_pnlMove.SuspendLayout();
 			((System.ComponentModel.ISupportInitialize)(this.m_numX)).BeginInit();
 			((System.ComponentModel.ISupportInitialize)(this.m_numY)).BeginInit();
@@ -235,16 +235,16 @@
 			this.m_btnClear.Text = "清除";
 			this.m_btnClear.Click += new System.EventHandler(this.m_btnClear_Click);
 			//
-			// m_btnConfirm
+			// m_btnComplete
 			//
-			this.m_btnConfirm.CommonText = CommonUI.Controls.CommonButtonText.Confirm;
-			this.m_btnConfirm.Kind = CommonUI.Controls.ButtonKind.Primary;
-			this.m_btnConfirm.Location = new System.Drawing.Point(268, 187);
-			this.m_btnConfirm.Name = "m_btnConfirm";
-			this.m_btnConfirm.Size = new System.Drawing.Size(80, 28);
-			this.m_btnConfirm.TabIndex = 3;
-			this.m_btnConfirm.Text = "確定";
-			this.m_btnConfirm.Click += new System.EventHandler(this.m_btnConfirm_Click);
+			this.m_btnComplete.CommonText = CommonUI.Controls.CommonButtonText.Complete;
+			this.m_btnComplete.Kind = CommonUI.Controls.ButtonKind.Primary;
+			this.m_btnComplete.Location = new System.Drawing.Point(268, 187);
+			this.m_btnComplete.Name = "m_btnComplete";
+			this.m_btnComplete.Size = new System.Drawing.Size(80, 28);
+			this.m_btnComplete.TabIndex = 3;
+			this.m_btnComplete.Text = "完成";
+			this.m_btnComplete.Click += new System.EventHandler(this.m_btnComplete_Click);
 			//
 			// PathEditDlg
 			//
@@ -252,10 +252,9 @@
 			this.Controls.Add(this.m_pnlMove);
 			this.Controls.Add(this.m_btnReset);
 			this.Controls.Add(this.m_btnClear);
-			this.Controls.Add(this.m_btnConfirm);
+			this.Controls.Add(this.m_btnComplete);
 			this.Name = "PathEditDlg";
 			this.Text = "路徑編輯";
-			this.Shown += new System.EventHandler(this.PathEditDlg_Shown);
 			this.m_pnlMove.ResumeLayout(false);
 			this.m_pnlMove.PerformLayout();
 			((System.ComponentModel.ISupportInitialize)(this.m_numX)).EndInit();
@@ -282,6 +281,6 @@
 		private CommonUI.Controls.ThemedLabel m_lblTotalDZ;
 		private CommonUI.Controls.ThemedButton m_btnReset;
 		private CommonUI.Controls.ThemedButton m_btnClear;
-		private CommonUI.Controls.ThemedButton m_btnConfirm;
+		private CommonUI.Controls.ThemedButton m_btnComplete;
 	}
 }
