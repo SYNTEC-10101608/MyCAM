@@ -275,10 +275,21 @@ namespace MyCAM.Editor
 				return;
 			}
 			m_CurrentAction = null;
+			ShowSelectionAgain();
 			if( m_IsNextAction == false ) {
 				RestoreSelectionState();
 			}
 			RaiseEntryEnableChanged();
+		}
+
+		// the ended action may have cleared how the selection shows on the canvas, e.g. by hiding and showing a
+		// selected object or by picking points of its own; a stopped selection shows itself when it starts again
+		void ShowSelectionAgain()
+		{
+			if( m_SelectionComponent.IsRunning == false ) {
+				return;
+			}
+			m_SelectionComponent.SetSelectedIDs( m_SelectionComponent.GetSelectedIDs() );
 		}
 
 		// the shared selection keeps running for an action that uses it; otherwise it stops and the tree is disabled

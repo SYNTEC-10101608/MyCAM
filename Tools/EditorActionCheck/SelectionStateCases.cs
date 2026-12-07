@@ -9,7 +9,8 @@ namespace EditorActionCheck
 {
 	// TEST-7: the editor owns the shared selection. While idle the tree is enabled, the selection runs and its keys
 	// work; an action keeps or stops it by UsesPathSelection, its keys work while an action using it runs, and ending
-	// restores the tree, the selection and the selected paths. Delete in an action is a one shot, in ActionFlowCases.
+	// restores the tree, the selection and the selected paths, still shown on the tree and the canvas. Delete in an
+	// action is a one shot, in ActionFlowCases.
 	internal static class SelectionStateCases
 	{
 		public static void Add( CaseList caseList, TestSession session )
@@ -27,6 +28,8 @@ namespace EditorActionCheck
 			}
 			caseList.Add( "after each action the tree and the shared selection are back",
 				() => CheckAfterActions( session ) );
+			caseList.Add( "after each action and each one shot redrawing all paths the selection is shown",
+				() => CheckSelectionShown( session ) );
 		}
 
 		private static void CheckIdle( TestSession session )
@@ -111,6 +114,57 @@ namespace EditorActionCheck
 			}
 			driver.ResetCAM();
 			CaseList.Check( problemList.Count == 0, string.Join( "; ", problemList ) );
+		}
+
+		// the selection stays on the tree and the canvas when an action ends with an axis optimizing redraw, or hid
+		// and showed its path again (edge posture), and after a one shot redrawing all paths (DEC-59)
+		private static void CheckSelectionShown( TestSession session )
+		{
+			MainWindowDriver driver = session.Driver;
+			List<string> problemList = new List<string>();
+			foreach( ActionEntry entry in ActionEntry.CreateCAMEntries() ) {
+				driver.ResetCAM();
+				entry.SelectOnly( session );
+				entry.Invoke( session );
+				driver.CAMEditor.EndCurrentAction();
+				MainWindowDriver.Wait( 100 );
+				AddShownProblem( driver, entry.Name, problemList );
+			}
+
+			// the process entries come back to processing, as the test path was
+			string szID = session.RequirePathSet().ClosedIDList[ 0 ];
+			Dictionary<string, System.Action<CAMEditor>> oneShotMap = new Dictionary<string, System.Action<CAMEditor>>
+			{
+				{ "optimize axes", editor => editor.AutoOptimizeIKContinuity() },
+				{ "no process", editor => editor.SetProcessPath( false ) },
+				{ "process", editor => editor.SetProcessPath( true ) }
+			};
+			foreach( KeyValuePair<string, System.Action<CAMEditor>> oneShot in oneShotMap ) {
+				driver.ResetCAM();
+				driver.SelectPaths( szID );
+				oneShot.Value( driver.CAMEditor );
+				MainWindowDriver.Wait( 100 );
+				AddShownProblem( driver, oneShot.Key, problemList );
+			}
+			driver.ResetCAM();
+			CaseList.Check( problemList.Count == 0, string.Join( "; ", problemList ) );
+		}
+
+		private static void AddShownProblem( MainWindowDriver driver, string szName, List<string> problemList )
+		{
+			HashSet<string> selectedIDSet = new HashSet<string>( driver.GetSelectedPathIDList() );
+			// a rebuilt tree leaves the old nodes in the selected list, though they are no longer shown
+			HashSet<string> treeIDSet = new HashSet<string>( driver.TreeView.SelectedNodes
+				.Where( node => node.TreeView == driver.TreeView ).Select( node => node.Tag as string ) );
+			if( treeIDSet.SetEquals( selectedIDSet ) == false ) {
+				problemList.Add( szName + ": the tree shows [" + string.Join( ",", treeIDSet ) + "] for ["
+					+ string.Join( ",", selectedIDSet ) + "]" );
+			}
+			List<string> unshownIDList = selectedIDSet.Where( szID => driver.Viewer.GetAISContext()
+				.IsSelected( driver.ViewManager.ViewObjectMap[ szID ].AISHandle ) == false ).ToList();
+			if( unshownIDList.Count > 0 ) {
+				problemList.Add( szName + ": the canvas does not show [" + string.Join( ",", unshownIDList ) + "]" );
+			}
 		}
 
 		private static void CheckSelectionRunning( MainWindowDriver driver )

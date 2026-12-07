@@ -14,7 +14,8 @@ namespace MyCAM.Editor
 		/// <param name="unpickableIDList">Paths that cannot be picked on the canvas but keep their selection, e.g.
 		/// the path whose points are being edited; null for none.</param>
 		/// <param name="isHostShape">Whether a picked shape belongs to the selection the action runs beside the shared
-		/// one, e.g. a path point; null for none.</param>
+		/// one, e.g. a path point; null for none. While set, a canvas pick hitting no path also keeps the selection,
+		/// see <see cref="HasHostShape"/>.</param>
 		public SelectionConstraint( Func<string, bool> isSelectable, bool isSingleSelect,
 			IEnumerable<string> unpickableIDList = null, Func<TopoDS_Shape, bool> isHostShape = null )
 		{
@@ -48,6 +49,12 @@ namespace MyCAM.Editor
 		{
 			return m_IsSelectable == null || m_IsSelectable( szPathID );
 		}
+
+		/// <summary>
+		/// Whether the action offers shapes of its own to pick; a canvas pick hitting no path, a blank spot or a part,
+		/// then leaves the selection as it is, since missing such a shape is rarely meant to clear the selection.
+		/// </summary>
+		public bool HasHostShape => m_IsHostShape != null;
 
 		/// <summary>
 		/// Whether a picked shape belongs to the action's own selection rather than to the shared one.

@@ -109,6 +109,7 @@
    3. 起點、G 碼：選一條時切到多選再切回；選兩條時嘗試切回單選。
    4. 清單異動：刪除一條與多條選中路徑；把兩條選中路徑設為飛切群組；解除飛切（多選與單選功能各一次）；以異動範圍解除再建立飛切（重建，現況沒有此操作，DEC-49）；讓飛切建立失敗而回滾；分割選中路徑；新增路徑；排序（`MovePath`、`SetSortedPathIDList`）；讀專案檔（`ResetDataManger`）。每次記錄 `PathListChanged` 的次數與內容。
    5. CAD 模式下以環形件或 DXF 匯入新增路徑、刪除選中路徑以外的資料後切回 CAM。
+   6. 微連選一條路徑後，以真實畫布點擊依序點路徑點、零件、空白處、另一條路徑，再在 tree 取消選取（DEC-58）。
 2. **通過條件**：
    1. 換選取後 Action 以新選取為對象且資料不變；清空時 Action 不結束、參數停用並提示、路徑點收起；選回後恢復編輯並顯示代表值。
    2. 正在編輯點位的路徑在畫布點不到，但在 tree 與選取集合中仍選中；換路徑或清空時舊的路徑點選取元件已銷毀。
@@ -116,14 +117,16 @@
    4. 每個操作只發一次事件，內容等於淨變化：刪除為 `Removed`；飛切為成員 → 群組；解除為群組 → 成員；重建為舊群組 → 新群組；回滾不發事件；分割為原路徑 → 分段，取代關係中含原起點者為第一順位，清單中的分段順序與現況相同；新增為 `Added`；排序只有 `IsReordered`；讀專案檔為 `IsReset`。
    5. 選取依 Spec 第 1.3 節第 5 項：刪除移出；飛切改選群組；解除時多選功能選全部成員、單選功能選最前一條；重建改選新群組；回滾、新增、排序不變；分割選含原起點的一段；讀專案檔清空。tree 與畫面和資料一致，被移除路徑的渲染資料已清除；含新增、移除或取代時執行一次 IK 優化，純重排與整份替換不執行。另以 `BeginPathListChange` 直接驗證合併規則：巢狀範圍、取代串接、互相抵銷、範圍內拋出例外。
    6. CAM 未運作期間不處理事件；切回 CAM 後 tree 與畫面和資料一致，選取中已不存在的路徑被剔除。
+   7. 點路徑點、零件、空白處時選取、路徑點與 Action 都不變；點另一條路徑時改選並編輯該路徑的路徑點；tree 取消選取時清空並收起路徑點。拿掉修正時案例失敗。
 
 #### tree 與共用選取 `TEST-7`
 
-1. **方法**：閒置時、各 Action 執行中、結束後，檢查 `TreeView.Enabled`、共用選取元件是否運作（以 tree 與畫布 API 選取），以及 Delete、Ctrl+A、Ctrl+R（路徑選取沒有空白鍵切換顯示，DEC-48）。
+1. **方法**：閒置時、各 Action 執行中、結束後，檢查 `TreeView.Enabled`、共用選取元件是否運作（以 tree 與畫布 API 選取），以及 Delete、Ctrl+A、Ctrl+R（路徑選取沒有空白鍵切換顯示，DEC-48）；各 Action 結束後與「優化軸向」、加工/不加工之後，比對 tree 與畫布顯示的選取（DEC-59）。
 2. **通過條件**：
    1. 閒置與 `UsesPathSelection` 為真的 Action 執行中：tree 可用，選取可操作，鍵盤操作有效，Delete 先結束目前 Action 再刪除。
    2. `UsesPathSelection` 為假的 Action 執行中：tree 停用、共用選取停止；結束後兩者恢復，選取集合與進入前相同。
    3. 三點校正整個 Action 期間 tree 停用（DEC-32）。
+   4. 各 Action 結束後與重畫全部路徑的 one shot 之後，tree 選中的節點與畫布選中的路徑都等於選取集合，包括飛邊姿態隱藏再顯示路徑、路徑點 Action 結束、結束時軸向優化重畫的情況。拿掉修正時案例失敗。
 
 #### dialog 回填 `TEST-8`
 
@@ -228,12 +231,14 @@
    | 三點校正寫入 | 連線控制器後點選三點、完成計算，再按「完成」 | 寫入校正結果並結束 | |
    | 孔姿態寫入的畫面 | 開啟順序號，在孔姿態執行中改角度、切換一般/特殊模式 | 路徑與工件不閃回未轉換的位置；飛邊姿態按鈕隨模式啟停 | |
    | 轉出 NC 進度條 | 不連線控制器轉出 NC；再連線控制器轉出 NC，進度條期間嘗試點主視窗 | 確認存檔後顯示「轉出NC」進度條，期間主視窗停用；有控制器時依序顯示產生、傳輸 NC 檔案與指定加工檔階段；結束後進度條關閉、主視窗恢復，並顯示結果訊息 | |
+   | 路徑點點歪 | 微連、起點手動、G 碼控制點、飛邊姿態：選一條路徑後在畫布點空白處與零件，再點另一條路徑；最後在 tree 取消選取 | 點空白處與零件時選取、路徑點與 dialog 都不變；點另一條路徑時改編輯該路徑；tree 取消選取後路徑點收起、dialog 停用（DEC-58） | |
+   | Action 結束後的選取顯示 | 選一條路徑進入飛邊姿態按「完成」；同樣進入孔姿態按「完成」；按「優化軸向」；切換加工/不加工 | tree 與畫布都仍選中同一條路徑（DEC-59） | |
 
 2. **通過條件**：每列實際結果與預期相符。
 
 ### 1.4 執行結果
 
-日期皆為 2026-12-06。`EditorActionCheck` 指 `Tools\EditorActionCheck\bin\Debug\EditorActionCheck.exe`（156 個案例，0 失敗）。
+日期為 2026-12-06；STEP-15 後於 2026-12-07 重跑 Debug、Release 建置、`EditorActionCheck` 全部案例與 GuidelineCheck。`EditorActionCheck` 指 `Tools\EditorActionCheck\bin\Debug\EditorActionCheck.exe`（157 個案例，0 失敗）。
 
 | TEST | 結果 | 備註 |
 | --- | --- | --- |
@@ -242,8 +247,8 @@
 | TEST-3 | 通過 | `EditorActionCheck` `PathTargetCases`、`FeaturePickCases`、`DirectActionCases`、`PointEditCases` 的資料生效案例；模型縫補「完成」、夾具設計生成列 TEST-21 |
 | TEST-4 | 通過 | `EditorActionCheck` 多選寫入 3 個案例與起點、G 碼的操作型案例 |
 | TEST-5 | 通過 | `EditorActionCheck` `EntryEnableCases` 6 個案例；`PathTargetCases` 的孔姿態切換模式後飛邊姿態入口隨之更新、選取不變（REV-14）；孔姿態改角度不通知 Editor、切換模式各通知一次（REV-32），暫時改回每次寫入都通知，此案例失敗，還原後通過 |
-| TEST-6 | 通過 | `EditorActionCheck` `PathListCases` 8 個案例與 `PointEditCases`；`PathTargetCases` 的引線、過切、尺寸補償各 1 個空選取案例：顯示預設值並釋放原對象，重選另一條時以新對象為基準（REV-19）；`PointEditCases` 的微連長度跨路徑沿用：點選路徑 A 的既有微連帶出其長度，清空選取後在路徑 B 尚無微連的點新增，新微連的長度等於 A 的長度（DEC-57，REV-50），暫時在選取變空時把長度欄重設為預設值，此案例失敗，還原後通過；IK 優化次數以共用路徑的 `CAMFactorChanged` 計數，整份替換直接送事件給 `CAMEditor` 檢查 |
-| TEST-7 | 通過 | `EditorActionCheck` `SelectionStateCases` 6 個案例、`ActionFlowCases` 的 Delete 鍵案例與 `FeaturePickCases` |
+| TEST-6 | 通過 | `EditorActionCheck` `PathListCases` 8 個案例與 `PointEditCases`；`PathTargetCases` 的引線、過切、尺寸補償各 1 個空選取案例：顯示預設值並釋放原對象，重選另一條時以新對象為基準（REV-19）；`PointEditCases` 的微連長度跨路徑沿用：點選路徑 A 的既有微連帶出其長度，清空選取後在路徑 B 尚無微連的點新增，新微連的長度等於 A 的長度（DEC-57，REV-50），暫時在選取變空時把長度欄重設為預設值，此案例失敗，還原後通過；IK 優化次數以共用路徑的 `CAMFactorChanged` 計數，整份替換直接送事件給 `CAMEditor` 檢查；`PointEditCases` 的畫布點選（DEC-58）：點路徑點、零件、空白處保留選取與路徑點，點另一條路徑改選，tree 取消選取清空，拿掉 STEP-15 的程式修正時此案例在點零件時失敗 |
+| TEST-7 | 通過 | `EditorActionCheck` `SelectionStateCases` 7 個案例、`ActionFlowCases` 的 Delete 鍵案例與 `FeaturePickCases`；選取顯示案例（DEC-59）在拿掉 STEP-15 的程式修正時失敗：飛邊姿態、孔姿態、優化軸向、加工/不加工後 tree 沒有選中，起點、飛邊姿態、輪廓編輯、微連、R 角、分割路徑結束後畫布沒有選中 |
 | TEST-8 | 通過 | `EditorActionCheck` 各 dialog 的回填案例與巢狀範圍案例 |
 | TEST-9 | 通過 | `EditorActionCheck` `DirectActionCases` 路徑排序 7 個案例，含多選進入後重排、選取不變（REV-12）與順序移回原位時結束不優化（REV-13）；路徑少於 2 條列 TEST-21 |
 | TEST-10 | 通過 | `EditorActionCheck` `HandshakeCases` 7 個案例；暫時拿掉 `ConvertNCAsync` 顯示進度條的呼叫，轉出 NC 進度條案例失敗（主視窗沒有在進度條下停用），還原後通過。轉出 NC 案例取回 Task 結果，刪暫存檔前檢查 NC 檔非空，比對 log 為 `NCExportSuccessNoController` 的字串，並在結果寫入 log 時檢查進度條已關、主視窗已恢復（REV-36）；以標題與完整訊息辨認結果訊息框並計數恰一次，其他非檔案對話框判為失敗（REV-47）；以下植入各使它失敗、還原後通過：結果移到進度條關閉前顯示、產生 NC 失敗、改用傳輸成功的訊息、轉出拋例外（案例顯示該例外）、無控制器時不跳訊息框（訊息框 0 次）。期限改在開存檔對話框前開始（REV-37），暫時不填檔名時案例在 30 秒期限關閉對話框並失敗，後續案例照常執行。讀檔（取消對話框）、存檔（寫出暫存專案檔）、存檔取消後讀檔 3 個案例（REV-34）：收到 Action 開始通知時即訂閱 `ActionCompleted`（REV-46），開始、結束、`ActionCompleted` 各一次；存檔取消時尚無結束與完成，讀檔開始前存檔的結束與完成各恰一次，之後對舊存檔 Action 再呼叫 `End` 不重發；暫時拿掉讀檔、存檔 `Start` 的 `base.Start()`、讓存檔取消時結束、取消時發出 `ActionCompleted`、或只在存檔寫完時發出 `ActionCompleted`（插斷時漏發），對應案例失敗，還原後通過。存檔案例的結束 CAD Action、還原標題、切回 CAM 放在不依賴刪檔的 `finally`，刪檔失敗記入失敗訊息（REV-48）；暫時讓案例鎖住暫存檔，存檔案例以刪檔失敗的訊息失敗，後續案例照常通過；有控制器時的傳輸與指定加工檔階段列 TEST-21 |
@@ -383,6 +388,16 @@
    3. `Tools/EditorActionCheck/README.md` 刪除共用部件表、案例檔案表只留主題與 TEST 對照：檔案用途看程式即可得知，重列容易與程式不同步。案例檔案表加 `LanguageCases.cs`（TEST-17），第 3 節加會寫入檔案的案例與清除方式。
 4. 議題文件：補記 DEC-57（微連長度欄是工具參數，跨路徑沿用），`Spec.md` 第 1.3 節微連一項引用，Release Note 第 5 項提醒長度欄沿用；SPEC-3 寫明 `End` 的例外契約（REV-45、REV-50）。
 
+#### TEST-21 發現的選取問題 `STEP-15`
+
+1. 程式：
+   1. 路徑點點歪不清空（DEC-58）：`SelectionConstraint` 新增 `HasHostShape`（帶有宿主圖形判斷即為真）；`SelectObjectComponent.SyncSelectionFromView` 新增掛點 `IsMissKept`，預設為否；`SelectPathComponent` 覆寫為限制帶有宿主圖形且點選沒有命中任何路徑時保留選取。路徑點沒有展開時（起點自動、G 碼不在「控制點」、選了多條）`PointEditActionBase` 不帶宿主圖形，照常清空。
+   2. 重畫不重建（DEC-59）：`CAMEditor` 新增 `SyncPathList`（`SyncPaths`、`SyncPathTree`、展開 tree），只在 `EditStart`、清單異動與整份替換時呼叫，之後照舊以 `SetSelectedIDs` 同步選取；`ShowAllCAMData` 只重畫。排序經 `PathListChanged` 的重排重建 tree，旗標仍由 `PathOrderAction` 在每次排序後重標、結束時清除。
+   3. Action 結束後重新映射選取（DEC-59）：`EditorBase.OnEditActionEnd` 在共用選取仍運作時以目前選取呼叫 `SetSelectedIDs`（內容不變，不發選取改變），恢復畫布的選取顯示：飛邊姿態 `ErasePath`／`DisplayPath` 後重新顯示的路徑不帶選取，路徑點選取元件（`IndexSelectComponentBase`）開始與結束時清除畫布選取；共用選取停止過的 Action 由重新啟動時映射，不重複。
+2. 測試：`PointEditCases` 的畫布點選案例改為點路徑點、零件、空白處都保留選取與路徑點，點另一條路徑時改選，tree 取消選取時清空（TEST-6）；`SelectionStateCases` 新增各 Action 結束後與「優化軸向」、加工/不加工之後 tree 與畫布的選取顯示（TEST-7），tree 只計仍在 tree 上的選中節點，因為重建後 `MultiSelectTreeView.SelectedNodes` 仍留著已移除的舊節點。
+3. 指引：`editor-action.md` 第 7 節第 4 項加點空白處與零件不改變共用選取；第 10 節第 1.2 項的「不設例外」改指向新增的第 3 項（路徑點點歪不清空），新增第 4 項（tree 與畫布路徑清單只在清單改變時重建、Action 結束時重新映射選取）（SPEC-36）。
+4. 議題文件：`Goal.md` 第 1.9 節補 `ShowAllCAMData` 重建 tree 與飛邊姿態隱藏路徑的現況；`Spec.md` 第 1.3 節第 3 項加例外指引、新增第 6、7 項，SPEC-6、SPEC-22、SPEC-23 依 DEC-58、DEC-59 修改；TEST-6、TEST-7 的方法與通過條件、TEST-21 新增兩列；Release Note 新增兩項。
+
 ## 3. 對照
 
 | SPEC | TEST | STEP |
@@ -392,7 +407,7 @@
 | SPEC-3 `EditActionBase` | TEST-1、TEST-2 | STEP-2、STEP-13、STEP-14 |
 | SPEC-4 `EditorContext` | TEST-1 | STEP-2、STEP-13 |
 | SPEC-5 `PathTargetActionBase` | TEST-4、TEST-5、TEST-6 | STEP-7、STEP-14 |
-| SPEC-6 `PointEditActionBase` | TEST-6、TEST-21 | STEP-8 |
+| SPEC-6 `PointEditActionBase` | TEST-6、TEST-21 | STEP-8、STEP-15 |
 | SPEC-7 `FeaturePickActionBase` | TEST-2、TEST-7、TEST-21 | STEP-9 |
 | SPEC-8 歸屬 | TEST-1 | STEP-7、STEP-8、STEP-9、STEP-10、STEP-13 |
 | SPEC-9 進入 Action 的單一流程 | TEST-2 | STEP-3 |
@@ -408,8 +423,8 @@
 | SPEC-19 入口使能 | TEST-5 | STEP-4 |
 | SPEC-20 CAD 入口 | TEST-5 | STEP-4 |
 | SPEC-21 共用選取由 Editor 擁有 | TEST-7、TEST-14 | STEP-3 |
-| SPEC-22 選取限制 | TEST-5、TEST-6 | STEP-3、STEP-11 |
-| SPEC-23 清單異動時的選取 | TEST-6、TEST-9 | STEP-5、STEP-14 |
+| SPEC-22 選取限制 | TEST-5、TEST-6、TEST-21 | STEP-3、STEP-11、STEP-15 |
+| SPEC-23 清單異動時的選取 | TEST-6、TEST-7、TEST-9、TEST-21 | STEP-5、STEP-14、STEP-15 |
 | SPEC-24 tree 禁用 | TEST-7、TEST-14 | STEP-3、STEP-7、STEP-9 |
 | SPEC-25 Editor 對主視窗的事件 | TEST-10 | STEP-4 |
 | SPEC-26 三點校正 | TEST-10、TEST-14 | STEP-4、STEP-9 |
@@ -422,7 +437,7 @@
 | SPEC-33 有明確結束點的 Action | TEST-3 | STEP-9、STEP-10 |
 | SPEC-34 飛邊姿態特例 | TEST-3、TEST-5、TEST-21 | STEP-8、STEP-14 |
 | SPEC-35 尺寸補償的非封閉支援 | TEST-12、TEST-21 | STEP-6、STEP-7 |
-| SPEC-36 Action 架構規範 | TEST-16 | STEP-12、STEP-13、STEP-14 |
+| SPEC-36 Action 架構規範 | TEST-16 | STEP-12、STEP-13、STEP-14、STEP-15 |
 | SPEC-37 UI 風格規範 | TEST-16 | STEP-12 |
 | SPEC-38 選取從 Action 變成基底元件 | TEST-1 | STEP-3 |
 | SPEC-39 測試工具 | TEST-11、TEST-12、TEST-13、TEST-18、TEST-19 | STEP-1、STEP-2、STEP-6、STEP-7、STEP-12、STEP-14 |

@@ -232,6 +232,16 @@ namespace MyCAM.Editor
 			return false;
 		}
 
+		/// <summary>
+		/// Whether a canvas pick that took the given objects leaves the selection as it is, e.g. one that missed the
+		/// shapes a host action offers; by default every pick replaces the selection.
+		/// </summary>
+		/// <param name="pickedIDSet">IDs of the objects the pick hit, of any kind; empty for a blank pick.</param>
+		protected virtual bool IsMissKept( IReadOnlyCollection<string> pickedIDSet )
+		{
+			return false;
+		}
+
 		protected void SyncSelectionFromView()
 		{
 			HashSet<string> pickedIDSet = new HashSet<string>();
@@ -259,7 +269,7 @@ namespace MyCAM.Editor
 
 			// the host action's selection handles the same click
 			bool isHostPick = nShapeCount > 0 && nHostShapeCount == nShapeCount;
-			if( isHostPick ) {
+			if( isHostPick || IsMissKept( pickedIDSet ) ) {
 				return;
 			}
 			m_SelectedIDSet.Clear();

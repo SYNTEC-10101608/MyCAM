@@ -153,6 +153,8 @@
 | `ManualOrderAction` | `PathRemoveAt` 加 `PathInsert` | 呼叫端刷新 |
 | `CAMEditor` 自動排序 | `SetSortedPathIDList` | 呼叫端刷新並清選取 |
 
+`CAMEditor.ShowAllCAMData` 除了重畫，也以 `SyncPaths`、`SyncPathTree` 重建畫布路徑清單與 tree（AUTO-22661 飛切起），重建 tree 會丟掉 tree 上的選取；呼叫端除了清單異動，還有只為重畫而呼叫的軸向優化（「優化軸向」、飛邊姿態與鎖定 AB 結束、排序結束、加工/不加工）與進入/退出的資料改變。飛邊姿態以 `ErasePath` 隱藏正在編輯的路徑、結束時以 `DisplayPath` 重新顯示，重新顯示的路徑在畫布上不帶選取；路徑點選取元件開始與結束時清除畫布選取。分支起點每個 Action 結束後選取重新開始，所以看不出這兩點（DEC-59：本盤點漏列，於 TEST-21 發現）。
+
 零件的事件（`PartChanged`、`PartRemoved`、`FeatureAdded`）未盤點，列後續處理（DEC-46，TODO-6）。
 
 ## 2. 目標

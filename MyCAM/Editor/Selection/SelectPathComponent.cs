@@ -1,4 +1,5 @@
 ﻿using System;
+using System.Collections.Generic;
 using System.Linq;
 using System.Windows.Forms;
 using MyCAM.App;
@@ -190,6 +191,17 @@ namespace MyCAM.Editor
 		protected override bool IsHostShape( TopoDS_Shape shape )
 		{
 			return m_Constraint != null && m_Constraint.IsHostShape( shape );
+		}
+
+		// while the action offers its own shapes, a pick hitting no path missed them and keeps the selection
+		protected override bool IsMissKept( IReadOnlyCollection<string> pickedIDSet )
+		{
+			bool isHostShapeOffered = m_Constraint != null && m_Constraint.HasHostShape;
+			if( isHostShapeOffered == false ) {
+				return false;
+			}
+			bool isPathPicked = pickedIDSet.Any( m_DataManager.PathIDList.Contains );
+			return isPathPicked == false;
 		}
 
 		protected override void ViewerMouseUp( MouseEventArgs e )

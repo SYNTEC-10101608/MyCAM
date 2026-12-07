@@ -71,9 +71,9 @@ namespace MyCAM.Editor
 			m_DataManager.PathListChanged += OnPathListChanged;
 			base.EditStart();
 
-			// init tree
+			// init tree; the selection was cleared above, so the rebuilt tree has nothing to mirror
 			m_TreeView.Nodes.Add( m_ViewManager.PathNode );
-			m_ViewManager.PathNode.ExpandAll();
+			SyncPathList();
 			ShowAllCAMData();
 		}
 
@@ -752,13 +752,14 @@ namespace MyCAM.Editor
 			List<string> selectedIDList = GetSelectedIDList();
 			if( change.IsReset ) {
 				RemoveAllCAMData();
+				SyncPathList();
 				ShowAllCAMData();
 				m_SelectionComponent.SetSelectedIDs( new List<string>() );
 				RaiseEntryEnableChanged();
 				return;
 			}
 
-			// clear what the renderers drew for the paths gone from the list; the full sync below removes their shapes
+			// clear what the renderers drew for the paths gone from the list; the list sync below removes their shapes
 			List<string> goneIDList = change.Removed.Concat( change.Replacement.Keys ).ToList();
 			if( goneIDList.Count > 0 ) {
 				RemovePathCAMData( goneIDList, false );
@@ -768,6 +769,7 @@ namespace MyCAM.Editor
 			}
 
 			// rebuilding the tree drops its selection, so the selection is mirrored again
+			SyncPathList();
 			ShowAllCAMData();
 			m_SelectionComponent.SetSelectedIDs( FollowSelection( selectedIDList, change ) );
 			RaiseEntryEnableChanged();
@@ -826,12 +828,20 @@ namespace MyCAM.Editor
 
 		#region Show CAM
 
+		// rebuild the canvas paths and the tree from the path list, only when the list changed; the rebuilt tree has
+		// no selection, so the caller mirrors the selection again
+		void SyncPathList()
+		{
+			m_ViewManager.SyncPaths( m_DataManager.PathIDList.ToList() );
+			m_ViewManager.SyncPathTree( m_DataManager.GetPathTree() );
+			m_ViewManager.PathNode.ExpandAll();
+		}
+
+		// redraw every path; the path list, the tree and the selection are left as they are
 		void ShowAllCAMData( bool needUpdateTreeColor = false )
 		{
 			// take all path IDs
 			List<string> pathIDList = m_DataManager.PathIDList.ToList();
-			m_ViewManager.SyncPaths( pathIDList );
-			m_ViewManager.SyncPathTree( m_DataManager.GetPathTree() );
 			m_ViewManager.UpdatePaths( pathIDList );
 			m_MainPathRenderer.Show();
 			m_MarkerRenderer.Show();
@@ -844,8 +854,6 @@ namespace MyCAM.Editor
 				UpdatePathTreeNodeColors( pathIDList );
 			}
 			m_Viewer.UpdateView();
-
-			m_ViewManager.PathNode.ExpandAll();
 		}
 
 		void ShowCAMData( IReadOnlyList<string> pathIDList )

@@ -42,7 +42,7 @@
 
 1. 路徑在 tree 與畫布的選取，任何 Action 執行中都可操作（第 1.5 節的封鎖除外）；只有在 part 上選特徵或操作操縱器的 Action 禁用 tree：特徵點、兩點連線、建特徵點、三點轉換、工件對齊、量測、新增路徑、夾具設計、三點校正、軸向轉換（DEC-5、DEC-32、DEC-42）。
 2. 選取改變時，以選中路徑為對象的 Action 改以新選取為對象，dialog 重新顯示代表值（第 1.4 節）；重新顯示只改畫面，不改變任何路徑的資料，使用者修改參數後才寫入（DEC-40）。
-3. 選取變成空集合時（在畫布點空白處或在 tree 取消選取），所有以選中路徑為對象的 Action 一律同一套規則，無例外（DEC-22）：
+3. 選取變成空集合時（在畫布點空白處或在 tree 取消選取；路徑點 Action 在畫布點空白處不清空，見第 6 項），所有以選中路徑為對象的 Action 一律同一套規則（DEC-22）：
    1. Action 不結束，dialog 的參數停用並提示「請選擇路徑」；路徑點 Action 收起路徑點，不再編輯原路徑。
    2. 不保留原對象、不切換為其他類型（例如 G 碼不退回「路徑頭」、孔姿態不另等待挑選）。
    3. 重新選取後，以新選取為對象恢復編輯，dialog 依第 1.4 節顯示代表值。
@@ -58,6 +58,8 @@
    4. 重排（如路徑排序）：選取不變。
    5. 整份替換（讀專案檔）：清空選取。
    6. 一次操作中先後的新增與刪除合併為一次淨變化：在同一範圍內解除再建立飛切（現況沒有此操作，DEC-49）時選舊群組者改選新群組；建立失敗回滾的淨變化為空，選取不變（DEC-43）。
+6. 路徑點 Action（起點、分割路徑、R 角、微連、飛邊姿態、G 碼、輪廓編輯）展開路徑點時，在畫布點到空白處或零件不改變選取，路徑點維持展開，因為點路徑點時點歪幾乎都是手滑，誤清空就得重選路徑；點到其他路徑照常換路徑，要清空改在 tree 取消選取。路徑點沒有展開時（如起點自動、G 碼不在「控制點」位置、選了多條）依第 3 項（DEC-58：修訂 DEC-22 的無例外）。
+7. Action 結束後，選中的路徑在 tree 與畫布上仍顯示為選中，包括 Action 結束時軸向優化重畫、Action 執行中改過畫布選取顯示（飛邊姿態隱藏再顯示選中路徑、路徑點的點選）的情況（DEC-59）。
 
 ### 1.4 多選參數
 
@@ -173,7 +175,7 @@ ActionDialogBase         dialog 行為基底，疊在 FormBase → DialogBase �
 5. **`PointEditActionBase`**：在對象為單一路徑時建立路徑點選取元件、對象改變時重建、清空或結束時銷毀，並讓正在編輯的路徑在畫布上點不到；可由子類在執行中開啟或關閉路徑點模式（起點、G 碼）。子類只實作 `OnPointSelected( int index, TopoDS_Shape selectedVertex )`（多帶點到的頂點供高亮）。分工：
    1. `PathTargetActionBase` 每次取得對象後、呼叫 `OnTargetsChanged` 或 `OnTargetsCleared` 之前，呼叫給中間基底用的 `OnTargetsTaken`；`PointEditActionBase` 在此重建路徑點選取元件。
    2. `CreatePointSelection` 決定路徑點選取元件：預設為 CAD 點，輪廓編輯、分割路徑覆寫為 CAM 點（主路徑上的點）。
-   3. 正在編輯的路徑以 `PathTargetActionBase.SetUnpickablePaths( 路徑, 是否為路徑點 )` 重套選取限制：該路徑在畫布點不到，點選只命中路徑點時不改變共用選取。
+   3. 正在編輯的路徑以 `PathTargetActionBase.SetUnpickablePaths( 路徑, 是否為路徑點 )` 重套選取限制：該路徑在畫布點不到，點選只命中路徑點或沒有命中任何路徑時不改變共用選取（SPEC-22，DEC-58）。
    4. 輪廓編輯在第一次取得對象前會清除座標圖示，`CoordIconRenderer.Remove` 因此在尚未顯示時可安全呼叫。
    `SPEC-6`
 6. **`FeaturePickActionBase`**：`UsesPathSelection` 為假；以 `ViewerInputHook` 收畫布輸入；沒有 dialog 時在畫布按 Esc 結束；tree 的禁用與還原由 Editor 依 `UsesPathSelection` 處理，Action 不自己設定 `TreeView.Enabled`。`SPEC-7`
@@ -229,8 +231,8 @@ ActionDialogBase         dialog 行為基底，疊在 FormBase → DialogBase �
    2. 閒置時運作；`UsesPathSelection` 為真的 Action 執行期間持續運作；為假的 Action 執行期間停止，結束後恢復。
    3. 選取元件的鍵盤操作（Delete 刪除路徑、Ctrl+A、Ctrl+R；零件選取另有空白鍵切換顯示，路徑選取沒有，DEC-48）在運作期間都有效；Delete 屬 one shot 入口，依 `RunOneShot` 先結束目前 Action（SPEC-10）。
    `EditActionType.SelectObject` 隨之刪除。`SPEC-21`
-2. **選取限制**：`SelectPathComponent.ApplyConstraint( SelectionConstraint )` 回傳 `IDisposable`，限制含 `IsSelectable`、單選旗標、畫布不可點的路徑；`Dispose` 完整還原，同時只允許一個限制，兩者都不改變選中路徑。取代 `AddLockedPaths`、`ExcludeFromSelection`、`RestoreFromExclusion`、`EnterSingleSelectMode`、`ExitSingleSelectMode`。`SPEC-22`
-3. **清單異動時的選取**：Editor 依 `PathListChanged`（SPEC-42）的移除、取代與整份替換，按第 1.3 節第 5 項調整選取：選中的路徑被取代時由取代者接續，只有此時才依選取模式限制數量，單選時依取代關係中的接續順序取第一條；刪除與重排不因選取模式截斷選取，例如多選進入路徑排序後重排，選取不變（DEC-18、DEC-43）。Editor 以 `SelectObjectComponent.SetSelectedIDs` 設定調整後的選取，重建 tree 後也以它重新同步；Action 不呼叫 `ClearSelection`、`SelectPathByID`。`SPEC-23`
+2. **選取限制**：`SelectPathComponent.ApplyConstraint( SelectionConstraint )` 回傳 `IDisposable`，限制含 `IsSelectable`、單選旗標、畫布不可點的路徑與宿主 Action 自己點選的圖形（`isHostShape`，如路徑點）；帶有宿主圖形時，畫布點選只命中宿主圖形，或沒有命中任何路徑（空白處、零件），都不改變共用選取，宿主圖形沒有展開時沒有這項例外（DEC-58）；`Dispose` 完整還原，同時只允許一個限制，兩者都不改變選中路徑。取代 `AddLockedPaths`、`ExcludeFromSelection`、`RestoreFromExclusion`、`EnterSingleSelectMode`、`ExitSingleSelectMode`。`SPEC-22`
+3. **清單異動時的選取**：Editor 依 `PathListChanged`（SPEC-42）的移除、取代與整份替換，按第 1.3 節第 5 項調整選取：選中的路徑被取代時由取代者接續，只有此時才依選取模式限制數量，單選時依取代關係中的接續順序取第一條；刪除與重排不因選取模式截斷選取，例如多選進入路徑排序後重排，選取不變（DEC-18、DEC-43）。Editor 以 `SelectObjectComponent.SetSelectedIDs` 設定調整後的選取。tree 與畫布路徑清單只在真正改變清單時重建（清單異動、整份替換、`EditStart`），重建後以 `SetSelectedIDs` 重新同步；`ShowAllCAMData` 只重畫，不重建（DEC-59：重畫順便重建 tree 會丟掉選取）。Action 結束時共用選取仍在運作，Editor 以目前選取重新映射一次 tree 與畫布，因為 Action 執行中可能清掉畫布上的選取顯示：飛邊姿態隱藏再顯示選中路徑，重新顯示的路徑不帶選取；路徑點選取元件開始與結束時清除畫布選取；選取內容不變，不發選取改變（DEC-59）。Action 不呼叫 `ClearSelection`、`SelectPathByID`。`SPEC-23`
 4. **tree 禁用**：只由 Editor 依 `UsesPathSelection` 設定；刪除 `CAMEditor.OnEditActionStart`/`OnEditActionEnd` 與各 Action 內的 `TreeView.Enabled` 設定（三點校正由點選中暫時禁用改為整個 Action 期間禁用，DEC-32）。`SimuEditor` 維持現狀（DEC-15）。`SPEC-24`
 
 ### 2.8 主視窗交握

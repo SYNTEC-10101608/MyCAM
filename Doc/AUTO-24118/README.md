@@ -5,7 +5,7 @@
 | 分支 | `AUTO-24118_f_ActionHandshakeRefactor` |
 | 分支起點 | `3af58216`（RLS_0.50.0） |
 | 類型 | feature（重構，可接受規格與架構異動） |
-| 狀態 | 階段 11 final review 中回溯：TEST-21 發現兩個問題，人決定 DEC-58、DEC-59，待更新規格並施工（STEP-15）；之後重跑測試、續 TEST-20、TEST-21 |
+| 狀態 | 階段 11 final review 進行中：TEST-21 發現的兩個問題已回溯並施工（DEC-58、DEC-59，STEP-15），待人確認後續 TEST-20、TEST-21 |
 
 ## 文件
 
@@ -20,14 +20,10 @@
 
 ## 交接
 
-1. 目前階段：階段 11 final review 進行中，尚未通過；2026-12-07 人執行 TEST-21 時發現兩個問題，人已決定處置（DEC-58、DEC-59），依議題流程第 4 節回溯到規格，再施工。規劃審查於 2026-12-05 通過；階段 10 自我 review 為 Review 第 1、2 回合。final review 委託 GitHub Copilot CLI 進行三回合，委託 review 已結束：第 3 回合審整個分支，第 4、5 回合各增量複審前一回合的修正；三回合的發現都已依人於 2026-12-06 決定的方向處置，修正記在 STEP-14（見 [Review.md](Review.md)）。人於 2026-12-06 決定範圍外檔案 Action 一併遷移（DEC-53，STEP-13 已完成），並確認 Review 第 1 回合各項與下方注意第 4 項的實作細節。測試結果見 `Plan.md` 第 1.4 節（2026-12-06：Debug、Release 建置成功，`EditorActionCheck` 156 個案例全過，UICheck、GuidelineCheck 通過）。
-2. 下一步（AI 接續，從第 1 項開始）：
-   1. 回溯 DEC-58、DEC-59（決策全文見 [Discussion.md](Discussion.md)），新增 STEP-15 記錄，完成後依修改範圍重跑必跑檢查：
-      1. 文件：`Goal.md` 現況盤點補「`ShowAllCAMData` 會重建 tree 與畫布路徑清單」（DEC-37）；`Spec.md` 第 1.3 節第 3 項加 DEC-58 的路徑點 Action 例外、SPEC-23 改寫重建與同步的位置（DEC-59）；`Plan.md` TEST-6 補兩個案例、TEST-21 表補兩列人工操作；本檔 Release Note 草稿補對應項目。
-      2. DEC-58 實作：路徑點 Action 執行中（共用選取的限制帶有路徑點判斷時），畫布點選沒有命中任何路徑就不改變共用選取；命中其他路徑照常換。入口在 `SelectObjectComponent.SyncSelectionFromView`（現在只在全部命中路徑點時略過），可能要讓 `SelectionConstraint` 表達「點空白處不清空」。注意：零件也是畫布物件，要確認點到零件時 `pickedIDSet` 的內容。案例：點空白處與零件後選取、路徑點、dialog 都不變；tree 取消選取仍清空。拿掉修正時案例要失敗。
-      3. DEC-59 實作：`CAMEditor.ShowAllCAMData` 移除 `SyncPaths`、`SyncPathTree`；在 `OnPathListChanged`、初始化、讀檔等改變清單的地方先同步清單與 tree，再 `SetSelectedIDs`。逐一檢查呼叫端（`CAMEditor.cs` 第 77、336、481、630、755、771、823、885、1037 行附近）：排序會改變 tree 順序與節點名稱，確認它經 `PathListChanged` 重建，不再靠重畫順便完成，旗標圖示仍由 `PathOrderAction` 重標；飛切與分割照舊經清單異動。另確認飛邊姿態編輯期間 `ErasePath`／`DisplayPath` 後畫布選取是否恢復，未恢復時一併處理。案例：選一條路徑進飛邊姿態按「完成」，tree 與畫布仍選中同一條；鎖定 AB、優化軸向同樣檢查。
-      4. 這兩項都屬已審查規格的修改，人已決定；實作中再遇到清單外的架構異動照常煞車。
-   2. 執行 TEST-20（既有專案的 NC 輸出不變，專案檔由人自備，TODO-5）與 TEST-21（真實滑鼠與目視操作，`Plan.md` 第 1.3 節的表，含 2026-12-06 新增的模型縫補「完成」、只有 1 條路徑時「套用」停用、三點校正「完成」、轉出 NC 進度條四列），結果填入 TEST-21 表與 `Plan.md` 第 1.4 節；發現問題時依議題流程第 4 節回溯。
+1. 目前階段：階段 11 final review 進行中，尚未通過；2026-12-07 人執行 TEST-21 時發現兩個問題，人已決定處置（DEC-58、DEC-59），已依議題流程第 4 節回溯規格並施工（STEP-15，實作細節見注意第 4.10 項，待人確認）。規劃審查於 2026-12-05 通過；階段 10 自我 review 為 Review 第 1、2 回合。final review 委託 GitHub Copilot CLI 進行三回合，委託 review 已結束：第 3 回合審整個分支，第 4、5 回合各增量複審前一回合的修正；三回合的發現都已依人於 2026-12-06 決定的方向處置，修正記在 STEP-14（見 [Review.md](Review.md)）。人於 2026-12-06 決定範圍外檔案 Action 一併遷移（DEC-53，STEP-13 已完成），並確認 Review 第 1 回合各項與下方注意第 4 項的實作細節。測試結果見 `Plan.md` 第 1.4 節（2026-12-07 STEP-15 後：Debug、Release 建置成功，`EditorActionCheck` 157 個案例全過，GuidelineCheck 通過；UICheck 沿用 2026-12-06 的結果，STEP-15 沒有改畫面）。
+2. 下一步（人工接手，AI 協助）：
+   1. 人確認注意第 4.10 項 STEP-15 的實作細節。
+   2. 執行 TEST-20（既有專案的 NC 輸出不變，專案檔由人自備，TODO-5）與 TEST-21（真實滑鼠與目視操作，`Plan.md` 第 1.3 節的表，含 2026-12-06 新增的模型縫補「完成」、只有 1 條路徑時「套用」停用、三點校正「完成」、轉出 NC 進度條四列，以及 2026-12-07 新增的路徑點點歪、Action 結束後的選取顯示兩列），結果填入 TEST-21 表與 `Plan.md` 第 1.4 節；發現問題時依議題流程第 4 節回溯。
    3. 由人依 TEST-20、TEST-21 的結果與委託 review 第 3～5 回合的處置判定 final review 是否通過；通過後依 release-note skill 定稿 Release Note（草稿在本檔 Release Note 一節）、組 merge log。
    4. DoD 尚未勾選：第 1 段第 1 項、第 3 段第 1 項（待 TEST-20、TEST-21），final review 組 3 項。
    5. 已 push 到 `origin`（GitHub）的同名分支並設定追蹤；之後的 commit 照常 push 到同一分支。
@@ -82,6 +78,12 @@
          1. `LoadingBarManager` 的建構子只收 `Form`，檔案 Action 以 `EditorContext.DialogOwner as Form` 傳入（主視窗即 `Form`）；檔案對話框與 DXF 參數 dialog 直接以 `DialogOwner` 為 owner。
          2. 檔案 Action 的結束邏輯未改；Editor 對它們依 `UsesPathSelection`（為真）啟停共用選取並啟用 tree，取代原本進入前停止選取、不設定 tree 的舊流程。
          3. `ArchitectureCases` 刪除 `OUT_OF_SCOPE_SET`，4 個檔案 Action 列入 `EXPECTED_BASE_MAP`（歸屬 `EditActionBase`），TEST-1 的基底、建構子、IL 引用檢查都涵蓋它們。
+      10. STEP-15（DEC-58、DEC-59，2026-12-07，**待人確認**）：
+         1. 點歪不清空只在路徑點展開時生效（限制帶有宿主圖形判斷，`SelectionConstraint.HasHostShape`）：起點自動、G 碼不在「控制點」位置、選了多條時路徑點沒有展開，點空白處照常清空（DEC-58 寫「路徑點 Action 執行中」，此處收窄為展開路徑點時，理由是點歪的情境只在點路徑點時發生）。
+         2. 「沒有命中路徑」以點選結果中沒有任何路徑 ID 判斷；CAM 模式下零件本來就不可點選，點零件與點空白處相同。點空白處時不重新映射畫布選取，與點路徑點時相同（被編輯的路徑在畫布上的高亮會被畫布點選清掉，tree 仍選中）；TEST-21 新增列目視確認。
+         3. Action 結束時 `EditorBase` 一律重新映射一次共用選取（CAD、CAM、模擬都適用）。實作中發現 DEC-59 的盤點之外還有一處：路徑點選取元件（`IndexSelectComponentBase`）開始與結束時清除畫布選取，所以起點、輪廓編輯、微連、R 角、分割路徑結束後畫布也不顯示選取（自動案例拿掉修正時抓到）；同一個重新映射一併修正，已補進 `Goal.md` 第 1.9 節與 SPEC-23。
+         4. DEC-59 的案例放在 TEST-7（tree 與共用選取），不是交接原寫的 TEST-6；DEC-58 的案例改寫 TEST-6 既有的畫布點選案例（原本斷言點空白處清空）。
+         5. `editor-action.md` 第 10 節第 1.2 項原寫「不設例外」，改為指向新增的第 3 項；另新增第 4 項（重建只在清單改變時、Action 結束時重新映射）。
    5. `EditorActionCheck` 的執行方式（`README.md` 於 STEP-12 補）：先 `Build.bat <組態>`，再以 MSBuild 建置 `Tools\EditorActionCheck\EditorActionCheck.csproj`，執行 `bin\<組態>\EditorActionCheck.exe`（`-Visible` 改在可見桌面）。工具自行把 `reference` 下的 OCCT 與 `libccd\bin`（`FCLTool.dll` 的相依）加入 PATH；輸出中的 `wglMakeCurrent() has failed` 不影響結果；stderr 的 `RUN` 行可找出卡住的案例。UICheck `runtime` 的主視窗與部分 dialog 需要 OCCT，執行前把 `reference`、`reference\OCC7.6.0-vc14-64CompilationResults`、`reference\OCCT_3rdparty`、`reference\libccd\bin` 加入 PATH。
    6. 自動換行只處理本次新增或改寫的方法，不要對整個檔案套用（STEP-3 曾誤改，STEP-4 已還原）。
    7. worktree 的 `FCLTool.dll`、`PostTool.dll`、`Custom/` 已就緒。這台電腦的 `python` 是 Windows Store 空殼；Git Bash 的 `sed -i`、heredoc、perl 改檔可能改成 LF，改完執行 `unix2dos`（`.cs` 加 `-m` 保留 BOM）；perl 處理中文時不要加 `-CSD`。
@@ -158,3 +160,5 @@
 15. 修改 標準圖元按「自動識別」後不結束功能，可繼續編輯識別結果。
 16. 修改 G 碼選在「控制點」位置但尚未點選點位時，可改選其他位置（原本整個對話框停用到點選為止）。
 17. 新增 轉出 NC 顯示進度條：確認存檔後顯示產生 NC 檔案、傳輸 NC 檔案與指定加工檔的階段，期間主視窗停用，避免重複轉出或在等待控制器時修改資料。
+18. 修改 起點、分割路徑、R 角、微連、飛邊姿態、G 碼、輪廓編輯顯示路徑點時，在畫面上點到空白處或零件不再取消選取，路徑點維持顯示，避免點歪就得重選路徑；要取消選取改在路徑樹取消。
+19. 修改 功能結束、優化軸向與設定加工/不加工後，路徑樹與畫面保留原本的選取。

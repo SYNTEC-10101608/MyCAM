@@ -29,7 +29,7 @@ namespace EditorActionCheck
 				() => CheckMicroJoint( session ) );
 			caseList.Add( "micro joint: the length shown on one path adds the next micro joint on another",
 				() => CheckMicroJointLengthAcrossPaths( session ) );
-			caseList.Add( "point edit: a canvas click on a path point keeps the selection, a blank click clears it",
+			caseList.Add( "point edit: a canvas click on a path point, the part or a blank spot keeps the selection",
 				() => CheckCanvasPointClick( session ) );
 			caseList.Add( "start point: one path switches between picking and automatic, two cannot pick",
 				() => CheckModeSwitch( session, EditActionType.StartPoint, "m_rdoManualSelect", "m_rdoAutoSelect" ) );
@@ -365,7 +365,7 @@ namespace EditorActionCheck
 		}
 
 		// TEST-6: a real click goes to both the shared selection and the point selection; the shared one must not
-		// take a path point for a blank click
+		// take a path point for a blank click, and a click missing the points keeps the edit (DEC-58)
 		private static void CheckCanvasPointClick( TestSession session )
 		{
 			MainWindowDriver driver = session.Driver;
@@ -402,14 +402,57 @@ namespace EditorActionCheck
 				CaseList.Check( GetCraftData( pathIDArray[ 0 ] ).MicroJointStartIdxMap.ContainsKey( 1 ),
 					"the clicked point was not picked" );
 
-				// the middle of the square hits no path or point, which still clears the selection
+				// the middle of the square lies over the part and hits no path or point: a missed point keeps the edit
 				driver.ClickCanvas( driver.ToCanvas( ( point.X() + opposite.X() ) / 2, ( point.Y() + opposite.Y() ) / 2,
 					point.Z() ) );
-				CaseList.Check( driver.GetSelectedPathIDList().Count == 0, "a blank click kept the selection" );
+				CheckPointEditKept( driver, action, pathIDArray[ 0 ], "a click on the part" );
+
+				// beyond the part and both paths, then on an edge of the other path, which takes the selection
+				double dSize = Math.Abs( point.X() - opposite.X() );
+				FitCanvas( driver, opposite.X() - dSize, point.Y() - dSize, opposite.X() + 4 * dSize,
+					point.Y() + BLANK_OFFSET + dSize );
+				driver.ClickCanvas( driver.ToCanvas( opposite.X() + dSize / 2, point.Y() + BLANK_OFFSET, point.Z() ) );
+				CheckPointEditKept( driver, action, pathIDArray[ 0 ], "a blank click" );
+				ContourGeomData otherGeomData = (ContourGeomData)( (ContourPathObject)driver.DataManager
+					.ObjectMap[ pathIDArray[ 1 ] ] ).GeomData;
+				OCC.gp.gp_Pnt otherStart = otherGeomData.CADPointList[ 0 ].Point;
+				OCC.gp.gp_Pnt otherNext = otherGeomData.CADPointList[ 1 ].Point;
+				driver.ClickCanvas( driver.ToCanvas( ( otherStart.X() + otherNext.X() ) / 2,
+					( otherStart.Y() + otherNext.Y() ) / 2, otherStart.Z() ) );
+				CaseList.Check( driver.GetSelectedPathIDList().SequenceEqual( new[] { pathIDArray[ 1 ] } ),
+					"a click on another path did not select it, the selection is ["
+					+ string.Join( ", ", driver.GetSelectedPathIDList() ) + "]" );
+				CaseList.Check( Reflect.Invoke<string>( action, "get_EditingPathID" ) == pathIDArray[ 1 ],
+					"a click on another path did not edit its points" );
+
+				// the tree still clears the selection
+				driver.SelectPaths();
+				CaseList.Check( driver.GetSelectedPathIDList().Count == 0, "clearing the tree kept the selection" );
+				CaseList.Check( GetPointSelection( action ) == null, "clearing the tree kept the points" );
 			}
 			finally {
 				RemovePaths( driver, pathIDArray );
 			}
+		}
+
+		private static void CheckPointEditKept( MainWindowDriver driver, IEditorAction action, string szPathID,
+			string szClick )
+		{
+			CaseList.Check( driver.GetSelectedPathIDList().SequenceEqual( new[] { szPathID } ),
+				szClick + " changed the selection to [" + string.Join( ", ", driver.GetSelectedPathIDList() ) + "]" );
+			CaseList.Check( Reflect.Invoke<string>( action, "get_EditingPathID" ) == szPathID
+				&& GetPointSelection( action ) != null, szClick + " put the points away" );
+			CaseList.Check( driver.CurrentCAMAction == action, szClick + " ended the action" );
+		}
+
+		// show the model rectangle on the XY plane over the whole canvas
+		private static void FitCanvas( MainWindowDriver driver, double dMinX, double dMinY, double dMaxX, double dMaxY )
+		{
+			System.Drawing.Point minPixel = driver.ToCanvas( dMinX, dMinY, 0 );
+			System.Drawing.Point maxPixel = driver.ToCanvas( dMaxX, dMaxY, 0 );
+			driver.Viewer.WindowFitAll( Math.Min( minPixel.X, maxPixel.X ), Math.Min( minPixel.Y, maxPixel.Y ),
+				Math.Max( minPixel.X, maxPixel.X ), Math.Max( minPixel.Y, maxPixel.Y ) );
+			MainWindowDriver.Wait( 100 );
 		}
 
 		// the point selection reporting a pick, as a click on the vertex does
@@ -560,6 +603,9 @@ namespace EditorActionCheck
 
 		// differs from the micro joint dialog's default length
 		private const double MICRO_JOINT_LENGTH = 3.5;
+
+		// beyond the side of the part, which reaches 30 past the test paths
+		private const double BLANK_OFFSET = 50;
 
 		// a point edit entry, how to reach its point mode and one user change in its dialog
 		private sealed class PointEntry
