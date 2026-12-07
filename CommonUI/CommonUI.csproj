@@ -49,6 +49,7 @@
 	<Compile Include="Controls\RemovableValueRow.cs">
 	  <SubType>Component</SubType>
 	</Compile>
+	<Compile Include="Controls\SelectionRule.cs" />
 	<Compile Include="Controls\SectionPanel.cs">
 	  <SubType>Component</SubType>
 	</Compile>
