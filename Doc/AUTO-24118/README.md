@@ -25,7 +25,7 @@
    1. 執行 TEST-20（既有專案的 NC 輸出不變，專案檔由人自備，TODO-5）與 TEST-21（真實滑鼠與目視操作，`Plan.md` 第 1.3 節的表，含 2026-12-06 新增的模型縫補「完成」、只有 1 條路徑時「套用」停用、三點校正「完成」、轉出 NC 進度條四列），結果填入 TEST-21 表與 `Plan.md` 第 1.4 節；發現問題時依議題流程第 4 節回溯。
    2. 由人依 TEST-20、TEST-21 的結果與委託 review 第 3～5 回合的處置判定 final review 是否通過；通過後依 release-note skill 定稿 Release Note（草稿在本檔 Release Note 一節）、組 merge log。
    3. DoD 尚未勾選：第 1 段第 1 項、第 3 段第 1 項（待 TEST-20、TEST-21），final review 組 3 項。
-   4. 尚未 push；push 前先問人 remote 與分支。
+   4. 已 push 到 `origin`（GitHub）的同名分支並設定追蹤；之後的 commit 照常 push 到同一分支。
 3. 注意：
    1. 本議題整體屬於重點對象清單第 3 類（實作架構異動），`Spec.md` 第 2 節開頭統一聲明需人工確認。
    2. **盤點異動必停（DEC-37）**：任何階段發現 `Goal.md` 的現況盤點或 `Spec.md` 依據的現況有誤或有新補充，停下受影響的工作，在對話提出並寫入待討論，決定後記錄到主文件與 `Discussion.md`。
