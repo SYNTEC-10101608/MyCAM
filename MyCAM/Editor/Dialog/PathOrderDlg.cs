@@ -76,10 +76,7 @@ namespace MyCAM.Editor.Dialog
 			InitLocalizedTexts();
 			FillLayerItems();
 			UpdateSortMethodState();
-			m_dgvPathList.IsSelectionRuleEnabled = true;
-			m_dgvPathList.IsDragReorderEnabled = true;
-			m_dgvPathList.SelectedRowsChanged += OnPathListSelectedRowsChanged;
-			m_dgvPathList.RowMoveRequested += OnPathListRowMoveRequested;
+			InitPathList();
 			KeyPreview = true;
 			KeyDown += OnDialogKeyDown;
 		}
@@ -95,9 +92,12 @@ namespace MyCAM.Editor.Dialog
 			using( m_dgvPathList.BeginFill() ) {
 				m_dgvPathList.Rows.Clear();
 				for( int i = 0; i < rowList.Count; i++ ) {
+					int nTechLayer = rowList[ i ].TechLayer;
 					string szProcessMark = rowList[ i ].IsProcess ? PROCESS_MARK : NO_PROCESS_MARK;
-					m_dgvPathList.Rows.Add( ( i + 1 ).ToString(), rowList[ i ].TechLayer.ToString(), szProcessMark,
-						string.Empty );
+					int nRowIndex = m_dgvPathList.Rows.Add( ( i + 1 ).ToString(), nTechLayer.ToString(),
+						szProcessMark, string.Empty );
+					DataGridViewCell layerCell = m_dgvPathList.Rows[ nRowIndex ].Cells[ m_colLayer.Index ];
+					layerCell.Style = CreateLayerCellStyle( nTechLayer );
 				}
 			}
 		}
@@ -202,6 +202,32 @@ namespace MyCAM.Editor.Dialog
 		/// </summary>
 		public const int NO_LAYER = 0;
 
+		// the rows are selected and dragged by the selection rule; the short values and the marks are centered
+		private void InitPathList()
+		{
+			m_dgvPathList.IsSelectionRuleEnabled = true;
+			m_dgvPathList.IsDragReorderEnabled = true;
+			m_dgvPathList.SelectedRowsChanged += OnPathListSelectedRowsChanged;
+			m_dgvPathList.RowMoveRequested += OnPathListRowMoveRequested;
+			foreach( DataGridViewColumn column in m_dgvPathList.Columns ) {
+				column.DefaultCellStyle.Alignment = DataGridViewContentAlignment.MiddleCenter;
+				column.HeaderCell.Style.Alignment = DataGridViewContentAlignment.MiddleCenter;
+			}
+		}
+
+		// the layer cell is a swatch in the layer color, also on a selected row
+		private static DataGridViewCellStyle CreateLayerCellStyle( int nTechLayer )
+		{
+			Color swatchColor = PathLayerColor.GetSwatchColor( nTechLayer );
+			Color textColor = PathLayerColor.GetSwatchTextColor( swatchColor );
+			DataGridViewCellStyle style = new DataGridViewCellStyle();
+			style.BackColor = swatchColor;
+			style.SelectionBackColor = swatchColor;
+			style.ForeColor = textColor;
+			style.SelectionForeColor = textColor;
+			return style;
+		}
+
 		// texts shared by several controls and combo box items, localized at runtime
 		void InitLocalizedTexts()
 		{
@@ -260,7 +286,7 @@ namespace MyCAM.Editor.Dialog
 			bool isHorizontal = method == SortMethod.CylinderHorizontal;
 			bool isCylinder = isVertical || isHorizontal;
 
-			// the shortest path starts at the flag path; the cylinder sorts need an axis
+			// the shortest path starts at the first selected path in the order; the cylinder sorts need an axis
 			m_lblStartPath.Visible = !isCylinder;
 			m_lblCylinderAxis.Visible = m_cmbCylinderAxis.Visible = isCylinder;
 
@@ -462,7 +488,7 @@ namespace MyCAM.Editor.Dialog
 
 		const int FIRST_LAYER = 1;
 		const string PROCESS_MARK = "✓";
-		const string NO_PROCESS_MARK = "✗";
+		const string NO_PROCESS_MARK = "✕";
 		const string FLAG_MARK = "🚩";
 		const string SORT_METHOD_SHORTEST_PATH = "最短路徑";
 		const string SORT_METHOD_CYLINDER_VERTICAL = "圓管直排";
