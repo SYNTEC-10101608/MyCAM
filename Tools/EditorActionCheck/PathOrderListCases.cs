@@ -5,6 +5,9 @@ using System.Linq;
 using System.Windows.Forms;
 using CommonUI.Controls;
 using CommonUI.Theme;
+using MyCAM.Data;
+using MyCAM.Editor.Dialog;
+using MyCAM.Helper;
 
 namespace EditorActionCheck
 {
@@ -14,6 +17,10 @@ namespace EditorActionCheck
 	// drag; a press on a selected row without a drag selects only that row on release. The rows follow the shared
 	// selection rule with one event per operation and none while the owner fills the list; with both off the list
 	// handles the mouse and the keys as a plain DataGridView. The list control on its own needs no main window state.
+	// AUTO-22189 TEST-8: the order calculations of the path ordering gather the selected paths into one block in their
+	// current order and keep the order of the other paths; one selected path moves as PathOrderAction moves it, and a
+	// move that cannot be done keeps the order. The tube direction of the machine gives the cylinder axis, Z without
+	// one. The calculations are pure functions and need no main window state.
 	internal static class PathOrderListCases
 	{
 		public static void Add( CaseList caseList )
@@ -34,6 +41,16 @@ namespace EditorActionCheck
 			caseList.Add( "path order list drag: the wheel and the bottom edge scroll and the insert position follows",
 				CheckDragScroll );
 			caseList.Add( "path order list drag: the insert line is drawn in the accent color", CheckInsertLine );
+			caseList.Add( "path order calculation: a block move keeps the current order inside the block",
+				CheckBlockMove );
+			caseList.Add( "path order calculation: a move it cannot do keeps the order", CheckOrderKept );
+			caseList.Add( "path order calculation: the sorted paths merge at the first selected path",
+				CheckMergeSorted );
+			caseList.Add( "path order calculation: one selected path moves as PathOrderAction moves it",
+				CheckSingleAsAction );
+			caseList.Add( "path order calculation: several selected paths gather into one block", CheckSeveralGather );
+			caseList.Add( "path order calculation: the tube direction gives the cylinder axis, Z without one",
+				CheckCylinderAxis );
 		}
 
 		// the same mouse and key input on a plain DataGridView and on the list with both options off
@@ -326,6 +343,169 @@ namespace EditorActionCheck
 			}
 		}
 
+		// the spec example: P4 and P2 selected in this order and dropped before P5 keep their current order
+		private static void CheckBlockMove()
+		{
+			CheckOrder( "the spec example", PathOrderHelper.MoveBlock( PATH_ID_ARRAY, IDs( "P4", "P2" ), 4 ),
+				"P1", "P3", "P2", "P4", "P5", "P6" );
+			CheckOrder( "P3 and P5 before the first path",
+				PathOrderHelper.MoveBlock( PATH_ID_ARRAY, IDs( "P5", "P3" ), 0 ),
+				"P3", "P5", "P1", "P2", "P4", "P6" );
+			CheckOrder( "P1 and P2 after the last path",
+				PathOrderHelper.MoveBlock( PATH_ID_ARRAY, IDs( "P1", "P2" ), PATH_ID_ARRAY.Length ),
+				"P3", "P4", "P5", "P6", "P1", "P2" );
+			CheckOrder( "P2 and P3 right after themselves",
+				PathOrderHelper.MoveBlock( PATH_ID_ARRAY, IDs( "P2", "P3" ), 3 ),
+				PATH_ID_ARRAY );
+			CheckOrder( "all paths after the last path",
+				PathOrderHelper.MoveBlock( PATH_ID_ARRAY, PATH_ID_ARRAY, PATH_ID_ARRAY.Length ), PATH_ID_ARRAY );
+		}
+
+		// every calculation returns the current order for a move it cannot do
+		private static void CheckOrderKept()
+		{
+			CheckOrder( "drop on the selected P4", PathOrderHelper.MoveBlock( PATH_ID_ARRAY, IDs( "P2", "P4" ), 3 ),
+				PATH_ID_ARRAY );
+			CheckOrder( "insert index -1", PathOrderHelper.MoveBlock( PATH_ID_ARRAY, IDs( "P2" ), -1 ), PATH_ID_ARRAY );
+			CheckOrder( "insert index past the end",
+				PathOrderHelper.MoveBlock( PATH_ID_ARRAY, IDs( "P2" ), PATH_ID_ARRAY.Length + 1 ), PATH_ID_ARRAY );
+			CheckOrder( "an empty order", PathOrderHelper.MoveToTop( new string[ 0 ], IDs( "P1" ) ) );
+			foreach( string[] selectedIDArray in new string[][] { null, IDs(), IDs( "P3", "X" ) } ) {
+				string szLabel = selectedIDArray == null ? "null selection"
+					: "selection [" + string.Join( ", ", selectedIDArray ) + "]";
+				CheckOrder( szLabel + ", block move", PathOrderHelper.MoveBlock( PATH_ID_ARRAY, selectedIDArray, 0 ),
+					PATH_ID_ARRAY );
+				CheckOrder( szLabel + ", up", PathOrderHelper.MoveUp( PATH_ID_ARRAY, selectedIDArray ), PATH_ID_ARRAY );
+				CheckOrder( szLabel + ", down", PathOrderHelper.MoveDown( PATH_ID_ARRAY, selectedIDArray ),
+					PATH_ID_ARRAY );
+				CheckOrder( szLabel + ", top", PathOrderHelper.MoveToTop( PATH_ID_ARRAY, selectedIDArray ),
+					PATH_ID_ARRAY );
+				CheckOrder( szLabel + ", after the flag",
+					PathOrderHelper.MoveAfterFlag( PATH_ID_ARRAY, selectedIDArray, "P1" ), PATH_ID_ARRAY );
+				CheckOrder( szLabel + ", merge", PathOrderHelper.MergeSorted( PATH_ID_ARRAY, selectedIDArray ),
+					PATH_ID_ARRAY );
+			}
+			CheckOrder( "merge repeating P2", PathOrderHelper.MergeSorted( PATH_ID_ARRAY, IDs( "P4", "P2", "P2" ) ),
+				PATH_ID_ARRAY );
+			CheckOrder( "after the unknown flag X", PathOrderHelper.MoveAfterFlag( PATH_ID_ARRAY, IDs( "P5" ), "X" ),
+				PATH_ID_ARRAY );
+			CheckOrder( "after no flag", PathOrderHelper.MoveAfterFlag( PATH_ID_ARRAY, IDs( "P5" ), null ),
+				PATH_ID_ARRAY );
+			CheckOrder( "after the selected flag P3",
+				PathOrderHelper.MoveAfterFlag( PATH_ID_ARRAY, IDs( "P5", "P3" ), "P3" ), PATH_ID_ARRAY );
+		}
+
+		// the sorted paths go to the place of the first selected path, the other paths keep their order
+		private static void CheckMergeSorted()
+		{
+			CheckOrder( "the spec example", PathOrderHelper.MergeSorted( PATH_ID_ARRAY, IDs( "P5", "P2", "P4" ) ),
+				"P1", "P5", "P2", "P4", "P3", "P6" );
+			CheckOrder( "adjacent P3 and P4", PathOrderHelper.MergeSorted( PATH_ID_ARRAY, IDs( "P4", "P3" ) ),
+				"P1", "P2", "P4", "P3", "P5", "P6" );
+			CheckOrder( "with the first path", PathOrderHelper.MergeSorted( PATH_ID_ARRAY, IDs( "P4", "P1" ) ),
+				"P4", "P1", "P2", "P3", "P5", "P6" );
+			CheckOrder( "with the last path", PathOrderHelper.MergeSorted( PATH_ID_ARRAY, IDs( "P6", "P2" ) ),
+				"P1", "P6", "P2", "P3", "P4", "P5" );
+			string[] reversedIDArray = PATH_ID_ARRAY.Reverse().ToArray();
+			CheckOrder( "all paths", PathOrderHelper.MergeSorted( PATH_ID_ARRAY, reversedIDArray ), reversedIDArray );
+		}
+
+		// one selected path at each place, with the flag at each place, gives the order of the PathOrderAction moves
+		private static void CheckSingleAsAction()
+		{
+			foreach( string szPathID in PATH_ID_ARRAY ) {
+				string[] selectedIDArray = IDs( szPathID );
+				int nIndex = Array.IndexOf( PATH_ID_ARRAY, szPathID );
+				CheckOrder( "up " + szPathID, PathOrderHelper.MoveUp( PATH_ID_ARRAY, selectedIDArray ),
+					MoveAsAction( szPathID, nIndex == 0 ? nIndex : nIndex - 1 ) );
+				CheckOrder( "down " + szPathID, PathOrderHelper.MoveDown( PATH_ID_ARRAY, selectedIDArray ),
+					MoveAsAction( szPathID, nIndex == PATH_ID_ARRAY.Length - 1 ? nIndex : nIndex + 1 ) );
+				CheckOrder( "top " + szPathID, PathOrderHelper.MoveToTop( PATH_ID_ARRAY, selectedIDArray ),
+					MoveAsAction( szPathID, 0 ) );
+				foreach( string szFlagPathID in PATH_ID_ARRAY ) {
+					int nFlagIndex = Array.IndexOf( PATH_ID_ARRAY, szFlagPathID );
+					int nTargetIndex = nIndex <= nFlagIndex ? nFlagIndex : nFlagIndex + 1;
+					CheckOrder( szPathID + " after the flag " + szFlagPathID,
+						PathOrderHelper.MoveAfterFlag( PATH_ID_ARRAY, selectedIDArray, szFlagPathID ),
+						MoveAsAction( szPathID, nTargetIndex ) );
+				}
+			}
+
+			// the ends, written out
+			CheckOrder( "up P1", PathOrderHelper.MoveUp( PATH_ID_ARRAY, IDs( "P1" ) ), PATH_ID_ARRAY );
+			CheckOrder( "down P6", PathOrderHelper.MoveDown( PATH_ID_ARRAY, IDs( "P6" ) ), PATH_ID_ARRAY );
+			CheckOrder( "P2 after the flag P5", PathOrderHelper.MoveAfterFlag( PATH_ID_ARRAY, IDs( "P2" ), "P5" ),
+				"P1", "P3", "P4", "P5", "P2", "P6" );
+			CheckOrder( "P5 after the flag P2", PathOrderHelper.MoveAfterFlag( PATH_ID_ARRAY, IDs( "P5" ), "P2" ),
+				"P1", "P2", "P5", "P3", "P4", "P6" );
+		}
+
+		// several selected paths gather into one block in their current order
+		private static void CheckSeveralGather()
+		{
+			CheckOrder( "up P3 and P5", PathOrderHelper.MoveUp( PATH_ID_ARRAY, IDs( "P5", "P3" ) ),
+				"P1", "P3", "P5", "P2", "P4", "P6" );
+			CheckOrder( "up P1 and P3", PathOrderHelper.MoveUp( PATH_ID_ARRAY, IDs( "P1", "P3" ) ), PATH_ID_ARRAY );
+			CheckOrder( "down P2 and P4", PathOrderHelper.MoveDown( PATH_ID_ARRAY, IDs( "P2", "P4" ) ),
+				"P1", "P3", "P5", "P2", "P4", "P6" );
+			CheckOrder( "down P4 and P6", PathOrderHelper.MoveDown( PATH_ID_ARRAY, IDs( "P4", "P6" ) ), PATH_ID_ARRAY );
+			CheckOrder( "top P2 and P5", PathOrderHelper.MoveToTop( PATH_ID_ARRAY, IDs( "P5", "P2" ) ),
+				"P2", "P5", "P1", "P3", "P4", "P6" );
+			CheckOrder( "P2 and P4 after the flag P5",
+				PathOrderHelper.MoveAfterFlag( PATH_ID_ARRAY, IDs( "P4", "P2" ), "P5" ),
+				"P1", "P3", "P5", "P2", "P4", "P6" );
+			CheckOrder( "P3 and P6 after the flag P1",
+				PathOrderHelper.MoveAfterFlag( PATH_ID_ARRAY, IDs( "P6", "P3" ), "P1" ),
+				"P1", "P3", "P6", "P2", "P4", "P5" );
+			foreach( Func<IReadOnlyList<string>, IEnumerable<string>, List<string>> move
+				in new Func<IReadOnlyList<string>, IEnumerable<string>, List<string>>[] {
+					PathOrderHelper.MoveUp, PathOrderHelper.MoveDown, PathOrderHelper.MoveToTop } ) {
+				CheckOrder( "all paths by " + move.Method.Name, move( PATH_ID_ARRAY, PATH_ID_ARRAY ), PATH_ID_ARRAY );
+			}
+		}
+
+		private static void CheckCylinderAxis()
+		{
+			SpindleTypeMachineData machineData = MachineDataFactory.CreateDefaultSpindle();
+			RotaryAxis[] tubeDirArray = new RotaryAxis[] { RotaryAxis.X, RotaryAxis.Y, RotaryAxis.Z, RotaryAxis.None };
+			CylinderAxisType[] expectedAxisArray = new CylinderAxisType[] {
+				CylinderAxisType.X, CylinderAxisType.Y, CylinderAxisType.Z, CylinderAxisType.Z };
+			for( int i = 0; i < tubeDirArray.Length; i++ ) {
+				machineData.TubeDir = tubeDirArray[ i ];
+				CheckAxis( "tube direction " + tubeDirArray[ i ], PathOrderHelper.GetCylinderAxis( machineData ),
+					expectedAxisArray[ i ] );
+			}
+			CheckAxis( "no machine data", PathOrderHelper.GetCylinderAxis( null ), CylinderAxisType.Z );
+			CheckAxis( "an articulated robot", PathOrderHelper.GetCylinderAxis(
+				MachineDataFactory.CreateDefaultArticRobot() ), CylinderAxisType.Z );
+		}
+
+		private static void CheckAxis( string szLabel, CylinderAxisType actualAxis, CylinderAxisType expectedAxis )
+		{
+			CaseList.Check( actualAxis == expectedAxis,
+				szLabel + ": expected the axis " + expectedAxis + ", actual " + actualAxis );
+		}
+
+		private static string[] IDs( params string[] pathIDArray )
+		{
+			return pathIDArray;
+		}
+
+		// the single path move of PathOrderAction: remove the path and insert it at the target index
+		private static string[] MoveAsAction( string szPathID, int nTargetIndex )
+		{
+			List<string> pathIDList = PATH_ID_ARRAY.ToList();
+			pathIDList.Remove( szPathID );
+			pathIDList.Insert( nTargetIndex, szPathID );
+			return pathIDList.ToArray();
+		}
+
+		private static void CheckOrder( string szLabel, List<string> actualIDList, params string[] expectedIDArray )
+		{
+			CaseList.Check( actualIDList.SequenceEqual( expectedIDArray ), szLabel + ": expected ["
+				+ string.Join( ", ", expectedIDArray ) + "], actual [" + string.Join( ", ", actualIDList ) + "]" );
+		}
+
 		private static MouseEventArgs CreateMouseEventArgs( int nClickCount, Point point )
 		{
 			return new MouseEventArgs( MouseButtons.Left, nClickCount, point.X, point.Y, 0 );
@@ -548,6 +728,7 @@ namespace EditorActionCheck
 			protected override bool ShowWithoutActivation => true;
 		}
 
+		private static readonly string[] PATH_ID_ARRAY = new string[] { "P1", "P2", "P3", "P4", "P5", "P6" };
 		private const int ROW_COUNT = 6;
 		private const int LONG_ROW_COUNT = 30;
 		private const int LIST_WIDTH = 240;
