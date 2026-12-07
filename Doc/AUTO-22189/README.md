@@ -18,8 +18,8 @@
 
 ## 交接
 
-1. 目前階段：階段 8 程式實作；STEP-1～STEP-3 已完成並 commit（Debug 建置、UICheck 靜態、`EditorActionCheck` 189 案例全過）。
-2. 下一步：STEP-4，依 `CLAUDE.local.md` 的長時間施工方式（每個 STEP 交子 agent 依序施工，主 session 驗證後 commit）。
+1. 目前階段：階段 8 程式實作；STEP-1～STEP-4 已完成並 commit（Debug 建置、UICheck 靜態、`EditorActionCheck` 195 案例全過）。
+2. 下一步：STEP-5，依 `CLAUDE.local.md` 的長時間施工方式（每個 STEP 交子 agent 依序施工，主 session 驗證後 commit）。
 3. 注意：
    1. 原分支 `origin/AUTO-22189_f_PartitionPathSorting`（起點 0.48.0）只作規格參考，不沿用程式（DEC-1）。
    2. 現況以 AUTO-24118 合併後的 `PathOrderAction`、`PathOrderDlg` 與 `.github/coding/editor-action.md` 為準；`EditorActionCheck` 的建置與執行見其 `README.md`。
@@ -48,7 +48,13 @@
       5. `SetSelectedRowIndexes` 設入相同選取時保留 Shift 起點，清單重建後不遺失。
       6. 落點只看列的上下半部；最後一列下方的空白與欄標題為無效落點，要放到最後需拖到最後一列的下半部；放到被拖曳列的下一列仍發事件，由使用端判斷順序不變。
       7. 插入線用 `ThemeColors.ACCENT`、寬 2 像素；上下緣半列高內或超出清單時每 50ms 捲一列。
-      8. 留給 STEP-6 確認：開啟規則後雙擊列仍會發 `CellDoubleClick`（設旗標）；在 dialog 中 Esc 只取消拖曳、不關閉視窗。
+      8. 留給 STEP-6 確認（STEP-6 處理後刪除本項）：開啟規則後雙擊列仍會發 `CellDoubleClick`（設旗標）；在 dialog 中 Esc 只取消拖曳、不關閉視窗。
+   4. STEP-4 `PathOrderHelper`（`MyCAM/Helper/CAM`）：
+      1. 方法：`MoveBlock`（插入位置與 `RowMoveRequestedEventArgs.InsertIndex` 同義）、`MergeSorted`（傳入排序後的選取路徑，整組放在其中最前一條的位置）、`MoveUp`、`MoveDown`、`MoveToTop`、`MoveAfterFlag`、`GetCylinderAxis`；回傳 `List<string>`。
+      2. 不可移動時回傳與原順序相同的複本，呼叫端比對有變才寫入。
+      3. 多選的上移、下移、置頂、排到旗標後：選取路徑依目前順序集中成一組再移動，與拖曳、分區排序一致；按鈕依 Spec 第 1.2 節只在單選時可用，單選結果與原 `PathOrderAction` 逐一比對相同。另一選項是每條各移一格。
+      4. 排序結果少了某條選取路徑時，那條留在原位。
+      5. `GetCylinderAxis` 回傳 `Editor.Dialog.CylinderAxisType`，讓 `Helper` 新增引用 `Editor.Dialog` 的 internal enum（同專案）；另一選項是移到 `PathOrderAction` 轉換。機構資料為 null、非五軸、`TubeDir` 為 `None` 時為 Z。
 
 ## 待討論
 
