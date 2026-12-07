@@ -13,14 +13,14 @@
 	<Message ID="m_btnSetFlag" Content="Set Flag" />
 	<Message ID="m_btnMoveAfterFlag" Content="Move After Flag" />
 	<Message ID="m_pnlManual" Content="Manual Sequencing" />
-	<Message ID="m_lblInsertGuide" Content="Double-click a toolpath to flag it; select a toolpath and press Enter to place it after the flagged one." />
+	<Message ID="m_lblInsertGuide" Content="Double-click a toolpath to flag it; select a toolpath and press Enter to move it after the flagged one." />
 	<Message ID="m_btnMoveUp" Content="Move Up" />
 	<Message ID="m_btnMoveDown" Content="Move Down" />
 	<Message ID="m_btnMoveToTop" Content="Move to Top" />
 	<Message ID="m_pnlAuto" Content="Auto Sequencing" />
 	<Message ID="m_lblSortMethod" Content="Method:" />
-	<Message ID="m_btnApply" Content="Apply" />
-	<Message ID="m_lblStartPath" Content="Starts at the flagged toolpath" />
+	<Message ID="m_btnApply" Content="Sort" />
+	<Message ID="m_lblStartPath" Content="Starts at the first selected toolpath" />
 	<Message ID="m_lblCylinderAxis" Content="Round Tube Axis:" />
 	<Message ID="m_lblExtrusionDir" Content="Extrusion Axis Direction:" />
 	<Message ID="m_lblRotationDir" Content="Rotation Axis Direction:" />

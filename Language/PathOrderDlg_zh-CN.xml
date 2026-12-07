@@ -13,14 +13,14 @@
 	<Message ID="m_btnSetFlag" Content="设为旗标" />
 	<Message ID="m_btnMoveAfterFlag" Content="排到旗标后" />
 	<Message ID="m_pnlManual" Content="手动排序" />
-	<Message ID="m_lblInsertGuide" Content="双击路径设为旗标；选取路径后按 Enter，插入到旗标路径之后。" />
+	<Message ID="m_lblInsertGuide" Content="双击路径设为旗标；选取路径后按 Enter，排到旗标后。" />
 	<Message ID="m_btnMoveUp" Content="上移" />
 	<Message ID="m_btnMoveDown" Content="下移" />
 	<Message ID="m_btnMoveToTop" Content="置顶" />
 	<Message ID="m_pnlAuto" Content="自动排序" />
 	<Message ID="m_lblSortMethod" Content="排序方式:" />
-	<Message ID="m_btnApply" Content="套用" />
-	<Message ID="m_lblStartPath" Content="以旗标路径为起点" />
+	<Message ID="m_btnApply" Content="排序" />
+	<Message ID="m_lblStartPath" Content="以选取中顺序最前的路径为起点" />
 	<Message ID="m_lblCylinderAxis" Content="圆管轴向:" />
 	<Message ID="m_lblExtrusionDir" Content="拉伸轴方向:" />
 	<Message ID="m_lblRotationDir" Content="旋转轴方向:" />

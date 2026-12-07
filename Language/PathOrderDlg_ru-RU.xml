@@ -13,14 +13,14 @@
 	<Message ID="m_btnSetFlag" Content="Установить флаг" />
 	<Message ID="m_btnMoveAfterFlag" Content="После флага" />
 	<Message ID="m_pnlManual" Content="Ручная сортировка" />
-	<Message ID="m_lblInsertGuide" Content="Дважды щелкните путь, чтобы отметить его флагом; выберите путь и нажмите Enter, чтобы разместить его после отмеченного." />
+	<Message ID="m_lblInsertGuide" Content="Дважды щелкните путь, чтобы отметить его флагом; выберите путь и нажмите Enter, чтобы переместить его после отмеченного." />
 	<Message ID="m_btnMoveUp" Content="Вверх" />
 	<Message ID="m_btnMoveDown" Content="Вниз" />
 	<Message ID="m_btnMoveToTop" Content="В начало" />
 	<Message ID="m_pnlAuto" Content="Автоматическая сортировка" />
 	<Message ID="m_lblSortMethod" Content="Способ сортировки:" />
-	<Message ID="m_btnApply" Content="Применить" />
-	<Message ID="m_lblStartPath" Content="Начинается с отмеченного пути" />
+	<Message ID="m_btnApply" Content="Сортировать" />
+	<Message ID="m_lblStartPath" Content="Начинается с первого выбранного пути" />
 	<Message ID="m_lblCylinderAxis" Content="Направление оси круглой трубки:" />
 	<Message ID="m_lblExtrusionDir" Content="Направление оси растяжения:" />
 	<Message ID="m_lblRotationDir" Content="Направление оси вращения:" />
