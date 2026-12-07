@@ -19,10 +19,13 @@
 ## 交接
 
 1. 目前階段：規格審查、規劃審查皆於 2026-12-07 由人確認通過；進入階段 8 程式實作。
-2. 下一步：從 STEP-1 開始施工，依 `CLAUDE.local.md` 的長時間施工方式進行。
+2. 下一步：新 session 從 `Plan.md` 的 STEP-1 開始施工，依 `CLAUDE.local.md` 的長時間施工方式（每個 STEP 交子 agent 依序施工，主 session 驗證後 commit）。
 3. 注意：
-   1. 原分支 `origin/AUTO-22189_f_PartitionPathSorting`（起點 0.48.0）只作規格參考，不沿用程式；原研發報告的測試規劃在階段 5 依本規格改寫（DEC-1）。
-   2. 現況以 AUTO-24118 合併後的 `PathOrderAction`、`PathOrderDlg` 與 `.github/coding/editor-action.md` 為準。
+   1. 原分支 `origin/AUTO-22189_f_PartitionPathSorting`（起點 0.48.0）只作規格參考，不沿用程式（DEC-1）。
+   2. 現況以 AUTO-24118 合併後的 `PathOrderAction`、`PathOrderDlg` 與 `.github/coding/editor-action.md` 為準；`EditorActionCheck` 的建置與執行見其 `README.md`。
+   3. 規劃審查已核可的重點對象：`Plan.md` 第 1.3 節現有測試的異動、STEP-8 第 2 項 `ArchitectureCases` 禁止 `SetSelectedIDs`、STEP-1 第 2 項 `CommonUI` 的 `InternalsVisibleTo`、STEP-7 第 1 項排序中暫時解除主路徑渲染暫停；照做，不再煞車。
+   4. 環境：`MyCAM\bin\Debug` 已有 `FCLTool.dll`、`PostTool.dll`、`Custom/`；`MyCAM\bin\Release` 尚無 `FCLTool.dll`，跑 Release 建置或 Release 版 `EditorActionCheck` 前要先告訴人，不自行建置 `FCLTool`。這台是終端機（`MYCAM_UICHECK_UNATTENDED=1`），UICheck `runtime` 可直接執行。
+   5. 尚未 push；push 前先詢問 remote 與分支。
 
 ## 待討論
 
