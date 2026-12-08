@@ -9,6 +9,7 @@ using CommonUI.Theme;
 using MyCAM.Data;
 using MyCAM.Editor;
 using MyCAM.Editor.Dialog;
+using MyCAM.PathCache;
 using OCC.AIS;
 using OCC.gp;
 using OCC.Quantity;
@@ -19,7 +20,8 @@ namespace EditorActionCheck
 	// them was; the other paths keep their order, the shortest path starts at the first selected path, and the
 	// selection, the flag, the layers and the machining states stay. The sort needs two selected paths, and a sort
 	// result that is not exactly the selected paths, such as no result or one without a path, keeps the order with a
-	// hint.
+	// hint. Each cylinder direction reaches the sort and the other one gives the opposite order; switching the sort
+	// shows only its own inputs, and each cylinder sort keeps and sends its own bandwidth.
 	// AUTO-22189 TEST-10: the dialog list shows one row per path with its layer, machining state and flag, and its
 	// selection follows the shared selection from the tree, the canvas and the list without raising events of its
 	// own; the user's selection on the list goes to the shared selection. A rebuild keeps the anchor of Shift on its
@@ -27,16 +29,20 @@ namespace EditorActionCheck
 	// selection limit and the display pause are gone after the end. Without a path the list is empty, every
 	// operation is disabled and Complete ends the path order.
 	// AUTO-22189 TEST-11 (action part): a drop on the list moves the selected paths as one block, also a drag with the
-	// mouse to the lower half of the row right above a selected row, whose insert index is that selected row.
+	// mouse to the lower half of the row right above a selected row, whose insert index is that selected row; a path
+	// set to No process stays so when dragged before the first path.
 	// AUTO-22189 TEST-12: the manual buttons follow the enable table; "Set flag" and "Move after flag" move the flag
 	// and the path, and the flag stays on its path through drops and sorts; once the flag path is removed nothing
-	// moves after the flag. On the list a double click sets the flag and Enter moves after it, although the selection
-	// rule takes the mouse press and the list has keys of its own; Esc during a drag ends only the drag.
+	// moves after the flag; on the path right after the flag "Move after flag" keeps the order and moves the flag. On
+	// the list a double click sets the flag and Enter moves after it, although the selection rule takes the mouse
+	// press and the list has keys of its own; Esc during a drag ends only the drag.
 	// AUTO-22189 TEST-13: the tech layer and the machining state are written only to the selected paths whose value
 	// differs, with one data event, and the action keeps running; the machining state counts as changed only when
 	// it differs from the start. The tree and the canvas show the written paths at once, while the other paths stay
 	// paused, and the tree shows the machining state of the flag path again after the end. A changed machining
-	// state alone is optimized once at the end; a changed layer or no change is not.
+	// state alone is optimized once at the end; a changed layer or no change is not. The tech layer and machining
+	// buttons of the main window end the path order once, keeping its order, and write only the selected paths, or
+	// only ask for a selection without one.
 	// AUTO-22189 TEST-14: the cylinder axis is preselected from the tube direction of the machine.
 	internal static class PathOrderActionCases
 	{
@@ -48,16 +54,24 @@ namespace EditorActionCheck
 				() => CheckSortNeedsTwo( session ) );
 			caseList.Add( "path order sort: a sort result without every selected path keeps the order",
 				() => CheckSortWithoutSelectedPath( session ) );
+			caseList.Add( "path order sort: each cylinder direction reaches the sort, the other one reverses the order",
+				() => CheckCylinderDirections( session ) );
+			caseList.Add( "path order sort: each cylinder sort keeps its own bandwidth and shows its own inputs",
+				() => CheckCylinderModeSwitch( session ) );
 			caseList.Add( "path order list: rows and selection follow the tree, the canvas and the list",
 				() => CheckListFollowsSelection( session ) );
 			caseList.Add( "path order list: a drop moves the selected paths as one block",
 				() => CheckDropMove( session ) );
+			caseList.Add( "path order list: a path set to No process keeps it when dragged before the first path",
+				() => CheckDropNoProcessPath( session ) );
 			caseList.Add( "path order list: after a drop Shift selects from the anchor path on its new row",
 				() => CheckAnchorAfterDrop( session ) );
 			caseList.Add( "path order list: a rebuild keeps the first shown row of a long list",
 				() => CheckRebuildKeepsScroll( session ) );
 			caseList.Add( "path order manual: the buttons follow the enable table, the flag stays on its path",
 				() => CheckManualAndFlag( session ) );
+			caseList.Add( "path order flag: Move after flag on the path right after the flag keeps the order, the flag "
+				+ "follows", () => CheckMoveAfterFlagInPlace( session ) );
 			caseList.Add( "path order list: a double click sets the flag, Enter moves after it, Esc ends only a drag",
 				() => CheckListMouseAndKeys( session ) );
 			caseList.Add( "path order properties: only the changed field of the selected paths is written",
@@ -72,6 +86,10 @@ namespace EditorActionCheck
 				() => CheckPropertyDisplay( session ) );
 			caseList.Add( "path order end: a machining change alone is optimized once, a layer or nothing is not",
 				() => CheckProcessOptimize( session ) );
+			caseList.Add( "path order: the layer and process buttons of the main window end it first, keep the order",
+				() => CheckMainWindowOneShot( session ) );
+			caseList.Add( "path order: the layer and process buttons of the main window without a selection only hint",
+				() => CheckMainWindowOneShotWithoutSelection( session ) );
 
 			// last, since it empties the path list for a while
 			caseList.Add( "path order: without a path the list is empty, the operations are disabled, Complete ends",
@@ -188,6 +206,100 @@ namespace EditorActionCheck
 			}
 		}
 
+		// TEST-9: the test paths lie side by side along X, so around Z each has its own angle and along X its own
+		// place; with the smallest bandwidth every path is a group of its own
+		private static void CheckCylinderDirections( TestSession session )
+		{
+			MainWindowDriver driver = session.Driver;
+			TestPathFactory.TestPathSet pathSet = session.RequirePathSet();
+			List<string> orderBeforeList = driver.DataManager.PathIDList.ToList();
+			string[] selectedIDArray = { pathSet.ClosedIDList[ 0 ], pathSet.OpenIDList[ 0 ], pathSet.ClosedIDList[ 1 ],
+				pathSet.OpenIDList[ 1 ] };
+			try {
+				PathOrderDlg dialog = StartPathOrder( driver, selectedIDArray );
+				List<SortParams> sentList = new List<SortParams>();
+				dialog.ApplyRequested += sortParams => sentList.Add( sortParams );
+
+				// vertical around Z: both directions start at the same path and go round the other ways
+				SelectCylinderSort( dialog, CYLINDER_VERTICAL_INDEX, AXIS_Z_INDEX );
+				Reflect.GetField<NumericUpDown>( dialog, "m_numRotationBandwidth" ).Value = MIN_BANDWIDTH;
+				List<string> clockwiseList = SortInDirection( driver, dialog, "m_cmbRotationDir", CLOCKWISE_INDEX,
+					selectedIDArray, "clockwise" );
+				CheckSent( sentList, 1, SortMethod.CylinderVertical, CylinderAxisType.Z, true, true, "clockwise" );
+				List<string> counterclockwiseList = SortInDirection( driver, dialog, "m_cmbRotationDir",
+					COUNTERCLOCKWISE_INDEX, selectedIDArray, "counterclockwise" );
+				CheckSent( sentList, 2, SortMethod.CylinderVertical, CylinderAxisType.Z, true, false,
+					"counterclockwise" );
+				bool isOpposite = clockwiseList[ 0 ] == counterclockwiseList[ 0 ]
+					&& clockwiseList.Skip( 1 ).SequenceEqual( counterclockwiseList.Skip( 1 ).Reverse() )
+					&& clockwiseList.SequenceEqual( counterclockwiseList ) == false;
+				CaseList.Check( isOpposite, "clockwise [" + string.Join( ", ", clockwiseList )
+					+ "] and counterclockwise [" + string.Join( ", ", counterclockwiseList )
+					+ "] do not go round the opposite ways" );
+
+				// horizontal along X: from the top is the highest X first, from the bottom the reverse
+				SelectCylinderSort( dialog, CYLINDER_HORIZONTAL_INDEX, AXIS_X_INDEX );
+				Reflect.GetField<NumericUpDown>( dialog, "m_numExtrusionBandwidth" ).Value = MIN_BANDWIDTH;
+				List<string> fromTopList = SortInDirection( driver, dialog, "m_cmbExtrusionDir", FROM_TOP_INDEX,
+					selectedIDArray, "from the top" );
+				CheckSent( sentList, 3, SortMethod.CylinderHorizontal, CylinderAxisType.X, true, false,
+					"from the top" );
+				List<string> fromBottomList = SortInDirection( driver, dialog, "m_cmbExtrusionDir", FROM_BOTTOM_INDEX,
+					selectedIDArray, "from the bottom" );
+				CheckSent( sentList, 4, SortMethod.CylinderHorizontal, CylinderAxisType.X, false, false,
+					"from the bottom" );
+				List<double> fromTopXList = fromTopList.Select( GetCenterX ).ToList();
+				bool isDescending = fromTopXList.Zip( fromTopXList.Skip( 1 ), ( dHigher, dLower ) => dHigher > dLower )
+					.All( isHolding => isHolding );
+				CaseList.Check( isDescending, "from the top is not the highest X first: ["
+					+ string.Join( ", ", fromTopXList ) + "]" );
+				CaseList.Check( fromBottomList.SequenceEqual( Enumerable.Reverse( fromTopList ) ), "from the bottom ["
+					+ string.Join( ", ", fromBottomList ) + "] is not the reverse of from the top" );
+			}
+			finally {
+				RestoreOrder( driver, orderBeforeList );
+			}
+		}
+
+		// TEST-9: the vertical sort groups by an angle, the horizontal one by a spacing; switching the sort shows the
+		// inputs of the chosen one, which keep what was typed and go to the action
+		private static void CheckCylinderModeSwitch( TestSession session )
+		{
+			MainWindowDriver driver = session.Driver;
+			List<string> orderBeforeList = driver.DataManager.PathIDList.ToList();
+			try {
+				PathOrderDlg dialog = StartPathOrder( driver, orderBeforeList[ 0 ], orderBeforeList[ 2 ] );
+				List<SortParams> sentList = new List<SortParams>();
+				dialog.ApplyRequested += sortParams => sentList.Add( sortParams );
+				NumericUpDown rotationBandwidth = Reflect.GetField<NumericUpDown>( dialog, "m_numRotationBandwidth" );
+				NumericUpDown extrusionBandwidth = Reflect.GetField<NumericUpDown>( dialog, "m_numExtrusionBandwidth" );
+				SelectSortMethod( dialog, CYLINDER_VERTICAL_INDEX, "the vertical sort" );
+				rotationBandwidth.Value = ROTATION_BANDWIDTH;
+				SelectSortMethod( dialog, CYLINDER_HORIZONTAL_INDEX, "the horizontal sort" );
+				extrusionBandwidth.Value = EXTRUSION_BANDWIDTH;
+
+				// back and forth, each sort sends its own bandwidth
+				SelectSortMethod( dialog, CYLINDER_VERTICAL_INDEX, "back to the vertical sort" );
+				CaseList.Check( rotationBandwidth.Value == ROTATION_BANDWIDTH,
+					"the vertical sort lost its angle: " + rotationBandwidth.Value );
+				PressButton( dialog, "m_btnApply" );
+				CaseList.Check( sentList.Count == 1 && sentList[ 0 ].Method == SortMethod.CylinderVertical
+					&& sentList[ 0 ].RotationBandwidth_deg == (double)ROTATION_BANDWIDTH,
+					"the vertical sort did not send its angle" );
+				SelectSortMethod( dialog, CYLINDER_HORIZONTAL_INDEX, "back to the horizontal sort" );
+				CaseList.Check( extrusionBandwidth.Value == EXTRUSION_BANDWIDTH,
+					"the horizontal sort lost its spacing: " + extrusionBandwidth.Value );
+				PressButton( dialog, "m_btnApply" );
+				CaseList.Check( sentList.Count == 2 && sentList[ 1 ].Method == SortMethod.CylinderHorizontal
+					&& sentList[ 1 ].ExtrusionBandwidth_mm == (double)EXTRUSION_BANDWIDTH,
+					"the horizontal sort did not send its spacing" );
+				SelectSortMethod( dialog, SHORTEST_PATH_INDEX, "the shortest path" );
+			}
+			finally {
+				RestoreOrder( driver, orderBeforeList );
+			}
+		}
+
 		// TEST-10
 		private static void CheckListFollowsSelection( TestSession session )
 		{
@@ -280,6 +392,45 @@ namespace EditorActionCheck
 				CheckListSelection( driver, list, selectedIDArray, "a drag to the lower half of the first row" );
 			}
 			finally {
+				RestoreOrder( driver, orderBeforeList );
+			}
+		}
+
+		// TEST-11 (action part): the example "4 set to No process, then dragged before 1", 4 being the path on the
+		// fourth row at the start
+		private static void CheckDropNoProcessPath( TestSession session )
+		{
+			MainWindowDriver driver = session.Driver;
+			List<string> orderBeforeList = driver.DataManager.PathIDList.ToList();
+			Dictionary<string, bool> processBeforeMap = GetProcessMap( orderBeforeList );
+			string szMovedID = orderBeforeList[ 3 ];
+			try {
+				GetCraftData( szMovedID ).ProcessPath = true;
+				PathOrderDlg dialog = StartPathOrder( driver, szMovedID );
+				PathOrderAction action = (PathOrderAction)driver.CurrentCAMAction;
+				PressButton( dialog, "m_btnNoProcess" );
+				CaseList.Check( GetCraftData( szMovedID ).ProcessPath == false, "No process was not written" );
+				Dictionary<string, bool> processMap = GetProcessMap( orderBeforeList );
+
+				// the mouse drags the fourth row to the upper half of the first
+				ThemedDataGridView list = GetList( dialog );
+				Rectangle firstBounds = list.GetRowDisplayRectangle( 0, false );
+				Point upperPoint = new Point( firstBounds.Left + firstBounds.Width / 2, firstBounds.Top + 3 );
+				DragRow( list, 3, upperPoint );
+				List<string> expectedIDList = new List<string> { szMovedID };
+				expectedIDList.AddRange( orderBeforeList.Where( szPathID => szPathID != szMovedID ) );
+				string szStep = "the drag of the path set to No process";
+				CheckOrder( driver, expectedIDList, szStep );
+				CaseList.Check( GetCraftData( szMovedID ).ProcessPath == false,
+					"after " + szStep + " the path is machined again" );
+				CaseList.Check( GetProcessMap( orderBeforeList ).SequenceEqual( processMap ),
+					szStep + " changed a machining state" );
+				CheckRows( driver, dialog, GetFlagPathID( action ), szStep );
+				CheckListSelection( driver, list, new[] { szMovedID }, szStep );
+			}
+			finally {
+				driver.ResetCAM();
+				RestoreProcess( processBeforeMap );
 				RestoreOrder( driver, orderBeforeList );
 			}
 		}
@@ -388,6 +539,33 @@ namespace EditorActionCheck
 				driver.SelectPaths( orderBeforeList.ToArray() );
 				PressButton( dialog, "m_btnApply" );
 				CheckFlag( driver, dialog, action, szMovedID, "a sort" );
+			}
+			finally {
+				RestoreOrder( driver, orderBeforeList );
+			}
+		}
+
+		// TEST-12: the example "flag on 2, Move after flag on 3", 3 being already right after the flag
+		private static void CheckMoveAfterFlagInPlace( TestSession session )
+		{
+			MainWindowDriver driver = session.Driver;
+			List<string> orderBeforeList = driver.DataManager.PathIDList.ToList();
+			string szFlagID = orderBeforeList[ 1 ];
+			string szMovedID = orderBeforeList[ 2 ];
+			try {
+				PathOrderDlg dialog = StartPathOrder( driver, szFlagID );
+				PathOrderAction action = (PathOrderAction)driver.CurrentCAMAction;
+				PressButton( dialog, "m_btnSetFlag" );
+				CheckFlag( driver, dialog, action, szFlagID, "Set flag on the second path" );
+				driver.SelectPaths( szMovedID );
+				int nLogCount = driver.LogCount;
+				PressButton( dialog, "m_btnMoveAfterFlag" );
+				string szStep = "Move after flag on the path right after the flag";
+				CheckOrder( driver, orderBeforeList, szStep );
+				CheckFlag( driver, dialog, action, szMovedID, szStep );
+				CheckListSelection( driver, GetList( dialog ), new[] { szMovedID }, szStep );
+				CaseList.Check( driver.LogCount == nLogCount, szStep + " showed a message" );
+				CaseList.Check( action.IsOrderChanged == false, szStep + " counts as an order change" );
 			}
 			finally {
 				RestoreOrder( driver, orderBeforeList );
@@ -700,6 +878,113 @@ namespace EditorActionCheck
 			}
 		}
 
+		// TEST-13: the tech layer and the machining buttons of the main window are one shots, not path properties of
+		// the path order
+		private static void CheckMainWindowOneShot( TestSession session )
+		{
+			MainWindowDriver driver = session.Driver;
+			List<string> orderBeforeList = driver.DataManager.PathIDList.ToList();
+			Dictionary<string, bool> processBeforeMap = GetProcessMap( orderBeforeList );
+			Dictionary<string, int> layerBeforeMap = GetLayerMap( orderBeforeList );
+			string[] selectedIDArray = { orderBeforeList[ 1 ], orderBeforeList[ 4 ] };
+			List<string> otherIDList = orderBeforeList.Except( selectedIDArray ).ToList();
+			try {
+				foreach( string szPathID in selectedIDArray ) {
+					GetCraftData( szPathID ).ProcessPath = true;
+					GetCraftData( szPathID ).TechLayer = 1;
+				}
+				Dictionary<string, bool> processMap = GetProcessMap( orderBeforeList );
+				Dictionary<string, int> layerMap = GetLayerMap( orderBeforeList );
+
+				// a tech layer
+				RunOneShotInPathOrder( driver, selectedIDArray, "m_tsbLayer3" );
+				CaseList.Check( selectedIDArray.All( szPathID => GetCraftData( szPathID ).TechLayer == 3 ),
+					"m_tsbLayer3 did not write the layer to the selected paths" );
+				CaseList.Check( otherIDList.All( szPathID => GetCraftData( szPathID ).TechLayer
+					== layerMap[ szPathID ] ), "m_tsbLayer3 wrote the layer to a path that is not selected" );
+				CaseList.Check( GetProcessMap( orderBeforeList ).SequenceEqual( processMap ),
+					"m_tsbLayer3 changed a machining state" );
+
+				// "No process", then "Process"
+				foreach( bool isProcess in new[] { false, true } ) {
+					string szItemName = isProcess ? "m_tsbNeedProcess" : "m_tsbLayerNone";
+					RunOneShotInPathOrder( driver, selectedIDArray, szItemName );
+					CaseList.Check( selectedIDArray.All( szPathID => GetCraftData( szPathID ).ProcessPath
+						== isProcess ), szItemName + " did not write the machining state to the selected paths" );
+					CaseList.Check( otherIDList.All( szPathID => GetCraftData( szPathID ).ProcessPath
+						== processMap[ szPathID ] ), szItemName + " wrote the machining state to a path that is not "
+						+ "selected" );
+				}
+			}
+			finally {
+				driver.ResetCAM();
+				RestoreProcess( processBeforeMap );
+				RestoreLayer( layerBeforeMap );
+				RestoreOrder( driver, orderBeforeList );
+			}
+		}
+
+		// TEST-13: without a selection the button ends the path order all the same, then only asks for a selection
+		private static void CheckMainWindowOneShotWithoutSelection( TestSession session )
+		{
+			MainWindowDriver driver = session.Driver;
+			List<string> orderBeforeList = driver.DataManager.PathIDList.ToList();
+			Dictionary<string, bool> processBeforeMap = GetProcessMap( orderBeforeList );
+			Dictionary<string, int> layerBeforeMap = GetLayerMap( orderBeforeList );
+			try {
+				foreach( string szItemName in new[] { "m_tsbLayer3", "m_tsbLayerNone", "m_tsbNeedProcess" } ) {
+					StartPathOrder( driver );
+					EndCounter endCounter = CountEnds( driver.CurrentCAMAction );
+					int nLogCount = driver.LogCount;
+					driver.Click( szItemName );
+					CaseList.Check( endCounter.Count == 1 && driver.CurrentCAMAction == null, szItemName + " without "
+						+ "a selection left the path order running or ended it " + endCounter.Count + " times" );
+					string szLastText = driver.GetLogTexts().LastOrDefault() ?? string.Empty;
+
+					// a message starts with its time
+					bool isAsked = driver.LogCount > nLogCount && szLastText.EndsWith( SELECT_FIRST_HINT_TEXT );
+					CaseList.Check( isAsked, szItemName + " without a selection did not ask for one; the last message "
+						+ "is " + szLastText );
+					CheckOrder( driver, orderBeforeList, szItemName + " without a selection" );
+					CaseList.Check( GetProcessMap( orderBeforeList ).SequenceEqual( processBeforeMap )
+						&& GetLayerMap( orderBeforeList ).SequenceEqual( layerBeforeMap ),
+						szItemName + " without a selection wrote a path" );
+				}
+			}
+			finally {
+				driver.ResetCAM();
+				RestoreProcess( processBeforeMap );
+				RestoreLayer( layerBeforeMap );
+				RestoreOrder( driver, orderBeforeList );
+			}
+		}
+
+		// the path order moves the first of the paths down once; then the paths are selected and the button of the
+		// main window pressed, which ends the path order once and keeps the moved order
+		private static void RunOneShotInPathOrder( MainWindowDriver driver, string[] selectedIDArray,
+			string szItemName )
+		{
+			List<string> orderBeforeList = driver.DataManager.PathIDList.ToList();
+			PathOrderDlg dialog = StartPathOrder( driver, selectedIDArray[ 0 ] );
+			PressButton( dialog, "m_btnMoveDown" );
+			List<string> movedIDList = driver.DataManager.PathIDList.ToList();
+			CaseList.Check( movedIDList.SequenceEqual( orderBeforeList ) == false, "Move down did not move the path" );
+			driver.SelectPaths( selectedIDArray );
+			EndCounter endCounter = CountEnds( driver.CurrentCAMAction );
+			driver.Click( szItemName );
+			CaseList.Check( endCounter.Count == 1 && driver.CurrentCAMAction == null,
+				szItemName + " left the path order running or ended it " + endCounter.Count + " times" );
+			CheckOrder( driver, movedIDList, szItemName + " after a move" );
+		}
+
+		private static EndCounter CountEnds( IEditorAction action )
+		{
+			CaseList.Check( action is PathOrderAction, "the path order is not running" );
+			EndCounter counter = new EndCounter();
+			action.EndAction += endedAction => counter.Count++;
+			return counter;
+		}
+
 		// TEST-10: the paths stay in the data, only the path list is empty for a while
 		private static void CheckNoPath( TestSession session )
 		{
@@ -772,7 +1057,71 @@ namespace EditorActionCheck
 			MainWindowDriver.Wait( 100 );
 		}
 
-		// a click with the modifiers as the mouse handler of the list passes it to the selection rule
+		private static void SelectCylinderSort( PathOrderDlg dialog, int nMethodIndex, int nAxisIndex )
+		{
+			Reflect.GetField<ComboBox>( dialog, "m_cmbSortMethod" ).SelectedIndex = nMethodIndex;
+			Reflect.GetField<ComboBox>( dialog, "m_cmbCylinderAxis" ).SelectedIndex = nAxisIndex;
+			MainWindowDriver.Wait( 100 );
+		}
+
+		// choose the sort; only the inputs of the chosen sort are shown: the start hint of the shortest path, the
+		// angle and the rotation direction of the vertical sort, the spacing and the extrusion direction of the
+		// horizontal one
+		private static void SelectSortMethod( PathOrderDlg dialog, int nMethodIndex, string szStep )
+		{
+			Reflect.GetField<ComboBox>( dialog, "m_cmbSortMethod" ).SelectedIndex = nMethodIndex;
+			MainWindowDriver.Wait( 100 );
+			bool isVertical = nMethodIndex == CYLINDER_VERTICAL_INDEX;
+			bool isHorizontal = nMethodIndex == CYLINDER_HORIZONTAL_INDEX;
+			Dictionary<string, bool> expectedMap = new Dictionary<string, bool> {
+				{ "m_lblStartPath", isVertical == false && isHorizontal == false },
+				{ "m_cmbCylinderAxis", isVertical || isHorizontal },
+				{ "m_lblRotationDir", isVertical }, { "m_cmbRotationDir", isVertical },
+				{ "m_lblRotationBandwidth", isVertical }, { "m_numRotationBandwidth", isVertical },
+				{ "m_lblRotationUnit", isVertical },
+				{ "m_lblExtrusionDir", isHorizontal }, { "m_cmbExtrusionDir", isHorizontal },
+				{ "m_lblExtrusionBandwidth", isHorizontal }, { "m_numExtrusionBandwidth", isHorizontal },
+				{ "m_lblExtrusionUnit", isHorizontal } };
+			List<string> wrongList = expectedMap
+				.Where( expected => Reflect.GetField<Control>( dialog, expected.Key ).Visible != expected.Value )
+				.Select( expected => expected.Key + ( expected.Value ? " hidden" : " shown" ) ).ToList();
+			CaseList.Check( wrongList.Count == 0, "with " + szStep + ": " + string.Join( ", ", wrongList ) );
+		}
+
+		// the place of the path along X, where the test paths lie side by side
+		private static double GetCenterX( string szPathID )
+		{
+			CaseList.Check( DataGettingHelper.GetPathCacheByID( szPathID, out IPathCache pathCache ),
+				"no path cache of " + szPathID );
+			return pathCache.ComputeRefCenterDir.Location().X();
+		}
+
+		// choose the direction and sort; returns the selected paths in their new order
+		private static List<string> SortInDirection( MainWindowDriver driver, PathOrderDlg dialog, string szDirName,
+			int nDirIndex, string[] selectedIDArray, string szStep )
+		{
+			Reflect.GetField<ComboBox>( dialog, szDirName ).SelectedIndex = nDirIndex;
+			int nLogCount = driver.LogCount;
+			PressButton( dialog, "m_btnApply" );
+			CaseList.Check( driver.LogCount == nLogCount, "the sort " + szStep + " showed a message" );
+			return driver.DataManager.PathIDList.Where( selectedIDArray.Contains ).ToList();
+		}
+
+		// the parameters the dialog sent for the sort just pressed
+		private static void CheckSent( List<SortParams> sentList, int nSortCount, SortMethod method,
+			CylinderAxisType axisType, bool isExtrusionDescending, bool isRotationDescending, string szStep )
+		{
+			CaseList.Check( sentList.Count == nSortCount, "the sort " + szStep + " was sent " + sentList.Count
+				+ " times in all, expected " + nSortCount );
+			SortParams sortParams = sentList.Last();
+			bool isRight = sortParams.Method == method && sortParams.CylinderAxis == axisType
+				&& sortParams.IsExtrusionDescending == isExtrusionDescending
+				&& sortParams.IsRotationDescending == isRotationDescending;
+			CaseList.Check( isRight, "the sort " + szStep + " sent " + sortParams.Method + ", axis "
+				+ sortParams.CylinderAxis + ", extrusion descending " + sortParams.IsExtrusionDescending
+				+ ", rotation descending " + sortParams.IsRotationDescending );
+		}
+
 		private static void ClickListRow( ThemedDataGridView list, int nRowIndex, bool isCtrl, bool isShift )
 		{
 			Reflect.Invoke( list, "ClickRow", nRowIndex, isCtrl, isShift );
@@ -995,12 +1344,28 @@ namespace EditorActionCheck
 		private const int WM_LBUTTONDBLCLK = 0x0203;
 		private const int MK_LBUTTON = 0x0001;
 
+		// the hint of the main window entries without a selection
+		private const string SELECT_FIRST_HINT_TEXT = "[操作提醒]請先選擇路徑";
+
 		// no sort method has this value
 		private const int UNKNOWN_SORT_METHOD = 99;
 
-		// the cylinder vertical item of the sort methods, and the cache field the cylinder sort reads
+		// the items of the sort methods, the axes and the directions; the cache field the cylinder sort reads
+		private const int SHORTEST_PATH_INDEX = 0;
 		private const int CYLINDER_VERTICAL_INDEX = 1;
+		private const int CYLINDER_HORIZONTAL_INDEX = 2;
+		private const int AXIS_X_INDEX = 0;
+		private const int AXIS_Z_INDEX = 2;
+		private const int CLOCKWISE_INDEX = 0;
+		private const int COUNTERCLOCKWISE_INDEX = 1;
+		private const int FROM_TOP_INDEX = 0;
+		private const int FROM_BOTTOM_INDEX = 1;
 		private const string CONTOUR_CACHE_FIELD = "m_ContourCache";
+
+		// the smallest bandwidth of both cylinder sorts, and a typed angle and spacing apart from the defaults
+		private const decimal MIN_BANDWIDTH = 0.1m;
+		private const decimal ROTATION_BANDWIDTH = 7.5m;
+		private const decimal EXTRUSION_BANDWIDTH = 12.5m;
 
 		// rows of a page and the first shown row of the scrolled list
 		private const int SHOWN_ROW_COUNT = 3;
@@ -1011,5 +1376,14 @@ namespace EditorActionCheck
 
 		[DllImport( "user32.dll" )]
 		private static extern IntPtr SendMessage( IntPtr hWnd, int msg, IntPtr wParam, IntPtr lParam );
+
+		private sealed class EndCounter
+		{
+			public int Count
+			{
+				get;
+				set;
+			}
+		}
 	}
 }
