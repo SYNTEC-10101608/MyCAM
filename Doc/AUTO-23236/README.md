@@ -6,7 +6,7 @@
 | 分支起點 | `aa76d4a4`（master，含 AUTO-24118 Action 互動框架重構） |
 | 原實作 | `origin/AUTO-23236_f_SavingFileVerfication`（`e7906e1d`、`196fe4d4`，起點 `ca76390a`，0.50.0 期間） |
 | 類型 | feature |
-| 狀態 | 階段 4 規格審查 |
+| 狀態 | 階段 7 規劃審查 |
 
 ## 文件
 
@@ -14,24 +14,22 @@
 | --- | --- |
 | [Goal.md](Goal.md) | 現況盤點（原實作與 master 的差異）、目標、範圍、需求（REQ） |
 | [Spec.md](Spec.md) | 操作規格、實作規格（SPEC）、相容性異動、REQ 對照 |
+| [Plan.md](Plan.md) | 測試（TEST）、實作（STEP）、SPEC 對照 |
 | [Discussion.md](Discussion.md) | 討論決策（DEC） |
 | [Appendix/OriginalReport.md](Appendix/OriginalReport.md) | 附錄：原實作的研發報告（快照，需求、規格、測試規劃與實作規劃已由王棕賢審核；MR 256） |
 | [Appendix/OriginalTest.cs.txt](Appendix/OriginalTest.cs.txt) | 附錄：原報告的自動測試程式（快照，以替身編譯，與現行框架不相容） |
 
 ## 交接
 
-1. 目前階段：階段 4 規格審查，`Goal.md`、`Spec.md` 草案完成，尚未審查通過。
-2. 下一步：待討論決定、人審查 `Spec.md` 通過後，進入階段 5 測試規劃（`Plan.md`）。
+1. 目前階段：階段 7 規劃審查，`Plan.md` 草案完成，尚未審查通過。`Spec.md` 已於 2026-12-08 審查通過；規劃時依 DEC-4 調整了 SPEC-6 的細節，規劃審查時一併由人再確認。
+2. 下一步：人審查 `Plan.md` 通過後，進入階段 8，從 STEP-1 開始施工。
 3. 注意：
-   1. 原分支與 master 試合併有 8 檔衝突，內容見 `Goal.md` 第 1.2 節。
+   1. 原分支與 master 試合併有 8 檔衝突，內容見 `Goal.md` 第 1.2 節；施工時以原分支的程式為素材依 `Plan.md` 移植，不直接 merge 或 cherry-pick。
    2. 環境：worktree 的 `FCLTool.dll`、`PostTool.dll`、`Custom/` 已就緒。
 
 ## 待討論
 
-1. **訊息組成與準備 DTO 移到存檔流程的類別**（SPEC-6）
-   1. 問題：原報告已審核的實作規劃把訊息組成（`GetSaveErrorMessage`）與準備 DTO 放在 Action；但 Action 現在必須以 `EditorContext` 建構，要有 `Viewer` 等畫面物件，測試工具無法直接建立，驗證不到「準備資料失敗」與各情境的訊息內容。
-   2. 建議：移到 `MyCAM/Helper/FileIO/` 的存檔流程類別（議題內部的 `internal` 類別），Action 只負責對話框、進度條與顯示結果；行為不變，14 個情境都能由 `SaveProjectFileCheck` 驗證。
-   3. 另一可行選項：維持原規劃留在 Action；工具只驗證檔案層的 12 個情境，準備資料失敗與訊息內容改以人工測試補足。
+無。
 
 ## DoD
 
