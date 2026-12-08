@@ -13,6 +13,7 @@
 | DEC-9 | 「左清單＋右卡片欄」列為規範認可的對話框版面，兩欄等寬，右欄以無外觀 `Panel` 包住 |
 | DEC-10 | 旗標移走後，Action 以 `PathDataChanged` 通知 Editor 重設原旗標節點的顏色 |
 | DEC-11 | `EditorActionCheck` 在測試程序內固定 zh-TW，需要其他語系的案例在案例內切換後還原 |
+| DEC-12 | 排序在 tree 上畫旗標列為 `editor-action.md` 第 7 節第 4 項「Action 不設定 tree」的例外 |
 
 ## DEC-1 重新規劃的基準
 
@@ -57,3 +58,7 @@ AUTO-24118 DEC-34 以旗標路徑為起點；原規格以選取中的第一條�
 ## DEC-11 測試程序的語系
 
 `EditorActionCheck` 啟動時讀本機儲存的 UI 語系，而多個案例寫死 zh-TW 的提示與標籤文字，本機設為 zh-CN 時正確的程式也會失敗（Review REV-30 只指出分組標籤案例，施工時發現另有 3 個案例同樣受影響）。另一選項是只在需要固定文字的案例內切換語系，其他案例依本機語系，執行前須確認本機為 zh-TW。**人決定：`CheckRunner` 在 `MyApp.Initialize()` 後以程序內方式固定 zh-TW（不寫設定檔，結束還原）；需要驗其他語系的案例在案例內切換後還原。屬異動現有測試工具（常駐重點對象第 1 類）。**
+
+## DEC-12 排序在 tree 上畫旗標
+
+`editor-action.md` 第 7 節第 4 項規定 Action 不設定 tree，但 `PathOrderAction` 自 0.51.0（AUTO-24118）起以 `MultiSelectTreeView.SetFlagNode` 在主樹標示旗標路徑，規範沒有寫明。final review 時人指出這不算設定 tree，是為了把旗標畫上去不得已的做法。**人決定在該項補上唯一例外：`PathOrderAction` 以 `SetFlagNode` 標示旗標，只改節點樣式，不改 tree 的選取、使能與內容。**屬異動現有規範（常駐重點對象第 1 類）。

@@ -55,7 +55,7 @@
 1. Action 不改變選中路徑，不呼叫 `ClearSelection`、`SelectPathByID`、`SetSelectedIDs`；選取只由使用者與第 9 節的清單異動改變。唯一例外：dialog 清單上的使用者選取由 Action 以 `SetSelectedIDs` 轉給共用選取（`PathOrderAction`），因為該清單就是使用者選路徑的地方。
 2. Action 以 `SelectionConstraint` 限制可選的路徑，釋放即還原；同時只有一個限制。
 3. 宿主 Action 自己點選的圖形（如路徑點）以限制的 `isHostShape` 告訴共用選取：點到這些圖形，或點歪到空白處、零件，都不改變共用選取，因為點路徑點時點歪幾乎都是手滑。
-4. 只有畫布操作對象與 tree 不一致的 Action（選特徵、操作操縱器）讓 `UsesPathSelection` 為假，由 Editor 停止共用選取並禁用 tree；Action 不設定 tree。
+4. 只有畫布操作對象與 tree 不一致的 Action（選特徵、操作操縱器）讓 `UsesPathSelection` 為假，由 Editor 停止共用選取並禁用 tree；Action 不設定 tree。唯一例外：`PathOrderAction` 以 `SetFlagNode` 在 tree 上標示旗標路徑，因為旗標要畫在路徑節點上，沒有其他顯示方式；只改節點樣式，不改 tree 的選取、使能與內容。
 
 ## 8. 入口條件
 

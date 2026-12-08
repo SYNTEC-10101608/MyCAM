@@ -22,7 +22,7 @@
 
 1. 目前階段：階段 10 自我 review 完成，等人 final review（階段 11）。Review 第 1～5 回合（委託 Copilot CLI）已處置；第 6 回合為自我 review，REV-49（拖曳自動捲動跨過隱藏列、不捲到凍結列）、REV-50（`EditorActionCheck` README）已修正，人已確認。最後一次 Debug 建置、`EditorActionCheck` 238 案例、UICheck 靜態、GuidelineCheck 全過；UICheck `runtime` 最後一次在版面修改後通過，之後未再動版面。DoD 除門檻與 final review 外已勾選；release note 草稿已寫；待討論無。
 2. 下一步：
-   1. 人 final review：確認第 4 項可否決的細節（人在確認 STEP-1 的 Alt 規則與 Editor/Action 規範的特例）；第 1 段門檻待下列兩項完成後勾選。
+   1. 人 final review：確認第 4 項可否決的細節（Alt 規則已確認維持，`SetFlagNode` 例外已補進規範）；第 1 段門檻待下列兩項完成後勾選。
    2. 人在 `MyCAM\bin\Release` 放入 `FCLTool.dll`（或同意複製 Debug 版：Debug 組態下 `FCLTool` 以 Release 設定編譯）後，跑 `Build.bat Release` 與 Release 版 `EditorActionCheck`。
    3. 人執行 TEST-15（人正在進行），含第 4 項各 STEP 列出的目視與實機項目；順序以「先設圖層 1～6、讀圖層欄」判讀（REV-26）。
 3. 注意：
@@ -39,7 +39,7 @@
       1. 介面拆成 `Click`、`Move( MoveDirection )`、`SelectAll`、`Reverse`、`GetKeyCommand`，以 `State`（選取索引、起點、目前項目）輸入輸出。
       2. 輸出另含「目前項目」，作為方向鍵的起始項目；現有路徑樹以最後選取的節點當起始項目，Shift+↑ 越過起點後會卡住。
       3. 選取以遞增索引表示，不保留選取先後順序。
-      4. 沒有目前項目時，按方向鍵從可見的第一項開始（路徑樹為 `TopNode`，清單為第一個可見列），由控制項以「點選該項」交給 `SelectionRule` 計算，與 0.51.0 相同（REV-7）；清單一併改是為了與路徑樹同一規格，原 review 只指路徑樹。含 Alt 的按鍵不是選取指令，交回控制項預設處理（REV-12）；0.51.0 的路徑樹原本也會攔 Alt+方向鍵，這點與 0.51.0 不同。
+      4. 沒有目前項目時，按方向鍵從可見的第一項開始（路徑樹為 `TopNode`，清單為第一個可見列），由控制項以「點選該項」交給 `SelectionRule` 計算，與 0.51.0 相同（REV-7）；清單一併改是為了與路徑樹同一規格，原 review 只指路徑樹。含 Alt 的按鍵不是選取指令，交回控制項預設處理（REV-12）；0.51.0 的路徑樹原本也會攔 Alt+方向鍵，這點與 0.51.0 不同，人已確認維持。
    2. STEP-2 `MultiSelectTreeView`：
       1. 項目順序用全部節點的前序；節點不收合，與可見順序相同。
       2. `SelectedNodes` 維持依選取先後：仍被選的保留原順序，新加入的依顯示順序接在後面。
@@ -89,7 +89,7 @@
       3. 只改圖層結束時不做軸向優化（Spec 第 1.1 節「順序或加工狀態有變」）。
       4. 主路徑原始線在測試路徑上不顯示、隱藏桌面 3D 空白，畫面上的重畫與顏色留給 TEST-15 目視。
    8. STEP-8 規範：
-      1. `editor-action.md` 第 7 節第 1 項把 `SetSelectedIDs` 加入「不呼叫」清單，並寫唯一例外（dialog 清單的使用者選取，`PathOrderAction`）。
+      1. `editor-action.md` 第 7 節第 1 項把 `SetSelectedIDs` 加入「不呼叫」清單，並寫唯一例外（dialog 清單的使用者選取，`PathOrderAction`）；第 4 項補上排序以 `SetFlagNode` 畫旗標的例外（DEC-12，人已決定）。
       2. `ui-style.md` 第 4 節表格「唯讀清單與欄」改為「清單與欄（唯讀，或可拖曳排序）」。
       3. `ArchitectureCases` 以型別名稱 `PathOrderAction` 放行（含其 lambda 與巢狀型別）；違規驗證以 `SewPartAction` 呼叫 `SetSelectedIDs`，案例失敗。
 
