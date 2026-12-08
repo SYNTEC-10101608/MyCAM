@@ -143,6 +143,8 @@ namespace CommonUI.Forms
 
 		protected override void OnLoad( EventArgs e )
 		{
+			// a tool bar takes the system menu font otherwise, as in the main window
+			MainWindowBase.ApplyToolStripFont( this );
 			base.OnLoad( e );
 
 			// center after Load handlers, which may change the size

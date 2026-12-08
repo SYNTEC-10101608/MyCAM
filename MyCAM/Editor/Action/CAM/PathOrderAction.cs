@@ -197,8 +197,8 @@ namespace MyCAM.Editor
 			ShowFlag();
 		}
 
-		// the selected rows, the layer they agree on and what can be done with them; without an anchor path the list
-		// keeps or moves its anchor by itself
+		// the selected rows and what can be done with them; without an anchor path the list keeps or moves its anchor
+		// by itself
 		private void FillSelection( string szAnchorPathID = null )
 		{
 			List<string> selectedIDList = GetSelectedIDList();
@@ -211,15 +211,6 @@ namespace MyCAM.Editor
 			int nAnchorRowIndex = GetRowIndex( rowIndexMap, szAnchorPathID );
 			m_PathOrderDlg.SetSelectedRows( selectedIDList.Select( szPathID => GetRowIndex( rowIndexMap, szPathID ) ),
 				nAnchorRowIndex );
-			List<int> techLayerList = new List<int>();
-			foreach( string szPathID in selectedIDList ) {
-				if( DataGettingHelper.GetCraftDataByID( szPathID, out CraftData craftData ) ) {
-					techLayerList.Add( craftData.TechLayer );
-				}
-			}
-			List<int> distinctLayerList = techLayerList.Distinct().Take( 2 ).ToList();
-			int nTechLayer = distinctLayerList.Count == 1 ? distinctLayerList[ 0 ] : PathOrderDlg.NO_LAYER;
-			m_PathOrderDlg.SetLayer( nTechLayer );
 			UpdateEnabled( selectedIDList );
 		}
 

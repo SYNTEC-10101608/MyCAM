@@ -52,7 +52,7 @@ namespace MyCAM.Editor.Dialog
 		public event Action MoveAfterFlagRequested;
 
 		/// <summary>
-		/// A tech layer was chosen: write it to the selected paths.
+		/// A tech layer button was clicked: write the layer to the selected paths.
 		/// </summary>
 		public event Action<int> LayerChangeRequested;
 
@@ -74,7 +74,7 @@ namespace MyCAM.Editor.Dialog
 			m_numRotationBandwidth.SilentSetValue = (decimal)SortParams.DEFAULT_ROTATION_BANDWIDTH_DEG;
 			LoadImages();
 			InitLocalizedTexts();
-			FillLayerItems();
+			InitLayerToolBar();
 			UpdateSortMethodState();
 			InitPathList();
 			KeyPreview = true;
@@ -95,11 +95,15 @@ namespace MyCAM.Editor.Dialog
 				m_dgvPathList.Rows.Clear();
 				for( int i = 0; i < rowList.Count; i++ ) {
 					int nTechLayer = rowList[ i ].TechLayer;
-					string szProcessMark = rowList[ i ].IsProcess ? PROCESS_MARK : NO_PROCESS_MARK;
+					bool isProcess = rowList[ i ].IsProcess;
+					string szProcessText = isProcess ? m_tsbProcess.Text : m_tsbNoProcess.Text;
 					int nRowIndex = m_dgvPathList.Rows.Add( ( i + 1 ).ToString(), nTechLayer.ToString(),
-						szProcessMark, string.Empty );
+						szProcessText, string.Empty );
 					DataGridViewCell layerCell = m_dgvPathList.Rows[ nRowIndex ].Cells[ m_colLayer.Index ];
 					layerCell.Style = CreateLayerCellStyle( nTechLayer );
+
+					// the cell draws the icon of the tool bar button instead of its text
+					m_dgvPathList.Rows[ nRowIndex ].Cells[ m_colProcess.Index ].Tag = isProcess;
 				}
 				RestoreFirstShownRow( nFirstShownIndex );
 			}
@@ -143,25 +147,11 @@ namespace MyCAM.Editor.Dialog
 		}
 
 		/// <summary>
-		/// Show the tech layer the selected paths agree on. Raises no event.
-		/// </summary>
-		/// <param name="nTechLayer">The tech layer; <see cref="NO_LAYER"/> when the paths do not agree or none is
-		/// selected.</param>
-		public void SetLayer( int nTechLayer )
-		{
-			using( BeginFill() ) {
-				int nItemIndex = nTechLayer - FIRST_LAYER;
-				bool isListed = nItemIndex >= 0 && nItemIndex < m_cmbLayer.Items.Count;
-				m_cmbLayer.SelectedIndex = isListed ? nItemIndex : -1;
-			}
-		}
-
-		/// <summary>
-		/// Enable the tech layer and the process buttons, which need at least one selected path.
+		/// Enable the tool bar of the tech layers and the machining state, which needs at least one selected path.
 		/// </summary>
 		public void SetPropertyEnabled( bool isEnabled )
 		{
-			m_cmbLayer.Enabled = m_btnProcess.Enabled = m_btnNoProcess.Enabled = isEnabled;
+			m_tsLayer.Enabled = isEnabled;
 		}
 
 		/// <summary>
@@ -211,11 +201,6 @@ namespace MyCAM.Editor.Dialog
 			}
 		}
 
-		/// <summary>
-		/// The tech layer value of "no layer shown".
-		/// </summary>
-		public const int NO_LAYER = 0;
-
 		// the rows are selected and dragged by the selection rule; the short values and the marks are centered
 		private void InitPathList()
 		{
@@ -223,6 +208,7 @@ namespace MyCAM.Editor.Dialog
 			m_dgvPathList.IsDragReorderEnabled = true;
 			m_dgvPathList.SelectedRowsChanged += OnPathListSelectedRowsChanged;
 			m_dgvPathList.RowMoveRequested += OnPathListRowMoveRequested;
+			m_dgvPathList.CellPainting += OnPathListCellPainting;
 			foreach( DataGridViewColumn column in m_dgvPathList.Columns ) {
 				column.DefaultCellStyle.Alignment = DataGridViewContentAlignment.MiddleCenter;
 				column.HeaderCell.Style.Alignment = DataGridViewContentAlignment.MiddleCenter;
@@ -273,14 +259,22 @@ namespace MyCAM.Editor.Dialog
 				m_LanguageManager.TryGetString( "RotationDir_Counterclockwise", ROTATION_DIR_COUNTERCLOCKWISE ) );
 		}
 
-		// the tech layers of the main window tool bar; nothing is shown until the action fills the selection
-		private void FillLayerItems()
+		// the tool bar looks like the one of the main window: the same swatches and icons; the base gives it the font
+		private void InitLayerToolBar()
 		{
-			m_cmbLayer.Items.Clear();
-			for( int nTechLayer = FIRST_LAYER; nTechLayer < PathLayerColor.Count; nTechLayer++ ) {
-				m_cmbLayer.Items.Add( nTechLayer.ToString() );
+			ToolStripButton[] layerButtonArray = GetLayerButtons();
+			PathLayerColor.ApplySwatchColors( layerButtonArray );
+			for( int i = 0; i < layerButtonArray.Length; i++ ) {
+				layerButtonArray[ i ].ToolTipText = string.Format( m_LanguageManager.TryGetString( "Layer", LAYER ),
+					i + 1 );
 			}
-			m_cmbLayer.SelectedIndex = -1;
+		}
+
+		// the buttons of tech layer 1 to 10 in order
+		private ToolStripButton[] GetLayerButtons()
+		{
+			return new ToolStripButton[] { m_tsbLayer1, m_tsbLayer2, m_tsbLayer3, m_tsbLayer4, m_tsbLayer5,
+				m_tsbLayer6, m_tsbLayer7, m_tsbLayer8, m_tsbLayer9, m_tsbLayer10 };
 		}
 
 		static void FillItems( ComboBox comboBox, int nDefaultIndex, params string[] itemArray )
@@ -437,24 +431,47 @@ namespace MyCAM.Editor.Dialog
 			RaiseToAction( () => MoveAfterFlagRequested?.Invoke() );
 		}
 
-		private void m_cmbLayer_SelectedIndexChanged( object sender, EventArgs e )
+		private void m_tsbLayer_Click( object sender, EventArgs e )
 		{
-			// clearing the shown layer is no choice
-			if( m_cmbLayer.SelectedIndex < 0 ) {
+			int nTechLayer = Array.IndexOf( GetLayerButtons(), sender ) + 1;
+
+			// not a layer button
+			if( nTechLayer <= 0 ) {
 				return;
 			}
-			int nTechLayer = m_cmbLayer.SelectedIndex + FIRST_LAYER;
 			RaiseToAction( () => LayerChangeRequested?.Invoke( nTechLayer ) );
 		}
 
-		private void m_btnProcess_Click( object sender, EventArgs e )
+		private void m_tsbProcess_Click( object sender, EventArgs e )
 		{
 			RaiseToAction( () => ProcessChangeRequested?.Invoke( true ) );
 		}
 
-		private void m_btnNoProcess_Click( object sender, EventArgs e )
+		private void m_tsbNoProcess_Click( object sender, EventArgs e )
 		{
 			RaiseToAction( () => ProcessChangeRequested?.Invoke( false ) );
+		}
+
+		// the machining state shows the icon of its tool bar button, centered in the cell
+		private void OnPathListCellPainting( object sender, DataGridViewCellPaintingEventArgs e )
+		{
+			// the header or another column
+			if( e.RowIndex < 0 || e.ColumnIndex != m_colProcess.Index ) {
+				return;
+			}
+			object processTag = m_dgvPathList.Rows[ e.RowIndex ].Cells[ e.ColumnIndex ].Tag;
+
+			// a row without a machining state draws as usual
+			if( !( processTag is bool isProcess ) ) {
+				return;
+			}
+			e.Paint( e.CellBounds, DataGridViewPaintParts.All & ~DataGridViewPaintParts.ContentForeground );
+			Image icon = isProcess ? m_tsbProcess.Image : m_tsbNoProcess.Image;
+			int nSize = Math.Min( PROCESS_ICON_SIZE, e.CellBounds.Height - 2 );
+			Rectangle iconBounds = new Rectangle( e.CellBounds.Left + ( e.CellBounds.Width - nSize ) / 2,
+				e.CellBounds.Top + ( e.CellBounds.Height - nSize ) / 2, nSize, nSize );
+			e.Graphics.DrawImage( icon, iconBounds );
+			e.Handled = true;
 		}
 
 		// a double click on a row selects it first, then puts the flag on it
@@ -508,9 +525,10 @@ namespace MyCAM.Editor.Dialog
 		readonly LanguageManager.LanguageManager m_LanguageManager =
 			new LanguageManager.LanguageManager( "PathOrderDlg" );
 
-		private const int FIRST_LAYER = 1;
-		private const string PROCESS_MARK = "✓";
-		private const string NO_PROCESS_MARK = "✕";
+		private const string LAYER = "圖層{0}";
+
+		// in pixels, as the main window tool bar scales its images
+		private const int PROCESS_ICON_SIZE = 20;
 		private const string FLAG_MARK = "🚩";
 		const string SORT_METHOD_SHORTEST_PATH = "最短路徑";
 		const string SORT_METHOD_CYLINDER_VERTICAL = "圓管直排";

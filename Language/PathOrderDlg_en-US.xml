@@ -6,10 +6,9 @@
 	<Message ID="m_colLayer" Content="Layer" />
 	<Message ID="m_colProcess" Content="Machine" />
 	<Message ID="m_colFlag" Content="Flag" />
-	<Message ID="m_pnlProperty" Content="Toolpath Properties" />
-	<Message ID="m_lblLayer" Content="Process Layer:" />
-	<Message ID="m_btnProcess" Content="Machine" />
-	<Message ID="m_btnNoProcess" Content="Do Not Machine" />
+	<Message ID="m_tsbProcess" Content="Machine" />
+	<Message ID="m_tsbNoProcess" Content="Do Not Machine" />
+	<Message ID="Layer" Content="Layer {0}" />
 	<Message ID="m_btnSetFlag" Content="Set Flag" />
 	<Message ID="m_btnMoveAfterFlag" Content="Move After Flag" />
 	<Message ID="m_pnlManual" Content="Manual Sequencing" />

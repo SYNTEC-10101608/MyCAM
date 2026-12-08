@@ -463,7 +463,7 @@ namespace EditorActionCheck
 				GetCraftData( szMovedID ).ProcessPath = true;
 				PathOrderDlg dialog = StartPathOrder( driver, szMovedID );
 				PathOrderAction action = (PathOrderAction)driver.CurrentCAMAction;
-				PressButton( dialog, "m_btnNoProcess" );
+				PressToolButton( dialog, "m_tsbNoProcess" );
 				CaseList.Check( GetCraftData( szMovedID ).ProcessPath == false, "No process was not written" );
 				Dictionary<string, bool> processMap = GetProcessMap( orderBeforeList );
 
@@ -566,9 +566,7 @@ namespace EditorActionCheck
 					"the list cannot be scrolled to row " + SCROLLED_ROW_INDEX );
 
 				// a layer rebuilds the rows in the same order
-				ComboBox layer = Reflect.GetField<ComboBox>( dialog, "m_cmbLayer" );
-				layer.SelectedIndex = layer.SelectedIndex == 0 ? 1 : 0;
-				MainWindowDriver.Wait( 100 );
+				PressOtherLayer( dialog, szSelectedID );
 				CaseList.Check( list.FirstDisplayedScrollingRowIndex == SCROLLED_ROW_INDEX,
 					"a layer scrolled the list to row " + list.FirstDisplayedScrollingRowIndex );
 				CheckListSelection( driver, list, new[] { szSelectedID }, "a layer on a long list" );
@@ -639,9 +637,7 @@ namespace EditorActionCheck
 
 				// a layer keeps the selection and the anchor, and so the shown rows, also with both out of view
 				ScrollList( list, 0 );
-				ComboBox layer = Reflect.GetField<ComboBox>( dialog, "m_cmbLayer" );
-				layer.SelectedIndex = layer.SelectedIndex == 0 ? 1 : 0;
-				MainWindowDriver.Wait( 100 );
+				PressOtherLayer( dialog, orderBeforeList[ nSelectedIndex ] );
 				CaseList.Check( list.FirstDisplayedScrollingRowIndex == 0,
 					"a layer scrolled the list to row " + list.FirstDisplayedScrollingRowIndex );
 
@@ -790,7 +786,7 @@ namespace EditorActionCheck
 				PathOrderDlg dialog = StartPathOrder( driver, szOldFlagID, szOtherNoProcessID );
 				PathOrderAction action = (PathOrderAction)driver.CurrentCAMAction;
 				string szStartFlagID = GetFlagPathID( action );
-				PressButton( dialog, "m_btnNoProcess" );
+				PressToolButton( dialog, "m_tsbNoProcess" );
 
 				// each move of the flag tells the editor only the path the flag left; setting it again on its path
 				// tells nothing
@@ -911,12 +907,8 @@ namespace EditorActionCheck
 				PathOrderAction action = (PathOrderAction)driver.CurrentCAMAction;
 				List<List<string>> eventList = new List<List<string>>();
 				action.PathDataChanged += pathIDList => eventList.Add( pathIDList.ToList() );
-				ComboBox layer = Reflect.GetField<ComboBox>( dialog, "m_cmbLayer" );
-				CaseList.Check( layer.SelectedIndex < 0, "the layer shows a value for paths that disagree" );
-
 				// a layer is written to the selected paths only
-				layer.SelectedIndex = 2;
-				MainWindowDriver.Wait( 100 );
+				PressToolButton( dialog, "m_tsbLayer3" );
 				CaseList.Check( selectedIDArray.All( szPathID => GetCraftData( szPathID ).TechLayer == 3 ),
 					"the layer was not written to the selected paths" );
 				CaseList.Check( otherIDList.All( szPathID => GetCraftData( szPathID ).TechLayer
@@ -924,12 +916,11 @@ namespace EditorActionCheck
 				CaseList.Check( GetProcessMap( orderBeforeList ).SequenceEqual( processMap ),
 					"writing the layer changed a machining state" );
 				CheckEvents( eventList, 1, selectedIDArray, "the layer" );
-				CaseList.Check( layer.SelectedIndex == 2, "the layer does not show the written value" );
 				CheckRows( driver, dialog, GetFlagPathID( action ), "the layer" );
 				CaseList.Check( action.IsProcessChanged == false, "the layer counts as a machining change" );
 
 				// "No process" is written once; writing the same state again writes nothing
-				PressButton( dialog, "m_btnNoProcess" );
+				PressToolButton( dialog, "m_tsbNoProcess" );
 				CaseList.Check( selectedIDArray.All( szPathID => GetCraftData( szPathID ).ProcessPath == false ),
 					"No process was not written to the selected paths" );
 				CaseList.Check( otherIDList.All( szPathID => GetCraftData( szPathID ).ProcessPath
@@ -938,20 +929,16 @@ namespace EditorActionCheck
 					"No process changed the layer" );
 				CheckEvents( eventList, 2, selectedIDArray, "No process" );
 				CheckRows( driver, dialog, GetFlagPathID( action ), "No process" );
-				PressButton( dialog, "m_btnNoProcess" );
+				PressToolButton( dialog, "m_tsbNoProcess" );
 				CaseList.Check( eventList.Count == 2, "No process again raised a data event" );
 				CaseList.Check( action.IsProcessChanged, "No process does not count as a machining change" );
 				CaseList.Check( action.IsOrderChanged == false, "No process counts as an order change" );
 
 				// back to the start state is no change
-				PressButton( dialog, "m_btnProcess" );
+				PressToolButton( dialog, "m_tsbProcess" );
 				CheckEvents( eventList, 3, selectedIDArray, "Process" );
 				CaseList.Check( action.IsProcessChanged == false, "the start state counts as a machining change" );
 				CaseList.Check( driver.CurrentCAMAction == action, "writing a property ended the action" );
-
-				// one path shows its layer
-				driver.SelectPaths( szFirstID );
-				CaseList.Check( layer.SelectedIndex == 2, "the layer of one selected path is not shown" );
 			}
 			finally {
 				driver.ResetCAM();
@@ -1075,16 +1062,15 @@ namespace EditorActionCheck
 				}
 				GetCraftData( szFlagID ).ProcessPath = false;
 				PathOrderDlg dialog = StartPathOrder( driver, selectedIDArray );
-				PressButton( dialog, "m_btnNoProcess" );
+				PressToolButton( dialog, "m_tsbNoProcess" );
 				CheckPathDisplay( driver, selectedIDArray, NONE_PROCESS_COLOR_INDEX, ThemeColors.TEXT_DISABLED,
 					"No process" );
 				CaseList.Check( Reflect.GetField<bool>( mainPathRenderer, "m_IsPauseRefresh" ),
 					"the main paths are not paused again after No process" );
 
 				// "Process", then a layer
-				PressButton( dialog, "m_btnProcess" );
-				Reflect.GetField<ComboBox>( dialog, "m_cmbLayer" ).SelectedIndex = 2;
-				MainWindowDriver.Wait( 100 );
+				PressToolButton( dialog, "m_tsbProcess" );
+				PressToolButton( dialog, "m_tsbLayer3" );
 				CaseList.Check( selectedIDArray.All( szPathID => GetCraftData( szPathID ).TechLayer == 3 ),
 					"the layer was not written to the selected paths" );
 				CheckPathDisplay( driver, selectedIDArray, 3, ThemeColors.TEXT, "Process and the layer" );
@@ -1118,7 +1104,7 @@ namespace EditorActionCheck
 				int nOptimizeCount = CountOptimizeLogs( driver );
 				PathOrderDlg dialog = StartPathOrder( driver, szPathID );
 				PathOrderAction action = (PathOrderAction)driver.CurrentCAMAction;
-				PressButton( dialog, "m_btnNoProcess" );
+				PressToolButton( dialog, "m_tsbNoProcess" );
 				CaseList.Check( CountOptimizeLogs( driver ) == nOptimizeCount, "No process was optimized at once" );
 				CaseList.Check( action.IsOrderChanged == false, "No process counts as an order change" );
 				PressButton( dialog, "m_btnComplete" );
@@ -1128,8 +1114,7 @@ namespace EditorActionCheck
 				// a layer does not take part in the axes
 				nOptimizeCount = CountOptimizeLogs( driver );
 				dialog = StartPathOrder( driver, szPathID );
-				Reflect.GetField<ComboBox>( dialog, "m_cmbLayer" ).SelectedIndex = 2;
-				MainWindowDriver.Wait( 100 );
+				PressToolButton( dialog, "m_tsbLayer3" );
 				CaseList.Check( GetCraftData( szPathID ).TechLayer == 3, "the layer was not written" );
 				PressButton( dialog, "m_btnComplete" );
 				CaseList.Check( CountOptimizeLogs( driver ) == nOptimizeCount, "a changed layer was optimized" );
@@ -1324,6 +1309,20 @@ namespace EditorActionCheck
 		{
 			Reflect.GetField<ThemedButton>( dialog, szName ).PerformClick();
 			MainWindowDriver.Wait( 100 );
+		}
+
+		// a button of the tool bar of the tech layers and the machining state
+		private static void PressToolButton( PathOrderDlg dialog, string szName )
+		{
+			Reflect.GetField<ToolStripButton>( dialog, szName ).PerformClick();
+			MainWindowDriver.Wait( 100 );
+		}
+
+		// a layer other than the one of the path, so that the layer is written
+		private static void PressOtherLayer( PathOrderDlg dialog, string szPathID )
+		{
+			int nTechLayer = GetCraftData( szPathID ).TechLayer == 1 ? 2 : 1;
+			PressToolButton( dialog, "m_tsbLayer" + nTechLayer );
 		}
 
 		private static void SelectCylinderSort( PathOrderDlg dialog, int nMethodIndex, int nAxisIndex )
@@ -1569,7 +1568,7 @@ namespace EditorActionCheck
 			CheckSelectionSet( driver, szExpectedIDArray, szStep );
 		}
 
-		// one row per path in the path order: order number, layer, one mark per machining state, the flag mark
+		// one row per path in the path order: order number, layer, one text and icon per machining state, the flag mark
 		private static void CheckRows( MainWindowDriver driver, PathOrderDlg dialog, string szFlagID, string szStep )
 		{
 			DataGridViewRowCollection rows = GetList( dialog ).Rows;
@@ -1586,6 +1585,11 @@ namespace EditorActionCheck
 				CaseList.Check( Convert.ToString( rows[ i ].Cells[ 1 ].Value ) == craftData.TechLayer.ToString(),
 					szRow + " has the wrong layer" );
 				processMarkMap[ craftData.ProcessPath ].Add( Convert.ToString( rows[ i ].Cells[ 2 ].Value ) );
+
+				// the cell draws the icon of the tool bar button of its state
+				bool isIconOfState = rows[ i ].Cells[ 2 ].Tag is bool isProcessIcon
+					&& isProcessIcon == craftData.ProcessPath;
+				CaseList.Check( isIconOfState, szRow + " draws the icon of the other machining state" );
 				bool isFlagShown = string.IsNullOrEmpty( Convert.ToString( rows[ i ].Cells[ 3 ].Value ) ) == false;
 				CaseList.Check( isFlagShown == ( pathIDList[ i ] == szFlagID ), szRow + " shows the flag wrongly" );
 			}
@@ -1610,7 +1614,7 @@ namespace EditorActionCheck
 
 		private static void CheckPropertyEnabled( PathOrderDlg dialog, bool isEnabled, string szState )
 		{
-			foreach( string szName in new[] { "m_cmbLayer", "m_btnProcess", "m_btnNoProcess" } ) {
+			foreach( string szName in new[] { "m_tsLayer" } ) {
 				CaseList.Check( Reflect.GetField<Control>( dialog, szName ).Enabled == isEnabled,
 					szName + ( isEnabled ? " is disabled with " : " is enabled with " ) + szState );
 			}
@@ -1703,8 +1707,7 @@ namespace EditorActionCheck
 		private const int SHOWN_ROW_COUNT = 3;
 		private const int SCROLLED_ROW_INDEX = 3;
 
-		private static readonly string[] OPERATION_NAME_ARRAY = { "m_cmbLayer", "m_btnProcess", "m_btnNoProcess",
-			"m_btnMoveToTop", "m_btnMoveUp", "m_btnMoveDown", "m_btnSetFlag", "m_btnMoveAfterFlag", "m_btnApply" };
+		private static readonly string[] OPERATION_NAME_ARRAY = { "m_tsLayer", "m_btnMoveToTop", "m_btnMoveUp", "m_btnMoveDown", "m_btnSetFlag", "m_btnMoveAfterFlag", "m_btnApply" };
 
 		[DllImport( "user32.dll" )]
 		private static extern IntPtr SendMessage( IntPtr hWnd, int msg, IntPtr wParam, IntPtr lParam );

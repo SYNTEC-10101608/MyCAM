@@ -41,12 +41,20 @@
 			this.m_colLayer = new System.Windows.Forms.DataGridViewTextBoxColumn();
 			this.m_colProcess = new System.Windows.Forms.DataGridViewTextBoxColumn();
 			this.m_colFlag = new System.Windows.Forms.DataGridViewTextBoxColumn();
+			this.m_tsLayer = new System.Windows.Forms.ToolStrip();
+			this.m_tsbLayer1 = new System.Windows.Forms.ToolStripButton();
+			this.m_tsbLayer2 = new System.Windows.Forms.ToolStripButton();
+			this.m_tsbLayer3 = new System.Windows.Forms.ToolStripButton();
+			this.m_tsbLayer4 = new System.Windows.Forms.ToolStripButton();
+			this.m_tsbLayer5 = new System.Windows.Forms.ToolStripButton();
+			this.m_tsbLayer6 = new System.Windows.Forms.ToolStripButton();
+			this.m_tsbLayer7 = new System.Windows.Forms.ToolStripButton();
+			this.m_tsbLayer8 = new System.Windows.Forms.ToolStripButton();
+			this.m_tsbLayer9 = new System.Windows.Forms.ToolStripButton();
+			this.m_tsbLayer10 = new System.Windows.Forms.ToolStripButton();
+			this.m_tsbNoProcess = new System.Windows.Forms.ToolStripButton();
+			this.m_tsbProcess = new System.Windows.Forms.ToolStripButton();
 			this.m_pnlOperation = new System.Windows.Forms.Panel();
-			this.m_pnlProperty = new CommonUI.Controls.SectionPanel();
-			this.m_lblLayer = new CommonUI.Controls.ThemedLabel();
-			this.m_cmbLayer = new System.Windows.Forms.ComboBox();
-			this.m_btnProcess = new CommonUI.Controls.ThemedButton();
-			this.m_btnNoProcess = new CommonUI.Controls.ThemedButton();
 			this.m_pnlManual = new CommonUI.Controls.SectionPanel();
 			this.m_lblInsertGuide = new CommonUI.Controls.ThemedLabel();
 			this.m_btnMoveUp = new CommonUI.Controls.ThemedButton();
@@ -75,8 +83,8 @@
 			this.m_btnComplete = new CommonUI.Controls.ThemedButton();
 			this.m_pnlPathList.SuspendLayout();
 			((System.ComponentModel.ISupportInitialize)(this.m_dgvPathList)).BeginInit();
+			this.m_tsLayer.SuspendLayout();
 			this.m_pnlOperation.SuspendLayout();
-			this.m_pnlProperty.SuspendLayout();
 			this.m_pnlManual.SuspendLayout();
 			this.m_pnlAuto.SuspendLayout();
 			((System.ComponentModel.ISupportInitialize)(this.m_numExtrusionBandwidth)).BeginInit();
@@ -87,9 +95,10 @@
 			// m_pnlPathList
 			//
 			this.m_pnlPathList.Controls.Add(this.m_dgvPathList);
+			this.m_pnlPathList.Controls.Add(this.m_tsLayer);
 			this.m_pnlPathList.Location = new System.Drawing.Point(12, 12);
 			this.m_pnlPathList.Name = "m_pnlPathList";
-			this.m_pnlPathList.Size = new System.Drawing.Size(296, 748);
+			this.m_pnlPathList.Size = new System.Drawing.Size(296, 670);
 			this.m_pnlPathList.TabIndex = 0;
 			this.m_pnlPathList.Text = "路徑清單";
 			//
@@ -107,7 +116,7 @@
 			this.m_dgvPathList.Name = "m_dgvPathList";
 			this.m_dgvPathList.ReadOnly = true;
 			this.m_dgvPathList.RowHeadersVisible = false;
-			this.m_dgvPathList.Size = new System.Drawing.Size(276, 702);
+			this.m_dgvPathList.Size = new System.Drawing.Size(243, 624);
 			this.m_dgvPathList.TabIndex = 0;
 			this.m_dgvPathList.CellDoubleClick += new System.Windows.Forms.DataGridViewCellEventHandler(this.m_dgvPathList_CellDoubleClick);
 			//
@@ -117,7 +126,7 @@
 			this.m_colOrder.Name = "m_colOrder";
 			this.m_colOrder.ReadOnly = true;
 			this.m_colOrder.SortMode = System.Windows.Forms.DataGridViewColumnSortMode.NotSortable;
-			this.m_colOrder.Width = 56;
+			this.m_colOrder.Width = 48;
 			//
 			// m_colLayer
 			//
@@ -125,7 +134,7 @@
 			this.m_colLayer.Name = "m_colLayer";
 			this.m_colLayer.ReadOnly = true;
 			this.m_colLayer.SortMode = System.Windows.Forms.DataGridViewColumnSortMode.NotSortable;
-			this.m_colLayer.Width = 72;
+			this.m_colLayer.Width = 64;
 			//
 			// m_colProcess
 			//
@@ -133,7 +142,7 @@
 			this.m_colProcess.Name = "m_colProcess";
 			this.m_colProcess.ReadOnly = true;
 			this.m_colProcess.SortMode = System.Windows.Forms.DataGridViewColumnSortMode.NotSortable;
-			this.m_colProcess.Width = 64;
+			this.m_colProcess.Width = 52;
 			//
 			// m_colFlag
 			//
@@ -143,64 +152,149 @@
 			this.m_colFlag.ReadOnly = true;
 			this.m_colFlag.SortMode = System.Windows.Forms.DataGridViewColumnSortMode.NotSortable;
 			//
+			// m_tsLayer
+			//
+			this.m_tsLayer.AutoSize = false;
+			this.m_tsLayer.Dock = System.Windows.Forms.DockStyle.None;
+			this.m_tsLayer.GripStyle = System.Windows.Forms.ToolStripGripStyle.Hidden;
+			this.m_tsLayer.ImageScalingSize = new System.Drawing.Size(20, 20);
+			this.m_tsLayer.Items.AddRange(new System.Windows.Forms.ToolStripItem[] {
+            this.m_tsbLayer1,
+            this.m_tsbLayer2,
+            this.m_tsbLayer3,
+            this.m_tsbLayer4,
+            this.m_tsbLayer5,
+            this.m_tsbLayer6,
+            this.m_tsbLayer7,
+            this.m_tsbLayer8,
+            this.m_tsbLayer9,
+            this.m_tsbLayer10,
+            this.m_tsbNoProcess,
+            this.m_tsbProcess});
+			this.m_tsLayer.LayoutStyle = System.Windows.Forms.ToolStripLayoutStyle.VerticalStackWithOverflow;
+			this.m_tsLayer.Location = new System.Drawing.Point(261, 36);
+			this.m_tsLayer.Name = "m_tsLayer";
+			this.m_tsLayer.Size = new System.Drawing.Size(25, 624);
+			this.m_tsLayer.TabIndex = 1;
+			//
+			// m_tsbLayer1
+			//
+			this.m_tsbLayer1.AutoSize = false;
+			this.m_tsbLayer1.DisplayStyle = System.Windows.Forms.ToolStripItemDisplayStyle.Text;
+			this.m_tsbLayer1.Name = "m_tsbLayer1";
+			this.m_tsbLayer1.Size = new System.Drawing.Size(24, 24);
+			this.m_tsbLayer1.Text = "1";
+			this.m_tsbLayer1.Click += new System.EventHandler(this.m_tsbLayer_Click);
+			//
+			// m_tsbLayer2
+			//
+			this.m_tsbLayer2.AutoSize = false;
+			this.m_tsbLayer2.DisplayStyle = System.Windows.Forms.ToolStripItemDisplayStyle.Text;
+			this.m_tsbLayer2.Name = "m_tsbLayer2";
+			this.m_tsbLayer2.Size = new System.Drawing.Size(24, 24);
+			this.m_tsbLayer2.Text = "2";
+			this.m_tsbLayer2.Click += new System.EventHandler(this.m_tsbLayer_Click);
+			//
+			// m_tsbLayer3
+			//
+			this.m_tsbLayer3.AutoSize = false;
+			this.m_tsbLayer3.DisplayStyle = System.Windows.Forms.ToolStripItemDisplayStyle.Text;
+			this.m_tsbLayer3.Name = "m_tsbLayer3";
+			this.m_tsbLayer3.Size = new System.Drawing.Size(24, 24);
+			this.m_tsbLayer3.Text = "3";
+			this.m_tsbLayer3.Click += new System.EventHandler(this.m_tsbLayer_Click);
+			//
+			// m_tsbLayer4
+			//
+			this.m_tsbLayer4.AutoSize = false;
+			this.m_tsbLayer4.DisplayStyle = System.Windows.Forms.ToolStripItemDisplayStyle.Text;
+			this.m_tsbLayer4.Name = "m_tsbLayer4";
+			this.m_tsbLayer4.Size = new System.Drawing.Size(24, 24);
+			this.m_tsbLayer4.Text = "4";
+			this.m_tsbLayer4.Click += new System.EventHandler(this.m_tsbLayer_Click);
+			//
+			// m_tsbLayer5
+			//
+			this.m_tsbLayer5.AutoSize = false;
+			this.m_tsbLayer5.DisplayStyle = System.Windows.Forms.ToolStripItemDisplayStyle.Text;
+			this.m_tsbLayer5.Name = "m_tsbLayer5";
+			this.m_tsbLayer5.Size = new System.Drawing.Size(24, 24);
+			this.m_tsbLayer5.Text = "5";
+			this.m_tsbLayer5.Click += new System.EventHandler(this.m_tsbLayer_Click);
+			//
+			// m_tsbLayer6
+			//
+			this.m_tsbLayer6.AutoSize = false;
+			this.m_tsbLayer6.DisplayStyle = System.Windows.Forms.ToolStripItemDisplayStyle.Text;
+			this.m_tsbLayer6.Name = "m_tsbLayer6";
+			this.m_tsbLayer6.Size = new System.Drawing.Size(24, 24);
+			this.m_tsbLayer6.Text = "6";
+			this.m_tsbLayer6.Click += new System.EventHandler(this.m_tsbLayer_Click);
+			//
+			// m_tsbLayer7
+			//
+			this.m_tsbLayer7.AutoSize = false;
+			this.m_tsbLayer7.DisplayStyle = System.Windows.Forms.ToolStripItemDisplayStyle.Text;
+			this.m_tsbLayer7.Name = "m_tsbLayer7";
+			this.m_tsbLayer7.Size = new System.Drawing.Size(24, 24);
+			this.m_tsbLayer7.Text = "7";
+			this.m_tsbLayer7.Click += new System.EventHandler(this.m_tsbLayer_Click);
+			//
+			// m_tsbLayer8
+			//
+			this.m_tsbLayer8.AutoSize = false;
+			this.m_tsbLayer8.DisplayStyle = System.Windows.Forms.ToolStripItemDisplayStyle.Text;
+			this.m_tsbLayer8.Name = "m_tsbLayer8";
+			this.m_tsbLayer8.Size = new System.Drawing.Size(24, 24);
+			this.m_tsbLayer8.Text = "8";
+			this.m_tsbLayer8.Click += new System.EventHandler(this.m_tsbLayer_Click);
+			//
+			// m_tsbLayer9
+			//
+			this.m_tsbLayer9.AutoSize = false;
+			this.m_tsbLayer9.DisplayStyle = System.Windows.Forms.ToolStripItemDisplayStyle.Text;
+			this.m_tsbLayer9.Name = "m_tsbLayer9";
+			this.m_tsbLayer9.Size = new System.Drawing.Size(24, 24);
+			this.m_tsbLayer9.Text = "9";
+			this.m_tsbLayer9.Click += new System.EventHandler(this.m_tsbLayer_Click);
+			//
+			// m_tsbLayer10
+			//
+			this.m_tsbLayer10.AutoSize = false;
+			this.m_tsbLayer10.DisplayStyle = System.Windows.Forms.ToolStripItemDisplayStyle.Text;
+			this.m_tsbLayer10.Name = "m_tsbLayer10";
+			this.m_tsbLayer10.Size = new System.Drawing.Size(24, 24);
+			this.m_tsbLayer10.Text = "10";
+			this.m_tsbLayer10.Click += new System.EventHandler(this.m_tsbLayer_Click);
+			//
+			// m_tsbNoProcess
+			//
+			this.m_tsbNoProcess.AutoSize = false;
+			this.m_tsbNoProcess.DisplayStyle = System.Windows.Forms.ToolStripItemDisplayStyle.Image;
+			this.m_tsbNoProcess.Image = global::MyCAM.Properties.Resources.CAM_NoMachinePath;
+			this.m_tsbNoProcess.Name = "m_tsbNoProcess";
+			this.m_tsbNoProcess.Size = new System.Drawing.Size(24, 24);
+			this.m_tsbNoProcess.Text = "不加工";
+			this.m_tsbNoProcess.Click += new System.EventHandler(this.m_tsbNoProcess_Click);
+			//
+			// m_tsbProcess
+			//
+			this.m_tsbProcess.AutoSize = false;
+			this.m_tsbProcess.DisplayStyle = System.Windows.Forms.ToolStripItemDisplayStyle.Image;
+			this.m_tsbProcess.Image = global::MyCAM.Properties.Resources.CAM_MachinePath;
+			this.m_tsbProcess.Name = "m_tsbProcess";
+			this.m_tsbProcess.Size = new System.Drawing.Size(24, 24);
+			this.m_tsbProcess.Text = "加工";
+			this.m_tsbProcess.Click += new System.EventHandler(this.m_tsbProcess_Click);
+			//
 			// m_pnlOperation
 			//
-			this.m_pnlOperation.Controls.Add(this.m_pnlProperty);
 			this.m_pnlOperation.Controls.Add(this.m_pnlManual);
 			this.m_pnlOperation.Controls.Add(this.m_pnlAuto);
 			this.m_pnlOperation.Location = new System.Drawing.Point(316, 12);
 			this.m_pnlOperation.Name = "m_pnlOperation";
-			this.m_pnlOperation.Size = new System.Drawing.Size(296, 748);
+			this.m_pnlOperation.Size = new System.Drawing.Size(296, 670);
 			this.m_pnlOperation.TabIndex = 1;
-			//
-			// m_pnlProperty
-			//
-			this.m_pnlProperty.Controls.Add(this.m_lblLayer);
-			this.m_pnlProperty.Controls.Add(this.m_cmbLayer);
-			this.m_pnlProperty.Controls.Add(this.m_btnProcess);
-			this.m_pnlProperty.Controls.Add(this.m_btnNoProcess);
-			this.m_pnlProperty.Location = new System.Drawing.Point(0, 0);
-			this.m_pnlProperty.Name = "m_pnlProperty";
-			this.m_pnlProperty.Size = new System.Drawing.Size(296, 70);
-			this.m_pnlProperty.TabIndex = 0;
-			this.m_pnlProperty.Text = "路徑屬性";
-			//
-			// m_lblLayer
-			//
-			this.m_lblLayer.AutoSize = true;
-			this.m_lblLayer.Location = new System.Drawing.Point(10, 40);
-			this.m_lblLayer.Name = "m_lblLayer";
-			this.m_lblLayer.Size = new System.Drawing.Size(58, 16);
-			this.m_lblLayer.TabIndex = 0;
-			this.m_lblLayer.Text = "工藝圖層:";
-			//
-			// m_cmbLayer
-			//
-			this.m_cmbLayer.DropDownStyle = System.Windows.Forms.ComboBoxStyle.DropDownList;
-			this.m_cmbLayer.FormattingEnabled = true;
-			this.m_cmbLayer.Location = new System.Drawing.Point(100, 36);
-			this.m_cmbLayer.Name = "m_cmbLayer";
-			this.m_cmbLayer.Size = new System.Drawing.Size(60, 24);
-			this.m_cmbLayer.TabIndex = 1;
-			this.m_cmbLayer.SelectedIndexChanged += new System.EventHandler(this.m_cmbLayer_SelectedIndexChanged);
-			//
-			// m_btnProcess
-			//
-			this.m_btnProcess.Location = new System.Drawing.Point(166, 36);
-			this.m_btnProcess.Name = "m_btnProcess";
-			this.m_btnProcess.Size = new System.Drawing.Size(57, 23);
-			this.m_btnProcess.TabIndex = 2;
-			this.m_btnProcess.Text = "加工";
-			this.m_btnProcess.Click += new System.EventHandler(this.m_btnProcess_Click);
-			//
-			// m_btnNoProcess
-			//
-			this.m_btnNoProcess.Location = new System.Drawing.Point(229, 36);
-			this.m_btnNoProcess.Name = "m_btnNoProcess";
-			this.m_btnNoProcess.Size = new System.Drawing.Size(57, 23);
-			this.m_btnNoProcess.TabIndex = 3;
-			this.m_btnNoProcess.Text = "不加工";
-			this.m_btnNoProcess.Click += new System.EventHandler(this.m_btnNoProcess_Click);
 			//
 			// m_pnlManual
 			//
@@ -210,10 +304,10 @@
 			this.m_pnlManual.Controls.Add(this.m_btnMoveToTop);
 			this.m_pnlManual.Controls.Add(this.m_btnSetFlag);
 			this.m_pnlManual.Controls.Add(this.m_btnMoveAfterFlag);
-			this.m_pnlManual.Location = new System.Drawing.Point(0, 78);
+			this.m_pnlManual.Location = new System.Drawing.Point(0, 0);
 			this.m_pnlManual.Name = "m_pnlManual";
 			this.m_pnlManual.Size = new System.Drawing.Size(296, 159);
-			this.m_pnlManual.TabIndex = 1;
+			this.m_pnlManual.TabIndex = 0;
 			this.m_pnlManual.Text = "手動排序";
 			// 
 			// m_lblInsertGuide
@@ -289,10 +383,10 @@
 			this.m_pnlAuto.Controls.Add(this.m_numRotationBandwidth);
 			this.m_pnlAuto.Controls.Add(this.m_lblRotationUnit);
 			this.m_pnlAuto.Controls.Add(this.m_picPreview);
-			this.m_pnlAuto.Location = new System.Drawing.Point(0, 245);
+			this.m_pnlAuto.Location = new System.Drawing.Point(0, 167);
 			this.m_pnlAuto.Name = "m_pnlAuto";
 			this.m_pnlAuto.Size = new System.Drawing.Size(296, 503);
-			this.m_pnlAuto.TabIndex = 2;
+			this.m_pnlAuto.TabIndex = 1;
 			this.m_pnlAuto.Text = "自動排序";
 			// 
 			// m_lblSortMethod
@@ -496,7 +590,7 @@
 			// 
 			this.m_btnComplete.CommonText = CommonUI.Controls.CommonButtonText.Complete;
 			this.m_btnComplete.Kind = CommonUI.Controls.ButtonKind.Primary;
-			this.m_btnComplete.Location = new System.Drawing.Point(532, 776);
+			this.m_btnComplete.Location = new System.Drawing.Point(532, 698);
 			this.m_btnComplete.Name = "m_btnComplete";
 			this.m_btnComplete.Size = new System.Drawing.Size(80, 28);
 			this.m_btnComplete.TabIndex = 2;
@@ -505,7 +599,7 @@
 			// 
 			// PathOrderDlg
 			// 
-			this.ClientSize = new System.Drawing.Size(624, 816);
+			this.ClientSize = new System.Drawing.Size(624, 738);
 			this.Controls.Add(this.m_pnlPathList);
 			this.Controls.Add(this.m_pnlOperation);
 			this.Controls.Add(this.m_btnComplete);
@@ -513,9 +607,8 @@
 			this.Text = "路徑排序";
 			this.m_pnlPathList.ResumeLayout(false);
 			((System.ComponentModel.ISupportInitialize)(this.m_dgvPathList)).EndInit();
+			this.m_tsLayer.ResumeLayout(false);
 			this.m_pnlOperation.ResumeLayout(false);
-			this.m_pnlProperty.ResumeLayout(false);
-			this.m_pnlProperty.PerformLayout();
 			this.m_pnlManual.ResumeLayout(false);
 			this.m_pnlAuto.ResumeLayout(false);
 			this.m_pnlAuto.PerformLayout();
@@ -534,12 +627,20 @@
 		private System.Windows.Forms.DataGridViewTextBoxColumn m_colLayer;
 		private System.Windows.Forms.DataGridViewTextBoxColumn m_colProcess;
 		private System.Windows.Forms.DataGridViewTextBoxColumn m_colFlag;
+		private System.Windows.Forms.ToolStrip m_tsLayer;
+		private System.Windows.Forms.ToolStripButton m_tsbLayer1;
+		private System.Windows.Forms.ToolStripButton m_tsbLayer2;
+		private System.Windows.Forms.ToolStripButton m_tsbLayer3;
+		private System.Windows.Forms.ToolStripButton m_tsbLayer4;
+		private System.Windows.Forms.ToolStripButton m_tsbLayer5;
+		private System.Windows.Forms.ToolStripButton m_tsbLayer6;
+		private System.Windows.Forms.ToolStripButton m_tsbLayer7;
+		private System.Windows.Forms.ToolStripButton m_tsbLayer8;
+		private System.Windows.Forms.ToolStripButton m_tsbLayer9;
+		private System.Windows.Forms.ToolStripButton m_tsbLayer10;
+		private System.Windows.Forms.ToolStripButton m_tsbNoProcess;
+		private System.Windows.Forms.ToolStripButton m_tsbProcess;
 		private System.Windows.Forms.Panel m_pnlOperation;
-		private CommonUI.Controls.SectionPanel m_pnlProperty;
-		private CommonUI.Controls.ThemedLabel m_lblLayer;
-		private System.Windows.Forms.ComboBox m_cmbLayer;
-		private CommonUI.Controls.ThemedButton m_btnProcess;
-		private CommonUI.Controls.ThemedButton m_btnNoProcess;
 		private CommonUI.Controls.SectionPanel m_pnlManual;
 		private CommonUI.Controls.ThemedLabel m_lblInsertGuide;
 		private CommonUI.Controls.ThemedButton m_btnMoveUp;

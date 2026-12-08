@@ -6,10 +6,9 @@
 	<Message ID="m_colLayer" Content="Слой" />
 	<Message ID="m_colProcess" Content="Обработка" />
 	<Message ID="m_colFlag" Content="Флаг" />
-	<Message ID="m_pnlProperty" Content="Свойства пути" />
-	<Message ID="m_lblLayer" Content="Слой технологии:" />
-	<Message ID="m_btnProcess" Content="Обрабатывать" />
-	<Message ID="m_btnNoProcess" Content="Не обрабатывать" />
+	<Message ID="m_tsbProcess" Content="Обрабатывать" />
+	<Message ID="m_tsbNoProcess" Content="Не обрабатывать" />
+	<Message ID="Layer" Content="Слой {0}" />
 	<Message ID="m_btnSetFlag" Content="Установить флаг" />
 	<Message ID="m_btnMoveAfterFlag" Content="После флага" />
 	<Message ID="m_pnlManual" Content="Ручная сортировка" />

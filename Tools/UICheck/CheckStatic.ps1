@@ -6,7 +6,8 @@
 #
 # Controls and naming
 #   ControlWhitelist     control types in designer files are on the white list ($ALLOWED_TYPES); TextBox only for the
-#                        non-numeric fields ($ALLOWED_TEXTBOX)
+#                        non-numeric fields ($ALLOWED_TEXTBOX); a tool bar only in the dialogs that show the layer tool
+#                        bar of the main window ($ALLOWED_DIALOG_TOOLBAR)
 #   CodeControlType      code creates no control outside the white list
 #   ControlInCommonUI    only CommonUI defines control classes (MyCAM and CncUI use the CommonUI controls)
 #   CommonUINamespace    a file in CommonUI\<Folder> is in namespace CommonUI.<Folder>
@@ -15,7 +16,7 @@
 #                        embedded panel from PanelBase
 # Appearance comes from the theme
 #   DesignerAppearance   designer files contain no appearance (font, colors, frame, auto scaling, flat style,
-#                        dock / anchor)
+#                        dock / anchor; Dock = None, which docks nothing, is allowed)
 #   MainWindowDesigner   the main window designer uses only white list types and contains no appearance
 #   ThemeToken           screen code contains no Color / SystemColors / new Font (data colors: named constants)
 #   DataColor            every "static readonly Color" constant is a registered data color (StaticExceptions.txt)
@@ -83,6 +84,10 @@ $ALLOWED_TYPES = @(
 $MAIN_WINDOW_TYPES = @( "System.Windows.Forms.MenuStrip", "System.Windows.Forms.ToolStrip",
 	"System.Windows.Forms.ToolStripButton", "System.Windows.Forms.ToolStripMenuItem",
 	"System.Windows.Forms.ToolStripSeparator" )
+
+# dialogs with the tech layer and machining tool bar of the main window, which look the same there
+$ALLOWED_DIALOG_TOOLBAR = @( "PathOrderDlg" )
+$DIALOG_TOOLBAR_TYPES = @( "System.Windows.Forms.ToolStrip", "System.Windows.Forms.ToolStripButton" )
 
 # non-numeric text fields
 $ALLOWED_TEXTBOX = @( "ConnectDlg.m_txtIP", "MeasureDlg.m_txtResult", "ExtendedGCodeDlg.m_txtGCode",
@@ -831,6 +836,11 @@ foreach ($file in $designerFiles) {
 				Report "ControlWhitelist" $szClass $name "TextBox is only for non-numeric text (use DebouncedNumericUpDown or Label)"
 			}
 		}
+		elseif ($DIALOG_TOOLBAR_TYPES -contains $szType) {
+			if ($ALLOWED_DIALOG_TOOLBAR -notcontains $szClass) {
+				Report "ControlWhitelist" $szClass $name "a tool bar is only for the layer tool bar of the main window in the dialogs of `$ALLOWED_DIALOG_TOOLBAR"
+			}
+		}
 		elseif ($ALLOWED_TYPES -notcontains $szType) {
 			Report "ControlWhitelist" $szClass $name "type $szType is not in the white list"
 		}
@@ -849,6 +859,10 @@ foreach ($file in $designerFiles) {
 				continue
 			}
 			if ($screen.Props[$name].ContainsKey($prop)) {
+				# a tool bar docks at the top unless told not to, which is no dock layout
+				if ($prop -eq "Dock" -and $screen.Props[$name][$prop] -match "DockStyle\.None$") {
+					continue
+				}
 				Report "DesignerAppearance" $szClass $name "sets $prop"
 			}
 		}

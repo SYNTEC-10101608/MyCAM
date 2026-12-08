@@ -56,8 +56,9 @@ namespace CommonUI.Forms
 		}
 
 		// a tool strip does not inherit its parent's font but uses the system menu font, which ignores the UI language;
-		// drop-down menus take the font of their owner item, so only the top-level strips are set
-		static void ApplyToolStripFont( Control parent )
+		// drop-down menus take the font of their owner item, so only the top-level strips are set; also for the tool
+		// bars of the dialogs
+		internal static void ApplyToolStripFont( Control parent )
 		{
 			foreach( Control child in parent.Controls ) {
 				if( child is ToolStrip ) {
