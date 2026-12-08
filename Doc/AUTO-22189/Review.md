@@ -1,7 +1,8 @@
 # Review
 
-| 回合 | 受審 HEAD | 結果 |
-| --- | --- | --- |
+| 回合 | 受審 HEAD | 發現數 | 處置摘要 |
+| --- | --- | --- | --- |
+| [第 1 回合](#第-1-回合) | `55015574` | 18（必修 8、建議 9、提問 1） | 已修正 16；不修正 2（REV-3 由必修降為建議、REV-11） |
 
 ## 第 1 回合
 
@@ -36,21 +37,21 @@
 
 | REV | 段 | 嚴重度 | 位置 | 說明 | 處置 |
 | --- | --- | --- | --- | --- | --- |
-| REV-1 | 3 | 必修 | `MyCAM/Helper/CAM/PathOrderHelper.cs:37`；`CommonUI/Controls/ThemedDataGridView.cs:491` | 在 `1 2 3 4` 選 `2、4` 拖到 **1 的下半部**，清單正確畫線並回傳插入索引 1，helper 卻因索引 1 是已選的 2 而保留原序，不是預期的 `1 2 4 3`。禁止的是游標所在的已選列，不是插入線後方的列；應在命中目標時判斷，修正事件註解，並讓 TEST-11 從這個落點一路驗到最終順序。 | 待處置 |
-| REV-2 | 3 | 必修 | `MyCAM/Editor/Action/CAM/PathOrderAction.cs:301`；`Doc/AUTO-22189/README.md:61` | 選取中有路徑缺快取時，圓管 helper 會跳過該 ID；Action 只拒絕空結果，會把其餘結果當整區寫回，不提示且無法保證所有選中路徑連續。原分支會核對數量、重複及 ID 集合，不符就保留**整份**原序；建議在寫入前核對確為本次選取的排列，補「部分有效」案例，不以交接的「那條留在原位」取代規格。 | 待處置 |
-| REV-3 | 3 | 必修 | `MyCAM/Editor/Action/CAM/PathOrderAction.cs:173` | 讀不到 `CraftData` 時仍建立「圖層 0、不加工」列；之後批次改屬性又靜默跳過該路徑，使用者無法區分資料不存在與真的不加工。原 Action 會指出無法取得哪條路徑的加工資訊並停止；建議保留可辨識的錯誤，避免假值或無提示的部分寫入，並補缺資料案例及四語系訊息。 | 待處置 |
-| REV-4 | 3 | 必修 | `CommonUI/Controls/ThemedDataGridView.cs:171`；`Doc/AUTO-22189/README.md:54` | 先點 P4、Ctrl 點 P2，再把兩者拖到 P5 前；P2 原是 Shift 起點，重排後選取索引改變，回填卻把錨點改為最後一列 P4，接著 Shift 點 P5 會漏選 P2。原分支重建前保存錨點的路徑 ID；建議依 ID 還原錨點與目前項目，以「同一批 ID、不同索引」補測，而不只驗相同索引的重建。 | 待處置 |
-| REV-5 | 3 | 建議 | `CommonUI/Controls/ThemedDataGridView.cs:398` | 原清單只在無 Ctrl／Shift 的普通按下準備拖曳，跨過門檻前按修飾鍵也會取消；本版加選或範圍選取後仍準備拖曳，按著修飾鍵移動、放開就可能改順序。建議比照原操作區分選取與拖曳並補案例；若要支援帶修飾鍵拖曳，應先明定而非默默改變。 | 待處置 |
-| REV-6 | 3 | 必修 | `CommonUI/Controls/ThemedDataGridView.cs:482` | 落點只檢查 client 範圍與 Y 座標；長清單把滑鼠移到**垂直捲軸**，只要高度對著未選列，仍可能顯示有效插入線並在放開時改序。原清單以二維 `HitTest` 排除非列區；建議只接受實際列的命中，補捲軸與清單內空白處不發移動事件。 | 待處置 |
-| REV-7 | 2 | 必修 | `CommonUI/Controls/MultiSelectTreeView.cs:233`；`Doc/AUTO-22189/README.md:41` | 長樹捲到中段、無目前節點時，0.51.0 從 `TopNode` 開始，本版從整棵樹索引 0 開始；另外原議題分支跨頁按方向鍵會 `EnsureVisible`，本版只更新反白。這影響排序外的單選 Action／模擬，不符合 SPEC-2「其他行為不變」；建議樹保留可視起點並跟隨目前節點捲動，補跨頁案例，若刻意改變則提升為待討論。 | 待處置 |
-| REV-8 | 2 | 必修 | `Doc/AUTO-22189/Plan.md:64`；`Tools/EditorActionCheck/PathOrderActionCases.cs:98` | TEST-9 依序選三種方法，但圓管只斷言區塊與未選順序；即使順逆時針或高低方向接反也會過，且沒有來回切模式驗證角度、間距、標籤與方向選項。原報告自動排序第 4–8 列均有明確預期，建議用可區分方向的固定路徑及兩個不同輸入值補 TEST，驗參數交握與結果即可，不必重測整個演算法。 | 待處置 |
-| REV-9 | 1 | 必修 | `Doc/AUTO-22189/Plan.md:103`；`Tools/EditorActionCheck/ActionFlowCases.cs:157` | TEST-13 把「主視窗圖層、加工先結束排序」列為已由既有案例覆蓋，但該案例啟動的是 `SetLeadLine()`，即使有人重新加回排序專屬例外也會全綠。建議從真正的 `PathOrderAction` 分別觸發兩個 one shot，驗排序已結束、已改順序保留且只寫選中路徑，另驗無選取時的提示與不寫入。 | 待處置 |
-| REV-10 | 2 | 建議 | `Doc/AUTO-22189/Plan.md:94`；`Doc/AUTO-22189/Plan.md:126` | 原報告的「拖不加工的 4 到 1 前」及「3 已在旗標 2 後，插入不改順序但旗標前進」目前分別只由自動排序的屬性檢查、純順序 helper 或有移動的旗標案例間接涵蓋。建議補這兩個完整操作，並在人工表註明數字代表原始路徑身分、每列重設初始順序；否則只看永遠顯示 `1…n` 的順序欄無法判讀。 | 待處置 |
-| REV-11 | 2 | 提問 | `Doc/AUTO-22189/Spec.md:36`；`MyCAM/Editor/Dialog/PathOrderDlg.Designer.cs:403` | 原分支分組角度／間距可輸入 `0.001`、顯示三位小數、上限 `99999`；現行沿用 0.51.0 的一位小數、下限 `0.1`，直排上限 `180`、橫排 `1000`。DEC-1 已定不移植舊程式，但此差異會排除原本能輸入的值；建議確認採現行範圍並記理由及邊界，或保留原本需要的精度。 | 待處置 |
-| REV-12 | 3 | 建議 | `CommonUI/Controls/SelectionRule.cs:89` | 原 `GetKeyboardAction` 先排除 Alt；現在送入 `Alt+↓` 或 `Ctrl+Alt+R` 也會被判成導覽或反選，並非規格選取表中的組合。建議讓含 Alt 的鍵回到原控制項處理，或記錄要攔截的理由；這與 DEC-8 指定不作用的五個鍵是不同問題。 | 待處置 |
-| REV-13 | 4 | 建議 | `MyCAM/Editor/Action/CAM/PathOrderAction.cs:147`；`MyCAM/Editor/CAMEditor.cs:819`；`MyCAM/Editor/Dialog/PathOrderDlg.cs:255` | 新增的 `OnPathListChanged`、`OnPathOrderDataChanged`、`FillLayerItems` 等成員省略 `private`，與 C# 規範「所有成員明確寫出存取修飾詞」不符。建議只補本 diff 新增或改寫的宣告，不擴及舊檔的格式整理。 | 待處置 |
-| REV-14 | 5 | 建議 | `MyCAM/Editor/Action/CAM/PathOrderAction.cs:197` | 每個選中 ID 都再對整份 `m_RowIDList` 做 `IndexOf`；Ctrl+A 選滿 n 條時，僅列索引回填就需平方級比較，且在 UI 執行緒進行。建議以選取 ID 集合一次掃過列順序產生索引，不必新增公開 API。 | 待處置 |
-| REV-15 | 6 | 建議 | `Doc/AUTO-22189/Spec.md:136`；`Language/PathOrderDlg_zh-TW.xml:23` | 相容性只說明缺鍵與多鍵，未說明**同名鍵語意改變**：沿用 0.51.0 客製 `m_lblStartPath` 仍會顯示「以旗標路徑為起點」，與實際排序起點相反，不會觸發缺鍵回退。建議列出必須更新的舊翻譯，至少涵蓋起點、排序按鈕及選取數提示。 | 待處置 |
-| REV-16 | 6 | 建議 | `MyCAM/Editor/Dialog/PathOrderDlg.cs:93`；`Doc/AUTO-22189/Spec.md:17` | 原清單重建前保存首個可視列並嘗試還原；本版 `Rows.Clear()` 後只回填選取，未保留原捲動位置，改圖層等不改順序的操作也可能把長清單帶離正在對照的區段。建議保留仍有效的首列，或記錄改為跟隨焦點的理由，並以超過一頁的清單確認。 | 待處置 |
-| REV-17 | 6 | 建議 | `MyCAM/Editor/Dialog/PathOrderDlg.cs:235`；`Doc/AUTO-22189/Spec.md:36` | 原報告要求切換時標籤跟著變，原分支顯示「分組角度／分組間距」；本版兩者都讀 `m_lblBandwidth`，以角度或毫米單位區分，Spec 只交代數值各自保留。建議明定用單位取代兩種標籤的理由，或恢復不同標籤，讓 REV-8 的驗收有唯一預期。 | 待處置 |
-| REV-18 | 6 | 建議 | `Doc/AUTO-22189/Spec.md:17`；`MyCAM/Editor/Dialog/PathOrderDlg.cs:259`；`CommonUI/Controls/ThemedDataGridView.cs:444` | 原分支可從有色工具列直接點圖層、以符號加字色辨認加工狀態、以手形游標辨認有效落點；本版改為純數字下拉、加工符號及一般箭頭，功能有承接，但文件未說清楚哪些視覺提示被取代。建議在 UI 規格簡記以清單圖層色塊、`✓`／`✕` 及主題插入線作為替代的理由，讓人工驗收不會依舊畫面判定失敗。 | 待處置 |
+| REV-1 | 3 | 必修 | `MyCAM/Helper/CAM/PathOrderHelper.cs:37`；`CommonUI/Controls/ThemedDataGridView.cs:491` | 在 `1 2 3 4` 選 `2、4` 拖到 **1 的下半部**，清單正確畫線並回傳插入索引 1，helper 卻因索引 1 是已選的 2 而保留原序，不是預期的 `1 2 4 3`。禁止的是游標所在的已選列，不是插入線後方的列；應在命中目標時判斷，修正事件註解，並讓 TEST-11 從這個落點一路驗到最終順序。 | 已修正（`a24d8d81`） |
+| REV-2 | 3 | 必修 | `MyCAM/Editor/Action/CAM/PathOrderAction.cs:301`；`Doc/AUTO-22189/README.md:61` | 選取中有路徑缺快取時，圓管 helper 會跳過該 ID；Action 只拒絕空結果，會把其餘結果當整區寫回，不提示且無法保證所有選中路徑連續。原分支會核對數量、重複及 ID 集合，不符就保留**整份**原序；建議在寫入前核對確為本次選取的排列，補「部分有效」案例，不以交接的「那條留在原位」取代規格。 | 已修正（`9c7ea60f`） |
+| REV-3 | 3 | 建議（原必修） | `MyCAM/Editor/Action/CAM/PathOrderAction.cs:173` | 讀不到 `CraftData` 時仍建立「圖層 0、不加工」列；之後批次改屬性又靜默跳過該路徑，使用者無法區分資料不存在與真的不加工。原 Action 會指出無法取得哪條路徑的加工資訊並停止；建議保留可辨識的錯誤，避免假值或無提示的部分寫入，並補缺資料案例及四語系訊息。 | 不修正：每條路徑都有加工資料是資料前提，現有 Action 對缺資料處理不一（`LeadAction`、`LockABAction` 直接跳過）；人同意降為建議 |
+| REV-4 | 3 | 必修 | `CommonUI/Controls/ThemedDataGridView.cs:171`；`Doc/AUTO-22189/README.md:54` | 先點 P4、Ctrl 點 P2，再把兩者拖到 P5 前；P2 原是 Shift 起點，重排後選取索引改變，回填卻把錨點改為最後一列 P4，接著 Shift 點 P5 會漏選 P2。原分支重建前保存錨點的路徑 ID；建議依 ID 還原錨點與目前項目，以「同一批 ID、不同索引」補測，而不只驗相同索引的重建。 | 已修正（`d48bb888`） |
+| REV-5 | 3 | 建議 | `CommonUI/Controls/ThemedDataGridView.cs:398` | 原清單只在無 Ctrl／Shift 的普通按下準備拖曳，跨過門檻前按修飾鍵也會取消；本版加選或範圍選取後仍準備拖曳，按著修飾鍵移動、放開就可能改順序。建議比照原操作區分選取與拖曳並補案例；若要支援帶修飾鍵拖曳，應先明定而非默默改變。 | 已修正（`a24d8d81`） |
+| REV-6 | 3 | 必修 | `CommonUI/Controls/ThemedDataGridView.cs:482` | 落點只檢查 client 範圍與 Y 座標；長清單把滑鼠移到**垂直捲軸**，只要高度對著未選列，仍可能顯示有效插入線並在放開時改序。原清單以二維 `HitTest` 排除非列區；建議只接受實際列的命中，補捲軸與清單內空白處不發移動事件。 | 已修正（`a24d8d81`） |
+| REV-7 | 2 | 必修 | `CommonUI/Controls/MultiSelectTreeView.cs:233`；`Doc/AUTO-22189/README.md:41` | 長樹捲到中段、無目前節點時，0.51.0 從 `TopNode` 開始，本版從整棵樹索引 0 開始；另外原議題分支跨頁按方向鍵會 `EnsureVisible`，本版只更新反白。這影響排序外的單選 Action／模擬，不符合 SPEC-2「其他行為不變」；建議樹保留可視起點並跟隨目前節點捲動，補跨頁案例，若刻意改變則提升為待討論。 | 已修正（`04311c73`）：改回從 `TopNode` 開始並補捲到可見；0.51.0 原本就沒有捲到可見，人決定一併補上 |
+| REV-8 | 2 | 必修 | `Doc/AUTO-22189/Plan.md:64`；`Tools/EditorActionCheck/PathOrderActionCases.cs:98` | TEST-9 依序選三種方法，但圓管只斷言區塊與未選順序；即使順逆時針或高低方向接反也會過，且沒有來回切模式驗證角度、間距、標籤與方向選項。原報告自動排序第 4–8 列均有明確預期，建議用可區分方向的固定路徑及兩個不同輸入值補 TEST，驗參數交握與結果即可，不必重測整個演算法。 | 已修正（`eb271bf0`） |
+| REV-9 | 1 | 必修 | `Doc/AUTO-22189/Plan.md:103`；`Tools/EditorActionCheck/ActionFlowCases.cs:157` | TEST-13 把「主視窗圖層、加工先結束排序」列為已由既有案例覆蓋，但該案例啟動的是 `SetLeadLine()`，即使有人重新加回排序專屬例外也會全綠。建議從真正的 `PathOrderAction` 分別觸發兩個 one shot，驗排序已結束、已改順序保留且只寫選中路徑，另驗無選取時的提示與不寫入。 | 已修正（`eb271bf0`） |
+| REV-10 | 2 | 建議 | `Doc/AUTO-22189/Plan.md:94`；`Doc/AUTO-22189/Plan.md:126` | 原報告的「拖不加工的 4 到 1 前」及「3 已在旗標 2 後，插入不改順序但旗標前進」目前分別只由自動排序的屬性檢查、純順序 helper 或有移動的旗標案例間接涵蓋。建議補這兩個完整操作，並在人工表註明數字代表原始路徑身分、每列重設初始順序；否則只看永遠顯示 `1…n` 的順序欄無法判讀。 | 已修正（`eb271bf0`） |
+| REV-11 | 2 | 提問 | `Doc/AUTO-22189/Spec.md:36`；`MyCAM/Editor/Dialog/PathOrderDlg.Designer.cs:403` | 原分支分組角度／間距可輸入 `0.001`、顯示三位小數、上限 `99999`；現行沿用 0.51.0 的一位小數、下限 `0.1`，直排上限 `180`、橫排 `1000`。DEC-1 已定不移植舊程式，但此差異會排除原本能輸入的值；建議確認採現行範圍並記理由及邊界，或保留原本需要的精度。 | 不修正：輸入範圍與精度沿用 0.51.0（AUTO-24118），符合 `ui-style.md` 第 4 節第 2 項「以範圍屬性表達欄位限制」；Spec 第 1.2 節第 5 項註明（`0a6feabd`） |
+| REV-12 | 3 | 建議 | `CommonUI/Controls/SelectionRule.cs:89` | 原 `GetKeyboardAction` 先排除 Alt；現在送入 `Alt+↓` 或 `Ctrl+Alt+R` 也會被判成導覽或反選，並非規格選取表中的組合。建議讓含 Alt 的鍵回到原控制項處理，或記錄要攔截的理由；這與 DEC-8 指定不作用的五個鍵是不同問題。 | 已修正（`04311c73`） |
+| REV-13 | 4 | 建議 | `MyCAM/Editor/Action/CAM/PathOrderAction.cs:147`；`MyCAM/Editor/CAMEditor.cs:819`；`MyCAM/Editor/Dialog/PathOrderDlg.cs:255` | 新增的 `OnPathListChanged`、`OnPathOrderDataChanged`、`FillLayerItems` 等成員省略 `private`，與 C# 規範「所有成員明確寫出存取修飾詞」不符。建議只補本 diff 新增或改寫的宣告，不擴及舊檔的格式整理。 | 已修正（`9c7ea60f`） |
+| REV-14 | 5 | 建議 | `MyCAM/Editor/Action/CAM/PathOrderAction.cs:197` | 每個選中 ID 都再對整份 `m_RowIDList` 做 `IndexOf`；Ctrl+A 選滿 n 條時，僅列索引回填就需平方級比較，且在 UI 執行緒進行。建議以選取 ID 集合一次掃過列順序產生索引，不必新增公開 API。 | 已修正（`9c7ea60f`） |
+| REV-15 | 6 | 建議 | `Doc/AUTO-22189/Spec.md:136`；`Language/PathOrderDlg_zh-TW.xml:23` | 相容性只說明缺鍵與多鍵，未說明**同名鍵語意改變**：沿用 0.51.0 客製 `m_lblStartPath` 仍會顯示「以旗標路徑為起點」，與實際排序起點相反，不會觸發缺鍵回退。建議列出必須更新的舊翻譯，至少涵蓋起點、排序按鈕及選取數提示。 | 已修正（`0a6feabd`） |
+| REV-16 | 6 | 建議 | `MyCAM/Editor/Dialog/PathOrderDlg.cs:93`；`Doc/AUTO-22189/Spec.md:17` | 原清單重建前保存首個可視列並嘗試還原；本版 `Rows.Clear()` 後只回填選取，未保留原捲動位置，改圖層等不改順序的操作也可能把長清單帶離正在對照的區段。建議保留仍有效的首列，或記錄改為跟隨焦點的理由，並以超過一頁的清單確認。 | 已修正（`d48bb888`） |
+| REV-17 | 6 | 建議 | `MyCAM/Editor/Dialog/PathOrderDlg.cs:235`；`Doc/AUTO-22189/Spec.md:36` | 原報告要求切換時標籤跟著變，原分支顯示「分組角度／分組間距」；本版兩者都讀 `m_lblBandwidth`，以角度或毫米單位區分，Spec 只交代數值各自保留。建議明定用單位取代兩種標籤的理由，或恢復不同標籤，讓 REV-8 的驗收有唯一預期。 | 已修正（`0a6feabd`） |
+| REV-18 | 6 | 建議 | `Doc/AUTO-22189/Spec.md:17`；`MyCAM/Editor/Dialog/PathOrderDlg.cs:259`；`CommonUI/Controls/ThemedDataGridView.cs:444` | 原分支可從有色工具列直接點圖層、以符號加字色辨認加工狀態、以手形游標辨認有效落點；本版改為純數字下拉、加工符號及一般箭頭，功能有承接，但文件未說清楚哪些視覺提示被取代。建議在 UI 規格簡記以清單圖層色塊、`✓`／`✕` 及主題插入線作為替代的理由，讓人工驗收不會依舊畫面判定失敗。 | 已修正（`0a6feabd`） |
