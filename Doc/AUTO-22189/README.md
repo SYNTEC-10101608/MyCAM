@@ -55,11 +55,11 @@
       5. 以程式設定選取時，方向鍵的起始項目是最後選取的節點。
       6. 測試以反射呼叫私有的 `ClickNode` 模擬修飾鍵點選；模擬案例以反射呼叫模擬入口，因為測試路徑沒有機構時入口停用。
    3. STEP-3 `ThemedDataGridView`：
-      1. 公開成員：`IsSelectionRuleEnabled`、`IsDragReorderEnabled`（預設關閉，拖曳需同時開啟規則）、`SelectedRowsChanged`、`RowMoveRequested`（新增 `RowMoveRequestedEventArgs`：遞增的列索引、依移動前順序「插在第 n 列之前」）、`GetSelectedRowIndexList`、`SetSelectedRowIndexes`、`BeginFill`（回傳 `IDisposable`，可巢狀）。
+      1. 公開成員：`IsSelectionRuleEnabled`、`IsDragReorderEnabled`（預設關閉，拖曳需同時開啟規則）、`SelectedRowsChanged`、`RowMoveRequested`（新增 `RowMoveRequestedEventArgs`：遞增的列索引、依移動前順序「插在第 n 列之前」）、`GetSelectedRowIndexList`、`SetSelectedRowIndexes`（另有指定 Shift 起點列的多載）、`GetAnchorRowIndex`、`BeginFill`（回傳 `IDisposable`，可巢狀）。
       2. 開啟規則時自動設定 `MultiSelect`、`FullRowSelect`；列上的左鍵按下不交給 base，所以不發 `MouseDown`、`CellMouseDown`。
       3. 選取只由規則或 `SetSelectedRowIndexes` 改變；base 自行改的選取（焦點、新增列、`ClearSelection`）一律還原；Home、End、PageUp、PageDown、Space 依 DEC-8 不作用。
       4. 只有選取真的改變才發 `SelectedRowsChanged`（路徑樹點選唯一被選的節點仍會發）。
-      5. `SetSelectedRowIndexes` 設入相同選取時保留 Shift 起點，清單重建後不遺失。
+      5. `SetSelectedRowIndexes` 設入相同選取時保留 Shift 起點；指定的起點列在選取中時，起點與目前項目都設為該列（REV-4）；目前項目不變的回填不捲動清單。
       6. 落點只接受列的儲存格或列標題，依上下半部決定插在前或後；捲軸、欄右側與最後一列下方的空白、欄標題為無效落點，要放到最後需拖到最後一列的下半部；插入位置可以是被拖曳的列（例如拖到前一列的下半部），由使用端放在其後第一條未選列之前（REV-1）。只有沒按 Ctrl、Shift 的按下才準備拖曳（REV-5）。
       7. 插入線用 `ThemeColors.ACCENT`、寬 2 像素；上下緣半列高內或超出清單時每 50ms 捲一列。
    4. STEP-4 `PathOrderHelper`（`MyCAM/Helper/CAM`）：
@@ -73,15 +73,18 @@
       2. 提示時機：選取改變與進入時都不提示；只在操作被要求而選取不符時提示（沒選取「請選擇路徑」、多選「只能選擇一個路徑」）；`Log_InsufficientPaths` 改為「請選擇 2 條以上的路徑」。
       3. 「設為旗標」「排到旗標後」分別與雙擊、Enter 共用處理；排到旗標後旗標移到被移動的路徑（沿用原行為）；選到旗標本身時 Enter 不動作也不提示。
       4. dialog 與 Action 以列索引交握，Action 以最後一次回填的路徑 ID 清單對應；新增 `PathOrderRow`（列資料，dialog 與 Action 之間使用）。
+         1. 重建清單前 Action 呼叫 dialog 的 `GetAnchorRow` 取起點列轉成路徑 ID，回填時轉回新列索引；主樹或畫布改選取時不指定起點（REV-4）。這是 Action 向 dialog 讀值，`editor-action.md` 第 5 節只寫「Action → dialog 只呼叫方法」，判斷不衝突；另一做法是 `SelectedRowsChanged` 帶起點列，但起點改了而選取沒改時不發事件會漏掉。
+         2. 拖曳重排後目前項目跟著起點，Shift+↓ 延伸後再重排，下一次 Shift+↓ 從起點重新延伸。
       5. dialog 事件：`SelectedRowsChanged`、`MoveRowsRequested`、`SetFlagRequested`、`MoveAfterFlagRequested`（原 `InsertRequested` 改名）、`LayerChangeRequested`、`ProcessChangeRequested`；回填：`SetPathRows`、`SetFlagRow`、`SetSelectedRows`、`SetLayer`（`NO_LAYER` 不顯示）、`SetPropertyEnabled`、`SetManualEnabled`、`SetApplyEnabled`、`SetCylinderAxis`。
       6. 「排序」使能改依選取數（原依路徑總數）。
       7. 改寫的既有案例：`an order back where it started is not optimized at the end` 原本未選取時按鈕已停用，案例在什麼都沒做的情況下通過，改為先全選。
    6. STEP-6 `PathOrderDlg` 版面：
       1. 視窗 624×816：左「路徑清單」卡片（保留語系鍵 `m_pnlPathList`），右側無外觀 `Panel m_pnlOperation` 包路徑屬性、手動排序、自動排序三張卡片（見待討論第 1 項）。
       2. 符號：加工 `✓`、不加工 `✕`、旗標 `🚩`（文字符號，未新增圖示）；旗標字色用預設，未比照主樹用紅色。
-      3. 圖層欄以 `PathLayerColor` 色塊為底色，選取時維持色塊；各欄內容與標題置中（程式設定 `Alignment`，避免 Designer 區域變數）。
-      4. 手動排序按鈕依 Spec 排為「置頂、上移、下移」；「套用」改為「排序」（控制項名稱仍為 `m_btnApply`）；`m_lblStartPath` 改為「以選取中順序最前的路徑為起點」。
-      5. 已自動驗證：開啟選取規則後雙擊仍能設旗標；拖曳中 Esc 只取消拖曳；清單有焦點時 Enter 觸發「排到旗標後」。
+      3. `SetPathRows` 重建後還原第一個可見列，列數變少時夾到最後一列；目前項目改變（如置頂、上移）時仍捲到該列使其可見（REV-16）。
+      4. 圖層欄以 `PathLayerColor` 色塊為底色，選取時維持色塊；各欄內容與標題置中（程式設定 `Alignment`，避免 Designer 區域變數）。
+      5. 手動排序按鈕依 Spec 排為「置頂、上移、下移」；「套用」改為「排序」（控制項名稱仍為 `m_btnApply`）；`m_lblStartPath` 改為「以選取中順序最前的路徑為起點」。
+      6. 已自動驗證：開啟選取規則後雙擊仍能設旗標；拖曳中 Esc 只取消拖曳；清單有焦點時 Enter 觸發「排到旗標後」。
    7. STEP-7 `CAMEditor`：
       1. 排序的路徑資料改變另寫 `OnPathOrderDataChanged`（暫時解除主路徑渲染暫停重畫、更新樹顏色、更新入口使能），不共用 `OnPathDataChanged`。
       2. 結束時對全部路徑重設樹顏色：取消旗標的 `SetFlagNode( false )` 把字色設回預設，不加工的旗標路徑結束後會顯示成加工；這是 0.51 已有的問題，稍超出議題範圍，改動一行。

@@ -153,6 +153,20 @@ namespace CommonUI.Controls
 		}
 
 		/// <summary>
+		/// Get the anchor of Shift of the selection rule, e.g. to set it again on the same item after the rows are
+		/// rebuilt in another order.
+		/// </summary>
+		/// <returns>0-based index of the anchor row; -1 without the selection rule or an anchor.</returns>
+		public int GetAnchorRowIndex()
+		{
+			bool isAnchorInRange = m_nAnchorIndex >= 0 && m_nAnchorIndex < Rows.Count;
+			if( m_isSelectionRuleEnabled == false || isAnchorInRange == false ) {
+				return SelectionRule.NO_INDEX;
+			}
+			return m_nAnchorIndex;
+		}
+
+		/// <summary>
 		/// Select exactly the given rows. With the selection rule, a different selection moves the anchor of Shift
 		/// and the row the arrow keys move from to its last row, and the same selection (e.g. set again after the rows
 		/// are rebuilt) keeps them. Raises <see cref="SelectedRowsChanged"/> when the selection changes.
@@ -160,6 +174,21 @@ namespace CommonUI.Controls
 		/// <param name="rowIndexes">0-based indexes of the rows to select; indexes out of range and null are
 		/// ignored.</param>
 		public void SetSelectedRowIndexes( IEnumerable<int> rowIndexes )
+		{
+			SetSelectedRowIndexes( rowIndexes, SelectionRule.NO_INDEX );
+		}
+
+		/// <summary>
+		/// Select exactly the given rows and put the anchor of Shift on the given row, e.g. on the row of the anchor
+		/// item after the rows are rebuilt in another order. With the selection rule, a selected anchor row that
+		/// differs from the selection and anchor so far becomes the anchor and the row the arrow keys move from; an
+		/// anchor row that is not selected leaves them to <see cref="SetSelectedRowIndexes(IEnumerable{int})"/>.
+		/// Raises <see cref="SelectedRowsChanged"/> when the selection changes.
+		/// </summary>
+		/// <param name="rowIndexes">0-based indexes of the rows to select; indexes out of range and null are
+		/// ignored.</param>
+		/// <param name="nAnchorRowIndex">0-based index of the anchor row; -1 for none.</param>
+		public void SetSelectedRowIndexes( IEnumerable<int> rowIndexes, int nAnchorRowIndex )
 		{
 			int nRowCount = Rows.Count;
 			List<int> newIndexList = ( rowIndexes ?? Enumerable.Empty<int>() )
@@ -169,13 +198,17 @@ namespace CommonUI.Controls
 				.ToList();
 			bool isChanged = newIndexList.SequenceEqual( GetSelectedRowIndexList() ) == false;
 			if( m_isSelectionRuleEnabled ) {
-				if( isChanged ) {
-					int nLastIndex = newIndexList.Count > 0 ? newIndexList.Last() : SelectionRule.NO_INDEX;
-					m_nAnchorIndex = nLastIndex;
-					m_nCurrentIndex = nLastIndex;
-				}
+				int nCurrentIndexBefore = m_nCurrentIndex;
+				SetAnchorOfSelection( newIndexList, nAnchorRowIndex, isChanged );
 				m_SelectedIndexList = newIndexList;
-				SetCurrentRow( m_nCurrentIndex );
+
+				// the same current row shows where the user scrolled, e.g. after the rows are rebuilt
+				if( m_nCurrentIndex == nCurrentIndexBefore ) {
+					SetCurrentRowKeepingScroll( m_nCurrentIndex );
+				}
+				else {
+					SetCurrentRow( m_nCurrentIndex );
+				}
 			}
 			ApplySelectionToRows( newIndexList );
 			if( isChanged ) {
@@ -584,6 +617,36 @@ namespace CommonUI.Controls
 			if( isChanged ) {
 				RaiseSelectedRowsChanged();
 			}
+		}
+
+		// a selected anchor row given by the owner wins; otherwise the same selection keeps the anchor and the current
+		// row, and a different one moves them to its last row
+		private void SetAnchorOfSelection( List<int> newIndexList, int nAnchorRowIndex, bool isSelectionChanged )
+		{
+			bool isAnchorSelected = newIndexList.Contains( nAnchorRowIndex );
+			bool isAnchorMoved = isAnchorSelected && nAnchorRowIndex != m_nAnchorIndex;
+			if( isSelectionChanged == false && isAnchorMoved == false ) {
+				return;
+			}
+			int nLastIndex = newIndexList.Count > 0 ? newIndexList.Last() : SelectionRule.NO_INDEX;
+			int nNewAnchorIndex = isAnchorSelected ? nAnchorRowIndex : nLastIndex;
+			m_nAnchorIndex = nNewAnchorIndex;
+			m_nCurrentIndex = nNewAnchorIndex;
+		}
+
+		// the current cell is set again without scrolling the list away from the rows the user looks at
+		private void SetCurrentRowKeepingScroll( int nRowIndex )
+		{
+			int nFirstRowIndex = FirstDisplayedScrollingRowIndex;
+			SetCurrentRow( nRowIndex );
+			bool isFirstRowValid = nFirstRowIndex >= 0 && nFirstRowIndex < Rows.Count;
+			bool isScrolled = FirstDisplayedScrollingRowIndex != nFirstRowIndex;
+
+			// no row was shown, or the current cell did not scroll
+			if( isFirstRowValid == false || isScrolled == false ) {
+				return;
+			}
+			FirstDisplayedScrollingRowIndex = nFirstRowIndex;
 		}
 
 		// the current cell follows the current row, so the focus cue and the scrolling follow the arrow keys

@@ -83,13 +83,15 @@ namespace MyCAM.Editor.Dialog
 
 		/// <summary>
 		/// Rebuild the rows of the path list, one per path in the path order; the selection and the flag are set
-		/// again afterwards. Raises no event.
+		/// again afterwards. The first shown row stays where it was, or the last row when the list became shorter.
+		/// Raises no event.
 		/// </summary>
 		/// <param name="rowList">The rows in the path order.</param>
 		public void SetPathRows( IReadOnlyList<PathOrderRow> rowList )
 		{
 			using( BeginFill() )
 			using( m_dgvPathList.BeginFill() ) {
+				int nFirstShownIndex = m_dgvPathList.FirstDisplayedScrollingRowIndex;
 				m_dgvPathList.Rows.Clear();
 				for( int i = 0; i < rowList.Count; i++ ) {
 					int nTechLayer = rowList[ i ].TechLayer;
@@ -99,6 +101,7 @@ namespace MyCAM.Editor.Dialog
 					DataGridViewCell layerCell = m_dgvPathList.Rows[ nRowIndex ].Cells[ m_colLayer.Index ];
 					layerCell.Style = CreateLayerCellStyle( nTechLayer );
 				}
+				RestoreFirstShownRow( nFirstShownIndex );
 			}
 		}
 
@@ -117,14 +120,25 @@ namespace MyCAM.Editor.Dialog
 		}
 
 		/// <summary>
+		/// Get the row Shift selects the range from on the path list.
+		/// </summary>
+		/// <returns>0-based row index; -1 for none.</returns>
+		public int GetAnchorRow()
+		{
+			return m_dgvPathList.GetAnchorRowIndex();
+		}
+
+		/// <summary>
 		/// Select exactly these rows of the path list. Raises no event.
 		/// </summary>
 		/// <param name="rowIndexes">0-based row indexes; indexes out of range are ignored.</param>
-		public void SetSelectedRows( IEnumerable<int> rowIndexes )
+		/// <param name="nAnchorRowIndex">0-based index of the row Shift selects the range from, e.g. the row the
+		/// anchor path has after a rebuild; -1, or a row that is not selected, leaves it to the list.</param>
+		public void SetSelectedRows( IEnumerable<int> rowIndexes, int nAnchorRowIndex = -1 )
 		{
 			using( BeginFill() )
 			using( m_dgvPathList.BeginFill() ) {
-				m_dgvPathList.SetSelectedRowIndexes( rowIndexes );
+				m_dgvPathList.SetSelectedRowIndexes( rowIndexes, nAnchorRowIndex );
 			}
 		}
 
@@ -213,6 +227,18 @@ namespace MyCAM.Editor.Dialog
 				column.DefaultCellStyle.Alignment = DataGridViewContentAlignment.MiddleCenter;
 				column.HeaderCell.Style.Alignment = DataGridViewContentAlignment.MiddleCenter;
 			}
+		}
+
+		// the rebuilt list keeps showing the rows the user looked at
+		private void RestoreFirstShownRow( int nFirstShownIndex )
+		{
+			int nRowCount = m_dgvPathList.Rows.Count;
+
+			// no row was shown before or is shown now
+			if( nFirstShownIndex < 0 || nRowCount == 0 ) {
+				return;
+			}
+			m_dgvPathList.FirstDisplayedScrollingRowIndex = Math.Min( nFirstShownIndex, nRowCount - 1 );
 		}
 
 		// the layer cell is a swatch in the layer color, also on a selected row

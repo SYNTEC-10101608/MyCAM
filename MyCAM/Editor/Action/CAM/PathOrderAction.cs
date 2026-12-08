@@ -167,6 +167,10 @@ namespace MyCAM.Editor
 		// rows, flag and selection; the editor rebuilds the tree on a list change, which drops the flag mark
 		void FillList()
 		{
+			// the anchor of Shift stays on its path, which the new order may put on another row
+			int nAnchorRowIndex = m_PathOrderDlg.GetAnchorRow();
+			bool isAnchorListed = nAnchorRowIndex >= 0 && nAnchorRowIndex < m_RowIDList.Count;
+			string szAnchorPathID = isAnchorListed ? m_RowIDList[ nAnchorRowIndex ] : null;
 			m_RowIDList = new List<string>( m_DataManager.PathIDList );
 			List<PathOrderRow> rowList = new List<PathOrderRow>();
 			foreach( string szPathID in m_RowIDList ) {
@@ -176,7 +180,7 @@ namespace MyCAM.Editor
 			using( m_PathOrderDlg.BeginFill() ) {
 				m_PathOrderDlg.SetPathRows( rowList );
 				FillFlag();
-				FillSelection();
+				FillSelection( szAnchorPathID );
 			}
 		}
 
@@ -190,11 +194,14 @@ namespace MyCAM.Editor
 			ShowFlag();
 		}
 
-		// the selected rows, the layer they agree on and what can be done with them
-		void FillSelection()
+		// the selected rows, the layer they agree on and what can be done with them; without an anchor path the list
+		// keeps or moves its anchor by itself
+		void FillSelection( string szAnchorPathID = null )
 		{
 			List<string> selectedIDList = GetSelectedIDList();
-			m_PathOrderDlg.SetSelectedRows( selectedIDList.Select( szPathID => m_RowIDList.IndexOf( szPathID ) ) );
+			int nAnchorRowIndex = szAnchorPathID == null ? -1 : m_RowIDList.IndexOf( szAnchorPathID );
+			m_PathOrderDlg.SetSelectedRows( selectedIDList.Select( szPathID => m_RowIDList.IndexOf( szPathID ) ),
+				nAnchorRowIndex );
 			List<int> techLayerList = new List<int>();
 			foreach( string szPathID in selectedIDList ) {
 				if( DataGettingHelper.GetCraftDataByID( szPathID, out CraftData craftData ) ) {

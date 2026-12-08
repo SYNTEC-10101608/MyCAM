@@ -74,9 +74,10 @@ TEST-1～TEST-5 是現有的必跑檢查；TEST-6～TEST-14 是本議題加入 `
 2. **通過條件**：
    1. 清單列數、順序、圖層編號、加工符號、旗標與資料一致。
    2. 三處選取一致；從主樹或畫布改變時，回填清單不發出選取事件。
-   3. 移動與排序後清單重建，選取與旗標仍在同一批路徑。
-   4. 沒有路徑時清單為空，所有操作按鈕停用，「完成」可結束。
-   5. 進入時已選的多條路徑保留（不再被限制為單選），結束後選取限制與渲染暫停都恢復。
+   3. 移動與排序後清單重建，選取與旗標仍在同一批路徑；Shift 起點跟著路徑：點 P4、Ctrl 點 P2 後拖到 P5 前，Shift 點 P5 選取 P2～P5 的範圍（同一批 ID、不同索引）。
+   4. 超過一頁的清單捲到中段後改圖層，第一個可見列不變；被選路徑移到可見的列時也不變。
+   5. 沒有路徑時清單為空，所有操作按鈕停用，「完成」可結束。
+   6. 進入時已選的多條路徑保留（不再被限制為單選），結束後選取限制與渲染暫停都恢復。
 
 #### 拖曳要求移動 `TEST-11`
 
@@ -143,7 +144,7 @@ TEST-1～TEST-5 是現有的必跑檢查；TEST-6～TEST-14 是本議題加入 `
 
 | TEST | 結果 | 備註 |
 | --- | --- | --- |
-| TEST-1 | 通過 | `EditorActionCheck` Debug：212 cases, 0 failed；Release 未跑（`MyCAM\bin\Release` 缺 `FCLTool.dll`） |
+| TEST-1 | 通過 | `EditorActionCheck` Debug：214 cases, 0 failed；Release 未跑（`MyCAM\bin\Release` 缺 `FCLTool.dll`） |
 | TEST-2 | 通過 | UICheck 靜態 33 designer files 0 problems；`runtime` zh-TW、zh-CN 各 44 screens 0 problems，controls 56 cases 0 problems |
 | TEST-3 | 部分 | `Build.bat Debug` 成功；`Build.bat Release` 未跑（同 TEST-1） |
 | TEST-4 | 通過 | `PathOrderDlg`、`PathOrderAction` 四語系 ID 序列相同；程式使用的鍵都存在 |
@@ -180,7 +181,7 @@ flowchart LR
 
 #### 清單的多選與拖曳 `STEP-3`
 
-1. `ThemedDataGridView` 新增預設關閉的屬性（多選規則、拖曳排序）與事件（選取改變、要求移動：選取的列與插入位置），以及設定 / 取得選取列、批次回填期間不發事件的方法。
+1. `ThemedDataGridView` 新增預設關閉的屬性（多選規則、拖曳排序）與事件（選取改變、要求移動：選取的列與插入位置），以及設定 / 取得選取列、取得 Shift 起點列、設定選取時一併指定起點列、批次回填期間不發事件的方法；目前項目不變的回填不捲動清單。
 2. 規則沒定義的 Home、End、PageUp、PageDown、Space 不作用（DEC-8）。
 3. 拖曳：只有沒按 Ctrl、Shift 的按下才準備拖曳，超過系統拖曳門檻才開始；落點只接受列的儲存格或列標題，依目標列上下半部決定插入位置並繪製插入線（`ThemeColors`）；目標為已選取的列或清單外顯示禁止游標；滾輪與上下緣自動捲動；Esc 取消；失去滑鼠捕捉時清除狀態。
 4. `EditorActionCheck` 新增 `PathOrderListCases.cs`，先放清單元件本身的案例（TEST-11 第 1～3、5 項）。
@@ -196,7 +197,7 @@ flowchart LR
 1. 移除單選的 `SelectionConstraint`；選取提示改依 Spec 第 1.2 節的使能表，不再在多選時提示。
 2. 所有移動改用 STEP-4 計算後以 `SetSortedPathIDList` 寫入；最短路徑起點改為選取中最前的路徑；排序只交選取路徑給 `PathSortHelper`。
 3. 接 dialog 的新事件：清單選取改變（`SetSelectedIDs` 轉給共用選取）、要求移動、設為旗標、排到旗標後、工藝圖層、加工狀態。
-4. 共用選取改變與 `PathListChanged` 時回填清單列、選取、旗標、圖層與按鈕使能。
+4. 共用選取改變與 `PathListChanged` 時回填清單列、選取、旗標、圖層與按鈕使能；重建清單前由 dialog 取得起點列轉成路徑 ID，回填選取時轉回新列索引傳入。
 5. 路徑屬性只寫入修改的欄位，寫入後發出路徑資料改變事件（比照 `PathTargetActionBase.PathDataChanged`）；`IsOrderChanged` 之外新增「加工狀態有變」，供 Editor 判斷結束時是否優化。
 6. 進入時以 STEP-4 的管軸預選圓管軸向。
 
@@ -204,7 +205,7 @@ flowchart LR
 
 1. 依 Spec 第 1.2 節重排版面：左側 `ThemedDataGridView`（開啟多選與拖曳，欄位順序、圖層色塊、加工、旗標），右側路徑屬性、手動排序、自動排序三張 `SectionPanel`，下方「完成」；固定座標，Tab 順序以 `FixTabOrder.ps1` 重排。
 2. 圖層色塊與文字色取 `PathLayerColor`；加工與旗標以符號顯示。
-3. 新增事件與回填方法；回填包在 `BeginFill()` 內。
+3. 新增事件與回填方法；回填包在 `BeginFill()` 內；重建清單前記下第一個可見列，重建後還原（列數變少時夾到最後一列）。
 4. 刪除「以旗標路徑為起點」標籤，改為說明起點為選取中最前的路徑。
 
 #### Editor 的反應 `STEP-7`

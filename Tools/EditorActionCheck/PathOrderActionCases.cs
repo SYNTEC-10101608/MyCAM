@@ -21,9 +21,10 @@ namespace EditorActionCheck
 	// without a result keeps the order with a hint.
 	// AUTO-22189 TEST-10: the dialog list shows one row per path with its layer, machining state and flag, and its
 	// selection follows the shared selection from the tree, the canvas and the list without raising events of its
-	// own; the user's selection on the list goes to the shared selection. The selection is not limited while the
-	// path order runs, and the selection limit and the display pause are gone after the end. Without a path the list
-	// is empty, every operation is disabled and Complete ends the path order.
+	// own; the user's selection on the list goes to the shared selection. A rebuild keeps the anchor of Shift on its
+	// path and the first shown row of a long list. The selection is not limited while the path order runs, and the
+	// selection limit and the display pause are gone after the end. Without a path the list is empty, every
+	// operation is disabled and Complete ends the path order.
 	// AUTO-22189 TEST-11 (action part): a drop on the list moves the selected paths as one block, also a drag with the
 	// mouse to the lower half of the row right above a selected row, whose insert index is that selected row.
 	// AUTO-22189 TEST-12: the manual buttons follow the enable table; "Set flag" and "Move after flag" move the flag
@@ -48,6 +49,10 @@ namespace EditorActionCheck
 				() => CheckListFollowsSelection( session ) );
 			caseList.Add( "path order list: a drop moves the selected paths as one block",
 				() => CheckDropMove( session ) );
+			caseList.Add( "path order list: after a drop Shift selects from the anchor path on its new row",
+				() => CheckAnchorAfterDrop( session ) );
+			caseList.Add( "path order list: a rebuild keeps the first shown row of a long list",
+				() => CheckRebuildKeepsScroll( session ) );
 			caseList.Add( "path order manual: the buttons follow the enable table, the flag stays on its path",
 				() => CheckManualAndFlag( session ) );
 			caseList.Add( "path order list: a double click sets the flag, Enter moves after it, Esc ends only a drag",
@@ -244,6 +249,72 @@ namespace EditorActionCheck
 				CheckListSelection( driver, list, selectedIDArray, "a drag to the lower half of the first row" );
 			}
 			finally {
+				RestoreOrder( driver, orderBeforeList );
+			}
+		}
+
+		// TEST-10: P4, then P2 with Ctrl as the anchor, dropped before P5; the same paths are then on other rows
+		private static void CheckAnchorAfterDrop( TestSession session )
+		{
+			MainWindowDriver driver = session.Driver;
+			List<string> orderBeforeList = driver.DataManager.PathIDList.ToList();
+			try {
+				PathOrderDlg dialog = StartPathOrder( driver );
+				ThemedDataGridView list = GetList( dialog );
+				ClickListRow( list, 3, false, false );
+				ClickListRow( list, 1, true, false );
+				Drop( dialog, list, new[] { 1, 3 }, 4 );
+				List<string> expectedIDList = new List<string> {
+					orderBeforeList[ 0 ], orderBeforeList[ 2 ], orderBeforeList[ 1 ], orderBeforeList[ 3 ] };
+				expectedIDList.AddRange( orderBeforeList.Skip( 4 ) );
+				CheckOrder( driver, expectedIDList, "the drop" );
+				CaseList.Check( list.GetAnchorRowIndex() == 2,
+					"after the drop the anchor is row " + list.GetAnchorRowIndex() + " instead of the row of P2" );
+
+				// Shift on P5 takes the range from P2 in the new order
+				ClickListRow( list, 4, false, true );
+				string[] rangeIDArray = { orderBeforeList[ 1 ], orderBeforeList[ 3 ], orderBeforeList[ 4 ] };
+				CheckListSelection( driver, list, rangeIDArray, "Shift on P5 after the drop" );
+			}
+			finally {
+				RestoreOrder( driver, orderBeforeList );
+			}
+		}
+
+		// TEST-10: a list shorter than its paths, scrolled past the selected path
+		private static void CheckRebuildKeepsScroll( TestSession session )
+		{
+			MainWindowDriver driver = session.Driver;
+			List<string> orderBeforeList = driver.DataManager.PathIDList.ToList();
+			Dictionary<string, int> layerBeforeMap = GetLayerMap( orderBeforeList );
+			try {
+				// not the first row, which the rebuilt rows make the current cell anyway
+				string szSelectedID = orderBeforeList[ 1 ];
+				PathOrderDlg dialog = StartPathOrder( driver, szSelectedID );
+				ThemedDataGridView list = GetList( dialog );
+				list.Height = list.ColumnHeadersHeight + list.Rows[ 0 ].Height * SHOWN_ROW_COUNT;
+				list.FirstDisplayedScrollingRowIndex = SCROLLED_ROW_INDEX;
+				MainWindowDriver.Wait( 100 );
+				CaseList.Check( list.FirstDisplayedScrollingRowIndex == SCROLLED_ROW_INDEX,
+					"the list cannot be scrolled to row " + SCROLLED_ROW_INDEX );
+
+				// a layer rebuilds the rows in the same order
+				ComboBox layer = Reflect.GetField<ComboBox>( dialog, "m_cmbLayer" );
+				layer.SelectedIndex = layer.SelectedIndex == 0 ? 1 : 0;
+				MainWindowDriver.Wait( 100 );
+				CaseList.Check( list.FirstDisplayedScrollingRowIndex == SCROLLED_ROW_INDEX,
+					"a layer scrolled the list to row " + list.FirstDisplayedScrollingRowIndex );
+				CheckListSelection( driver, list, new[] { szSelectedID }, "a layer on a long list" );
+
+				// a shown path moved to a shown row keeps the shown rows too
+				driver.SelectPaths( orderBeforeList[ SCROLLED_ROW_INDEX ] );
+				PressButton( dialog, "m_btnMoveDown" );
+				CaseList.Check( list.FirstDisplayedScrollingRowIndex == SCROLLED_ROW_INDEX,
+					"a move down of a shown path scrolled the list to row " + list.FirstDisplayedScrollingRowIndex );
+			}
+			finally {
+				driver.ResetCAM();
+				RestoreLayer( layerBeforeMap );
 				RestoreOrder( driver, orderBeforeList );
 			}
 		}
@@ -670,6 +741,13 @@ namespace EditorActionCheck
 			MainWindowDriver.Wait( 100 );
 		}
 
+		// a click with the modifiers as the mouse handler of the list passes it to the selection rule
+		private static void ClickListRow( ThemedDataGridView list, int nRowIndex, bool isCtrl, bool isShift )
+		{
+			Reflect.Invoke( list, "ClickRow", nRowIndex, isCtrl, isShift );
+			MainWindowDriver.Wait( 100 );
+		}
+
 		// the list raises the drop of the dragged rows to the dialog
 		private static void Drop( PathOrderDlg dialog, ThemedDataGridView list, int[] rowIndexArray, int nInsertIndex )
 		{
@@ -888,6 +966,10 @@ namespace EditorActionCheck
 
 		// no sort method has this value
 		private const int UNKNOWN_SORT_METHOD = 99;
+
+		// rows of a page and the first shown row of the scrolled list
+		private const int SHOWN_ROW_COUNT = 3;
+		private const int SCROLLED_ROW_INDEX = 3;
 
 		private static readonly string[] OPERATION_NAME_ARRAY = { "m_cmbLayer", "m_btnProcess", "m_btnNoProcess",
 			"m_btnMoveToTop", "m_btnMoveUp", "m_btnMoveDown", "m_btnSetFlag", "m_btnMoveAfterFlag", "m_btnApply" };
