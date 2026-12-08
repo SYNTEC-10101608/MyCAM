@@ -6,7 +6,7 @@
 | 分支起點 | `aa76d4a4`（master，含 AUTO-24118 Action 互動框架重構） |
 | 原實作 | `origin/AUTO-23236_f_SavingFileVerfication`（`e7906e1d`、`196fe4d4`，起點 `ca76390a`，0.50.0 期間） |
 | 類型 | feature |
-| 狀態 | 階段 8 程式實作（規劃審查已通過） |
+| 狀態 | 階段 10 自我 review（施工與測試驗證完成，TEST-4 待人工） |
 
 ## 文件
 
@@ -21,14 +21,22 @@
 
 ## 交接
 
-1. 目前階段：階段 7 規劃審查於 2026-12-08 由人確認通過（含 DEC-4 對 SPEC-6 的細節調整）；`Spec.md` 同日審查通過。
-2. 下一步：進入階段 8 程式實作，從 `Plan.md` 的 STEP-1（存檔進度條）開始，依序做到 STEP-6，每個 STEP 一個 commit；之後階段 9 測試驗證、階段 10 自我 review。
-3. 注意：
-   1. 原實作在 `origin/AUTO-23236_f_SavingFileVerfication`（`e7906e1d`、`196fe4d4`）；以它的程式為素材依 `Plan.md` 移植，不直接 merge 或 cherry-pick。與 master 的 8 檔衝突見 `Goal.md` 第 1.2 節。
-   2. 原測試程式在 `Appendix/OriginalTest.cs.txt`，TEST-1 的情境與注入方式由它改寫。
-   3. TEST-4 為人工測試，施工完成後交給人執行。
-   4. 環境：worktree 的 `FCLTool.dll`、`PostTool.dll`、`Custom/` 已就緒；Git Bash 改檔後執行 `unix2dos`（`.cs` 加 `-m` 保留 BOM）。
-   5. 尚未 push；push 前先詢問 remote 與分支。
+1. 目前階段：STEP-1～6 於 2026-12-08 施工完成，各一個 commit；階段 9 必跑檢查全部通過（`Build.bat Debug`、`Release`、`EditorActionCheck`、`SaveProjectFileCheck`、4 語系 ID 一致、`GuidelineCheck`），TEST-1～3 通過，結果見 `Plan.md` 第 1.4 節。
+2. 下一步：階段 10 自我 review 與 release note 草稿；之後交給人執行 TEST-4 與 final review。
+3. 施工中已定、可由人否決的細節：
+   1. `SaveProjectFileHelper.Save` 只把進度回呼的例外轉成 `UnexpectedError`；其他非預期例外（如路徑含非法字元）照原實作向外拋，由 Action 的 `catch` 顯示「儲存檔案時發生錯誤」。
+   2. 準備資料的委派回傳 `null` 視為 `PrepareProjectDataFailed`。
+   3. 回呼例外發生在更新正式檔之後時，`UnexpectedError` 的訊息不列備份檔路徑，與原實作相同。
+   4. 檔名過長時訊息仍附「請確認備份檔（-）及暫存檔（-）是否存在」，與 `Spec.md` 第 1 節第 4 項、原實作相同。
+   5. `ShowResult` 在進度條仍開啟時寫日誌，`End()` 才關閉進度條；存檔只寫日誌面板，不比照轉出 NC 先關進度條。
+   6. `SaveProjectFileCheck` 以程式內的 zh-TW 預設文字比對訊息全文；修改 Action 的預設文字時要同步修改工具常數（工具 `README.md` 已寫明）。
+   7. `EditorActionCheck` 刪除只有舊取消案例使用的 `FileActionLog` 成員（`Count` 的索引多載、`IndexOf`）。
+   8. 原本沒有 BOM 的語系檔（4 個 `LoadingProgress_*.xml`，`SaveProjectFileAction` 的 en-US、ru-RU）維持原編碼，不順手補 BOM（原實作有補）；通用規範要求 XML 為 UTF-8 with BOM，留待另案統一。
+4. 注意：
+   1. 原實作在 `origin/AUTO-23236_f_SavingFileVerfication`（`e7906e1d`、`196fe4d4`）；已依 `Plan.md` 移植，未 merge 或 cherry-pick。
+   2. TEST-4 為人工測試，交給人執行。
+   3. 環境：worktree 的 `FCLTool.dll`、`PostTool.dll`、`Custom/` 已就緒，`bin\Debug\Resource\Language` 已以 `CopyRef.bat` 補齊；Git Bash 改檔後執行 `unix2dos`（`.cs` 加 `-m` 保留 BOM）。
+   4. 尚未 push；push 前先詢問 remote 與分支。
 
 ## 待討論
 

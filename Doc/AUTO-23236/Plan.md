@@ -88,10 +88,10 @@
 
 | TEST | 結果 | 備註 |
 | --- | --- | --- |
-| TEST-1 | | |
-| TEST-2 | | |
-| TEST-3 | | |
-| TEST-4 | | |
+| TEST-1 | PASS（14 個情境，結束碼 0；Release 同） | 有效性：逐一略過暫存檔雜湊比對、成功時不清除備份檔、清理失敗不設旗標、不顯示清除暫存檔或備份檔警告、回呼例外不轉 `UnexpectedError`、略過正式檔 XML 檢查、檔名上限改 256，對應情境皆 `FAIL`，還原後全部 `PASS` |
+| TEST-2 | PASS（157 個案例，結束碼 0） | 有效性：取消時不 `End()`，「a cancelled save ends and completes once by itself」`FAIL` |
+| TEST-3 | PASS | 進度條、錯誤處理表、4 語系、Action 架構、檔名長度逐項一致 |
+| TEST-4 | 待人工執行 | |
 
 ## 2. 實作
 
