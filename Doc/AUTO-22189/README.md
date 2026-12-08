@@ -22,7 +22,13 @@
 
 1. 目前階段：階段 8 程式實作完成（STEP-1～STEP-8 與 DEC-8 皆已 commit）；階段 9 的自動測試全過（Debug 建置、UICheck 靜態與 `runtime`、四語系、GuidelineCheck、`EditorActionCheck` 209 案例，結果見 `Plan.md` 第 1.4 節）；Release 建置與 TEST-15 人工測試未執行；待討論 2 項待人決定。
 2. 下一步：
-   1. 新 session 由人委託另一個 AI 工具 review（`review` skill 的委託流程），比對基準為分支起點 `aa76d4a4`；reviewer 需知道待討論 2 項尚未決定、Release 與 TEST-15 尚未執行，這些不算 review 發現。
+   1. 處置 Review 第 1 回合（`Review.md`，委託 Copilot CLI，人已決定處置）：依序修正，每項 commit 標 `(REV-n)`，完成後填 `Review.md` 處置欄與索引，重跑建置、`EditorActionCheck`、UICheck、GuidelineCheck。
+      1. 修正：REV-1、REV-2、REV-4～REV-10、REV-12～REV-18。
+      2. REV-4：`ThemedDataGridView` 回填選取時可指定 Shift 起點列，Action 依路徑 ID 記住起點。
+      3. REV-7：路徑樹沒有目前節點時改回從可見的第一個節點（`TopNode`）開始，並補方向鍵跨頁時捲動到可見。
+      4. REV-17：兩個分組標籤各用自己的控制項名稱當語系鍵（`ui-style.md` 第 4 節第 1 項），文字依原研發報告分為分組角度、分組間距；移除 `m_lblBandwidth`。
+      5. 不修正：REV-3 降為建議（每條路徑都有加工資料是資料前提，現有 Action 處理不一）；REV-11（輸入範圍沿用 0.51.0，不違反規範，只在 Spec 註明）。
+      6. 修正後由人決定是否委託第 2 回合（只審 `8f38a17b` 之後的修改）。
    2. 人決定待討論第 1、2 項；第 1 項若採建議，補 `ui-style.md` 第 4 節 `Panel` 用途（STEP-8 的延續）。
    3. 人在 `MyCAM\bin\Release` 放入 `FCLTool.dll`（或同意複製 Debug 版：Debug 組態下 `FCLTool` 以 Release 設定編譯）後，跑 `Build.bat Release` 與 Release 版 `EditorActionCheck`。
    4. 人執行 TEST-15（人正在進行），含第 4 項各 STEP 列出的目視與實機項目。
