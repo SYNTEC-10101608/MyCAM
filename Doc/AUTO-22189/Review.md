@@ -3,6 +3,7 @@
 | 回合 | 受審 HEAD | 發現數 | 處置摘要 |
 | --- | --- | --- | --- |
 | [第 1 回合](#第-1-回合) | `55015574` | 18（必修 8、建議 9、提問 1） | 已修正 16；不修正 2（REV-3 由必修降為建議、REV-11） |
+| [第 2 回合](#第-2-回合) | `48098a72` | 9（必修 5、建議 3、提問 1） | 已修正 8；不修正 1（REV-25） |
 
 ## 第 1 回合
 
@@ -75,12 +76,12 @@
 
 | REV | 段 | 嚴重度 | 位置 | 說明 | 處置 |
 | --- | --- | --- | --- | --- | --- |
-| REV-19 | 3 | 必修 | `CommonUI\Controls\ThemedDataGridView.cs:638`；`Doc\AUTO-22189\Spec.md:56` | 點 P4，再用 Ctrl 點 P2 兩次：只剩 P4 被選，但最後不按 Shift 點到的起點是 P2；將 P4 拖到 P1 前，回填因 P2 不在選取內而改以 P4 為起點。此時 Shift 點 P5 會選到整段，而非從新位置的 P2 到 P5；應接受仍存在但未選取的起點 ID，並以此操作補測，不只驗起點也被拖動的情況。 | 待處置 |
-| REV-20 | 3 | 必修 | `CommonUI\Controls\ThemedDataGridView.cs:424`；`CommonUI\Controls\ThemedDataGridView.cs:268` | 多選後先不按修飾鍵壓住一列，在滑鼠跨過拖曳門檻前才按住 Ctrl 或 Shift，`StartDrag()` 仍會執行，放開會改序；TEST-11 只測修飾鍵比滑鼠先按下。應在開始拖曳前再次檢查並取消這次待拖曳手勢，補驗不發移動事件且原多選不被當成普通點放。 | 待處置 |
-| REV-21 | 3 | 必修 | `MyCAM\Editor\Dialog\PathOrderDlg.cs:104`；`CommonUI\Controls\ThemedDataGridView.cs:210`；`Doc\AUTO-22189\README.md:79` | 長清單捲到中段後將選中路徑置頂：重建使首列成為 `CurrentCell`，接著還原中段視窗；回填雖然偵測到目前列移到索引 0，`SetCurrentRow` 卻因儲存格已相同而直接返回，首列仍在畫面外。應區分「已是目前列」與「已可見」，在需要跟隨移動時確保目標列可見；補驗跨頁置頂，並保留改圖層時不跳頁的案例。 | 待處置 |
-| REV-22 | 2 | 必修 | `Tools\EditorActionCheck\PathOrderActionCases.cs:236` | TEST-9 驗了 dialog 發出的順逆時針參數，但對實際直排結果只要求同起點、其餘互為反序；若 Action 傳給 helper 時把旋轉方向取反，兩個按鈕的效果對調，所有這些斷言仍成立。應對固定幾何指定至少一個已知的順時針後繼 ID 或完整期望順序，再驗逆時針反向；不必重寫排序演算法。 | 待處置 |
-| REV-23 | 2 | 建議 | `Tools\EditorActionCheck\PathOrderActionCases.cs:281`；`Doc\AUTO-22189\Plan.md:71` | 分組標籤只驗兩字串不相等；若兩個語系鍵的內容對調，直排仍可顯示「分組間距」、橫排顯示「分組角度」而通過，UICheck 比對同一份 XML 也無法辨別。建議在驗收語系逐模式核對可見標籤的預期語意，而非只驗不共用文字。 | 待處置 |
-| REV-24 | 4 | 建議 | `.github\coding\ui-style.md:71`；`Tools\UICheck\CheckStatic.ps1:623` | DEC-9 新增「欄內卡片等寬」後，`Test-CardColumn` 對一般 `Panel` 只取外框高度，未檢查欄內卡片寬度；把其中一張縮窄而不截字、不重疊，外框仍能過關。建議對含卡片欄的版面驗欄內對齊與等寬，依 UI 規範的檢查要求用一個故意不等寬的案例確認可檢出，不必為排序視窗登錄例外。 | 待處置 |
-| REV-25 | 5 | 提問 | `MyCAM\Editor\Action\CAM\PathOrderAction.cs:489`；`MyCAM\Editor\CAMEditor.cs:883` | DEC-10 已決定沿用屬性改變流程，但新呼叫不只重設字色：即使順序與加工資料都沒變，也會重建舊旗標路徑的幾何；開啟順序號時 `IndexRenderer.Show()` 還會移除並重建全清單標號。建議以大量路徑連續換旗標確認這個成本是否可接受；可接受就保留決策，否則由 Editor 區分只需恢復樹色的更新。 | 待處置 |
-| REV-26 | 6 | 必修 | `Doc\AUTO-22189\Plan.md:128`；`MyCAM\Data\DataManager.cs:320` | TEST-15 新說明要求用「路徑名稱」辨認初始身分，但排序清單沒有名稱欄，主樹的 `path_n` 也會依新順序重新編號；兩處都無法用該名稱判定 `3 1 2 4 5 6`。建議在拖曳案例開始前把六條路徑分別設成圖層 1～6，以不隨排序改變的圖層欄讀出期望序列，無須更改產品 UI。 | 待處置 |
-| REV-27 | 2 | 建議 | `Tools\EditorActionCheck\PathOrderActionCases.cs:584`；`Doc\AUTO-22189\Plan.md:206` | 舊旗標顏色案例能抓到未還原，卻未觀察 DEC-10 通知的次數與 ID；把整份清單傳給 Editor 仍會得到同樣顏色，樹重建或結束時誤發也不會由此案檢出。建議沿用屬性案例的事件計數，驗單純換旗標只送一次且只含舊 ID，重建與結束不再送。 | 待處置 |
+| REV-19 | 3 | 必修 | `CommonUI\Controls\ThemedDataGridView.cs:638`；`Doc\AUTO-22189\Spec.md:56` | 點 P4，再用 Ctrl 點 P2 兩次：只剩 P4 被選，但最後不按 Shift 點到的起點是 P2；將 P4 拖到 P1 前，回填因 P2 不在選取內而改以 P4 為起點。此時 Shift 點 P5 會選到整段，而非從新位置的 P2 到 P5；應接受仍存在但未選取的起點 ID，並以此操作補測，不只驗起點也被拖動的情況。 | 已修正（`a78417ca`） |
+| REV-20 | 3 | 必修 | `CommonUI\Controls\ThemedDataGridView.cs:424`；`CommonUI\Controls\ThemedDataGridView.cs:268` | 多選後先不按修飾鍵壓住一列，在滑鼠跨過拖曳門檻前才按住 Ctrl 或 Shift，`StartDrag()` 仍會執行，放開會改序；TEST-11 只測修飾鍵比滑鼠先按下。應在開始拖曳前再次檢查並取消這次待拖曳手勢，補驗不發移動事件且原多選不被當成普通點放。 | 已修正（`a78417ca`） |
+| REV-21 | 3 | 必修 | `MyCAM\Editor\Dialog\PathOrderDlg.cs:104`；`CommonUI\Controls\ThemedDataGridView.cs:210`；`Doc\AUTO-22189\README.md:79` | 長清單捲到中段後將選中路徑置頂：重建使首列成為 `CurrentCell`，接著還原中段視窗；回填雖然偵測到目前列移到索引 0，`SetCurrentRow` 卻因儲存格已相同而直接返回，首列仍在畫面外。應區分「已是目前列」與「已可見」，在需要跟隨移動時確保目標列可見；補驗跨頁置頂，並保留改圖層時不跳頁的案例。 | 已修正（`a78417ca`） |
+| REV-22 | 2 | 必修 | `Tools\EditorActionCheck\PathOrderActionCases.cs:236` | TEST-9 驗了 dialog 發出的順逆時針參數，但對實際直排結果只要求同起點、其餘互為反序；若 Action 傳給 helper 時把旋轉方向取反，兩個按鈕的效果對調，所有這些斷言仍成立。應對固定幾何指定至少一個已知的順時針後繼 ID 或完整期望順序，再驗逆時針反向；不必重寫排序演算法。 | 已修正（`413098f7`） |
+| REV-23 | 2 | 建議 | `Tools\EditorActionCheck\PathOrderActionCases.cs:281`；`Doc\AUTO-22189\Plan.md:71` | 分組標籤只驗兩字串不相等；若兩個語系鍵的內容對調，直排仍可顯示「分組間距」、橫排顯示「分組角度」而通過，UICheck 比對同一份 XML 也無法辨別。建議在驗收語系逐模式核對可見標籤的預期語意，而非只驗不共用文字。 | 已修正（`413098f7`） |
+| REV-24 | 4 | 建議 | `.github\coding\ui-style.md:71`；`Tools\UICheck\CheckStatic.ps1:623` | DEC-9 新增「欄內卡片等寬」後，`Test-CardColumn` 對一般 `Panel` 只取外框高度，未檢查欄內卡片寬度；把其中一張縮窄而不截字、不重疊，外框仍能過關。建議對含卡片欄的版面驗欄內對齊與等寬，依 UI 規範的檢查要求用一個故意不等寬的案例確認可檢出，不必為排序視窗登錄例外。 | 已修正（`872cf7dc`） |
+| REV-25 | 5 | 提問 | `MyCAM\Editor\Action\CAM\PathOrderAction.cs:489`；`MyCAM\Editor\CAMEditor.cs:883` | DEC-10 已決定沿用屬性改變流程，但新呼叫不只重設字色：即使順序與加工資料都沒變，也會重建舊旗標路徑的幾何；開啟順序號時 `IndexRenderer.Show()` 還會移除並重建全清單標號。建議以大量路徑連續換旗標確認這個成本是否可接受；可接受就保留決策，否則由 Editor 區分只需恢復樹色的更新。 | 不修正：換旗標是手動點選的低頻操作，Editor 的成本與改一次圖層或加工狀態相同，畫面結果正確；另開只重設樹色的通知屬資料流變更，人同意維持 DEC-10 |
+| REV-26 | 6 | 必修 | `Doc\AUTO-22189\Plan.md:128`；`MyCAM\Data\DataManager.cs:320` | TEST-15 新說明要求用「路徑名稱」辨認初始身分，但排序清單沒有名稱欄，主樹的 `path_n` 也會依新順序重新編號；兩處都無法用該名稱判定 `3 1 2 4 5 6`。建議在拖曳案例開始前把六條路徑分別設成圖層 1～6，以不隨排序改變的圖層欄讀出期望序列，無須更改產品 UI。 | 已修正（`413098f7`） |
+| REV-27 | 2 | 建議 | `Tools\EditorActionCheck\PathOrderActionCases.cs:584`；`Doc\AUTO-22189\Plan.md:206` | 舊旗標顏色案例能抓到未還原，卻未觀察 DEC-10 通知的次數與 ID；把整份清單傳給 Editor 仍會得到同樣顏色，樹重建或結束時誤發也不會由此案檢出。建議沿用屬性案例的事件計數，驗單純換旗標只送一次且只含舊 ID，重建與結束不再送。 | 已修正（`413098f7`） |
