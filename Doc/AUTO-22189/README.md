@@ -87,6 +87,8 @@
       4. 圖層欄以 `PathLayerColor` 色塊為底色，選取時維持色塊；各欄內容與標題置中（程式設定 `Alignment`，避免 Designer 區域變數）。
       5. 手動排序按鈕依 Spec 排為「置頂、上移、下移」；「套用」改為「排序」（控制項名稱仍為 `m_btnApply`）；`m_lblStartPath` 改為「以選取中順序最前的路徑為起點」。
       6. 已自動驗證：開啟選取規則後雙擊仍能設旗標；拖曳中 Esc 只取消拖曳；清單有焦點時 Enter 觸發「排到旗標後」。
+      7. 直排、橫排的分組標籤以控制項名稱 `m_lblRotationBandwidth`、`m_lblExtrusionBandwidth` 為語系鍵，文字為「分組角度」「分組間距」，移除 `m_lblBandwidth`（REV-17）；同名鍵語意改變（`m_lblStartPath`、`m_btnApply`、`Log_InsufficientPaths` 等）列於 Spec 第 3 節，客製語系檔須更新（REV-15）。
+      8. Spec 第 3 節「客製語系檔須更新的鍵」也列了 `m_lblInsertGuide`（語意沒變，只是用詞對齊新按鈕名稱）；可刪。
    7. STEP-7 `CAMEditor`：
       1. 排序的路徑資料改變另寫 `OnPathOrderDataChanged`（暫時解除主路徑渲染暫停重畫、更新樹顏色、更新入口使能），不共用 `OnPathDataChanged`。
       2. 結束時對全部路徑重設樹顏色：取消旗標的 `SetFlagNode( false )` 把字色設回預設，不加工的旗標路徑結束後會顯示成加工；這是 0.51 已有的問題，稍超出議題範圍，改動一行。

@@ -24,7 +24,8 @@
 	<Message ID="m_lblCylinderAxis" Content="Round Tube Axis:" />
 	<Message ID="m_lblExtrusionDir" Content="Extrusion Axis Direction:" />
 	<Message ID="m_lblRotationDir" Content="Rotation Axis Direction:" />
-	<Message ID="m_lblBandwidth" Content="Group Bandwidth:" />
+	<Message ID="m_lblRotationBandwidth" Content="Grouping Angle:" />
+	<Message ID="m_lblExtrusionBandwidth" Content="Grouping Distance:" />
 	<Message ID="m_lblRotationUnit" Content="degree" />
 	<Message ID="SortMethod_ShortestPath" Content="Shortest Path" />
 	<Message ID="SortMethod_CylinderVertical" Content="Round Tube Vertical" />

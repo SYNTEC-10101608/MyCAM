@@ -24,7 +24,8 @@
 	<Message ID="m_lblCylinderAxis" Content="圓管軸向:" />
 	<Message ID="m_lblExtrusionDir" Content="拉伸軸方向:" />
 	<Message ID="m_lblRotationDir" Content="旋轉軸方向:" />
-	<Message ID="m_lblBandwidth" Content="分組帶寬:" />
+	<Message ID="m_lblRotationBandwidth" Content="分組角度:" />
+	<Message ID="m_lblExtrusionBandwidth" Content="分組間距:" />
 	<Message ID="m_lblRotationUnit" Content="度" />
 	<Message ID="SortMethod_ShortestPath" Content="最短路徑" />
 	<Message ID="SortMethod_CylinderVertical" Content="圓管直排" />

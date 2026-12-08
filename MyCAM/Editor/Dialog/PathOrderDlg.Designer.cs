@@ -396,7 +396,7 @@
 			this.m_lblExtrusionBandwidth.Name = "m_lblExtrusionBandwidth";
 			this.m_lblExtrusionBandwidth.Size = new System.Drawing.Size(58, 16);
 			this.m_lblExtrusionBandwidth.TabIndex = 11;
-			this.m_lblExtrusionBandwidth.Text = "分組帶寬:";
+			this.m_lblExtrusionBandwidth.Text = "分組間距:";
 			// 
 			// m_numExtrusionBandwidth
 			// 
@@ -443,7 +443,7 @@
 			this.m_lblRotationBandwidth.Name = "m_lblRotationBandwidth";
 			this.m_lblRotationBandwidth.Size = new System.Drawing.Size(58, 16);
 			this.m_lblRotationBandwidth.TabIndex = 10;
-			this.m_lblRotationBandwidth.Text = "分組帶寬:";
+			this.m_lblRotationBandwidth.Text = "分組角度:";
 			// 
 			// m_numRotationBandwidth
 			// 

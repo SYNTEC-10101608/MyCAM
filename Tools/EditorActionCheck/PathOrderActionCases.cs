@@ -21,7 +21,7 @@ namespace EditorActionCheck
 	// selection, the flag, the layers and the machining states stay. The sort needs two selected paths, and a sort
 	// result that is not exactly the selected paths, such as no result or one without a path, keeps the order with a
 	// hint. Each cylinder direction reaches the sort and the other one gives the opposite order; switching the sort
-	// shows only its own inputs, and each cylinder sort keeps and sends its own bandwidth.
+	// shows only its own inputs and label, and each cylinder sort keeps and sends its own bandwidth.
 	// AUTO-22189 TEST-10: the dialog list shows one row per path with its layer, machining state and flag, and its
 	// selection follows the shared selection from the tree, the canvas and the list without raising events of its
 	// own; the user's selection on the list goes to the shared selection. A rebuild keeps the anchor of Shift on its
@@ -262,7 +262,7 @@ namespace EditorActionCheck
 		}
 
 		// TEST-9: the vertical sort groups by an angle, the horizontal one by a spacing; switching the sort shows the
-		// inputs of the chosen one, which keep what was typed and go to the action
+		// inputs of the chosen one under its own label, which keep what was typed and go to the action
 		private static void CheckCylinderModeSwitch( TestSession session )
 		{
 			MainWindowDriver driver = session.Driver;
@@ -273,6 +273,10 @@ namespace EditorActionCheck
 				dialog.ApplyRequested += sortParams => sentList.Add( sortParams );
 				NumericUpDown rotationBandwidth = Reflect.GetField<NumericUpDown>( dialog, "m_numRotationBandwidth" );
 				NumericUpDown extrusionBandwidth = Reflect.GetField<NumericUpDown>( dialog, "m_numExtrusionBandwidth" );
+				string szAngleLabel = Reflect.GetField<Label>( dialog, "m_lblRotationBandwidth" ).Text;
+				string szSpacingLabel = Reflect.GetField<Label>( dialog, "m_lblExtrusionBandwidth" ).Text;
+				CaseList.Check( szAngleLabel != szSpacingLabel,
+					"the angle and the spacing share the label \"" + szAngleLabel + "\"" );
 				SelectSortMethod( dialog, CYLINDER_VERTICAL_INDEX, "the vertical sort" );
 				rotationBandwidth.Value = ROTATION_BANDWIDTH;
 				SelectSortMethod( dialog, CYLINDER_HORIZONTAL_INDEX, "the horizontal sort" );

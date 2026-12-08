@@ -254,13 +254,9 @@ namespace MyCAM.Editor.Dialog
 			return style;
 		}
 
-		// texts shared by several controls and combo box items, localized at runtime
+		// combo box items, localized at runtime
 		void InitLocalizedTexts()
 		{
-			m_lblExtrusionBandwidth.Text =
-				m_LanguageManager.TryGetString( "m_lblBandwidth", m_lblExtrusionBandwidth.Text );
-			m_lblRotationBandwidth.Text =
-				m_LanguageManager.TryGetString( "m_lblBandwidth", m_lblRotationBandwidth.Text );
 			FillItems( m_cmbSortMethod, 0,
 				m_LanguageManager.TryGetString( "SortMethod_ShortestPath", SORT_METHOD_SHORTEST_PATH ),
 				m_LanguageManager.TryGetString( "SortMethod_CylinderVertical", SORT_METHOD_CYLINDER_VERTICAL ),

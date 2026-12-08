@@ -24,7 +24,8 @@
 	<Message ID="m_lblCylinderAxis" Content="Направление оси круглой трубки:" />
 	<Message ID="m_lblExtrusionDir" Content="Направление оси растяжения:" />
 	<Message ID="m_lblRotationDir" Content="Направление оси вращения:" />
-	<Message ID="m_lblBandwidth" Content="Полоса пропускания группировки:" />
+	<Message ID="m_lblRotationBandwidth" Content="Угол группировки:" />
+	<Message ID="m_lblExtrusionBandwidth" Content="Интервал группировки:" />
 	<Message ID="m_lblRotationUnit" Content="°" />
 	<Message ID="SortMethod_ShortestPath" Content="Кратчайший путь" />
 	<Message ID="SortMethod_CylinderVertical" Content="Прямая сортировка круглой трубки" />
