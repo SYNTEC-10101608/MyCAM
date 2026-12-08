@@ -74,4 +74,18 @@
 	<Message ID="GenerateNC" Content="生成NC文件" />
 	<Message ID="TransmitNC" Content="传输NC文件" />
 	<Message ID="AssignMainProgram" Content="指定加工文件" />
+	<Message ID="ProjectSaveTitle" Content="保存项目" />
+	<Message ID="ProjectSavePrepareStage" Content="准备" />
+	<Message ID="ProjectSaveWriteStage" Content="写入" />
+	<Message ID="ProjectSaveUpdateStage" Content="更新" />
+	<Message ID="PrepareProjectSave" Content="准备项目数据" />
+	<Message ID="WriteProjectTemp" Content="写入临时文件" />
+	<Message ID="SyncProjectTemp" Content="同步临时文件" />
+	<Message ID="VerifyProjectTempXml" Content="检查临时文件 XML" />
+	<Message ID="VerifyProjectTempHash" Content="比对临时文件 SHA-256" />
+	<Message ID="ReplaceProjectFile" Content="更新正式文件" />
+	<Message ID="VerifyProjectFileXml" Content="检查正式文件 XML" />
+	<Message ID="VerifyProjectFileHash" Content="比对正式文件 SHA-256" />
+	<Message ID="CleanupProjectBackup" Content="清理备份文件" />
+	<Message ID="ProjectSaveComplete" Content="保存完成" />
 </ResMap>

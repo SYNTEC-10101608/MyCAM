@@ -26,7 +26,8 @@
 		DxfImport,
 		ProjectImport,
 		Simulation,
-		NCExport
+		NCExport,
+		ProjectSave
 	}
 
 	public enum LoadingStep
@@ -90,6 +91,16 @@
 		ProjectContourEdges,
 		GenerateNC,
 		TransmitNC,
-		AssignMainProgram
+		AssignMainProgram,
+		PrepareProjectSave,
+		WriteProjectTemp,
+		SyncProjectTemp,
+		VerifyProjectTempXml,
+		VerifyProjectTempHash,
+		ReplaceProjectFile,
+		VerifyProjectFileXml,
+		VerifyProjectFileHash,
+		CleanupProjectBackup,
+		ProjectSaveComplete
 	}
 }

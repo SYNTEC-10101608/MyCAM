@@ -74,4 +74,18 @@
 	<Message ID="GenerateNC" Content="Generating NC file" />
 	<Message ID="TransmitNC" Content="Transferring NC file" />
 	<Message ID="AssignMainProgram" Content="Assigning main program" />
+	<Message ID="ProjectSaveTitle" Content="Save project" />
+	<Message ID="ProjectSavePrepareStage" Content="Prepare" />
+	<Message ID="ProjectSaveWriteStage" Content="Write" />
+	<Message ID="ProjectSaveUpdateStage" Content="Update" />
+	<Message ID="PrepareProjectSave" Content="Prepare project data" />
+	<Message ID="WriteProjectTemp" Content="Write temporary file" />
+	<Message ID="SyncProjectTemp" Content="Flush temporary file" />
+	<Message ID="VerifyProjectTempXml" Content="Check temporary file XML" />
+	<Message ID="VerifyProjectTempHash" Content="Compare temporary file SHA-256" />
+	<Message ID="ReplaceProjectFile" Content="Replace project file" />
+	<Message ID="VerifyProjectFileXml" Content="Check project file XML" />
+	<Message ID="VerifyProjectFileHash" Content="Compare project file SHA-256" />
+	<Message ID="CleanupProjectBackup" Content="Clean up backup" />
+	<Message ID="ProjectSaveComplete" Content="Save complete" />
 </ResMap>
