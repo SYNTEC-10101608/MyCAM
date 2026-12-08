@@ -1,0 +1,507 @@
+﻿using System;
+using System.Collections.Generic;
+using System.IO;
+using System.Reflection;
+using System.Runtime.InteropServices;
+using System.Text;
+using System.Text.RegularExpressions;
+using System.Xml;
+using System.Xml.Serialization;
+using MyCAM.App;
+using MyCAM.Data;
+using MyCAM.Editor;
+using MyCAM.FileManager;
+using MyCAM.LoadingManager;
+
+// Compile this file together with the real action, helper and LoadingBarInfo using Run.bat.
+// From the repository root: .\Tools\SaveProjectFileCheck\Run.bat [existing test parent directory]
+// Requires Windows, .NET Framework 4.8 and the Visual Studio C# compiler; no project build is needed.
+// DTO, logging, localization and progress UI are substitutes, not copies of the save implementation.
+// The private save entry is invoked to avoid the file dialog; Start/End UI behavior is not tested.
+// Filename-boundary cases use extended paths; this does not assert legacy full-path compatibility.
+internal static class ProjectFileSaveTest
+{
+	private const string ORIGINAL = "previous project";
+	private const string PREPARE_ERROR = "Injected DTO preparation failure";
+	private const string SERIALIZE_ERROR = "Injected serialization failure";
+	private static readonly MethodInfo SAVE_METHOD = typeof( SaveProjectFileAction ).GetMethod(
+		"SaveProjectFile", BindingFlags.Instance | BindingFlags.NonPublic );
+
+	private enum Scenario
+	{
+		NewFile,
+		Overwrite,
+		PreparationFailure,
+		SerializationFailure,
+		TempXmlFailure,
+		TempHashFailure,
+		UpdateFailure,
+		ProjectXmlFailure,
+		ProjectHashFailure,
+		BackupCleanupFailure,
+		TempCleanupFailure,
+		CallbackCleanupFailure,
+		NameAtLimit,
+		NameOverLimit
+	}
+
+	private static int Main( string[] args )
+	{
+		try {
+			// These switches affect this test process only and allow the 255-code-unit side-file boundary.
+			AppContext.SetSwitch( "Switch.System.IO.UseLegacyPathHandling", false );
+			AppContext.SetSwitch( "Switch.System.IO.BlockLongPaths", false );
+			if( args.Length > 1 ) {
+				throw new ArgumentException( "Usage: ProjectFileSave.exe [existing test parent directory]" );
+			}
+			string szParent = args.Length == 0 ? Path.GetTempPath() : Path.GetFullPath( args[ 0 ] );
+			if( !Directory.Exists( szParent ) ) {
+				throw new DirectoryNotFoundException( szParent );
+			}
+			Assert( SAVE_METHOD != null, "SaveProjectFile entry was not found." );
+			foreach( Scenario scenario in Enum.GetValues( typeof( Scenario ) ) ) {
+				RunCase( szParent, scenario );
+			}
+			Console.WriteLine( "PASS ALL: 14 cases" );
+			return 0;
+		}
+		catch( Exception error ) {
+			Console.Error.WriteLine( "FAIL: " + error );
+			return 1;
+		}
+	}
+
+	private static void RunCase( string szParent, Scenario scenario )
+	{
+		string szDirectory = ReserveDirectory( szParent );
+		var ownedFileSet = new HashSet<string>( StringComparer.OrdinalIgnoreCase );
+		FileStream lockedFile = null;
+		var manager = new DataManager();
+		manager.ThrowPreparation = scenario == Scenario.PreparationFailure;
+		manager.ThrowSerialization = scenario == Scenario.SerializationFailure;
+		string szName = "project.sfa";
+		if( scenario == Scenario.NameAtLimit || scenario == Scenario.NameOverLimit ) {
+			// Isolate the filename boundary from the independent full-path limit.
+			if( !szDirectory.StartsWith( @"\\", StringComparison.Ordinal ) ) {
+				szDirectory = @"\\?\" + szDirectory;
+			}
+			else if( !szDirectory.StartsWith( @"\\?\", StringComparison.Ordinal ) ) {
+				szDirectory = @"\\?\UNC\" + szDirectory.Substring( 2 );
+			}
+			int nNameLength = scenario == Scenario.NameAtLimit ? 218 : 219;
+			szName = new string( 'a', nNameLength - 4 ) + ".sfa";
+		}
+		string szTarget = Path.Combine( szDirectory, szName );
+		string szTemp = null;
+		string szBackup = null;
+		var stepList = new List<LoadingStep>();
+		MyApp.Logger.Entries.Clear();
+		var action = new SaveProjectFileAction( manager );
+
+		try {
+			if( scenario != Scenario.NewFile ) {
+				WriteOwnedFile( szTarget, ORIGINAL, ownedFileSet );
+			}
+			else {
+				ownedFileSet.Add( szTarget );
+			}
+			LoadingBarManager.OnReport = step =>
+			{
+				stepList.Add( step );
+				DiscoverSideFiles( szDirectory, szName, ownedFileSet, ref szTemp, ref szBackup );
+				if( step == LoadingStep.VerifyProjectTempXml ) {
+					Assert( szTemp != null, "Temporary file was not created." );
+					if( scenario == Scenario.TempXmlFailure || scenario == Scenario.TempCleanupFailure ) {
+						File.WriteAllText( szTemp, "<invalid" );
+					}
+					if( scenario == Scenario.TempCleanupFailure || scenario == Scenario.CallbackCleanupFailure ) {
+						lockedFile = new FileStream( szTemp, FileMode.Open, FileAccess.Read, FileShare.Read );
+					}
+					if( scenario == Scenario.CallbackCleanupFailure ) {
+						throw new IOException( "Injected progress callback failure" );
+					}
+				}
+				if( step == LoadingStep.VerifyProjectTempHash && scenario == Scenario.TempHashFailure ) {
+					File.AppendAllText( szTemp, " " );
+				}
+				if( step == LoadingStep.ReplaceProjectFile && scenario == Scenario.UpdateFailure ) {
+					lockedFile = new FileStream( szTarget, FileMode.Open, FileAccess.Read, FileShare.None );
+				}
+				if( step == LoadingStep.VerifyProjectFileXml && scenario == Scenario.ProjectXmlFailure ) {
+					File.WriteAllText( szTarget, "<invalid" );
+				}
+				if( step == LoadingStep.VerifyProjectFileHash && scenario == Scenario.ProjectHashFailure ) {
+					File.AppendAllText( szTarget, " " );
+				}
+				if( step == LoadingStep.CleanupProjectBackup && scenario == Scenario.BackupCleanupFailure ) {
+					Assert( szBackup != null, "Backup file was not created." );
+					lockedFile = new FileStream( szBackup, FileMode.Open, FileAccess.Read, FileShare.Read );
+				}
+			};
+
+			// The production action catches the injected errors and logs the production SaveResult mapping.
+			SAVE_METHOD.Invoke( action, new object[] { szTarget } );
+			DiscoverSideFiles( szDirectory, szName, ownedFileSet, ref szTemp, ref szBackup );
+			if( lockedFile != null ) {
+				lockedFile.Dispose();
+				lockedFile = null;
+			}
+
+			string szExpected = GetExpectedMessage( scenario );
+			bool bSuccess = szExpected == "SaveProjectSuccess";
+			Assert( action.IsSaveSuccess == bSuccess, scenario + ": incorrect success state." );
+			Assert( action.SavedFileName == ( bSuccess ? szName : string.Empty ),
+				scenario + ": incorrect saved file name." );
+			AssertLog( szExpected, bSuccess ? MyApp.NoticeType.Hint : MyApp.NoticeType.Error, null );
+			bool bTempRetained = scenario == Scenario.UpdateFailure || scenario == Scenario.TempCleanupFailure
+				|| scenario == Scenario.CallbackCleanupFailure;
+			bool bBackupRetained = scenario == Scenario.ProjectXmlFailure || scenario == Scenario.ProjectHashFailure
+				|| scenario == Scenario.BackupCleanupFailure;
+			Assert( ( szTemp != null && File.Exists( szTemp ) ) == bTempRetained,
+				scenario + ": incorrect temporary-file retention." );
+			Assert( ( szBackup != null && File.Exists( szBackup ) ) == bBackupRetained,
+				scenario + ": incorrect backup retention." );
+
+			if( bSuccess ) {
+				AssertSavedContent( szTarget, manager );
+				AssertLog( "SaveProjectSuccess", MyApp.NoticeType.Hint, szTarget );
+				AssertSequence( stepList );
+			}
+			else if( scenario == Scenario.ProjectXmlFailure || scenario == Scenario.ProjectHashFailure ) {
+				Assert( File.Exists( szTarget ), "Failed final verification removed the project file." );
+				AssertLog( szExpected, MyApp.NoticeType.Error, szBackup );
+			}
+			else {
+				Assert( File.ReadAllText( szTarget ) == ORIGINAL, scenario + ": original file was changed." );
+			}
+			if( bBackupRetained ) {
+				Assert( File.ReadAllText( szBackup ) == ORIGINAL, "Backup did not retain the old project." );
+			}
+			if( scenario == Scenario.BackupCleanupFailure ) {
+				AssertLog( "CleanupProjectBackupFailed", MyApp.NoticeType.Warning, szBackup );
+			}
+			if( scenario == Scenario.TempCleanupFailure || scenario == Scenario.CallbackCleanupFailure ) {
+				AssertLog( "CleanupProjectTempFailed", MyApp.NoticeType.Warning, szTemp );
+			}
+			if( scenario == Scenario.UpdateFailure ) {
+				AssertLog( szExpected, MyApp.NoticeType.Error, szTemp );
+				var document = new XmlDocument();
+				document.Load( szTemp );
+			}
+			if( scenario == Scenario.PreparationFailure ) {
+				AssertLog( szExpected, MyApp.NoticeType.Error, PREPARE_ERROR );
+				Assert( stepList.Count == 1 && stepList[ 0 ] == LoadingStep.PrepareProjectSave,
+					"DTO failure did not stop before writing the temporary file." );
+			}
+			if( scenario == Scenario.SerializationFailure ) {
+				AssertLog( szExpected, MyApp.NoticeType.Error, SERIALIZE_ERROR );
+			}
+			if( scenario == Scenario.NameOverLimit ) {
+				Assert( szTemp == null && szBackup == null, "Over-limit name created a side file." );
+			}
+			int nExpectedLogs = scenario == Scenario.BackupCleanupFailure
+				|| scenario == Scenario.TempCleanupFailure || scenario == Scenario.CallbackCleanupFailure ? 2 : 1;
+			Assert( MyApp.Logger.Entries.Count == nExpectedLogs, "Unexpected extra or missing log entries." );
+		}
+		finally {
+			if( lockedFile != null ) {
+				lockedFile.Dispose();
+			}
+			LoadingBarManager.OnReport = null;
+			action.End();
+			DiscoverSideFiles( szDirectory, szName, ownedFileSet, ref szTemp, ref szBackup );
+			foreach( string szFile in ownedFileSet ) {
+				File.Delete( szFile );
+			}
+
+			// Never recursively delete or remove untracked files from the test directory.
+			Directory.Delete( szDirectory, false );
+		}
+		Console.WriteLine( "PASS " + scenario + " -> " + GetExpectedMessage( scenario ) );
+	}
+
+	private static string GetExpectedMessage( Scenario scenario )
+	{
+		switch( scenario ) {
+			case Scenario.NewFile:
+			case Scenario.Overwrite:
+			case Scenario.BackupCleanupFailure:
+			case Scenario.NameAtLimit:
+				return "SaveProjectSuccess";
+			case Scenario.PreparationFailure:
+				return "PrepareProjectDataFailed";
+			case Scenario.SerializationFailure:
+				return "WriteTempFileFailed";
+			case Scenario.TempXmlFailure:
+			case Scenario.TempCleanupFailure:
+				return "VerifyTempXmlFailed";
+			case Scenario.TempHashFailure:
+				return "VerifyTempHashFailed";
+			case Scenario.UpdateFailure:
+				return "UpdateProjectFileFailed";
+			case Scenario.ProjectXmlFailure:
+				return "VerifyProjectXmlFailed";
+			case Scenario.ProjectHashFailure:
+				return "VerifyProjectHashFailed";
+			case Scenario.CallbackCleanupFailure:
+				return "SaveFileError";
+			case Scenario.NameOverLimit:
+				return "PathLengthExceeded";
+			default:
+				throw new ArgumentOutOfRangeException( "scenario" );
+		}
+	}
+
+	private static void AssertSavedContent( string szTarget, DataManager manager )
+	{
+		var serializer = new XmlSerializer( typeof( DataManagerDTO ) );
+		var namespaces = new XmlSerializerNamespaces();
+		namespaces.Add( "", "" );
+		byte[] expectedArray;
+		using( var stream = new MemoryStream() ) {
+			serializer.Serialize( stream, new DataManagerDTO( manager ), namespaces );
+			expectedArray = stream.ToArray();
+		}
+		string szActual = Convert.ToBase64String( File.ReadAllBytes( szTarget ) );
+		Assert( szActual == Convert.ToBase64String( expectedArray ), "Legacy XML byte format changed." );
+		using( FileStream stream = File.OpenRead( szTarget ) )
+		using( var legacyStream = new MemoryStream( expectedArray ) ) {
+			var restored = (DataManagerDTO)serializer.Deserialize( stream );
+			var legacy = (DataManagerDTO)serializer.Deserialize( legacyStream );
+			Assert( restored.Body == legacy.Body, "Round trip differs from the legacy serializer." );
+		}
+	}
+
+	private static void AssertSequence( List<LoadingStep> stepList )
+	{
+		LoadingStep[] expectedArray = {
+			LoadingStep.PrepareProjectSave, LoadingStep.WriteProjectTemp, LoadingStep.SyncProjectTemp,
+			LoadingStep.VerifyProjectTempXml, LoadingStep.VerifyProjectTempHash, LoadingStep.ReplaceProjectFile,
+			LoadingStep.VerifyProjectFileXml, LoadingStep.VerifyProjectFileHash,
+			LoadingStep.CleanupProjectBackup, LoadingStep.ProjectSaveComplete
+		};
+		Assert( stepList.Count == expectedArray.Length, "Incorrect number of save progress events." );
+		for( int i = 0; i < expectedArray.Length; i++ ) {
+			Assert( stepList[ i ] == expectedArray[ i ], "Incorrect progress event at index " + i );
+		}
+	}
+
+	private static void AssertLog( string szID, MyApp.NoticeType noticeType, string szDetail )
+	{
+		foreach( MyApp.LogEntry entry in MyApp.Logger.Entries ) {
+			bool bIDMatches = entry.Message == szID
+				|| entry.Message.StartsWith( szID + Environment.NewLine, StringComparison.Ordinal );
+			if( bIDMatches && entry.NoticeType == noticeType ) {
+				if( szDetail != null ) {
+					Assert( entry.Message.Contains( szDetail ), "Log " + szID + " is missing: " + szDetail );
+				}
+				return;
+			}
+		}
+		throw new InvalidOperationException( "Expected log was not emitted: " + szID );
+	}
+
+	private static void DiscoverSideFiles( string szDirectory, string szName, HashSet<string> ownedFileSet,
+		ref string szTemp, ref string szBackup )
+	{
+		string szPattern = "^" + Regex.Escape( szName ) + @"\.[0-9a-f]{32}\.(tmp|bak)$";
+		foreach( string szFile in Directory.GetFiles( szDirectory ) ) {
+			Match match = Regex.Match( Path.GetFileName( szFile ), szPattern, RegexOptions.CultureInvariant );
+			if( !match.Success ) {
+				continue;
+			}
+			ownedFileSet.Add( szFile );
+			if( match.Groups[ 1 ].Value == "tmp" ) {
+				Assert( szTemp == null || szTemp == szFile, "Multiple temporary files were created." );
+				szTemp = szFile;
+			}
+			else {
+				Assert( szBackup == null || szBackup == szFile, "Multiple backup files were created." );
+				szBackup = szFile;
+			}
+		}
+	}
+
+	private static void WriteOwnedFile( string szPath, string szContent, HashSet<string> ownedFileSet )
+	{
+		using( FileStream stream = new FileStream( szPath, FileMode.CreateNew, FileAccess.Write, FileShare.None ) ) {
+			ownedFileSet.Add( szPath );
+			byte[] contentArray = Encoding.UTF8.GetBytes( szContent );
+			stream.Write( contentArray, 0, contentArray.Length );
+		}
+	}
+
+	private static string ReserveDirectory( string szParent )
+	{
+		for( int i = 0; i < 10; i++ ) {
+			string szPath = Path.Combine( szParent, "MyCAM-SaveTest-" + Guid.NewGuid().ToString( "N" ) );
+			if( CreateDirectory( szPath, IntPtr.Zero ) ) {
+				return szPath;
+			}
+			int nError = Marshal.GetLastWin32Error();
+			if( nError != 183 ) {
+				throw new System.ComponentModel.Win32Exception( nError, "Cannot reserve test directory: " + szPath );
+			}
+		}
+		throw new IOException( "Could not reserve a unique test directory." );
+	}
+
+	[DllImport( "kernel32.dll", EntryPoint = "CreateDirectoryW", CharSet = CharSet.Unicode, SetLastError = true )]
+	[return: MarshalAs( UnmanagedType.Bool )]
+	private static extern bool CreateDirectory( string szPath, IntPtr attributes );
+
+	private static void Assert( bool bCondition, string szMessage )
+	{
+		if( !bCondition ) {
+			throw new InvalidOperationException( szMessage );
+		}
+	}
+}
+
+namespace MyCAM.Data
+{
+	public sealed class DataManager
+	{
+		public List<string> PartIDList { get; private set; } = new List<string> { "part" };
+		public bool ThrowPreparation { get; set; }
+		public bool ThrowSerialization { get; set; }
+	}
+}
+
+namespace MyCAM.FileManager
+{
+	public sealed class DataManagerDTO
+	{
+		public const string PAYLOAD = "saved project <&>\r\nnext line";
+		private string m_szBody = PAYLOAD;
+		private readonly bool m_ThrowSerialization;
+
+		public DataManagerDTO()
+		{
+		}
+
+		public DataManagerDTO( DataManager manager )
+		{
+			if( manager.ThrowPreparation ) {
+				throw new InvalidOperationException( "Injected DTO preparation failure" );
+			}
+			m_ThrowSerialization = manager.ThrowSerialization;
+		}
+
+		public string Body
+		{
+			get
+			{
+				if( m_ThrowSerialization ) {
+					throw new InvalidOperationException( "Injected serialization failure" );
+				}
+				return m_szBody;
+			}
+			set
+			{
+				m_szBody = value;
+			}
+		}
+	}
+}
+
+namespace MyCAM.App
+{
+	internal static class MyApp
+	{
+		internal enum NoticeType { Hint, Warning, Error }
+		internal static System.Windows.Forms.Form MainForm { get { return null; } }
+		internal static readonly TestLogger Logger = new TestLogger();
+
+		internal sealed class LogEntry
+		{
+			internal string Message { get; set; }
+			internal NoticeType NoticeType { get; set; }
+		}
+
+		internal sealed class TestLogger
+		{
+			internal readonly List<LogEntry> Entries = new List<LogEntry>();
+
+			internal void ShowOnLogPanel( string szMessage, NoticeType noticeType )
+			{
+				Entries.Add( new LogEntry { Message = szMessage, NoticeType = noticeType } );
+			}
+		}
+	}
+}
+
+namespace LanguageManager
+{
+	internal sealed class LanguageManager
+	{
+		internal LanguageManager( string szName )
+		{
+		}
+
+		internal string TryGetString( string szID, string szDefault )
+		{
+			switch( szID ) {
+				case "SaveFileError":
+				case "SaveProjectSuccess":
+				case "CleanupProjectBackupFailed":
+				case "CleanupProjectTempFailed":
+					return szID + Environment.NewLine + "{0}";
+				case "ProjectFileRecoveryInfo":
+					return szID + Environment.NewLine + "{0}" + Environment.NewLine + "{1}";
+				default:
+					return szID;
+			}
+		}
+	}
+}
+
+namespace MyCAM.LoadingManager
+{
+	internal sealed class LoadingBarManager : IDisposable
+	{
+		internal static Action<LoadingStep> OnReport { get; set; }
+
+		internal LoadingBarManager( System.Windows.Forms.Form owner )
+		{
+		}
+
+		internal void ShowProjectSave( string szFileName )
+		{
+		}
+
+		internal void Report( LoadingStep step )
+		{
+			OnReport?.Invoke( step );
+		}
+
+		public void Dispose()
+		{
+		}
+	}
+}
+
+namespace MyCAM.Editor
+{
+	internal enum EditActionType { SaveProjectFile }
+
+	internal abstract class EditActionBase
+	{
+		protected readonly DataManager m_DataManager;
+
+		protected EditActionBase( DataManager manager )
+		{
+			m_DataManager = manager;
+		}
+
+		public abstract EditActionType ActionType { get; }
+
+		public virtual void Start()
+		{
+		}
+
+		public virtual void End()
+		{
+		}
+	}
+}
