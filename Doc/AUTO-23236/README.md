@@ -6,7 +6,7 @@
 | 分支起點 | `aa76d4a4`（master，含 AUTO-24118 Action 互動框架重構） |
 | 原實作 | `origin/AUTO-23236_f_SavingFileVerfication`（`e7906e1d`、`196fe4d4`，起點 `ca76390a`，0.50.0 期間） |
 | 類型 | feature |
-| 狀態 | 階段 11 final review 待人（自我 review 完成，TEST-4 待人工） |
+| 狀態 | 階段 11 final review 進行中（委託 review 第 2 回合已處置，TEST-4 待人工） |
 
 ## 文件
 
@@ -22,20 +22,19 @@
 
 ## 交接
 
-1. 目前階段：階段 11 final review 待人。最近的審查點為規劃審查，2026-12-08 由人確認通過。STEP-1～6 已施工，各一個 commit；必跑檢查全部通過（`Build.bat Debug`、`Release`、`EditorActionCheck`、`SaveProjectFileCheck`、4 語系 ID 一致、`GuidelineCheck`），TEST-1～3 通過，結果見 `Plan.md` 第 1.4 節；自我 review 見 `Review.md` 第 1 回合（無必修），DoD 第 2～6 組已勾選，release note 草稿已寫。
+1. 目前階段：階段 11 final review 進行中。最近的審查點為規劃審查，2026-12-08 由人確認通過。STEP-1～6 已施工，各一個 commit；必跑檢查全部通過（`Build.bat Debug`、`Release`、`EditorActionCheck`、`SaveProjectFileCheck`、4 語系 ID 一致、`GuidelineCheck`），TEST-1～3 通過，結果見 `Plan.md` 第 1.4 節；自我 review 見 `Review.md` 第 1 回合（無必修），DoD 第 2～6 組已勾選，release note 草稿已寫。final review 委託 GitHub Copilot CLI（gpt-6.2-astra、high）為 `Review.md` 第 2 回合，REV-4～11 已依人的決定處置，修正後必跑檢查重跑通過。
 2. 下一步：
-   1. 人執行 TEST-4（`Plan.md` 第 1.3 節的 7 個步驟），AI 把結果記入 `Plan.md` 第 1.4 節，通過後勾選 DoD 第 1 組；不通過時依議題流程第 4 節回溯修正。
-   2. 人逐項確認第 3 項的細節與 `Review.md` 第 1 回合的處置，再進行 final review（委託或人工，使用 review skill）。
+   1. 人執行 TEST-4（`Plan.md` 第 1.3 節的 8 個步驟，第 8 步為 REV-4 新增的鎖檔失敗），AI 把結果記入 `Plan.md` 第 1.4 節，通過後勾選 DoD 第 1 組；不通過時依議題流程第 4 節回溯修正。
+   2. 人逐項確認第 3 項的細節，並決定是否對第 2 回合的修正再跑增量回合（只審 `03e61eb9` 之後的修改）；完成後勾選 DoD 第 7 組。
    3. final review 通過後定稿 release note，依 release-note skill 組 merge log；push 前詢問 remote 與分支。
 3. 施工中已定、可由人否決的細節：
    1. `SaveProjectFileHelper.Save` 只把進度回呼的例外轉成 `UnexpectedError`；其他非預期例外（如路徑含非法字元）照原實作向外拋，由 Action 的 `catch` 顯示「儲存檔案時發生錯誤」。
-   2. 準備資料的委派回傳 `null` 視為 `PrepareProjectDataFailed`。
+   2. 準備資料的委派回傳 `null` 視為 `PrepareProjectDataFailed`，不附原因（REV-7）。
    3. 回呼例外發生在更新正式檔之後時，`UnexpectedError` 的訊息不列備份檔路徑，與原實作相同。
    4. 檔名過長時訊息仍附「請確認備份檔（-）及暫存檔（-）是否存在」，與 `Spec.md` 第 1 節第 4 項、原實作相同。
-   5. `ShowResult` 在進度條仍開啟時寫日誌，`End()` 才關閉進度條；存檔只寫日誌面板，不比照轉出 NC 先關進度條。
+   5. 檔名過長的訊息不附例外原因，因為 .NET 的例外訊息未翻譯（REV-7）；其他階段仍附系統原因。
    6. `SaveProjectFileCheck` 以程式內的 zh-TW 預設文字比對訊息全文；修改 Action 的預設文字時要同步修改工具常數（工具 `README.md` 已寫明）。
    7. `EditorActionCheck` 刪除只有舊取消案例使用的 `FileActionLog` 成員（`Count` 的索引多載、`IndexOf`）。
-   8. 原本沒有 BOM 的語系檔（4 個 `LoadingProgress_*.xml`，`SaveProjectFileAction` 的 en-US、ru-RU）維持原編碼，不順手補 BOM（原實作有補）；通用規範要求 XML 為 UTF-8 with BOM，留待另案統一。
 4. 注意：
    1. 原實作在 `origin/AUTO-23236_f_SavingFileVerfication`（`e7906e1d`、`196fe4d4`）；已依 `Plan.md` 移植，未 merge 或 cherry-pick。
    2. TEST-4 為人工測試，交給人執行。
@@ -94,7 +93,7 @@
 
 ## Release Note
 
-1. 新增 儲存專案時先寫入暫存檔並檢查 XML 與 SHA-256，確認無誤才更新正式檔，更新後再次檢查；失敗時保留原檔並提示保留的備份檔與暫存檔位置。
+1. 新增 儲存專案時先寫入暫存檔並檢查 XML 與 SHA-256，確認無誤才更新正式檔，更新後再次檢查；更新前失敗時原檔不變，更新後檢查失敗時舊內容保留在備份檔，並提示備份檔與暫存檔位置。
 2. 新增 儲存專案的進度條，顯示準備、寫入、更新各階段。
 3. 新增 儲存專案失敗時依失敗階段顯示原因，成功時顯示儲存路徑。
 4. 修改 儲存專案對話框按取消時即結束儲存功能。

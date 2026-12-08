@@ -82,14 +82,15 @@
    5. 以讀檔開啟剛存的檔：模型與路徑完整還原。
    6. 存檔後執行轉出 NC：轉出 NC 的進度條仍正常。
    7. 切換語系為 zh-CN、en-US 各存檔一次：進度條與日誌文字為該語系。
+   8. 以其他程式鎖住已存在的專案檔（如以獨占方式開啟）再覆蓋存檔：進度條先關閉，再跳出「更新正式檔失敗」的錯誤訊息框；按確定後主視窗可用，原檔內容不變。
 2. **通過條件**：每步結果符合描述。
 
 ### 1.4 執行結果
 
 | TEST | 結果 | 備註 |
 | --- | --- | --- |
-| TEST-1 | PASS（14 個情境，結束碼 0；Release 同） | 有效性：逐一略過暫存檔雜湊比對、成功時不清除備份檔、清理失敗不設旗標、不顯示清除暫存檔或備份檔警告、回呼例外不轉 `UnexpectedError`、略過正式檔 XML 檢查、檔名上限改 256，對應情境皆 `FAIL`，還原後全部 `PASS` |
-| TEST-2 | PASS（157 個案例，結束碼 0） | 有效性：取消時不 `End()`，「a cancelled save ends and completes once by itself」`FAIL` |
+| TEST-1 | PASS（14 個情境，結束碼 0；Release 同） | 有效性：逐一略過暫存檔雜湊比對、成功時不清除備份檔、清理失敗不設旗標、不顯示清除暫存檔或備份檔警告、回呼例外不轉 `UnexpectedError`、略過正式檔 XML 檢查、檔名上限改 256，對應情境皆 `FAIL`，還原後全部 `PASS`。REV-4～8 修正後重跑 PASS（Debug）；有效性：檔名過長仍附例外原因，「file name of 219 code units」`FAIL` |
+| TEST-2 | PASS（157 個案例，結束碼 0） | 有效性：取消時不 `End()`，「a cancelled save ends and completes once by itself」`FAIL`。REV-4～8 修正後重跑 PASS |
 | TEST-3 | PASS | 進度條、錯誤處理表、4 語系、Action 架構、檔名長度逐項一致 |
 | TEST-4 | 待人工執行 | |
 
@@ -119,8 +120,8 @@
 #### 存檔 Action 與語系 `STEP-3`
 
 1. `MyCAM/Editor/Action/CAD/SaveProjectFileAction.cs`：
-   1. `Start()`：沒有工件時沿用警告並結束；存檔對話框取消即 `End()`；否則以 `m_Context.DialogOwner` 為 owner 建立進度條、呼叫 `SaveProjectFileHelper.Save`、以結果設定 `IsSaveSuccess`、`SavedFileName`、顯示訊息後 `End()`。
-   2. `OnEnd()`：釋放進度條，再觸發 `ActionCompleted`。
+   1. `Start()`：沒有工件時沿用警告並結束；存檔對話框取消即 `End()`；否則以 `m_Context.DialogOwner` 為 owner 建立進度條、呼叫 `SaveProjectFileHelper.Save`、以結果設定 `IsSaveSuccess`、`SavedFileName`，關閉進度條再顯示訊息，最後 `End()`；顯示訊息拋例外時不改變已成功的結果。
+   2. `OnEnd()`：確保釋放進度條，再觸發 `ActionCompleted`。
    3. 新增 `internal static void ShowResult( SaveOutcome outcome, string szTargetPath, Action<string, MyApp.NoticeType> showMessage )` 依 `Spec.md` 第 1 節第 4 項組成訊息；`LanguageManager` 改為 `static readonly`。
    4. 存檔對話框標題改由語系檔取得。
 2. `Language/SaveProjectFileAction_*.xml` 4 個語系加新訊息。
