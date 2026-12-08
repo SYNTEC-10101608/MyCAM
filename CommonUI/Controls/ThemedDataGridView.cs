@@ -333,6 +333,11 @@ namespace CommonUI.Controls
 			if( m_isSelectionRuleEnabled == false ) {
 				return false;
 			}
+
+			// AUTO-22189: keys the rule does not define do nothing, so the list has no behavior outside the rule
+			if( IsDeniedKey( e.KeyCode ) ) {
+				return true;
+			}
 			SelectionRule.KeyCommand command = SelectionRule.GetKeyCommand( e.KeyData );
 
 			// the selection stays as it is while the mouse holds the rows
@@ -357,6 +362,23 @@ namespace CommonUI.Controls
 				default:
 
 					// an unknown command keeps the default handling
+					return false;
+			}
+		}
+
+		// navigation keys of the default handling that move the current cell or select a row
+		private static bool IsDeniedKey( Keys keyCode )
+		{
+			switch( keyCode ) {
+				case Keys.Home:
+				case Keys.End:
+				case Keys.PageUp:
+				case Keys.PageDown:
+				case Keys.Space:
+					return true;
+				default:
+
+					// other keys go on to the rule or the default handling
 					return false;
 			}
 		}
