@@ -22,8 +22,11 @@
 
 ## 交接
 
-1. 目前階段：STEP-1～6 於 2026-12-08 施工完成，各一個 commit；階段 9 必跑檢查全部通過（`Build.bat Debug`、`Release`、`EditorActionCheck`、`SaveProjectFileCheck`、4 語系 ID 一致、`GuidelineCheck`），TEST-1～3 通過，結果見 `Plan.md` 第 1.4 節。
-2. 下一步：階段 10 自我 review（`Review.md` 第 1 回合，無必修）與 release note 草稿已完成；等人執行 TEST-4 並進行 final review。
+1. 目前階段：階段 11 final review 待人。最近的審查點為規劃審查，2026-12-08 由人確認通過。STEP-1～6 已施工，各一個 commit；必跑檢查全部通過（`Build.bat Debug`、`Release`、`EditorActionCheck`、`SaveProjectFileCheck`、4 語系 ID 一致、`GuidelineCheck`），TEST-1～3 通過，結果見 `Plan.md` 第 1.4 節；自我 review 見 `Review.md` 第 1 回合（無必修），DoD 第 2～6 組已勾選，release note 草稿已寫。
+2. 下一步：
+   1. 人執行 TEST-4（`Plan.md` 第 1.3 節的 7 個步驟），AI 把結果記入 `Plan.md` 第 1.4 節，通過後勾選 DoD 第 1 組；不通過時依議題流程第 4 節回溯修正。
+   2. 人逐項確認第 3 項的細節與 `Review.md` 第 1 回合的處置，再進行 final review（委託或人工，使用 review skill）。
+   3. final review 通過後定稿 release note，依 release-note skill 組 merge log；push 前詢問 remote 與分支。
 3. 施工中已定、可由人否決的細節：
    1. `SaveProjectFileHelper.Save` 只把進度回呼的例外轉成 `UnexpectedError`；其他非預期例外（如路徑含非法字元）照原實作向外拋，由 Action 的 `catch` 顯示「儲存檔案時發生錯誤」。
    2. 準備資料的委派回傳 `null` 視為 `PrepareProjectDataFailed`。
