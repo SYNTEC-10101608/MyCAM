@@ -815,7 +815,8 @@ namespace MyCAM.Editor
 			RaiseEntryEnableChanged();
 		}
 
-		// the path order wrote the tech layer or the machining state; the axes are optimized at its end
+		// the path order wrote the tech layer or the machining state, or took the flag off a path; the axes are optimized
+		// at its end
 		private void OnPathOrderDataChanged( IReadOnlyList<string> pathIDList )
 		{
 			// the main paths stay as they are while the order runs, except the written ones

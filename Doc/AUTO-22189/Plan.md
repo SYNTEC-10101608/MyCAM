@@ -93,8 +93,8 @@ TEST-1～TEST-5 是現有的必跑檢查；TEST-6～TEST-14 是本議題加入 `
 
 #### 手動按鈕與旗標 `TEST-12`
 
-1. **方法**：沿用並改寫既有的上移、下移、置頂、雙擊與 Enter 案例；新增「設為旗標」「排到旗標後」；選第一列、最後一列、無選取、多選、選到旗標本身；旗標設在第 2 條，對已經緊接在旗標後的第 3 條按「排到旗標後」。
-2. **通過條件**：符合 Spec 第 1.2 節的按鈕使能表；排到旗標後的結果與旗標移動同既有案例；已在旗標後的路徑排到旗標後時順序不變、不提示、旗標移到該路徑；旗標在拖曳、排序後仍指向同一路徑，清單與主樹都顯示旗標符號；旗標路徑被刪除後「排到旗標後」停用。
+1. **方法**：沿用並改寫既有的上移、下移、置頂、雙擊與 Enter 案例；新增「設為旗標」「排到旗標後」；選第一列、最後一列、無選取、多選、選到旗標本身；旗標設在第 2 條，對已經緊接在旗標後的第 3 條按「排到旗標後」；一條路徑設為不加工並設為旗標，再以「設為旗標」把旗標移到另一條（不改順序）。
+2. **通過條件**：符合 Spec 第 1.2 節的按鈕使能表；排到旗標後的結果與旗標移動同既有案例；已在旗標後的路徑排到旗標後時順序不變、不提示、旗標移到該路徑；旗標在拖曳、排序後仍指向同一路徑，清單與主樹都顯示旗標符號；旗標路徑被刪除後「排到旗標後」停用；旗標從不加工路徑移走後，該路徑在主樹的字色與另一條不加工路徑相同（Editor 重設顏色的同一規則），新旗標仍為旗標樣式。
 
 #### 排序中修改路徑屬性 `TEST-13`
 
@@ -149,7 +149,7 @@ TEST-1～TEST-5 是現有的必跑檢查；TEST-6～TEST-14 是本議題加入 `
 
 | TEST | 結果 | 備註 |
 | --- | --- | --- |
-| TEST-1 | 通過 | `EditorActionCheck` Debug：225 cases, 0 failed；Release 未跑（`MyCAM\bin\Release` 缺 `FCLTool.dll`） |
+| TEST-1 | 通過 | `EditorActionCheck` Debug：226 cases, 0 failed；Release 未跑（`MyCAM\bin\Release` 缺 `FCLTool.dll`） |
 | TEST-2 | 通過 | UICheck 靜態 33 designer files 0 problems；`runtime` zh-TW、zh-CN 各 44 screens 0 problems，controls 56 cases 0 problems |
 | TEST-3 | 部分 | `Build.bat Debug` 成功；`Build.bat Release` 未跑（同 TEST-1） |
 | TEST-4 | 通過 | `PathOrderDlg`、`PathOrderAction` 四語系 ID 序列相同；程式使用的鍵都存在 |
@@ -203,7 +203,7 @@ flowchart LR
 2. 所有移動改用 STEP-4 計算後以 `SetSortedPathIDList` 寫入；最短路徑起點改為選取中最前的路徑；排序只交選取路徑給 `PathSortHelper`。
 3. 接 dialog 的新事件：清單選取改變（`SetSelectedIDs` 轉給共用選取）、要求移動、設為旗標、排到旗標後、工藝圖層、加工狀態。
 4. 共用選取改變與 `PathListChanged` 時回填清單列、選取、旗標、圖層與按鈕使能；重建清單前由 dialog 取得起點列轉成路徑 ID，回填選取時轉回新列索引傳入。
-5. 路徑屬性只寫入修改的欄位，寫入後發出路徑資料改變事件（比照 `PathTargetActionBase.PathDataChanged`）；`IsOrderChanged` 之外新增「加工狀態有變」，供 Editor 判斷結束時是否優化。
+5. 路徑屬性只寫入修改的欄位，寫入後發出路徑資料改變事件（比照 `PathTargetActionBase.PathDataChanged`）；旗標從仍在樹上的節點移到另一條路徑時，以同一事件只傳原旗標路徑，由 Editor 重設其主樹顏色後再標新旗標，樹重建後的舊節點與結束時不傳（DEC-10）；`IsOrderChanged` 之外新增「加工狀態有變」，供 Editor 判斷結束時是否優化。
 6. 進入時以 STEP-4 的管軸預選圓管軸向。
 
 #### PathOrderDlg `STEP-6`

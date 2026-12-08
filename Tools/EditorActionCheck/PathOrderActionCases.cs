@@ -35,7 +35,8 @@ namespace EditorActionCheck
 	// and the path, and the flag stays on its path through drops and sorts; once the flag path is removed nothing
 	// moves after the flag; on the path right after the flag "Move after flag" keeps the order and moves the flag. On
 	// the list a double click sets the flag and Enter moves after it, although the selection rule takes the mouse
-	// press and the list has keys of its own; Esc during a drag ends only the drag.
+	// press and the list has keys of its own; Esc during a drag ends only the drag. A path that is not machined shows
+	// its color again in the tree once "Set flag" moves the flag off it, and the new flag keeps the flag style.
 	// AUTO-22189 TEST-13: the tech layer and the machining state are written only to the selected paths whose value
 	// differs, with one data event, and the action keeps running; the machining state counts as changed only when
 	// it differs from the start. The tree and the canvas show the written paths at once, while the other paths stay
@@ -72,6 +73,8 @@ namespace EditorActionCheck
 				() => CheckManualAndFlag( session ) );
 			caseList.Add( "path order flag: Move after flag on the path right after the flag keeps the order, the flag "
 				+ "follows", () => CheckMoveAfterFlagInPlace( session ) );
+			caseList.Add( "path order flag: a path that is not machined gets its color back when the flag leaves it",
+				() => CheckFlagLeavesNoProcessPath( session ) );
 			caseList.Add( "path order list: a double click sets the flag, Enter moves after it, Esc ends only a drag",
 				() => CheckListMouseAndKeys( session ) );
 			caseList.Add( "path order properties: only the changed field of the selected paths is written",
@@ -572,6 +575,52 @@ namespace EditorActionCheck
 				CaseList.Check( action.IsOrderChanged == false, szStep + " counts as an order change" );
 			}
 			finally {
+				RestoreOrder( driver, orderBeforeList );
+			}
+		}
+
+		// TEST-12: the flag moved by "Set flag" off a path that is not machined, without a reorder that rebuilds the
+		// tree; the old flag path is compared with another path set to No process, which the editor colored
+		private static void CheckFlagLeavesNoProcessPath( TestSession session )
+		{
+			MainWindowDriver driver = session.Driver;
+			List<string> orderBeforeList = driver.DataManager.PathIDList.ToList();
+			Dictionary<string, bool> processBeforeMap = GetProcessMap( orderBeforeList );
+			string szOldFlagID = orderBeforeList[ 1 ];
+			string szOtherNoProcessID = orderBeforeList[ 2 ];
+			string szNewFlagID = orderBeforeList[ 3 ];
+			string szProcessID = orderBeforeList[ 4 ];
+			try {
+				foreach( string szPathID in new[] { szOldFlagID, szOtherNoProcessID, szNewFlagID, szProcessID } ) {
+					GetCraftData( szPathID ).ProcessPath = true;
+				}
+				PathOrderDlg dialog = StartPathOrder( driver, szOldFlagID, szOtherNoProcessID );
+				PathOrderAction action = (PathOrderAction)driver.CurrentCAMAction;
+				PressButton( dialog, "m_btnNoProcess" );
+				driver.SelectPaths( szOldFlagID );
+				PressButton( dialog, "m_btnSetFlag" );
+				CheckFlag( driver, dialog, action, szOldFlagID, "Set flag on a path that is not machined" );
+				driver.SelectPaths( szNewFlagID );
+				PressButton( dialog, "m_btnSetFlag" );
+				string szStep = "Set flag on another path";
+				CheckOrder( driver, orderBeforeList, szStep );
+				CheckFlag( driver, dialog, action, szNewFlagID, szStep );
+				CaseList.Check( driver.GetTreeNode( szNewFlagID ).ForeColor == ThemeColors.ERROR,
+					"after " + szStep + " the new flag path lost the color of the flag" );
+
+				// the old flag path is written like the other path that is not machined, unlike a machined one
+				TreeNode oldFlagNode = driver.GetTreeNode( szOldFlagID );
+				Color expectedColor = driver.GetTreeNode( szOtherNoProcessID ).ForeColor;
+				CaseList.Check( expectedColor != driver.GetTreeNode( szProcessID ).ForeColor,
+					"the tree writes a path that is not machined like a machined one" );
+				CaseList.Check( oldFlagNode.Text.EndsWith( FLAG_MARK ) == false,
+					"after " + szStep + " the old flag path keeps the flag mark" );
+				CaseList.Check( oldFlagNode.ForeColor == expectedColor, "after " + szStep + " the tree writes the old "
+					+ "flag path in " + oldFlagNode.ForeColor.Name + ", expected " + expectedColor.Name );
+			}
+			finally {
+				driver.ResetCAM();
+				RestoreProcess( processBeforeMap );
 				RestoreOrder( driver, orderBeforeList );
 			}
 		}

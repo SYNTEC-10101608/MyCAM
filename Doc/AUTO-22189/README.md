@@ -20,13 +20,12 @@
 
 ## 交接
 
-1. 目前階段：階段 9 測試驗證；Review 第 1 回合（委託 Copilot CLI，`Review.md`）已全部處置（REV 修正 commit `a24d8d81`～`0a6feabd`），修正後 Debug 建置、`EditorActionCheck` 225 案例、UICheck 靜態與 `runtime`、GuidelineCheck 全過；Release 建置與 TEST-15 人工測試未執行；待討論已由人決定（DEC-9、DEC-10），DEC-10 施工中。
+1. 目前階段：階段 9 測試驗證；Review 第 1 回合（委託 Copilot CLI，`Review.md`）已全部處置（REV 修正 commit `a24d8d81`～`0a6feabd`），修正後 Debug 建置、`EditorActionCheck` 226 案例、UICheck 靜態與 `runtime`、GuidelineCheck 全過；Release 建置與 TEST-15 人工測試未執行；待討論已由人決定並完成（DEC-9 規範異動、DEC-10）。
 2. 下一步：
-   1. 施工 DEC-10（旗標移走後重設原旗標節點的樹顏色，補案例），驗證後 commit。
-   2. 委託 Review 第 2 回合（人已同意；增量，比對基準為上一回合受審 HEAD `55015574`；Copilot CLI、`gpt-6.2-astra`、推理強度 high），範圍含 REV 修正、DEC-9 規範異動與 DEC-10。
-   3. 人在 `MyCAM\bin\Release` 放入 `FCLTool.dll`（或同意複製 Debug 版：Debug 組態下 `FCLTool` 以 Release 設定編譯）後，跑 `Build.bat Release` 與 Release 版 `EditorActionCheck`。
-   4. 人執行 TEST-15（人正在進行），含第 4 項各 STEP 列出的目視與實機項目。
-   5. 處置 review 發現後進入階段 10 自我 review、勾選 DoD、寫 release note 草稿。
+   1. 委託 Review 第 2 回合（人已同意；增量，比對基準為上一回合受審 HEAD `55015574`；Copilot CLI、`gpt-6.2-astra`、推理強度 high），範圍含 REV 修正、DEC-9 規範異動與 DEC-10。
+   2. 人在 `MyCAM\bin\Release` 放入 `FCLTool.dll`（或同意複製 Debug 版：Debug 組態下 `FCLTool` 以 Release 設定編譯）後，跑 `Build.bat Release` 與 Release 版 `EditorActionCheck`。
+   3. 人執行 TEST-15（人正在進行），含第 4 項各 STEP 列出的目視與實機項目。
+   4. 處置 review 發現後進入階段 10 自我 review、勾選 DoD、寫 release note 草稿。
 3. 注意：
    1. 原分支 `origin/AUTO-22189_f_PartitionPathSorting`（起點 0.48.0）只作規格參考，不沿用程式（DEC-1）。
    2. 現況以 AUTO-24118 合併後的 `PathOrderAction`、`PathOrderDlg` 與 `.github/coding/editor-action.md` 為準；`EditorActionCheck` 的建置與執行見其 `README.md`。
@@ -85,7 +84,7 @@
       8. Spec 第 3 節「客製語系檔須更新的鍵」也列了 `m_lblInsertGuide`（語意沒變，只是用詞對齊新按鈕名稱）；可刪。
    7. STEP-7 `CAMEditor`：
       1. 排序的路徑資料改變另寫 `OnPathOrderDataChanged`（暫時解除主路徑渲染暫停重畫、更新樹顏色、更新入口使能），不共用 `OnPathDataChanged`。
-      2. 結束時對全部路徑重設樹顏色：取消旗標的 `SetFlagNode( false )` 把字色設回預設，不加工的旗標路徑結束後會顯示成加工；這是 0.51 已有的問題，稍超出議題範圍，改動一行。
+      2. 結束時對全部路徑重設樹顏色（0.51 已有的問題，稍超出議題範圍，改動一行）；排序中移走旗標時，由 `PathOrderAction` 以 `PathDataChanged` 只傳原旗標路徑，由 Editor 重設其顏色（DEC-10）。樹重建後的舊節點與結束時不傳，所以結束時的全路徑重設仍需保留；事件名稱「資料改變」比此情境寬，已在註解寫明。
       3. 只改圖層結束時不做軸向優化（Spec 第 1.1 節「順序或加工狀態有變」）。
       4. 主路徑原始線在測試路徑上不顯示、隱藏桌面 3D 空白，畫面上的重畫與顏色留給 TEST-15 目視。
    8. STEP-8 規範：

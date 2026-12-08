@@ -31,7 +31,8 @@ namespace MyCAM.Editor
 		}
 
 		/// <summary>
-		/// The tech layer or the machining state of these paths was written; the editor redraws them.
+		/// The tech layer or the machining state of these paths was written, or the flag left their tree node, which
+		/// then has the default color; the editor redraws them and gives their nodes their colors.
 		/// </summary>
 		public event Action<IReadOnlyList<string>> PathDataChanged;
 
@@ -124,6 +125,8 @@ namespace MyCAM.Editor
 				m_PathOrderDlg.ApplyRequested -= Sort;
 				m_PathOrderDlg = null;
 			}
+
+			// the editor gives every path its color at the end
 			ClearFlag();
 			base.OnEnd();
 		}
@@ -479,7 +482,12 @@ namespace MyCAM.Editor
 
 		void ShowFlag()
 		{
-			ClearFlag();
+			// the cleared node gets the default color, which shows a path that is not machined as machined; the editor
+			// gives it the color of its path before the new flag takes its own style
+			string szClearedPathID = ClearFlag();
+			if( szClearedPathID != null && szClearedPathID != m_FlagPathID ) {
+				PathDataChanged?.Invoke( new List<string> { szClearedPathID } );
+			}
 			if( m_TreeView == null || m_FlagPathID == null ) {
 				return;
 			}
@@ -487,16 +495,24 @@ namespace MyCAM.Editor
 				return;
 			}
 			m_FlagNode = node;
+			m_FlagNodePathID = m_FlagPathID;
 			m_TreeView.SetFlagNode( node, true );
 		}
 
-		void ClearFlag()
+		// the path whose tree node lost the flag style, or null when no node had it or the tree was rebuilt since,
+		// which leaves the old node out of the tree
+		private string ClearFlag()
 		{
 			if( m_FlagNode == null ) {
-				return;
+				return null;
 			}
 			m_TreeView.SetFlagNode( m_FlagNode, false );
+			bool isNodeInTree = m_Context.ViewManager.TreeNodeMap.TryGetValue( m_FlagNodePathID, out TreeNode node )
+				&& node == m_FlagNode;
+			string szClearedPathID = isNodeInTree ? m_FlagNodePathID : null;
 			m_FlagNode = null;
+			m_FlagNodePathID = null;
+			return szClearedPathID;
 		}
 
 		#endregion
@@ -585,6 +601,7 @@ namespace MyCAM.Editor
 		PathOrderDlg m_PathOrderDlg;
 		string m_FlagPathID;
 		TreeNode m_FlagNode;
+		private string m_FlagNodePathID;
 		List<string> m_StartIDList = new List<string>();
 		private Dictionary<string, bool> m_StartProcessMap = new Dictionary<string, bool>();
 		private List<string> m_RowIDList = new List<string>();
