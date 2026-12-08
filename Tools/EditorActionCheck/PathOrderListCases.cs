@@ -68,6 +68,8 @@ namespace EditorActionCheck
 				CheckModifierBeforeDrag );
 			caseList.Add( "path order list drag: the wheel and the bottom edge scroll and the insert position follows",
 				CheckDragScroll );
+			caseList.Add( "path order list drag: the auto scroll steps over hidden rows and stops at frozen ones",
+				CheckDragScrollSkipsRows );
 			caseList.Add( "path order list drag: the insert line is drawn in the accent color", CheckInsertLine );
 			caseList.Add( "path order calculation: a block move keeps the current order inside the block",
 				CheckBlockMove );
@@ -638,6 +640,54 @@ namespace EditorActionCheck
 				fixture.Drop( middlePoint );
 				fixture.CheckMove( "after scrolling", new int[] { 0 }, nExpectedIndex );
 				CaseList.Check( timer.Enabled == false, "the auto scroll runs after the drop" );
+			}
+		}
+
+		// a frozen or hidden row cannot start the view, so the auto scroll steps over the hidden rows and stops at the
+		// frozen ones
+		private static void CheckDragScrollSkipsRows()
+		{
+			using( ListFixture fixture = new ListFixture( LONG_ROW_COUNT, true ) ) {
+				ThemedDataGridView list = fixture.List;
+				list.Rows[ 0 ].Frozen = true;
+				list.FirstDisplayedScrollingRowIndex = MIDDLE_ROW_INDEX;
+				Application.DoEvents();
+				int nHiddenIndex = MIDDLE_ROW_INDEX + 1;
+				list.Rows[ nHiddenIndex ].Visible = false;
+				int nDraggedIndex = MIDDLE_ROW_INDEX + 3;
+				fixture.Click( nDraggedIndex, false, false );
+				Point middlePoint = fixture.GetUpperPoint( nDraggedIndex + 1 );
+				fixture.Drag( nDraggedIndex, middlePoint );
+				Timer timer = Reflect.GetField<Timer>( list, "m_AutoScrollTimer" );
+
+				// down over the hidden row
+				fixture.MouseMove( new Point( middlePoint.X, list.ClientSize.Height - 1 ) );
+				TickAutoScroll( list, timer, "over the hidden row" );
+				CaseList.Check( list.FirstDisplayedScrollingRowIndex == nHiddenIndex + 1, "expected the first row "
+					+ ( nHiddenIndex + 1 ) + " after a tick over the hidden row " + nHiddenIndex + ", actual "
+					+ list.FirstDisplayedScrollingRowIndex );
+
+				// up to the frozen row, which the scrolling rows cannot start at
+				list.FirstDisplayedScrollingRowIndex = 1;
+				Application.DoEvents();
+				fixture.MouseMove( new Point( middlePoint.X, list.ColumnHeadersHeight + 1 ) );
+				TickAutoScroll( list, timer, "at the frozen row" );
+				CaseList.Check( list.FirstDisplayedScrollingRowIndex == 1, "expected the first row 1 below the frozen "
+					+ "row, actual " + list.FirstDisplayedScrollingRowIndex );
+				fixture.Drop( new Point( middlePoint.X, list.ClientSize.Height + 10 ) );
+				fixture.CheckCleared( "the drop after the auto scroll" );
+			}
+		}
+
+		private static void TickAutoScroll( ThemedDataGridView list, Timer timer, string szOperation )
+		{
+			CaseList.Check( timer.Enabled, "the auto scroll did not start " + szOperation );
+			try {
+				Reflect.Invoke( list, "AutoScrollTimer_Tick", timer, EventArgs.Empty );
+			}
+			catch( Exception ex ) {
+				Exception innerException = ex.InnerException ?? ex;
+				CaseList.Check( false, "the auto scroll " + szOperation + " threw " + innerException.Message );
 			}
 		}
 

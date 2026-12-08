@@ -589,12 +589,16 @@ namespace CommonUI.Controls
 			if( nStep == 0 || nFirstIndex < 0 ) {
 				return;
 			}
-			bool isLastRowShown = nFirstIndex + DisplayedRowCount( false ) >= Rows.Count;
-			bool isAtEnd = nStep < 0 ? nFirstIndex == 0 : isLastRowShown;
+
+			// one visible scrolling row, as a frozen or hidden row cannot start the view
+			bool isDown = nStep > 0;
+			int nNewFirstIndex = StepScrollingRows( nFirstIndex, 1, isDown );
+			bool isLastRowShown = IsRowShown( Rows.GetLastRow( DataGridViewElementStates.Visible ) );
+			bool isAtEnd = nNewFirstIndex == nFirstIndex || ( isDown && isLastRowShown );
 			if( isAtEnd ) {
 				return;
 			}
-			FirstDisplayedScrollingRowIndex = nFirstIndex + nStep;
+			FirstDisplayedScrollingRowIndex = nNewFirstIndex;
 			UpdateDrag( m_LastDragPoint );
 		}
 
