@@ -85,3 +85,30 @@
 | REV-25 | 5 | 提問 | `MyCAM\Editor\Action\CAM\PathOrderAction.cs:489`；`MyCAM\Editor\CAMEditor.cs:883` | DEC-10 已決定沿用屬性改變流程，但新呼叫不只重設字色：即使順序與加工資料都沒變，也會重建舊旗標路徑的幾何；開啟順序號時 `IndexRenderer.Show()` 還會移除並重建全清單標號。建議以大量路徑連續換旗標確認這個成本是否可接受；可接受就保留決策，否則由 Editor 區分只需恢復樹色的更新。 | 不修正：換旗標是手動點選的低頻操作，Editor 的成本與改一次圖層或加工狀態相同，畫面結果正確；另開只重設樹色的通知屬資料流變更，人同意維持 DEC-10 |
 | REV-26 | 6 | 必修 | `Doc\AUTO-22189\Plan.md:128`；`MyCAM\Data\DataManager.cs:320` | TEST-15 新說明要求用「路徑名稱」辨認初始身分，但排序清單沒有名稱欄，主樹的 `path_n` 也會依新順序重新編號；兩處都無法用該名稱判定 `3 1 2 4 5 6`。建議在拖曳案例開始前把六條路徑分別設成圖層 1～6，以不隨排序改變的圖層欄讀出期望序列，無須更改產品 UI。 | 已修正（`413098f7`） |
 | REV-27 | 2 | 建議 | `Tools\EditorActionCheck\PathOrderActionCases.cs:584`；`Doc\AUTO-22189\Plan.md:206` | 舊旗標顏色案例能抓到未還原，卻未觀察 DEC-10 通知的次數與 ID；把整份清單傳給 Editor 仍會得到同樣顏色，樹重建或結束時誤發也不會由此案檢出。建議沿用屬性案例的事件計數，驗單純換旗標只送一次且只含舊 ID，重建與結束不再送。 | 已修正（`413098f7`） |
+
+## 第 3 回合
+
+| 項目 | 內容 |
+| --- | --- |
+| 議題 | AUTO-22189 |
+| 分支 | `AUTO-22189_f_PartitionPathSorting_RedoOntoV51` |
+| 比對基準 | `48098a72`（上一回合受審 HEAD）；受審 HEAD `522e9dbf`，只審兩者間的增量 |
+| 工具與模型 | GitHub Copilot CLI、gpt-6.2-astra、推理強度 high |
+| 日期 | 2026-12-08 |
+| 結果 | 7 項新發現：必修 2、建議 5；本回合不能判定通過 |
+
+**門檻（第 1 段）**：依請求靜態比對 9 個變更檔與 `Plan.md:152`～`158`，**未重跑建置或測試**。施工方記錄 Debug 建置成功、EditorActionCheck 229 案例零失敗（前回合 226 案，本增量新增 3 案）、UICheck 靜態 33 個 Designer、runtime 兩語系各 44 個畫面及 56 個控制項案例均零問題，GuidelineCheck 通過。Release 建置、Release 版 EditorActionCheck 與 TEST-15 人工驗收仍未執行，不列為發現。
+
+**上回合修正核對（第 2～6 段）**：`a78417ca` 的測試在重排後同時驗未選取的 Shift 起點及下一次範圍選取的路徑 ID；跨拖曳門檻時才按住 Ctrl 或 Shift，會清除待拖曳與待點選狀態，放開不發事件，下一次普通拖曳仍可用。改圖層不跳頁、一般單選置頂與跨頁上下移都有斷言，但未組合「起點未被選取」與「選中路徑置頂」兩種操作。`413098f7` 的圓管直排只從實際結果取等高時未指定的起點，其後順序以幾何角度獨立推算，能抓到方向對調；橫排依中心 X 比對完整順序。分組標籤已逐模式比對可見控制項與文字；換旗標已驗事件次數、舊 ID 與不應通知的時機；TEST-15 改讀圖層後可辨識重排前後的同一條路徑。
+
+`872cf7dc` 的欄寬、左緣與間距檢查涵蓋目前的 `PathOrderDlg`；施工方記錄的通過結果不代表所有含卡片的 `Panel` 都是卡片欄。精靈頁另由 `ShowPage` 分支處理；其他合法容器及同位置卡片的反例見下表。本回合未變更相容性、第三方依賴或公開簽章；不是 final review。
+
+| REV | 段 | 嚴重度 | 位置 | 說明 | 處置 |
+| --- | --- | --- | --- | --- | --- |
+| REV-28 | 3 | 必修 | `CommonUI\Controls\ThemedDataGridView.cs:209`；`Doc\AUTO-22189\Spec.md:17` | 長清單捲到中段，選 P40、Ctrl 點 P42 兩次後只剩 P40 被選，再按「置頂」：P40 到了首列，但未選取的起點 P42 索引不變，回填走保留捲動位置的分支，使用者看不到 P40。應將「保留 Shift 起點」和「讓本次移動的路徑可見」分開，補驗首列的 P40 可見、下一次 Shift 仍從 P42 延伸，且單改圖層不跳頁。 | 待處置 |
+| REV-29 | 3 | 必修 | `CommonUI\Controls\ThemedDataGridView.cs:698`；`CommonUI\Controls\ThemedDataGridView.cs:712` | 共用清單開啟選取規則且第 0 列凍結時，從其他列用 `SetSelectedRowIndexes` 改選第 0 列，該列本已可見，`ShowRow` 卻因它在首個可捲動列之前而把 0 指派給 `FirstDisplayedScrollingRowIndex`，WinForms 會拋出 `InvalidOperationException`。排序視窗目前沒有凍結列；共用控制項應先辨識已顯示的凍結列，只對可捲動列設定首列，並補一個凍結首列的案例。 | 待處置 |
+| REV-30 | 2 | 建議 | `Tools\EditorActionCheck\PathOrderActionCases.cs:288`；`Tools\EditorActionCheck\CheckRunner.cs:57`；`MyCAM\MyApp.cs:96` | 標籤斷言固定使用 zh-TW，但測試啟動時讀的是本機儲存的 UI 語系；設為 zh-CN 時，正確的「分组角度:」也會被判失敗，而只跑 zh-TW 又抓不到僅簡中兩鍵對調。建議在測試程序內明確指定驗收語系，兩種語系各自建 dialog 比對獨立的預期文字，結束時還原，不改使用者的設定檔。 | 待處置 |
+| REV-31 | 4 | 建議 | `Tools\UICheck\CheckStatic.ps1:639`；`MyCAM\Editor\Dialog\ToolVectorDlg.Designer.cs:91` | 只要 `Panel` 直接含 `SectionPanel` 就套用禁止並排的規則；現有 `ToolVectorDlg.m_pnlIndexParam` 已被納入，但它是整組切換 `Enabled` 的全寬區域，並沒有與高卡片並排。它目前恰好通過，若內部改為規範允許的兩張對稱卡片並排就會誤報；建議以父層同一列中是否有並排的高卡片來辨識卡片欄，並用這兩種合法版面對照。 | 待處置 |
+| REV-32 | 4 | 建議 | `Tools\UICheck\CheckStatic.ps1:600`；`Tools\UICheck\CheckStatic.ps1:621` | 卡片欄中兩張同尺寸卡片若完全同座標，會被合成一個精靈步驟位置；即使兩張同時顯示，且其餘卡片、欄高都正確，靜態 `DialogGrid` 也不報重疊。另只要同一表單其他地方呼叫 `SectionStack.Arrange`，欄內間距也會略過；建議在 `-Stacked` 模式逐張核對預期頂緣，一個位置只准一張，不沿用表單層級的豁免。 | 待處置 |
+| REV-33 | 6 | 建議 | `Doc\AUTO-22189\README.md:56`；`Doc\AUTO-22189\Plan.md:189`；`CommonUI\Controls\ThemedDataGridView.cs:661` | 交接與 STEP-3 說指定有效起點時「目前項目跟著起點」，但點 P2、Shift+↓ 到 P3 後只改圖層，選取及起點索引均未變，回填直接返回，下一次 Shift+↓ 會延伸到 P4，而非從 P2 再走到 P3。這個保留鍵盤延伸位置的行為合理；建議文件寫清楚「選取索引或起點改變時」才重設目前項目，避免後續照文字修改反而破壞操作。 | 待處置 |
+| REV-34 | 2 | 建議 | `Doc\AUTO-22189\Spec.md:134`；`Doc\AUTO-22189\Plan.md:29`；`Doc\AUTO-22189\Plan.md:250` | SPEC-17 現已包含 UICheck 的欄內排列檢查；TEST-2 與 STEP-8 有記錄，但文末對照表仍只列 TEST-5，依表會找到 GuidelineCheck 而漏掉真正驗證版面的工具。建議在 SPEC-17 的 TEST 欄並列 TEST-2 與 TEST-5。 | 待處置 |
