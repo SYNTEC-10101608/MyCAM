@@ -16,7 +16,7 @@
    | 不合理輸入 | 拖到已選取的列或清單外；單選功能多選；排到旗標後選到旗標本身；單選 Action 中按修飾鍵 | TEST-6、TEST-7、TEST-9、TEST-11、TEST-12 |
    | 邊界 | 選取 0、1、2 條與全選；第一列、最後一列；拖到清單頭尾；分區只含相鄰或頭尾路徑 | TEST-6、TEST-8、TEST-9、TEST-11、TEST-12 |
    | 空值 | 沒有路徑時開啟；沒有選取；沒有起點（錨點）；旗標路徑被刪除；機構沒有管軸 | TEST-6、TEST-8、TEST-10、TEST-12、TEST-14 |
-   | 例外與錯誤處理 | 排序演算法回傳空結果；拖曳中按 Esc；清單回填不發事件 | TEST-9、TEST-10、TEST-11、TEST-15 |
+   | 例外與錯誤處理 | 排序演算法回傳空結果或缺少選取路徑的結果；拖曳中按 Esc；清單回填不發事件 | TEST-9、TEST-10、TEST-11、TEST-15 |
    | 資源釋放 | 結束後 dialog 與事件已釋放、選取限制與渲染暫停已恢復、拖曳狀態已清除 | TEST-1、TEST-10、TEST-11、TEST-15 |
 
 ### 1.2 長期性測試
@@ -61,12 +61,12 @@ TEST-1～TEST-5 是現有的必跑檢查；TEST-6～TEST-14 是本議題加入 `
 
 #### 分區自動排序 `TEST-9`
 
-1. **方法**：選取不連續的路徑（含一條不加工路徑），三種排序方式各按一次「排序」；另測選取 0、1、2 條與 Ctrl+A；以替身讓排序結果為空。
+1. **方法**：選取不連續的路徑（含一條不加工路徑），三種排序方式各按一次「排序」；另測選取 0、1、2 條與 Ctrl+A；以替身讓排序結果為空，及讓圓管排序跳過一條缺快取的選取路徑而只含部分選取路徑。
 2. **通過條件**：
    1. 只有選取的路徑改變位置，集中於原本第一條被選路徑的位置，未選路徑相對順序不變。
    2. 最短路徑的第一條為選取中原順序最前的路徑。
    3. 選取、旗標、圖層與加工狀態不變，排序不結束 Action。
-   4. 「排序」在選取少於 2 條時停用；排序結果為空時順序不變並顯示提示。
+   4. 「排序」在選取少於 2 條時停用；排序結果為空或只含部分選取路徑時順序不變並顯示提示。
 
 #### 清單與共用選取同步 `TEST-10`
 
@@ -144,7 +144,7 @@ TEST-1～TEST-5 是現有的必跑檢查；TEST-6～TEST-14 是本議題加入 `
 
 | TEST | 結果 | 備註 |
 | --- | --- | --- |
-| TEST-1 | 通過 | `EditorActionCheck` Debug：214 cases, 0 failed；Release 未跑（`MyCAM\bin\Release` 缺 `FCLTool.dll`） |
+| TEST-1 | 通過 | `EditorActionCheck` Debug：215 cases, 0 failed；Release 未跑（`MyCAM\bin\Release` 缺 `FCLTool.dll`） |
 | TEST-2 | 通過 | UICheck 靜態 33 designer files 0 problems；`runtime` zh-TW、zh-CN 各 44 screens 0 problems，controls 56 cases 0 problems |
 | TEST-3 | 部分 | `Build.bat Debug` 成功；`Build.bat Release` 未跑（同 TEST-1） |
 | TEST-4 | 通過 | `PathOrderDlg`、`PathOrderAction` 四語系 ID 序列相同；程式使用的鍵都存在 |

@@ -39,7 +39,9 @@ namespace MyCAM.Helper
 		}
 
 		/// <summary>
-		/// Put the sorted paths back as one block at the position of the first of them in the current order.
+		/// Put the sorted paths back as one block at the position of the first of them in the current order. Only the
+		/// paths in the sorted list form the block, so the caller writes the result only when the sorted list holds
+		/// every path it sorted.
 		/// </summary>
 		/// <param name="pathIDList">The current order.</param>
 		/// <param name="sortedIDList">The sorted paths, in their new order.</param>

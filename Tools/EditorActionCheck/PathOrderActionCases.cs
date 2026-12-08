@@ -18,7 +18,8 @@ namespace EditorActionCheck
 	// AUTO-22189 TEST-9: the sort orders only the selected paths and puts them back as one block where the first of
 	// them was; the other paths keep their order, the shortest path starts at the first selected path, and the
 	// selection, the flag, the layers and the machining states stay. The sort needs two selected paths, and a sort
-	// without a result keeps the order with a hint.
+	// result that is not exactly the selected paths, such as no result or one without a path, keeps the order with a
+	// hint.
 	// AUTO-22189 TEST-10: the dialog list shows one row per path with its layer, machining state and flag, and its
 	// selection follows the shared selection from the tree, the canvas and the list without raising events of its
 	// own; the user's selection on the list goes to the shared selection. A rebuild keeps the anchor of Shift on its
@@ -45,6 +46,8 @@ namespace EditorActionCheck
 				() => CheckPartitionSort( session ) );
 			caseList.Add( "path order sort: Apply needs two selected paths, a sort without result keeps the order",
 				() => CheckSortNeedsTwo( session ) );
+			caseList.Add( "path order sort: a sort result without every selected path keeps the order",
+				() => CheckSortWithoutSelectedPath( session ) );
 			caseList.Add( "path order list: rows and selection follow the tree, the canvas and the list",
 				() => CheckListFollowsSelection( session ) );
 			caseList.Add( "path order list: a drop moves the selected paths as one block",
@@ -153,6 +156,34 @@ namespace EditorActionCheck
 				CaseList.Check( driver.CurrentCAMAction != null, "a sort without result ended the action" );
 			}
 			finally {
+				RestoreOrder( driver, orderBeforeList );
+			}
+		}
+
+		// TEST-9: the cylinder sort skips a path without its cache, so its result lacks one of the selected paths
+		private static void CheckSortWithoutSelectedPath( TestSession session )
+		{
+			MainWindowDriver driver = session.Driver;
+			TestPathFactory.TestPathSet pathSet = session.RequirePathSet();
+			List<string> orderBeforeList = driver.DataManager.PathIDList.ToList();
+			string[] selectedIDArray = { pathSet.OpenIDList[ 0 ], pathSet.ClosedIDList[ 1 ], pathSet.OpenIDList[ 1 ] };
+			string szNoCacheID = pathSet.ClosedIDList[ 1 ];
+			CaseList.Check( DataGettingHelper.GetPathObject( szNoCacheID, out IPathObject pathObject ),
+				"no path object of " + szNoCacheID );
+			object cache = Reflect.GetField<object>( pathObject, CONTOUR_CACHE_FIELD );
+			try {
+				PathOrderDlg dialog = StartPathOrder( driver, selectedIDArray );
+				Reflect.SetField( pathObject, CONTOUR_CACHE_FIELD, null );
+				Reflect.GetField<ComboBox>( dialog, "m_cmbSortMethod" ).SelectedIndex = CYLINDER_VERTICAL_INDEX;
+				int nLogCount = driver.LogCount;
+				PressButton( dialog, "m_btnApply" );
+				CheckOrder( driver, orderBeforeList, "a sort result without " + szNoCacheID );
+				CaseList.Check( driver.LogCount > nLogCount, "a sort result without a selected path showed no hint" );
+				CaseList.Check( driver.CurrentCAMAction is PathOrderAction,
+					"a sort result without a selected path ended the action" );
+			}
+			finally {
+				Reflect.SetField( pathObject, CONTOUR_CACHE_FIELD, cache );
 				RestoreOrder( driver, orderBeforeList );
 			}
 		}
@@ -966,6 +997,10 @@ namespace EditorActionCheck
 
 		// no sort method has this value
 		private const int UNKNOWN_SORT_METHOD = 99;
+
+		// the cylinder vertical item of the sort methods, and the cache field the cylinder sort reads
+		private const int CYLINDER_VERTICAL_INDEX = 1;
+		private const string CONTOUR_CACHE_FIELD = "m_ContourCache";
 
 		// rows of a page and the first shown row of the scrolled list
 		private const int SHOWN_ROW_COUNT = 3;

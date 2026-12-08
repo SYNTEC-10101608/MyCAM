@@ -278,7 +278,7 @@ namespace MyCAM.Editor.Dialog
 		}
 
 		// the tech layers of the main window tool bar; nothing is shown until the action fills the selection
-		void FillLayerItems()
+		private void FillLayerItems()
 		{
 			m_cmbLayer.Items.Clear();
 			for( int nTechLayer = FIRST_LAYER; nTechLayer < PathLayerColor.Count; nTechLayer++ ) {
@@ -431,17 +431,17 @@ namespace MyCAM.Editor.Dialog
 			RaiseToAction( () => MoveToTopRequested?.Invoke() );
 		}
 
-		void m_btnSetFlag_Click( object sender, EventArgs e )
+		private void m_btnSetFlag_Click( object sender, EventArgs e )
 		{
 			RaiseToAction( () => SetFlagRequested?.Invoke() );
 		}
 
-		void m_btnMoveAfterFlag_Click( object sender, EventArgs e )
+		private void m_btnMoveAfterFlag_Click( object sender, EventArgs e )
 		{
 			RaiseToAction( () => MoveAfterFlagRequested?.Invoke() );
 		}
 
-		void m_cmbLayer_SelectedIndexChanged( object sender, EventArgs e )
+		private void m_cmbLayer_SelectedIndexChanged( object sender, EventArgs e )
 		{
 			// clearing the shown layer is no choice
 			if( m_cmbLayer.SelectedIndex < 0 ) {
@@ -451,18 +451,18 @@ namespace MyCAM.Editor.Dialog
 			RaiseToAction( () => LayerChangeRequested?.Invoke( nTechLayer ) );
 		}
 
-		void m_btnProcess_Click( object sender, EventArgs e )
+		private void m_btnProcess_Click( object sender, EventArgs e )
 		{
 			RaiseToAction( () => ProcessChangeRequested?.Invoke( true ) );
 		}
 
-		void m_btnNoProcess_Click( object sender, EventArgs e )
+		private void m_btnNoProcess_Click( object sender, EventArgs e )
 		{
 			RaiseToAction( () => ProcessChangeRequested?.Invoke( false ) );
 		}
 
 		// a double click on a row selects it first, then puts the flag on it
-		void m_dgvPathList_CellDoubleClick( object sender, DataGridViewCellEventArgs e )
+		private void m_dgvPathList_CellDoubleClick( object sender, DataGridViewCellEventArgs e )
 		{
 			// the column header
 			if( e.RowIndex < 0 ) {
@@ -471,13 +471,13 @@ namespace MyCAM.Editor.Dialog
 			RaiseToAction( () => SetFlagRequested?.Invoke() );
 		}
 
-		void OnPathListSelectedRowsChanged( object sender, EventArgs e )
+		private void OnPathListSelectedRowsChanged( object sender, EventArgs e )
 		{
 			IReadOnlyList<int> rowIndexList = m_dgvPathList.GetSelectedRowIndexList();
 			RaiseToAction( () => SelectedRowsChanged?.Invoke( rowIndexList ) );
 		}
 
-		void OnPathListRowMoveRequested( object sender, RowMoveRequestedEventArgs e )
+		private void OnPathListRowMoveRequested( object sender, RowMoveRequestedEventArgs e )
 		{
 			RaiseToAction( () => MoveRowsRequested?.Invoke( e.RowIndexList, e.InsertIndex ) );
 		}
@@ -512,10 +512,10 @@ namespace MyCAM.Editor.Dialog
 		readonly LanguageManager.LanguageManager m_LanguageManager =
 			new LanguageManager.LanguageManager( "PathOrderDlg" );
 
-		const int FIRST_LAYER = 1;
-		const string PROCESS_MARK = "✓";
-		const string NO_PROCESS_MARK = "✕";
-		const string FLAG_MARK = "🚩";
+		private const int FIRST_LAYER = 1;
+		private const string PROCESS_MARK = "✓";
+		private const string NO_PROCESS_MARK = "✕";
+		private const string FLAG_MARK = "🚩";
 		const string SORT_METHOD_SHORTEST_PATH = "最短路徑";
 		const string SORT_METHOD_CYLINDER_VERTICAL = "圓管直排";
 		const string SORT_METHOD_CYLINDER_HORIZONTAL = "圓管橫排";

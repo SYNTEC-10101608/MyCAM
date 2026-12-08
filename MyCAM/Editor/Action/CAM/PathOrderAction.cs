@@ -144,7 +144,7 @@ namespace MyCAM.Editor
 			}
 		}
 
-		void OnPathListChanged( PathListChange change )
+		private void OnPathListChanged( PathListChange change )
 		{
 			if( IsEnded ) {
 				return;
@@ -153,7 +153,7 @@ namespace MyCAM.Editor
 		}
 
 		// AUTO-22189: the user's selection on the dialog list is the one case an action passes to the shared selection
-		void OnListSelectedRowsChanged( IReadOnlyList<int> rowIndexList )
+		private void OnListSelectedRowsChanged( IReadOnlyList<int> rowIndexList )
 		{
 			List<string> selectedIDList = rowIndexList
 				.Where( nRowIndex => nRowIndex >= 0 && nRowIndex < m_RowIDList.Count )
@@ -165,7 +165,7 @@ namespace MyCAM.Editor
 		#region Fill the dialog
 
 		// rows, flag and selection; the editor rebuilds the tree on a list change, which drops the flag mark
-		void FillList()
+		private void FillList()
 		{
 			// the anchor of Shift stays on its path, which the new order may put on another row
 			int nAnchorRowIndex = m_PathOrderDlg.GetAnchorRow();
@@ -184,7 +184,7 @@ namespace MyCAM.Editor
 			}
 		}
 
-		void FillFlag()
+		private void FillFlag()
 		{
 			// the flag path left the list
 			if( m_FlagPathID != null && m_RowIDList.Contains( m_FlagPathID ) == false ) {
@@ -196,11 +196,17 @@ namespace MyCAM.Editor
 
 		// the selected rows, the layer they agree on and what can be done with them; without an anchor path the list
 		// keeps or moves its anchor by itself
-		void FillSelection( string szAnchorPathID = null )
+		private void FillSelection( string szAnchorPathID = null )
 		{
 			List<string> selectedIDList = GetSelectedIDList();
-			int nAnchorRowIndex = szAnchorPathID == null ? -1 : m_RowIDList.IndexOf( szAnchorPathID );
-			m_PathOrderDlg.SetSelectedRows( selectedIDList.Select( szPathID => m_RowIDList.IndexOf( szPathID ) ),
+
+			// one map for all the selected paths, since Ctrl+A selects every row
+			Dictionary<string, int> rowIndexMap = new Dictionary<string, int>();
+			for( int i = 0; i < m_RowIDList.Count; i++ ) {
+				rowIndexMap[ m_RowIDList[ i ] ] = i;
+			}
+			int nAnchorRowIndex = GetRowIndex( rowIndexMap, szAnchorPathID );
+			m_PathOrderDlg.SetSelectedRows( selectedIDList.Select( szPathID => GetRowIndex( rowIndexMap, szPathID ) ),
 				nAnchorRowIndex );
 			List<int> techLayerList = new List<int>();
 			foreach( string szPathID in selectedIDList ) {
@@ -214,7 +220,16 @@ namespace MyCAM.Editor
 			UpdateEnabled( selectedIDList );
 		}
 
-		void UpdateEnabled( List<string> selectedIDList )
+		// -1 for no path or a path without a row
+		private static int GetRowIndex( Dictionary<string, int> rowIndexMap, string szPathID )
+		{
+			if( szPathID == null || rowIndexMap.TryGetValue( szPathID, out int nRowIndex ) == false ) {
+				return -1;
+			}
+			return nRowIndex;
+		}
+
+		private void UpdateEnabled( List<string> selectedIDList )
 		{
 			bool isSingle = selectedIDList.Count == 1;
 			int nIndex = isSingle ? m_DataManager.PathIndexOf( selectedIDList[ 0 ] ) : -1;
@@ -231,7 +246,7 @@ namespace MyCAM.Editor
 
 		#region Reorder
 
-		void MoveRows( IReadOnlyList<int> rowIndexList, int nInsertIndex )
+		private void MoveRows( IReadOnlyList<int> rowIndexList, int nInsertIndex )
 		{
 			List<string> movedIDList = rowIndexList
 				.Where( nRowIndex => nRowIndex >= 0 && nRowIndex < m_RowIDList.Count )
@@ -240,7 +255,7 @@ namespace MyCAM.Editor
 			WriteOrder( PathOrderHelper.MoveBlock( m_DataManager.PathIDList, movedIDList, nInsertIndex ) );
 		}
 
-		void MoveUp()
+		private void MoveUp()
 		{
 			if( !TryGetSinglePath( out List<string> selectedIDList ) ) {
 				return;
@@ -248,7 +263,7 @@ namespace MyCAM.Editor
 			WriteOrder( PathOrderHelper.MoveUp( m_DataManager.PathIDList, selectedIDList ) );
 		}
 
-		void MoveDown()
+		private void MoveDown()
 		{
 			if( !TryGetSinglePath( out List<string> selectedIDList ) ) {
 				return;
@@ -256,7 +271,7 @@ namespace MyCAM.Editor
 			WriteOrder( PathOrderHelper.MoveDown( m_DataManager.PathIDList, selectedIDList ) );
 		}
 
-		void MoveToTop()
+		private void MoveToTop()
 		{
 			if( !TryGetSinglePath( out List<string> selectedIDList ) ) {
 				return;
@@ -265,7 +280,7 @@ namespace MyCAM.Editor
 		}
 
 		// the selected path goes right after the flag path, and the flag follows it for the next insertion
-		void MoveAfterFlag()
+		private void MoveAfterFlag()
 		{
 			if( !TryGetSinglePath( out List<string> selectedIDList ) ) {
 				return;
@@ -305,7 +320,9 @@ namespace MyCAM.Editor
 				return;
 			}
 			List<string> sortedIDList = GetSortedIDList( selectedIDList, sortParams );
-			if( sortedIDList == null || sortedIDList.Count == 0 ) {
+
+			// a sort helper skips the paths it cannot read, and a path left out would stay apart from the block
+			if( IsSortOf( selectedIDList, sortedIDList ) == false ) {
 				string szMethodName = GetSortMethodName( sortParams.Method );
 				MyApp.Logger.ShowOnLogPanel(
 					string.Format( m_LanguageManager.TryGetString( "Log_SortFailed", LOG_SORT_FAILED ), szMethodName ),
@@ -316,7 +333,7 @@ namespace MyCAM.Editor
 		}
 
 		// the shortest path starts at the first selected path in the current order
-		List<string> GetSortedIDList( List<string> selectedIDList, SortParams sortParams )
+		private List<string> GetSortedIDList( List<string> selectedIDList, SortParams sortParams )
 		{
 			gp_Dir axisDir = GetAxisDir( sortParams.CylinderAxis );
 			gp_Pnt axisLocation = new gp_Pnt( 0, 0, 0 );
@@ -334,6 +351,16 @@ namespace MyCAM.Editor
 				default:
 					return null;
 			}
+		}
+
+		// the sorted list holds each selected path exactly once
+		private static bool IsSortOf( List<string> selectedIDList, List<string> sortedIDList )
+		{
+			if( sortedIDList == null || sortedIDList.Count != selectedIDList.Count ) {
+				return false;
+			}
+			HashSet<string> sortedIDSet = new HashSet<string>( sortedIDList );
+			return sortedIDSet.Count == sortedIDList.Count && sortedIDSet.SetEquals( selectedIDList );
 		}
 
 		static gp_Dir GetAxisDir( CylinderAxisType axisType )
@@ -365,7 +392,7 @@ namespace MyCAM.Editor
 		}
 
 		// an unchanged order is not written; the list change fills the dialog again
-		bool WriteOrder( List<string> newIDList )
+		private bool WriteOrder( List<string> newIDList )
 		{
 			if( newIDList.SequenceEqual( m_DataManager.PathIDList ) ) {
 				return false;
@@ -379,7 +406,7 @@ namespace MyCAM.Editor
 		#region Path properties
 
 		// only the tech layer is written, and only to the paths whose layer differs
-		void ChangeLayer( int nTechLayer )
+		private void ChangeLayer( int nTechLayer )
 		{
 			List<string> changedIDList = new List<string>();
 			foreach( string szPathID in GetSelectedIDList() ) {
@@ -396,7 +423,7 @@ namespace MyCAM.Editor
 		}
 
 		// only the machining state is written, and only to the paths whose state differs
-		void ChangeProcess( bool isProcess )
+		private void ChangeProcess( bool isProcess )
 		{
 			List<string> changedIDList = new List<string>();
 			foreach( string szPathID in GetSelectedIDList() ) {
@@ -413,7 +440,7 @@ namespace MyCAM.Editor
 		}
 
 		// the editor redraws the written paths, then the rows show their new values
-		void RaisePathDataChanged( List<string> changedIDList )
+		private void RaisePathDataChanged( List<string> changedIDList )
 		{
 			if( changedIDList.Count == 0 ) {
 				return;
@@ -422,7 +449,7 @@ namespace MyCAM.Editor
 			FillList();
 		}
 
-		static Dictionary<string, bool> GetProcessMap( IEnumerable<string> pathIDList )
+		private static Dictionary<string, bool> GetProcessMap( IEnumerable<string> pathIDList )
 		{
 			Dictionary<string, bool> processMap = new Dictionary<string, bool>();
 			foreach( string szPathID in pathIDList ) {
@@ -438,7 +465,7 @@ namespace MyCAM.Editor
 		#region Flag
 
 		// a double click selects the path first, then puts the flag on it
-		void SetFlag()
+		private void SetFlag()
 		{
 			if( !TryGetSinglePath( out List<string> selectedIDList ) ) {
 				return;
@@ -475,14 +502,14 @@ namespace MyCAM.Editor
 		#endregion
 
 		// the selected paths in the current order
-		List<string> GetSelectedIDList()
+		private List<string> GetSelectedIDList()
 		{
 			HashSet<string> selectedIDSet = new HashSet<string>( m_Selection.GetSelectedIDs() );
 			return m_DataManager.PathIDList.Where( selectedIDSet.Contains ).ToList();
 		}
 
 		// the manual operations need exactly one selected path; the hint tells what to select
-		bool TryGetSinglePath( out List<string> selectedIDList )
+		private bool TryGetSinglePath( out List<string> selectedIDList )
 		{
 			selectedIDList = GetSelectedIDList();
 			if( selectedIDList.Count == 1 ) {
@@ -543,7 +570,7 @@ namespace MyCAM.Editor
 		const string PLEASE_SELECT_PATH = "[操作提醒]請選擇路徑";
 		const string ONLY_SINGLE_PATH = "[操作提醒]只能選擇一個路徑";
 		const string INVALID_FLAG_POSITION = "[操作提醒]旗標位置無效";
-		const string LOG_INSUFFICIENT_PATHS = "[路徑排序] 請選擇 2 條以上的路徑";
+		private const string LOG_INSUFFICIENT_PATHS = "[路徑排序] 請選擇 2 條以上的路徑";
 		const string LOG_SORT_FAILED = "[路徑排序] {0}排序未產生有效結果，請確認路徑資料是否正確";
 		const string SORT_METHOD_SHORTEST_PATH = "最短路徑";
 		const string SORT_METHOD_CYLINDER_VERTICAL = "圓管直排";
@@ -559,7 +586,7 @@ namespace MyCAM.Editor
 		string m_FlagPathID;
 		TreeNode m_FlagNode;
 		List<string> m_StartIDList = new List<string>();
-		Dictionary<string, bool> m_StartProcessMap = new Dictionary<string, bool>();
-		List<string> m_RowIDList = new List<string>();
+		private Dictionary<string, bool> m_StartProcessMap = new Dictionary<string, bool>();
+		private List<string> m_RowIDList = new List<string>();
 	}
 }

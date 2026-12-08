@@ -816,7 +816,7 @@ namespace MyCAM.Editor
 		}
 
 		// the path order wrote the tech layer or the machining state; the axes are optimized at its end
-		void OnPathOrderDataChanged( IReadOnlyList<string> pathIDList )
+		private void OnPathOrderDataChanged( IReadOnlyList<string> pathIDList )
 		{
 			// the main paths stay as they are while the order runs, except the written ones
 			m_MainPathRenderer.SetPauseRefresh( false );

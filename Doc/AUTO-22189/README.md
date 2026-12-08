@@ -66,7 +66,7 @@
       1. 方法：`MoveBlock`（插入位置與 `RowMoveRequestedEventArgs.InsertIndex` 同義）、`MergeSorted`（傳入排序後的選取路徑，整組放在其中最前一條的位置）、`MoveUp`、`MoveDown`、`MoveToTop`、`MoveAfterFlag`、`GetCylinderAxis`；回傳 `List<string>`。
       2. 不可移動時回傳與原順序相同的複本，呼叫端比對有變才寫入。
       3. 多選的上移、下移、置頂、排到旗標後：選取路徑依目前順序集中成一組再移動，與拖曳、分區排序一致；按鈕依 Spec 第 1.2 節只在單選時可用，單選結果與原 `PathOrderAction` 逐一比對相同。另一選項是每條各移一格。
-      4. 排序結果少了某條選取路徑時，那條留在原位。
+      4. 排序結果不是恰好的本次選取路徑（數量、重複或 ID 集合不符，例如圓管排序跳過缺快取的路徑）時，由 `PathOrderAction` 在寫入前擋下，不改順序並以 `Log_SortFailed` 提示，與空結果相同（REV-2）；`MergeSorted` 簽章不變，註解註明由呼叫端確認排序結果完整。
       5. `GetCylinderAxis` 回傳 `Editor.Dialog.CylinderAxisType`，讓 `Helper` 新增引用 `Editor.Dialog` 的 internal enum（同專案）；另一選項是移到 `PathOrderAction` 轉換。機構資料為 null、非五軸、`TubeDir` 為 `None` 時為 Z。
    5. STEP-5 `PathOrderAction` 與 `PathOrderDlg` 交握：
       1. 新增公開成員 `PathDataChanged`（`Action<IReadOnlyList<string>>`）、`IsProcessChanged`（與進入時比較，寫回原值不算有變）。
@@ -78,6 +78,7 @@
       5. dialog 事件：`SelectedRowsChanged`、`MoveRowsRequested`、`SetFlagRequested`、`MoveAfterFlagRequested`（原 `InsertRequested` 改名）、`LayerChangeRequested`、`ProcessChangeRequested`；回填：`SetPathRows`、`SetFlagRow`、`SetSelectedRows`、`SetLayer`（`NO_LAYER` 不顯示）、`SetPropertyEnabled`、`SetManualEnabled`、`SetApplyEnabled`、`SetCylinderAxis`。
       6. 「排序」使能改依選取數（原依路徑總數）。
       7. 改寫的既有案例：`an order back where it started is not optimized at the end` 原本未選取時按鈕已停用，案例在什麼都沒做的情況下通過，改為先全選。
+      8. REV-13 只對本議題 diff 中新增或改寫的宣告補 `private`，同檔未改動的舊常數、欄位、方法維持原樣，同一區塊會混用；另一做法是兩檔（`PathOrderAction`、`PathOrderDlg`）全部補齊，稍超出範圍。
    6. STEP-6 `PathOrderDlg` 版面：
       1. 視窗 624×816：左「路徑清單」卡片（保留語系鍵 `m_pnlPathList`），右側無外觀 `Panel m_pnlOperation` 包路徑屬性、手動排序、自動排序三張卡片（見待討論第 1 項）。
       2. 符號：加工 `✓`、不加工 `✕`、旗標 `🚩`（文字符號，未新增圖示）；旗標字色用預設，未比照主樹用紅色。
