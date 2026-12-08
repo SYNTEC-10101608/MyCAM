@@ -30,6 +30,7 @@ namespace EditorActionCheck
 			caseList.Add( "path order list: clicks and keys with Ctrl and Shift follow the selection rule",
 				CheckSelectionRule );
 			caseList.Add( "path order list: the selection of the default handling is undone", CheckDefaultUndone );
+			caseList.Add( "path order list: Home, End, PageUp, PageDown and Space do nothing", CheckDeniedKeys );
 			caseList.Add( "path order list: one selection event per operation, none inside BeginFill",
 				CheckSelectionEvent );
 			caseList.Add( "path order list drag: the upper / lower half of a row inserts before / after it",
@@ -124,6 +125,32 @@ namespace EditorActionCheck
 				fixture.List.ClearSelection();
 				fixture.CheckSelection( "ClearSelection of the base", 1, 3 );
 				fixture.CheckEventCount( "selection of the default handling", 0, 0 );
+			}
+		}
+
+		// AUTO-22189: the keys the rule does not define neither select nor move the current cell
+		private static void CheckDeniedKeys()
+		{
+			Keys[] deniedKeys = new Keys[] { Keys.Home, Keys.End, Keys.PageUp, Keys.PageDown, Keys.Space };
+			Keys[] modifiers = new Keys[] { Keys.None, Keys.Control, Keys.Shift, Keys.Control | Keys.Shift };
+			using( ListFixture fixture = new ListFixture( ROW_COUNT, true ) ) {
+				ThemedDataGridView list = fixture.List;
+				list.Focus();
+				fixture.Click( 2, false, false );
+				fixture.ResetEventCount();
+				foreach( Keys keyCode in deniedKeys ) {
+					foreach( Keys modifier in modifiers ) {
+						Keys keyData = keyCode | modifier;
+						fixture.Press( keyData );
+						fixture.CheckSelection( keyData.ToString(), 2 );
+						int nCurrentRowIndex = list.CurrentCell == null ? -1 : list.CurrentCell.RowIndex;
+						CaseList.Check( nCurrentRowIndex == 2, "after " + keyData
+							+ " expected the current row 2, actual " + nCurrentRowIndex );
+					}
+				}
+				fixture.CheckEventCount( "keys the rule does not define", 0, 0 );
+				fixture.Press( Keys.Down );
+				fixture.CheckSelection( "Down after those keys moves on from row 2", 3 );
 			}
 		}
 
