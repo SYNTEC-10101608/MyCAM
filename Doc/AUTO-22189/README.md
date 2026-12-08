@@ -20,9 +20,9 @@
 
 ## 交接
 
-1. 目前階段：階段 9 測試驗證；Review 第 1、2 回合（委託 Copilot CLI，`Review.md`）已全部處置，第 2 回合修正 commit `a78417ca`～`872cf7dc`；修正後 Debug 建置、`EditorActionCheck` 232 案例、UICheck 靜態與 `runtime`、GuidelineCheck 全過；Release 建置與 TEST-15 人工測試未執行；待討論無。
+1. 目前階段：階段 9 測試驗證；Review 第 1～3 回合（委託 Copilot CLI，`Review.md`）已全部處置，第 3 回合修正 commit `24c27600`、`253dd159`；修正後 Debug 建置、`EditorActionCheck` 232 案例、UICheck 靜態與 `runtime`、GuidelineCheck 全過；Release 建置與 TEST-15 人工測試未執行；待討論無。
 2. 下一步：
-   1. 處置 Review 第 3 回合（人已決定）：修正 REV-28～REV-34（必修 REV-28、REV-29 依報告修法）；每項 commit 標 `(REV-n)`，完成後填 `Review.md` 處置欄與索引，再委託第 4 回合（增量，比對基準 `522e9dbf`；Copilot CLI、`gpt-6.2-astra`、推理強度 high），因 REV-28、REV-29 修改 production code 邏輯。
+   1. 委託 Review 第 4 回合（第 3 回合的 REV-28、REV-29 修改 production code 邏輯；增量，比對基準 `522e9dbf`；Copilot CLI、`gpt-6.2-astra`、推理強度 high）；之後只剩特定收斂範圍時由 AI 決定是否再跑。
    2. 人在 `MyCAM\bin\Release` 放入 `FCLTool.dll`（或同意複製 Debug 版：Debug 組態下 `FCLTool` 以 Release 設定編譯）後，跑 `Build.bat Release` 與 Release 版 `EditorActionCheck`。
    3. 人執行 TEST-15（人正在進行），含第 4 項各 STEP 列出的目視與實機項目。
    4. 處置 review 發現後進入階段 10 自我 review、勾選 DoD、寫 release note 草稿。

@@ -4,6 +4,7 @@
 | --- | --- | --- | --- |
 | [第 1 回合](#第-1-回合) | `55015574` | 18（必修 8、建議 9、提問 1） | 已修正 16；不修正 2（REV-3 由必修降為建議、REV-11） |
 | [第 2 回合](#第-2-回合) | `48098a72` | 9（必修 5、建議 3、提問 1） | 已修正 8；不修正 1（REV-25） |
+| [第 3 回合](#第-3-回合) | `522e9dbf` | 7（必修 2、建議 5） | 已修正 7 |
 
 ## 第 1 回合
 
@@ -105,10 +106,10 @@
 
 | REV | 段 | 嚴重度 | 位置 | 說明 | 處置 |
 | --- | --- | --- | --- | --- | --- |
-| REV-28 | 3 | 必修 | `CommonUI\Controls\ThemedDataGridView.cs:209`；`Doc\AUTO-22189\Spec.md:17` | 長清單捲到中段，選 P40、Ctrl 點 P42 兩次後只剩 P40 被選，再按「置頂」：P40 到了首列，但未選取的起點 P42 索引不變，回填走保留捲動位置的分支，使用者看不到 P40。應將「保留 Shift 起點」和「讓本次移動的路徑可見」分開，補驗首列的 P40 可見、下一次 Shift 仍從 P42 延伸，且單改圖層不跳頁。 | 待處置 |
-| REV-29 | 3 | 必修 | `CommonUI\Controls\ThemedDataGridView.cs:698`；`CommonUI\Controls\ThemedDataGridView.cs:712` | 共用清單開啟選取規則且第 0 列凍結時，從其他列用 `SetSelectedRowIndexes` 改選第 0 列，該列本已可見，`ShowRow` 卻因它在首個可捲動列之前而把 0 指派給 `FirstDisplayedScrollingRowIndex`，WinForms 會拋出 `InvalidOperationException`。排序視窗目前沒有凍結列；共用控制項應先辨識已顯示的凍結列，只對可捲動列設定首列，並補一個凍結首列的案例。 | 待處置 |
-| REV-30 | 2 | 建議 | `Tools\EditorActionCheck\PathOrderActionCases.cs:288`；`Tools\EditorActionCheck\CheckRunner.cs:57`；`MyCAM\MyApp.cs:96` | 標籤斷言固定使用 zh-TW，但測試啟動時讀的是本機儲存的 UI 語系；設為 zh-CN 時，正確的「分组角度:」也會被判失敗，而只跑 zh-TW 又抓不到僅簡中兩鍵對調。建議在測試程序內明確指定驗收語系，兩種語系各自建 dialog 比對獨立的預期文字，結束時還原，不改使用者的設定檔。 | 待處置 |
-| REV-31 | 4 | 建議 | `Tools\UICheck\CheckStatic.ps1:639`；`MyCAM\Editor\Dialog\ToolVectorDlg.Designer.cs:91` | 只要 `Panel` 直接含 `SectionPanel` 就套用禁止並排的規則；現有 `ToolVectorDlg.m_pnlIndexParam` 已被納入，但它是整組切換 `Enabled` 的全寬區域，並沒有與高卡片並排。它目前恰好通過，若內部改為規範允許的兩張對稱卡片並排就會誤報；建議以父層同一列中是否有並排的高卡片來辨識卡片欄，並用這兩種合法版面對照。 | 待處置 |
-| REV-32 | 4 | 建議 | `Tools\UICheck\CheckStatic.ps1:600`；`Tools\UICheck\CheckStatic.ps1:621` | 卡片欄中兩張同尺寸卡片若完全同座標，會被合成一個精靈步驟位置；即使兩張同時顯示，且其餘卡片、欄高都正確，靜態 `DialogGrid` 也不報重疊。另只要同一表單其他地方呼叫 `SectionStack.Arrange`，欄內間距也會略過；建議在 `-Stacked` 模式逐張核對預期頂緣，一個位置只准一張，不沿用表單層級的豁免。 | 待處置 |
-| REV-33 | 6 | 建議 | `Doc\AUTO-22189\README.md:56`；`Doc\AUTO-22189\Plan.md:189`；`CommonUI\Controls\ThemedDataGridView.cs:661` | 交接與 STEP-3 說指定有效起點時「目前項目跟著起點」，但點 P2、Shift+↓ 到 P3 後只改圖層，選取及起點索引均未變，回填直接返回，下一次 Shift+↓ 會延伸到 P4，而非從 P2 再走到 P3。這個保留鍵盤延伸位置的行為合理；建議文件寫清楚「選取索引或起點改變時」才重設目前項目，避免後續照文字修改反而破壞操作。 | 待處置 |
-| REV-34 | 2 | 建議 | `Doc\AUTO-22189\Spec.md:134`；`Doc\AUTO-22189\Plan.md:29`；`Doc\AUTO-22189\Plan.md:250` | SPEC-17 現已包含 UICheck 的欄內排列檢查；TEST-2 與 STEP-8 有記錄，但文末對照表仍只列 TEST-5，依表會找到 GuidelineCheck 而漏掉真正驗證版面的工具。建議在 SPEC-17 的 TEST 欄並列 TEST-2 與 TEST-5。 | 待處置 |
+| REV-28 | 3 | 必修 | `CommonUI\Controls\ThemedDataGridView.cs:209`；`Doc\AUTO-22189\Spec.md:17` | 長清單捲到中段，選 P40、Ctrl 點 P42 兩次後只剩 P40 被選，再按「置頂」：P40 到了首列，但未選取的起點 P42 索引不變，回填走保留捲動位置的分支，使用者看不到 P40。應將「保留 Shift 起點」和「讓本次移動的路徑可見」分開，補驗首列的 P40 可見、下一次 Shift 仍從 P42 延伸，且單改圖層不跳頁。 | 已修正（`24c27600`） |
+| REV-29 | 3 | 必修 | `CommonUI\Controls\ThemedDataGridView.cs:698`；`CommonUI\Controls\ThemedDataGridView.cs:712` | 共用清單開啟選取規則且第 0 列凍結時，從其他列用 `SetSelectedRowIndexes` 改選第 0 列，該列本已可見，`ShowRow` 卻因它在首個可捲動列之前而把 0 指派給 `FirstDisplayedScrollingRowIndex`，WinForms 會拋出 `InvalidOperationException`。排序視窗目前沒有凍結列；共用控制項應先辨識已顯示的凍結列，只對可捲動列設定首列，並補一個凍結首列的案例。 | 已修正（`24c27600`） |
+| REV-30 | 2 | 建議 | `Tools\EditorActionCheck\PathOrderActionCases.cs:288`；`Tools\EditorActionCheck\CheckRunner.cs:57`；`MyCAM\MyApp.cs:96` | 標籤斷言固定使用 zh-TW，但測試啟動時讀的是本機儲存的 UI 語系；設為 zh-CN 時，正確的「分组角度:」也會被判失敗，而只跑 zh-TW 又抓不到僅簡中兩鍵對調。建議在測試程序內明確指定驗收語系，兩種語系各自建 dialog 比對獨立的預期文字，結束時還原，不改使用者的設定檔。 | 已修正（`24c27600`）；另讓 `EditorActionCheck` 在程序內固定 zh-TW，其他寫死 zh-TW 的案例不再依賴本機語系 |
+| REV-31 | 4 | 建議 | `Tools\UICheck\CheckStatic.ps1:639`；`MyCAM\Editor\Dialog\ToolVectorDlg.Designer.cs:91` | 只要 `Panel` 直接含 `SectionPanel` 就套用禁止並排的規則；現有 `ToolVectorDlg.m_pnlIndexParam` 已被納入，但它是整組切換 `Enabled` 的全寬區域，並沒有與高卡片並排。它目前恰好通過，若內部改為規範允許的兩張對稱卡片並排就會誤報；建議以父層同一列中是否有並排的高卡片來辨識卡片欄，並用這兩種合法版面對照。 | 已修正（`253dd159`） |
+| REV-32 | 4 | 建議 | `Tools\UICheck\CheckStatic.ps1:600`；`Tools\UICheck\CheckStatic.ps1:621` | 卡片欄中兩張同尺寸卡片若完全同座標，會被合成一個精靈步驟位置；即使兩張同時顯示，且其餘卡片、欄高都正確，靜態 `DialogGrid` 也不報重疊。另只要同一表單其他地方呼叫 `SectionStack.Arrange`，欄內間距也會略過；建議在 `-Stacked` 模式逐張核對預期頂緣，一個位置只准一張，不沿用表單層級的豁免。 | 已修正（`253dd159`） |
+| REV-33 | 6 | 建議 | `Doc\AUTO-22189\README.md:56`；`Doc\AUTO-22189\Plan.md:189`；`CommonUI\Controls\ThemedDataGridView.cs:661` | 交接與 STEP-3 說指定有效起點時「目前項目跟著起點」，但點 P2、Shift+↓ 到 P3 後只改圖層，選取及起點索引均未變，回填直接返回，下一次 Shift+↓ 會延伸到 P4，而非從 P2 再走到 P3。這個保留鍵盤延伸位置的行為合理；建議文件寫清楚「選取索引或起點改變時」才重設目前項目，避免後續照文字修改反而破壞操作。 | 已修正（`24c27600`） |
+| REV-34 | 2 | 建議 | `Doc\AUTO-22189\Spec.md:134`；`Doc\AUTO-22189\Plan.md:29`；`Doc\AUTO-22189\Plan.md:250` | SPEC-17 現已包含 UICheck 的欄內排列檢查；TEST-2 與 STEP-8 有記錄，但文末對照表仍只列 TEST-5，依表會找到 GuidelineCheck 而漏掉真正驗證版面的工具。建議在 SPEC-17 的 TEST 欄並列 TEST-2 與 TEST-5。 | 已修正（`24c27600`） |
