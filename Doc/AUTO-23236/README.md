@@ -12,7 +12,7 @@
 
 | 文件 | 內容 |
 | --- | --- |
-| （階段 2 起建立） | |
+| [Appendix/OriginalReport.md](Appendix/OriginalReport.md) | 附錄：原實作的研發報告（快照，需求、規格、測試規劃與實作規劃已由王棕賢審核；MR 256） |
 
 ## 交接
 
@@ -20,7 +20,8 @@
 2. 下一步：階段 2 需求討論，寫 `Goal.md`（現況盤點：原實作內容、與 master 的衝突點）。
 3. 注意：
    1. 原分支與 master 試合併有 8 檔衝突：`LoadingProgress_*.xml`（4 語系）、`LoadingBarInfo.cs`、`LoadingHelper.cs`、`LoadingBarManager.cs`（皆為與 AUTO-23084 NC 轉出進度條同處新增列舉與項目）、`SaveProjectFileAction.cs`（AUTO-24118 改為 `EditorContext`、`OnEnd()`、`m_Context.DialogOwner`）。
-   2. 環境：worktree 的 `FCLTool.dll`、`PostTool.dll`、`Custom/` 已就緒。
+   2. 原報告的自動測試程式 `ProjectFileSave.cs.txt` 是 wiki 附件，不在 repo 內。
+   3. 環境：worktree 的 `FCLTool.dll`、`PostTool.dll`、`Custom/` 已就緒。
 
 ## 待討論
 
