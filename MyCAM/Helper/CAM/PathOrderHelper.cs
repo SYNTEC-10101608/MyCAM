@@ -18,9 +18,10 @@ namespace MyCAM.Helper
 		/// <param name="pathIDList">The current order.</param>
 		/// <param name="selectedIDs">The paths to move.</param>
 		/// <param name="nInsertIndex">0-based index in the current order of the path the block goes before; the path
-		/// count for after the last path.</param>
-		/// <returns>The new order; the current order when the selection is invalid, the index is out of range or it is
-		/// the index of a selected path.</returns>
+		/// count for after the last path. It may be the index of a selected path: the block then goes before the first
+		/// other path from that index on, or after the last path when there is none.</param>
+		/// <returns>The new order; the current order when the selection is invalid or the index is out of
+		/// range.</returns>
 		public static List<string> MoveBlock( IReadOnlyList<string> pathIDList, IEnumerable<string> selectedIDs,
 			int nInsertIndex )
 		{
@@ -33,11 +34,7 @@ namespace MyCAM.Helper
 				return new List<string>( pathIDList );
 			}
 
-			// a block dropped on itself has no position
-			bool isOnSelected = nInsertIndex < pathIDList.Count && selectedSet.Contains( pathIDList[ nInsertIndex ] );
-			if( isOnSelected ) {
-				return new List<string>( pathIDList );
-			}
+			// the selected paths leave their places, so an index on one of them means the next other path
 			return PlaceBlock( pathIDList, selectedSet, nInsertIndex );
 		}
 

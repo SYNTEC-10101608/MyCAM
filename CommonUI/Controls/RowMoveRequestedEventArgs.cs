@@ -20,9 +20,11 @@ namespace CommonUI.Controls
 
 		/// <summary>
 		/// Insert position, counted in the row order before the move: the dragged rows go before the row of this
-		/// 0-based index, or after the last row when it equals the row count. It is never the index of a dragged
-		/// row, but it may be the index right after one (e.g. 4 for the dragged rows 2 and 3 dropped on row 4's upper
-		/// half), which leaves the order unchanged.
+		/// 0-based index, or after the last row when it equals the row count. It may be the index of a dragged row
+		/// (e.g. 1 for the dragged rows 1 and 3 dropped on row 0's lower half): the dragged rows then go before the
+		/// first other row from that index on, or after the last row when there is none, so the rows 1 and 3 end up
+		/// before row 2. A position that leaves the order unchanged (e.g. 4 for the dragged rows 2 and 3 dropped on
+		/// row 4's upper half) is raised as well.
 		/// </summary>
 		public int InsertIndex
 		{

@@ -60,7 +60,7 @@
       3. 選取只由規則或 `SetSelectedRowIndexes` 改變；base 自行改的選取（焦點、新增列、`ClearSelection`）一律還原；Home、End、PageUp、PageDown、Space 依 DEC-8 不作用。
       4. 只有選取真的改變才發 `SelectedRowsChanged`（路徑樹點選唯一被選的節點仍會發）。
       5. `SetSelectedRowIndexes` 設入相同選取時保留 Shift 起點，清單重建後不遺失。
-      6. 落點只看列的上下半部；最後一列下方的空白與欄標題為無效落點，要放到最後需拖到最後一列的下半部；放到被拖曳列的下一列仍發事件，由使用端判斷順序不變。
+      6. 落點只接受列的儲存格或列標題，依上下半部決定插在前或後；捲軸、欄右側與最後一列下方的空白、欄標題為無效落點，要放到最後需拖到最後一列的下半部；插入位置可以是被拖曳的列（例如拖到前一列的下半部），由使用端放在其後第一條未選列之前（REV-1）。只有沒按 Ctrl、Shift 的按下才準備拖曳（REV-5）。
       7. 插入線用 `ThemeColors.ACCENT`、寬 2 像素；上下緣半列高內或超出清單時每 50ms 捲一列。
    4. STEP-4 `PathOrderHelper`（`MyCAM/Helper/CAM`）：
       1. 方法：`MoveBlock`（插入位置與 `RowMoveRequestedEventArgs.InsertIndex` 同義）、`MergeSorted`（傳入排序後的選取路徑，整組放在其中最前一條的位置）、`MoveUp`、`MoveDown`、`MoveToTop`、`MoveAfterFlag`、`GetCylinderAxis`；回傳 `List<string>`。

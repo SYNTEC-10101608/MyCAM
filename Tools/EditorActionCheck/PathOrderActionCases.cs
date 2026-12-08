@@ -24,7 +24,8 @@ namespace EditorActionCheck
 	// own; the user's selection on the list goes to the shared selection. The selection is not limited while the
 	// path order runs, and the selection limit and the display pause are gone after the end. Without a path the list
 	// is empty, every operation is disabled and Complete ends the path order.
-	// AUTO-22189 TEST-11 (action part): a drop on the list moves the selected paths as one block.
+	// AUTO-22189 TEST-11 (action part): a drop on the list moves the selected paths as one block, also a drag with the
+	// mouse to the lower half of the row right above a selected row, whose insert index is that selected row.
 	// AUTO-22189 TEST-12: the manual buttons follow the enable table; "Set flag" and "Move after flag" move the flag
 	// and the path, and the flag stays on its path through drops and sorts; once the flag path is removed nothing
 	// moves after the flag. On the list a double click sets the flag and Enter moves after it, although the selection
@@ -228,6 +229,19 @@ namespace EditorActionCheck
 				Drop( dialog, list, new[] { 2, 3 }, 4 );
 				CheckOrder( driver, expectedIDList, "a drop right after the block" );
 				CaseList.Check( driver.CurrentCAMAction != null, "a drop ended the action" );
+
+				// with the second and the fourth path selected, the mouse drags them to the lower half of the first
+				RestoreOrder( driver, orderBeforeList );
+				dialog = StartPathOrder( driver, selectedIDArray );
+				list = GetList( dialog );
+				Rectangle firstBounds = list.GetRowDisplayRectangle( 0, false );
+				Point lowerPoint = new Point( firstBounds.Left + firstBounds.Width / 2, firstBounds.Bottom - 3 );
+				DragRow( list, 3, lowerPoint );
+				expectedIDList = new List<string> {
+					orderBeforeList[ 0 ], orderBeforeList[ 1 ], orderBeforeList[ 3 ], orderBeforeList[ 2 ] };
+				expectedIDList.AddRange( orderBeforeList.Skip( 4 ) );
+				CheckOrder( driver, expectedIDList, "a drag to the lower half of the first row" );
+				CheckListSelection( driver, list, selectedIDArray, "a drag to the lower half of the first row" );
 			}
 			finally {
 				RestoreOrder( driver, orderBeforeList );
@@ -661,6 +675,19 @@ namespace EditorActionCheck
 		{
 			Reflect.Invoke( dialog, "OnPathListRowMoveRequested", list,
 				new RowMoveRequestedEventArgs( rowIndexArray, nInsertIndex ) );
+			MainWindowDriver.Wait( 100 );
+		}
+
+		// press on the row, move past the drag size and release, as the mouse handler of the list sees it
+		private static void DragRow( ThemedDataGridView list, int nRowIndex, Point dropPoint )
+		{
+			Point pressPoint = GetRowCenter( list, nRowIndex );
+			Reflect.Invoke( list, "OnMouseDown", new MouseEventArgs( MouseButtons.Left, 1, pressPoint.X,
+				pressPoint.Y, 0 ) );
+			Reflect.Invoke( list, "OnMouseMove", new MouseEventArgs( MouseButtons.Left, 0, dropPoint.X,
+				dropPoint.Y, 0 ) );
+			Reflect.Invoke( list, "OnMouseUp", new MouseEventArgs( MouseButtons.Left, 1, dropPoint.X,
+				dropPoint.Y, 0 ) );
 			MainWindowDriver.Wait( 100 );
 		}
 

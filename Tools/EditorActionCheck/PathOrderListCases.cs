@@ -13,13 +13,15 @@ namespace EditorActionCheck
 {
 	// AUTO-22189 TEST-11 (list part): the path order list is a ThemedDataGridView with the selection rule and drag
 	// reordering on. Dropping on the upper / lower half of a row requests inserting the selected rows before / after
-	// it; dropping on a selected row or outside the list, Esc and a lost mouse capture raise no move and clear the
-	// drag; a press on a selected row without a drag selects only that row on release. The rows follow the shared
+	// it; dropping on a selected row, outside the list, on the scroll bar or the empty area of the list, Esc and a lost
+	// mouse capture raise no move and clear the drag; a press on a selected row without a drag selects only that row
+	// on release, and a press with Ctrl or Shift only selects and never drags. The rows follow the shared
 	// selection rule with one event per operation and none while the owner fills the list; with both off the list
 	// handles the mouse and the keys as a plain DataGridView. The list control on its own needs no main window state.
 	// AUTO-22189 TEST-8: the order calculations of the path ordering gather the selected paths into one block in their
-	// current order and keep the order of the other paths; one selected path moves as PathOrderAction moves it, and a
-	// move that cannot be done keeps the order. The tube direction of the machine gives the cylinder axis, Z without
+	// current order and keep the order of the other paths; an insert index on a selected path puts the block before
+	// the next other path; one selected path moves as PathOrderAction moves it, and a move that cannot be done keeps
+	// the order. The tube direction of the machine gives the cylinder axis, Z without
 	// one. The calculations are pure functions and need no main window state.
 	internal static class PathOrderListCases
 	{
@@ -37,13 +39,19 @@ namespace EditorActionCheck
 				CheckDropHalf );
 			caseList.Add( "path order list drag: a selected row, outside the list, Esc and a lost capture move nothing",
 				CheckDropRejected );
+			caseList.Add( "path order list drag: the scroll bar and the empty area of the list move nothing",
+				CheckDropOffRows );
 			caseList.Add( "path order list drag: a press on a selected row without a drag selects only that row",
 				CheckPressWithoutDrag );
+			caseList.Add( "path order list drag: a press with Ctrl or Shift only selects and does not drag",
+				CheckModifierPressNoDrag );
 			caseList.Add( "path order list drag: the wheel and the bottom edge scroll and the insert position follows",
 				CheckDragScroll );
 			caseList.Add( "path order list drag: the insert line is drawn in the accent color", CheckInsertLine );
 			caseList.Add( "path order calculation: a block move keeps the current order inside the block",
 				CheckBlockMove );
+			caseList.Add( "path order calculation: an insert index on a selected path goes before the next other path",
+				CheckBlockMoveOnSelected );
 			caseList.Add( "path order calculation: a move it cannot do keeps the order", CheckOrderKept );
 			caseList.Add( "path order calculation: the sorted paths merge at the first selected path",
 				CheckMergeSorted );
@@ -284,6 +292,41 @@ namespace EditorActionCheck
 			}
 		}
 
+		// only the cells and the header of a row take a drop, so the scroll bar and the empty area right of the columns
+		// and below the last row do not
+		private static void CheckDropOffRows()
+		{
+			using( ListFixture fixture = new ListFixture( LONG_ROW_COUNT, true ) ) {
+				ThemedDataGridView list = fixture.List;
+				fixture.Click( 0, false, false );
+				fixture.ResetEventCount();
+				Point rowPoint = fixture.GetUpperPoint( 3 );
+				bool isOnScrollBar = list.Controls.OfType<VScrollBar>()
+					.Any( scrollBar => scrollBar.Visible && scrollBar.Bounds.Contains( SCROLL_BAR_X, rowPoint.Y ) );
+				CaseList.Check( isOnScrollBar, "the point " + SCROLL_BAR_X + " is not on the vertical scroll bar" );
+				foreach( int nX in new int[] { SCROLL_BAR_X, EMPTY_AREA_X } ) {
+					string szLabel = nX == SCROLL_BAR_X ? "on the vertical scroll bar" : "right of the columns";
+					Point offRowPoint = new Point( nX, rowPoint.Y );
+					fixture.Drag( 0, rowPoint );
+					fixture.MouseMove( offRowPoint );
+					fixture.CheckDrag( szLabel, SelectionRule.NO_INDEX, Cursors.No );
+					fixture.Drop( offRowPoint );
+					fixture.CheckMove( szLabel, null, 0 );
+					fixture.CheckCleared( "after a drop " + szLabel );
+				}
+			}
+			using( ListFixture fixture = new ListFixture( ROW_COUNT, true ) ) {
+				fixture.Click( 0, false, false );
+				fixture.ResetEventCount();
+				Point belowPoint = new Point( POINT_X, fixture.GetLowerPoint( ROW_COUNT - 1 ).Y + 10 );
+				fixture.Drag( 0, belowPoint );
+				fixture.CheckDrag( "below the last row", SelectionRule.NO_INDEX, Cursors.No );
+				fixture.Drop( belowPoint );
+				fixture.CheckMove( "below the last row", null, 0 );
+				fixture.CheckCleared( "after a drop below the last row" );
+			}
+		}
+
 		private static void CheckPressWithoutDrag()
 		{
 			using( ListFixture fixture = new ListFixture( ROW_COUNT, true ) ) {
@@ -315,6 +358,37 @@ namespace EditorActionCheck
 				fixture.MouseDown( 3 );
 				fixture.CheckSelection( "pressing the selected 3 without the drag reordering", 3 );
 				fixture.MouseUp( fixture.GetCenterPoint( 3 ) );
+			}
+		}
+
+		// the mouse handler only adds the modifier keys, which a program cannot press on the hidden desktop; the mouse
+		// stays off the row borders, where the default handling of the move shows the row resize cursor
+		private static void CheckModifierPressNoDrag()
+		{
+			using( ListFixture fixture = new ListFixture( ROW_COUNT, true ) ) {
+				fixture.Click( 1, false, false );
+				fixture.ResetEventCount();
+				fixture.PressWithModifier( 3, true, false );
+				fixture.CheckSelection( "Ctrl+press 3", 1, 3 );
+				fixture.MouseMove( fixture.GetCenterPoint( 0 ) );
+				CaseList.Check( Reflect.GetField<bool>( fixture.List, "m_isDragging" ) == false,
+					"a move after Ctrl+press 3 started a drag" );
+				fixture.Drop( fixture.GetCenterPoint( 0 ) );
+				fixture.CheckMove( "release after Ctrl+press 3", null, 0 );
+				fixture.CheckSelection( "after the release of Ctrl+press 3", 1, 3 );
+				fixture.CheckCleared( "after the release of Ctrl+press 3" );
+				fixture.PressWithModifier( 4, false, true );
+				fixture.CheckSelection( "Shift+press 4", 3, 4 );
+				fixture.MouseMove( fixture.GetCenterPoint( 0 ) );
+				fixture.Drop( fixture.GetCenterPoint( 0 ) );
+				fixture.CheckMove( "release after Shift+press 4", null, 0 );
+				fixture.CheckSelection( "after the release of Shift+press 4", 3, 4 );
+				fixture.CheckCleared( "after the release of Shift+press 4" );
+
+				// a plain press drags the rows selected so far
+				fixture.Drag( 4, fixture.GetUpperPoint( 0 ) );
+				fixture.Drop( fixture.GetUpperPoint( 0 ) );
+				fixture.CheckMove( "a plain drag after them", new int[] { 3, 4 }, 0 );
 			}
 		}
 
@@ -388,11 +462,25 @@ namespace EditorActionCheck
 				PathOrderHelper.MoveBlock( PATH_ID_ARRAY, PATH_ID_ARRAY, PATH_ID_ARRAY.Length ), PATH_ID_ARRAY );
 		}
 
+		// the selected paths leave their places, so the block goes before the first other path from the index on
+		private static void CheckBlockMoveOnSelected()
+		{
+			CheckOrder( "P2 and P4 on the lower half of P1, before the selected P2",
+				PathOrderHelper.MoveBlock( PATH_ID_ARRAY, IDs( "P4", "P2" ), 1 ),
+				"P1", "P2", "P4", "P3", "P5", "P6" );
+			CheckOrder( "P2 and P4 on the lower half of P3, before the selected P4",
+				PathOrderHelper.MoveBlock( PATH_ID_ARRAY, IDs( "P2", "P4" ), 3 ),
+				"P1", "P3", "P2", "P4", "P5", "P6" );
+			CheckOrder( "P2 and P6 before the selected P6, no other path after it",
+				PathOrderHelper.MoveBlock( PATH_ID_ARRAY, IDs( "P6", "P2" ), 5 ),
+				"P1", "P3", "P4", "P5", "P2", "P6" );
+			CheckOrder( "P1 and P2 before the selected P1",
+				PathOrderHelper.MoveBlock( PATH_ID_ARRAY, IDs( "P1", "P2" ), 0 ), PATH_ID_ARRAY );
+		}
+
 		// every calculation returns the current order for a move it cannot do
 		private static void CheckOrderKept()
 		{
-			CheckOrder( "drop on the selected P4", PathOrderHelper.MoveBlock( PATH_ID_ARRAY, IDs( "P2", "P4" ), 3 ),
-				PATH_ID_ARRAY );
 			CheckOrder( "insert index -1", PathOrderHelper.MoveBlock( PATH_ID_ARRAY, IDs( "P2" ), -1 ), PATH_ID_ARRAY );
 			CheckOrder( "insert index past the end",
 				PathOrderHelper.MoveBlock( PATH_ID_ARRAY, IDs( "P2" ), PATH_ID_ARRAY.Length + 1 ), PATH_ID_ARRAY );
@@ -634,6 +722,12 @@ namespace EditorActionCheck
 				MouseUp( point );
 			}
 
+			// the press of the mouse handler with the modifier keys it would read
+			public void PressWithModifier( int nRowIndex, bool isCtrl, bool isShift )
+			{
+				Reflect.Invoke( m_List, "PressRow", nRowIndex, GetCenterPoint( nRowIndex ), isCtrl, isShift );
+			}
+
 			// the mouse handler only adds the modifier keys, which a program cannot press on the hidden desktop
 			public void Click( int nRowIndex, bool isCtrl, bool isShift )
 			{
@@ -763,6 +857,10 @@ namespace EditorActionCheck
 		// shows all rows of ROW_COUNT, but not of LONG_ROW_COUNT
 		private const int LIST_HEIGHT = 200;
 		private const int POINT_X = 20;
+
+		// the column ends 40 pixels before the right side, where a long list shows its vertical scroll bar
+		private const int EMPTY_AREA_X = LIST_WIDTH - 35;
+		private const int SCROLL_BAR_X = LIST_WIDTH - 3;
 		private const int WHEEL_DELTA = 120;
 	}
 }

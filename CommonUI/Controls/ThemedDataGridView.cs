@@ -66,8 +66,8 @@ namespace CommonUI.Controls
 		/// True to select whole rows by <see cref="SelectionRule"/>: click and Up / Down with Ctrl / Shift, Ctrl+A,
 		/// Ctrl+R. Turning it on sets <see cref="DataGridView.MultiSelect"/> and full row selection; the rows then show
 		/// only the selection of the rule and <see cref="SetSelectedRowIndexes"/>. A left press on a row is handled
-		/// here: it raises no MouseDown or cell mouse down event, and with <see cref="IsDragReorderEnabled"/> no
-		/// MouseMove while the button is held.
+		/// here: it raises no MouseDown or cell mouse down event, and with <see cref="IsDragReorderEnabled"/> a press
+		/// without Ctrl and Shift raises no MouseMove while the button is held.
 		/// </summary>
 		[Category( "Behavior" )]
 		[DefaultValue( false )]
@@ -94,8 +94,9 @@ namespace CommonUI.Controls
 
 		/// <summary>
 		/// True to let the user drag the selected rows and drop them before or after another row, which raises
-		/// <see cref="RowMoveRequested"/>. Takes effect only with <see cref="IsSelectionRuleEnabled"/>; a press on a
-		/// selected row then selects only that row on release when the mouse did not drag.
+		/// <see cref="RowMoveRequested"/>. Takes effect only with <see cref="IsSelectionRuleEnabled"/>; only a press
+		/// without Ctrl and Shift drags, and such a press on a selected row then selects only that row on release when
+		/// the mouse did not drag.
 		/// </summary>
 		[Category( "Behavior" )]
 		[DefaultValue( false )]
@@ -227,7 +228,7 @@ namespace CommonUI.Controls
 					return;
 				}
 
-				// a press that unselected its row (Ctrl) has nothing to drag
+				// the owner set a selection without the pressed row during the press: nothing to drag
 				if( GetSelectedRowIndexList().Contains( m_nPressRowIndex ) == false ) {
 					return;
 				}
@@ -387,12 +388,15 @@ namespace CommonUI.Controls
 		// release without a drag then selects only that row
 		private void PressRow( int nRowIndex, Point location, bool isCtrl, bool isShift )
 		{
+			bool isPlainPress = isCtrl == false && isShift == false;
 			bool isRowSelected = GetSelectedRowIndexList().Contains( nRowIndex );
-			bool isClickDeferred = m_isDragReorderEnabled && isRowSelected && isCtrl == false && isShift == false;
+			bool isClickDeferred = m_isDragReorderEnabled && isRowSelected && isPlainPress;
 			if( isClickDeferred == false ) {
 				ClickRow( nRowIndex, isCtrl, isShift );
 			}
-			if( m_isDragReorderEnabled == false ) {
+
+			// a press with Ctrl or Shift only changes the selection, so moving the mouse after it reorders nothing
+			if( m_isDragReorderEnabled == false || isPlainPress == false ) {
 				return;
 			}
 			m_isPressed = true;
@@ -473,13 +477,14 @@ namespace CommonUI.Controls
 		}
 
 		// index of the row the dragged rows would go before (the row count for after the last row), or NO_INDEX
-		// when the mouse is outside the list, not on a row or on a dragged row
+		// when the mouse is outside the list, not on the cells or the header of a row (e.g. on a scroll bar or the
+		// empty area) or on a dragged row
 		private int GetInsertIndex( Point location )
 		{
 			if( ClientRectangle.Contains( location ) == false ) {
 				return SelectionRule.NO_INDEX;
 			}
-			int nRowIndex = GetRowIndexAtY( location.Y );
+			int nRowIndex = GetRowIndexAt( location );
 			if( nRowIndex == SelectionRule.NO_INDEX ) {
 				return SelectionRule.NO_INDEX;
 			}
@@ -633,25 +638,6 @@ namespace CommonUI.Controls
 				return SelectionRule.NO_INDEX;
 			}
 			return hitInfo.RowIndex;
-		}
-
-		// by the height alone, so the empty area right of the columns also counts as the row
-		private int GetRowIndexAtY( int nY )
-		{
-			int nFirstIndex = FirstDisplayedScrollingRowIndex;
-
-			// no rows
-			if( nFirstIndex < 0 ) {
-				return SelectionRule.NO_INDEX;
-			}
-			int nLastIndex = Math.Min( Rows.Count - 1, nFirstIndex + DisplayedRowCount( true ) );
-			for( int i = nFirstIndex; i <= nLastIndex; i++ ) {
-				Rectangle rowBounds = GetRowDisplayRectangle( i, true );
-				if( nY >= rowBounds.Top && nY < rowBounds.Bottom ) {
-					return i;
-				}
-			}
-			return SelectionRule.NO_INDEX;
 		}
 
 		private void EndFill()
