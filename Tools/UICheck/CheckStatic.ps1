@@ -23,7 +23,9 @@
 #                        what runs)
 #   NoDpiScaling         no DPI scaling (DeviceDpi): the layout is designed for 96 DPI
 # Dialog layout
-#   DialogGrid           margins, card width / gap, row grid, card height, button bar (ThemeMetrics)
+#   DialogGrid           margins, card width / gap, row grid, card height, button bar (ThemeMetrics); a card column (a
+#                        plain Panel holding cards, beside a tall card) has its cards stacked at its full width, 8
+#                        apart, filling it
 #   RowAlignment         the first input of each row in a card starts at the same x; a unit label is 6 after its input
 #   SectionTitle         a card title is SectionPanel.Text; no emphasized label in the title bar of a card
 #   TitleBarControl      title bar of a titled card: button 23 high at y=5, check box at y=5, label 24 high at y=4,
@@ -560,11 +562,11 @@ function Test-DialogLayout( $screen ) {
 			if ($page.Left -ne 12 -or $page.Top -ne 12) {
 				Report "DialogGrid" $szClass $name "page must be at (12, 12) (is $($page.Left), $($page.Top))"
 			}
-			Test-CardColumn $screen $name 0 0 $page.Width $page.Height
+			$null = Test-CardColumn $screen $name 0 0 $page.Width $page.Height
 		}
 		return
 	}
-	Test-CardColumn $screen "(form)" 12 12 ($clientSize.Width - 24) ($clientSize.Height - 12)
+	$null = Test-CardColumn $screen "(form)" 12 12 ($clientSize.Width - 24) ($clientSize.Height - 12)
 	foreach ($name in $topLevel) {
 		$szType = $screen.Fields[$name]
 		if ($szType -ne "CommonUI.Controls.SectionPanel" -and $szType -ne "CommonUI.Controls.ThemedButton" -and
@@ -576,8 +578,9 @@ function Test-DialogLayout( $screen ) {
 
 # cards of a container (the form, or a wizard page): one column from the left edge, full width, 8 apart; two cards of
 # the same row may stand side by side (equal width, 8 apart); cards at the same location are steps shown one at a
-# time and share the height of the tallest; then the button bar 16 below, 28 high, ending at the bottom edge
-function Test-CardColumn( $screen, [string]$szContainer, [int]$nLeft, [int]$nTop, [int]$nWidth, [int]$nBottom ) {
+# time and share the height of the tallest; then the button bar 16 below, 28 high, ending at the bottom edge.
+# -Stacked: the cards of a card column stand one below the other, none side by side. Returns the bottom of the cards.
+function Test-CardColumn( $screen, [string]$szContainer, [int]$nLeft, [int]$nTop, [int]$nWidth, [int]$nBottom, [switch]$Stacked ) {
 	$szClass = $screen.ClassName
 	$children = @( $screen.Children[$szContainer] | Where-Object { $_ } )
 	$sections = @( $children | Where-Object { $screen.Fields[$_] -match "(CommonUI.Controls.SectionPanel|System.Windows.Forms.Panel)$" } |
@@ -597,9 +600,13 @@ function Test-CardColumn( $screen, [string]$szContainer, [int]$nLeft, [int]$nTop
 		if ($slots.Count -eq 1) {
 			foreach ($card in $rowCards) {
 				if ($card.Left -ne $nLeft -or $card.Width -ne $nWidth) {
-					Report "DialogGrid" $szClass $card.Name "section must be at x=$nLeft with width $nWidth (is x=$($card.Left), w=$($card.Width))"
+					$szIn = if ($szContainer -ne "(form)") { " in $szContainer" } else { "" }
+					Report "DialogGrid" $szClass $card.Name "section must be at x=$nLeft$szIn with width $nWidth (is x=$($card.Left), w=$($card.Width))"
 				}
 			}
+		}
+		elseif ($Stacked) {
+			Report "DialogGrid" $szClass $rowCards[1].Name "cards of the card column $szContainer are stacked from top to bottom at its full width $nWidth (is beside $($rowCards[0].Name))"
 		}
 		else {
 			$nHalf = ($nWidth - 8) / 2
@@ -626,6 +633,16 @@ function Test-CardColumn( $screen, [string]$szContainer, [int]$nLeft, [int]$nTop
 				}
 				else {
 					$card.Height
+				}
+
+				# a card column (UI style 5.1): a plain Panel holding cards, laid out inside it like the cards of a dialog
+				$isCardColumn = $screen.Fields[$card.Name] -eq "System.Windows.Forms.Panel" -and
+					@( $screen.Children[$card.Name] | Where-Object { $_ -and $screen.Fields[$_] -eq "CommonUI.Controls.SectionPanel" } ).Count -gt 0
+				if ($isCardColumn) {
+					$nColumnBottom = Test-CardColumn $screen $card.Name 0 0 $card.Width $card.Height -Stacked
+					if ($nColumnBottom -ne $card.Height) {
+						Report "DialogGrid" $szClass $card.Name "card column height must be $nColumnBottom, the bottom of its last card (is $($card.Height))"
+					}
 				}
 			}
 			$nSlotHeight = ($expectedMap.Values | Measure-Object -Maximum).Maximum
@@ -666,6 +683,7 @@ function Test-CardColumn( $screen, [string]$szContainer, [int]$nLeft, [int]$nTop
 			Report "DialogGrid" $szClass $button.Name "button outside the margins"
 		}
 	}
+	return $contentBottom
 }
 
 function Test-SectionRows( $screen, [string]$szContainer, [int]$nTitledTop, [switch]$NoHeightCheck ) {

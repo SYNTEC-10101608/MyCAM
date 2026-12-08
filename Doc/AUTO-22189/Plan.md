@@ -26,7 +26,7 @@ TEST-1～TEST-5 是現有的必跑檢查；TEST-6～TEST-14 是本議題加入 `
 | TEST | 加入的規則 | 規則所在 | 本議題的執行方式 |
 | --- | --- | --- | --- |
 | TEST-1 | Editor 與 Action 架構（既有） | `editor-action.md`；`EditorActionCheck` | 全部案例通過，含本議題修改與新增的案例 |
-| TEST-2 | UI 風格（既有） | `ui-style.md`；`UICheck` | 靜態與 `runtime` |
+| TEST-2 | UI 風格（既有）；卡片欄的欄內卡片排列（STEP-8） | `ui-style.md`；`UICheck` | 靜態與 `runtime` |
 | TEST-3 | 建置（既有） | `testing.md` 檢查表 | `Build.bat Debug`、`Build.bat Release` |
 | TEST-4 | 多語系同步（既有） | `general.md` 多語系 | 比對四種語系 |
 | TEST-5 | 指引與議題文件（既有） | `GuidelineCheck` | `-Issue Doc\AUTO-22189`；抽查修改的規範條文只寫一處 |
@@ -222,10 +222,10 @@ flowchart LR
 
 #### 規範與語系 `STEP-8`
 
-1. `editor-action.md` 第 7 節第 1 項加上 dialog 清單使用者選取的例外（DEC-6）；`ui-style.md` 第 4 節表格的 `ThemedDataGridView` 用途改為含可拖曳排序的清單（DEC-5）。`ui-style.md` 第 4 節第 4 項的 `Panel` 用途與第 5 節第 1 項的版面加上「一張高的卡片與一欄卡片左右並排」（DEC-9）。
+1. `editor-action.md` 第 7 節第 1 項加上 dialog 清單使用者選取的例外（DEC-6）；`ui-style.md` 第 4 節表格的 `ThemedDataGridView` 用途改為含可拖曳排序的清單（DEC-5）。`ui-style.md` 第 4 節第 4 項的 `Panel` 用途與第 5 節第 1 項的版面加上「一張高的卡片與一欄卡片左右並排」（DEC-9）。規範改了，檢查一起改（`ui-style.md` 第 10 節第 2 項）：`Tools/UICheck/CheckStatic.ps1` 的 `DialogGrid` 對卡片欄（直接子控制項有 `SectionPanel` 的無外觀 `Panel`）檢查欄內卡片由上往下、與欄等寬、左緣對齊、相距 8、填滿該欄，不並排（REV-24）；以縮窄、錯開、重疊、並排的故意違規確認可檢出。第 1 類，異動現有測試工具，人已同意。
 2. `ArchitectureCases.cs` 的禁止呼叫清單加入 `SetSelectedIDs`，只允許 `PathOrderAction`，讓規範的例外有檢查可依（現況只擋 `ClearSelection`、`SelectPathByID`）。**需人工確認**：第 1 類，異動現有測試工具的規則。
-2. `Language/PathOrderDlg_*.xml`、`PathOrderAction_*.xml` 四種語系增刪鍵。
-3. 執行 TEST-2～TEST-5，記錄第 1.4 節。
+3. `Language/PathOrderDlg_*.xml`、`PathOrderAction_*.xml` 四種語系增刪鍵。
+4. 執行 TEST-2～TEST-5，記錄第 1.4 節。
 
 ## 3. 對照
 

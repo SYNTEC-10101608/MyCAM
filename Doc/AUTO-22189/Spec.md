@@ -131,7 +131,7 @@
 ### 2.6 語系與規範
 
 1. **語系**：`PathOrderDlg`、`PathOrderAction` 新增與修改的字串，四種語系同步；驗收 zh-TW、zh-CN。`SPEC-16`
-2. **規範**：`editor-action.md` 第 7 節第 1 項加上 dialog 清單選取的例外（DEC-6）；`ui-style.md` 第 4 節的 `ThemedDataGridView` 用途由「唯讀清單」改為含可拖曳排序的清單（DEC-5）。`ui-style.md` 第 4 節第 4 項與第 5 節第 1 項加上「一張高的卡片與一欄卡片左右並排、該欄以無外觀 `Panel` 包住」的版面（DEC-9）。**需人工確認**：第 1 類，異動現有規範。`SPEC-17`
+2. **規範**：`editor-action.md` 第 7 節第 1 項加上 dialog 清單選取的例外（DEC-6）；`ui-style.md` 第 4 節的 `ThemedDataGridView` 用途由「唯讀清單」改為含可拖曳排序的清單（DEC-5）。`ui-style.md` 第 4 節第 4 項與第 5 節第 1 項加上「一張高的卡片與一欄卡片左右並排、該欄以無外觀 `Panel` 包住」的版面（DEC-9），UICheck 靜態檢查同步檢查欄內卡片的排列。**需人工確認**：第 1 類，異動現有規範。`SPEC-17`
 
 ## 3. 相容性異動
 
