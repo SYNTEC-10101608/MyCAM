@@ -6,7 +6,7 @@
 | 分支起點 | `aa76d4a4`（master，含 AUTO-24118 Action 互動框架重構） |
 | 原實作 | `origin/AUTO-23236_f_SavingFileVerfication`（`e7906e1d`、`196fe4d4`，起點 `ca76390a`，0.50.0 期間） |
 | 類型 | feature |
-| 狀態 | 階段 7 規劃審查 |
+| 狀態 | 階段 8 程式實作（規劃審查已通過） |
 
 ## 文件
 
@@ -21,11 +21,14 @@
 
 ## 交接
 
-1. 目前階段：階段 7 規劃審查，`Plan.md` 草案完成，尚未審查通過。`Spec.md` 已於 2026-12-08 審查通過；規劃時依 DEC-4 調整了 SPEC-6 的細節，規劃審查時一併由人再確認。
-2. 下一步：人審查 `Plan.md` 通過後，進入階段 8，從 STEP-1 開始施工。
+1. 目前階段：階段 7 規劃審查於 2026-12-08 由人確認通過（含 DEC-4 對 SPEC-6 的細節調整）；`Spec.md` 同日審查通過。
+2. 下一步：進入階段 8 程式實作，從 `Plan.md` 的 STEP-1（存檔進度條）開始，依序做到 STEP-6，每個 STEP 一個 commit；之後階段 9 測試驗證、階段 10 自我 review。
 3. 注意：
-   1. 原分支與 master 試合併有 8 檔衝突，內容見 `Goal.md` 第 1.2 節；施工時以原分支的程式為素材依 `Plan.md` 移植，不直接 merge 或 cherry-pick。
-   2. 環境：worktree 的 `FCLTool.dll`、`PostTool.dll`、`Custom/` 已就緒。
+   1. 原實作在 `origin/AUTO-23236_f_SavingFileVerfication`（`e7906e1d`、`196fe4d4`）；以它的程式為素材依 `Plan.md` 移植，不直接 merge 或 cherry-pick。與 master 的 8 檔衝突見 `Goal.md` 第 1.2 節。
+   2. 原測試程式在 `Appendix/OriginalTest.cs.txt`，TEST-1 的情境與注入方式由它改寫。
+   3. TEST-4 為人工測試，施工完成後交給人執行。
+   4. 環境：worktree 的 `FCLTool.dll`、`PostTool.dll`、`Custom/` 已就緒；Git Bash 改檔後執行 `unix2dos`（`.cs` 加 `-m` 保留 BOM）。
+   5. 尚未 push；push 前先詢問 remote 與分支。
 
 ## 待討論
 
