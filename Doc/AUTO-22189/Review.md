@@ -113,3 +113,31 @@
 | REV-32 | 4 | 建議 | `Tools\UICheck\CheckStatic.ps1:600`；`Tools\UICheck\CheckStatic.ps1:621` | 卡片欄中兩張同尺寸卡片若完全同座標，會被合成一個精靈步驟位置；即使兩張同時顯示，且其餘卡片、欄高都正確，靜態 `DialogGrid` 也不報重疊。另只要同一表單其他地方呼叫 `SectionStack.Arrange`，欄內間距也會略過；建議在 `-Stacked` 模式逐張核對預期頂緣，一個位置只准一張，不沿用表單層級的豁免。 | 已修正（`253dd159`） |
 | REV-33 | 6 | 建議 | `Doc\AUTO-22189\README.md:56`；`Doc\AUTO-22189\Plan.md:189`；`CommonUI\Controls\ThemedDataGridView.cs:661` | 交接與 STEP-3 說指定有效起點時「目前項目跟著起點」，但點 P2、Shift+↓ 到 P3 後只改圖層，選取及起點索引均未變，回填直接返回，下一次 Shift+↓ 會延伸到 P4，而非從 P2 再走到 P3。這個保留鍵盤延伸位置的行為合理；建議文件寫清楚「選取索引或起點改變時」才重設目前項目，避免後續照文字修改反而破壞操作。 | 已修正（`24c27600`） |
 | REV-34 | 2 | 建議 | `Doc\AUTO-22189\Spec.md:134`；`Doc\AUTO-22189\Plan.md:29`；`Doc\AUTO-22189\Plan.md:250` | SPEC-17 現已包含 UICheck 的欄內排列檢查；TEST-2 與 STEP-8 有記錄，但文末對照表仍只列 TEST-5，依表會找到 GuidelineCheck 而漏掉真正驗證版面的工具。建議在 SPEC-17 的 TEST 欄並列 TEST-2 與 TEST-5。 | 已修正（`24c27600`） |
+
+## 第 4 回合
+
+| 項目 | 內容 |
+| --- | --- |
+| 議題 | AUTO-22189 |
+| 分支 | `AUTO-22189_f_PartitionPathSorting_RedoOntoV51` |
+| 比對基準 | `522e9dbf`（上一回合受審 HEAD）；受審 HEAD `2a0d588a`，僅審兩者間的增量 |
+| 工具與模型 | GitHub Copilot CLI、gpt-6.2-astra、推理強度 high |
+| 日期 | 2026-12-08 |
+| 結果 | 8 項新發現：必修 1、建議 6、提問 1；置頂後仍有看不到選中路徑的情況，本回合不能判定通過。 |
+
+**門檻（第 1 段）**：依請求靜態比對 9 個變更檔與 `Plan.md:154`～`160` 的施工方紀錄，**未重跑建置或測試**。紀錄為 Debug 建置成功、EditorActionCheck 232 案例零失敗（前回合 229，本次新增置頂、凍結列、雙語標籤各一案）、UICheck 靜態 33 個 Designer、runtime 兩語系各 44 個畫面及 56 個控制項案例均零問題、GuidelineCheck 通過。Release 建置、Release 版 EditorActionCheck 與 TEST-15 人工驗收仍未執行，不列為發現。
+
+**修正核對（第 2～6 段）**：`24c27600` 保留以路徑 ID 還原 Shift 起點（REV-4、REV-19），也保留選取與目前項目不變時的捲動位置（REV-16）。一般單選置頂（REV-21）、未選起點索引不變時置頂（REV-28）均有對應分支與案例；設定凍結列為選取時，`ShowRow` 不再把凍結列索引設為首個可捲動列（REV-29）。雙語標籤分別以新 dialog 及獨立的預期文字核對，語系 setter 不寫設定檔（REV-30）。STEP-3 與交接已區分何時保留鍵盤延伸位置（REV-33）；SPEC-17 的對照已補上負責版面的 TEST-2（REV-34）。
+
+`253dd159` 不再把 `ToolVectorDlg` 的全寬區域當成卡片欄（REV-31）；`PathOrderDlg` 右欄內每張卡片各自核對位置，同座標重疊與間距錯誤不再受表單層的精靈或 `SectionStack` 豁免（REV-32）。本增量未改公開簽章、相容格式或第三方依賴；以下是不同於前回合反例的行為、檢查與追溯缺口，不是 final review。
+
+| REV | 段 | 嚴重度 | 位置 | 說明 | 處置 |
+| --- | --- | --- | --- | --- | --- |
+| REV-35 | 3 | 必修 | `CommonUI\Controls\ThemedDataGridView.cs:668`；`Tools\EditorActionCheck\PathOrderActionCases.cs:621`；`Doc\AUTO-22189\Spec.md:17` | 長清單捲到中段，選 P42，再 Ctrl 點它前面的 P40 兩次後置頂：P42 移到首列，未選取的起點 P40 也向後移一列；`ShowSetSelection` 因目前索引改變，只顯示 P40 就返回，首列的 P42 仍在畫面外。應保留 P40 作為 Shift 起點，但在重排後讓移出畫面的選中路徑可見；TEST-10 增加起點在被移動路徑**之前**的案例，同時驗首列可見與下一次 Shift 的範圍。 | 待處置 |
+| REV-36 | 3 | 建議 | `CommonUI\Controls\ThemedDataGridView.cs:681`；`CommonUI\Controls\ThemedDataGridView.cs:721` | 共用清單若一頁完整顯示索引 1～3、索引 8 隱藏，保持起點 1 並把選取改為可見屬性的索引 10，`ShowRow` 算出的新首列是 8，因該列隱藏而直接返回，索引 10 仍在畫面外。建議依實際可捲動列及顯示範圍定位，而非將顯示列數當成連續索引；以這組輸入驗證目標列完整可見。 | 待處置 |
+| REV-37 | 2 | 建議 | `Tools\EditorActionCheck\PathOrderListCases.cs:170`；`Doc\AUTO-22189\Plan.md:93` | 凍結列案例驗了「不拋例外、選取正確、第 0 列完整可見」，未驗「不捲動」：即使選第 0 列時錯把中段畫面捲回第一個可捲動列，凍結列仍然完整可見。建議在改選凍結列前後比對 `FirstDisplayedScrollingRowIndex`，並把這項預期寫入 TEST-11。 | 待處置 |
+| REV-38 | 4 | 建議 | `Tools\UICheck\CheckStatic.ps1:639` | 卡片欄辨識只要求同一個 `Top` 群組有另一個 `SectionPanel`，未要求它在另一個水平位置；與 `Panel` **同座標**輪替顯示的卡片也算「並排」，可能把普通切換區域內的兩張對稱卡片誤報為違規。建議從父層已分好的水平位置（`$slots`）找另一欄的卡片，並以同位置輪替與左右並排作對照。 | 待處置 |
+| REV-39 | 4 | 建議 | `Tools\UICheck\CheckStatic.ps1:691`；`Tools\UICheck\CheckStatic.ps1:695`；`Doc\AUTO-22189\Plan.md:227` | 在已辨識的卡片欄保留一張 `SectionPanel`，把另一張換成同尺寸、同座標的空白 `Panel`，新檢查仍將後者算成卡片，連高度也直接採用外框，與 STEP-8「欄內只有卡片」不符。建議只把直接子層的 `SectionPanel` 列入卡片清單，其餘型別報錯；卡片內用於分組的普通 `Panel` 不受影響。 | 待處置 |
+| REV-40 | 3 | 建議 | `Tools\EditorActionCheck\PathOrderActionCases.cs:345` | 雙語案例的 `finally` 先呼叫 `ResetCAM()` 才還原語系；若在 zh-CN 結束 Action 或清除選取時拋例外，`CaseList` 仍會跑下一案，但後續預期 zh-TW 的斷言會連帶失敗。建議把還原語系放在不受 `ResetCAM()` 成敗影響的 `finally`，保留原本的清理錯誤。 | 待處置 |
+| REV-41 | 2 | 建議 | `Doc\AUTO-22189\Plan.md:71`；`Doc\AUTO-22189\Plan.md:251` | 新增的 TEST-9 直接驗證兩種驗收語系的分組標籤；SPEC-16 的對照仍只指向檢查四語系鍵是否同步的 TEST-4，依表找不到能抓出角度與間距譯文對調的案例。建議 SPEC-16 的 TEST 欄並列 TEST-4 與 TEST-9，區分鍵同步與顯示文字的驗收。 | 待處置 |
+| REV-42 | 6 | 提問 | `Doc\AUTO-22189\README.md:23`；`Doc\AUTO-22189\README.md:76`；`Tools\EditorActionCheck\CheckRunner.cs:65` | 交接寫「待討論無」，但也明載將 REV-30 的雙語標籤修正擴及整個測試程序「待人確認」；`9bf90334` 記錄的是同意處置前回合發現，沒有記錄這項延伸決定。建議將全工具固定 zh-TW 列入待討論，取得決定後記入 DEC 與 Plan，讓既有中文斷言不受本機設定影響；另一選項是只在需要固定文字的案例內切換，保留其他案例原有的啟動語系。 | 待處置 |
