@@ -70,6 +70,17 @@ namespace MyCAM.LoadingManager
 				LoadingHelper.Format( LoadingText.FileTopicFormat, szFileName ), LoadingStep.GenerateNC );
 		}
 
+		/// <summary>
+		/// Show the progress of saving the project to the given file.
+		/// </summary>
+		/// <param name="szFileName">Name of the project file being saved.</param>
+		public void ShowProjectSave( string szFileName )
+		{
+			m_Workflow = LoadingWorkflow.ProjectSave;
+			Show( LoadingHelper.Get( LoadingText.ProjectSaveTitle ),
+				LoadingHelper.Format( LoadingText.FileTopicFormat, szFileName ), LoadingStep.Preparing );
+		}
+
 		void Show( string szTitle, string szTopic, LoadingStep initialStep )
 		{
 			if( IsDisposed || m_Dialog != null ) {

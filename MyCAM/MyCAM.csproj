@@ -364,6 +364,7 @@
     </Compile>
     <Compile Include="Helper\CAD\DisctereContourHelper.cs" />
     <Compile Include="Helper\FileIO\MachineDataXMLHelper.cs" />
+    <Compile Include="Helper\FileIO\SaveProjectFileHelper.cs" />
     <Compile Include="Helper\CAM\ToolVecHelper.cs" />
     <Compile Include="Helper\CAM\TraverseHelper.cs" />
     <Compile Include="FileManager\MachineDataDTO.cs" />

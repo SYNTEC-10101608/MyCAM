@@ -3,4 +3,16 @@
 	<Message ID="NoWorkpieceToExport" Content="尚无工件能够导出项目文件" />
 	<Message ID="SaveFileError" Content="保存文件时发生错误：&#xA;{0}" />
 	<Message ID="SaveProjectTitle" Content="保存项目" />
+	<Message ID="PrepareProjectDataFailed" Content="准备项目数据失败" />
+	<Message ID="PathLengthExceeded" Content="文件路径超出系统支持的长度限制" />
+	<Message ID="WriteTempFileFailed" Content="写入临时文件失败" />
+	<Message ID="VerifyTempXmlFailed" Content="检查临时文件 XML 失败" />
+	<Message ID="VerifyTempHashFailed" Content="检查临时文件 SHA-256 失败" />
+	<Message ID="UpdateProjectFileFailed" Content="更新正式文件失败" />
+	<Message ID="VerifyProjectXmlFailed" Content="检查正式文件 XML 失败" />
+	<Message ID="VerifyProjectHashFailed" Content="检查正式文件 SHA-256 失败" />
+	<Message ID="ProjectFileRecoveryInfo" Content="请确认备份文件（{0}）及临时文件（{1}）是否存在。" />
+	<Message ID="SaveProjectSuccess" Content="项目已保存：{0}" />
+	<Message ID="CleanupProjectBackupFailed" Content="无法清理备份文件，请确认：{0}" />
+	<Message ID="CleanupProjectTempFailed" Content="无法清理临时文件，请确认：{0}" />
 </ResMap>

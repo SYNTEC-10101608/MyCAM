@@ -1,4 +1,4 @@
-<?xml version="1.0" encoding="utf-8"?>
+﻿<?xml version="1.0" encoding="utf-8"?>
 <ResMap>
 	<Message ID="Preparing" Content="準備中" />
 	<Message ID="ImportTitle" Content="導入圖檔" />
@@ -74,4 +74,18 @@
 	<Message ID="GenerateNC" Content="產生NC檔案" />
 	<Message ID="TransmitNC" Content="傳輸NC檔案" />
 	<Message ID="AssignMainProgram" Content="指定加工檔" />
+	<Message ID="ProjectSaveTitle" Content="儲存專案" />
+	<Message ID="ProjectSavePrepareStage" Content="準備" />
+	<Message ID="ProjectSaveWriteStage" Content="寫入" />
+	<Message ID="ProjectSaveUpdateStage" Content="更新" />
+	<Message ID="PrepareProjectSave" Content="準備專案資料" />
+	<Message ID="WriteProjectTemp" Content="寫入暫存檔" />
+	<Message ID="SyncProjectTemp" Content="同步暫存檔" />
+	<Message ID="VerifyProjectTempXml" Content="檢查暫存檔 XML" />
+	<Message ID="VerifyProjectTempHash" Content="比對暫存檔 SHA-256" />
+	<Message ID="ReplaceProjectFile" Content="更新正式檔" />
+	<Message ID="VerifyProjectFileXml" Content="檢查正式檔 XML" />
+	<Message ID="VerifyProjectFileHash" Content="比對正式檔 SHA-256" />
+	<Message ID="CleanupProjectBackup" Content="清理備份檔" />
+	<Message ID="ProjectSaveComplete" Content="存檔完成" />
 </ResMap>
