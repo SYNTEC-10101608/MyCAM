@@ -25,9 +25,10 @@
 # Dialog layout
 #   DialogGrid           margins, card width / gap, row grid, card height, button bar (ThemeMetrics); a card column (a
 #                        plain Panel holding cards, with a card beside it at another x of the same row) holds only
-#                        cards (SectionPanel) directly, each at its own position from the top: full width, 8 apart,
-#                        filling it; other panels holding cards (an area switched as a whole, a card shown in turn at
-#                        the same location) keep the rules of a plain panel
+#                        cards (SectionPanel) directly, each at its own position from the top (no Location reads as
+#                        (0, 0)): full width, 8 apart, filling it; two panels holding cards side by side without a
+#                        card beside them are not supported; other panels holding cards (an area switched as a whole,
+#                        a card shown in turn at the same location) keep the rules of a plain panel
 #   RowAlignment         the first input of each row in a card starts at the same x; a unit label is 6 after its input
 #   SectionTitle         a card title is SectionPanel.Text; no emphasized label in the title bar of a card
 #   TitleBarControl      title bar of a titled card: button 23 high at y=5, check box at y=5, label 24 high at y=4,
@@ -635,13 +636,22 @@ function Test-CardColumn( $screen, [string]$szContainer, [int]$nLeft, [int]$nTop
 
 				# a card column (UI style 5.1): a plain Panel holding cards, beside a card in another slot of the same
 				# row; a panel holding cards without one (an area switched as a whole, or a card shown in turn at the
-				# same location) is not a card column
-				$isCardColumn = $screen.Fields[$card.Name] -eq "System.Windows.Forms.Panel" -and
-					@( $screen.Children[$card.Name] | Where-Object { $_ -and $screen.Fields[$_] -eq "CommonUI.Controls.SectionPanel" } ).Count -gt 0 -and
-					@( $slots | Where-Object { $_.Name -ne $slot.Name } | ForEach-Object { $_.Group } |
-						Where-Object { $screen.Fields[$_.Name] -eq "CommonUI.Controls.SectionPanel" } ).Count -gt 0
-				if ($isCardColumn) {
+				# same location) is not a card column. Two panels holding cards side by side, with no card beside
+				# them, are two card columns, which the layout does not define (one tall card beside one column).
+				$isPanelOfCards = $screen.Fields[$card.Name] -eq "System.Windows.Forms.Panel" -and
+					(Test-HoldsCards $screen $card.Name)
+				$otherSlotItems = @( $slots | Where-Object { $_.Name -ne $slot.Name } | ForEach-Object { $_.Group } )
+				$isBesideCard = @( $otherSlotItems |
+					Where-Object { $screen.Fields[$_.Name] -eq "CommonUI.Controls.SectionPanel" } ).Count -gt 0
+				$isBesideColumn = @( $otherSlotItems | Where-Object {
+						$screen.Fields[$_.Name] -eq "System.Windows.Forms.Panel" -and
+						(Test-HoldsCards $screen $_.Name) } ).Count -gt 0
+				if ($isPanelOfCards -and $isBesideCard) {
 					Test-CardColumnCards $screen $card.Name $card.Width $card.Height
+				}
+				elseif ($isPanelOfCards -and $isBesideColumn) {
+					Report "DialogGrid" $szClass $card.Name ("two card columns side by side are not supported: " +
+						"a card column (Panel of cards) stands beside one tall card")
 				}
 			}
 			$nSlotHeight = ($expectedMap.Values | Measure-Object -Maximum).Maximum
@@ -684,6 +694,12 @@ function Test-CardColumn( $screen, [string]$szContainer, [int]$nLeft, [int]$nTop
 	}
 }
 
+# a container with a card (SectionPanel) directly in it
+function Test-HoldsCards( $screen, [string]$szContainer ) {
+	return @( $screen.Children[$szContainer] |
+		Where-Object { $_ -and $screen.Fields[$_] -eq "CommonUI.Controls.SectionPanel" } ).Count -gt 0
+}
+
 # cards of a card column: only cards (SectionPanel) directly in it, each at its own position from the top (no two at
 # one location, none side by side), full width, 8 apart, the column ending at the last card. Checked card by card,
 # without the exemptions of the dialog (steps at one location, SectionStack): the column shows all its cards at once.
@@ -696,8 +712,9 @@ function Test-CardColumnCards( $screen, [string]$szColumn, [int]$nWidth, [int]$n
 			Report "DialogGrid" $szClass $name "a card column holds only cards (SectionPanel) ($szColumn)"
 		}
 	}
+	# a card at (0, 0) may have no Location in the designer file, which leaves out the default
 	$cards = @( $children | Where-Object { $screen.Fields[$_] -eq "CommonUI.Controls.SectionPanel" } |
-		ForEach-Object { Get-Bounds $screen $_ } | Sort-Object Top, Left )
+		ForEach-Object { Get-Bounds $screen $_ -DefaultLocation } | Where-Object { $_ } | Sort-Object Top, Left )
 	$nExpectedTop = 0
 	$previous = $null
 	foreach ($card in $cards) {

@@ -21,7 +21,10 @@ namespace EditorActionCheck
 	// arrow keys start from the first visible row, as in the tree; with both off the list handles the mouse and the
 	// keys as a plain DataGridView. A frozen row selected by code is shown without scrolling the list, and a
 	// selection set apart from the anchor is scrolled into view below the frozen rows; a row below a hidden one is
-	// scrolled into view whole. The list control on its own needs no main window state.
+	// scrolled into view whole. A selection set by code that changed from the whole one before, also by a row dropped
+	// with fewer rows, and has no row in view is shown by the visible selected row nearest to the current row;
+	// otherwise, also with every selected row hidden, a current row that moved out of view is shown. The list control
+	// on its own needs no main window state.
 	// AUTO-22189 TEST-8: the order calculations of the path ordering gather the selected paths into one block in their
 	// current order and keep the order of the other paths; an insert index on a selected path puts the block before
 	// the next other path; one selected path moves as PathOrderAction moves it, and a move that cannot be done keeps
@@ -41,6 +44,12 @@ namespace EditorActionCheck
 				CheckFrozenRowSelected );
 			caseList.Add( "path order list: a row out of view below a hidden row is scrolled into view whole",
 				CheckShownPastHiddenRow );
+			caseList.Add( "path order list: a selection that loses a row to fewer rows is shown",
+				CheckShownAfterFewerRows );
+			caseList.Add( "path order list: the selected row nearest to the current row is shown, hidden ones skipped",
+				CheckNearestSelectedShown );
+			caseList.Add( "path order list: a selection with a row in view shows the current row that moved",
+				CheckCurrentShownWithSelectionInView );
 			caseList.Add( "path order list: the selection of the default handling is undone", CheckDefaultUndone );
 			caseList.Add( "path order list: Home, End, PageUp, PageDown and Space do nothing", CheckDeniedKeys );
 			caseList.Add( "path order list: one selection event per operation, none inside BeginFill",
@@ -212,6 +221,76 @@ namespace EditorActionCheck
 				string szOperation = "selecting row " + nTargetIndex + " below the hidden row " + nHiddenIndex;
 				fixture.CheckSelection( szOperation, nTargetIndex );
 				fixture.CheckRowShown( szOperation, nTargetIndex );
+			}
+		}
+
+		// rows rebuilt fewer drop a selected row: the selection set again is compared with the whole one before, not
+		// with the part left in the fewer rows, so the selected row left out of view is shown; the same selection set
+		// again on the same rows keeps the shown rows
+		private static void CheckShownAfterFewerRows()
+		{
+			using( ListFixture fixture = new ListFixture( FEWER_ROW_COUNT + 1, true ) ) {
+				ThemedDataGridView list = fixture.List;
+				fixture.ShowFewRows();
+				int[] selectedIndexArray = { FEWER_SELECTED_INDEX, FEWER_ROW_COUNT };
+				list.SetSelectedRowIndexes( selectedIndexArray, FEWER_SELECTED_INDEX );
+				fixture.ScrollTo( 0 );
+
+				// the same rows and selection, e.g. after a layer
+				using( list.BeginFill() ) {
+					fixture.FillRows( FEWER_ROW_COUNT + 1 );
+					list.SetSelectedRowIndexes( selectedIndexArray, FEWER_SELECTED_INDEX );
+				}
+				CaseList.Check( list.FirstDisplayedScrollingRowIndex == 0, "the same selection on the same rows "
+					+ "scrolled the list to row " + list.FirstDisplayedScrollingRowIndex );
+
+				// the last selected row goes away with the last row
+				using( list.BeginFill() ) {
+					fixture.FillRows( FEWER_ROW_COUNT );
+					list.SetSelectedRowIndexes( new int[] { FEWER_SELECTED_INDEX }, FEWER_SELECTED_INDEX );
+				}
+				string szOperation = "one row fewer without the selected row " + FEWER_ROW_COUNT;
+				fixture.CheckSelection( szOperation, FEWER_SELECTED_INDEX );
+				fixture.CheckRowShown( szOperation, FEWER_SELECTED_INDEX );
+			}
+		}
+
+		// selected rows out of view are shown by the one nearest to the current row, here the unselected anchor given
+		// with them; a hidden row cannot be shown and is left out, and with every selected row hidden the current row
+		// that moved is shown instead
+		private static void CheckNearestSelectedShown()
+		{
+			using( ListFixture fixture = new ListFixture( LONG_ROW_COUNT, true ) ) {
+				ThemedDataGridView list = fixture.List;
+				fixture.ShowFewRows();
+				int[][] selectionArray = { new[] { 5, 15 }, new[] { 5, 15 }, new[] { 8, 12 }, new[] { 8 } };
+				int[] currentArray = { 12, 10, 9, 12 };
+				int[] expectedArray = { 15, 5, 12, 12 };
+				for( int i = 0; i < selectionArray.Length; i++ ) {
+					fixture.ResetToFirstRow();
+					list.Rows[ HIDDEN_ROW_INDEX ].Visible = i < 2;
+					list.SetSelectedRowIndexes( selectionArray[ i ], currentArray[ i ] );
+					string szOperation = "selecting [" + string.Join( ", ", selectionArray[ i ] )
+						+ "] with the current row " + currentArray[ i ]
+						+ ( i < 2 ? string.Empty : " and row " + HIDDEN_ROW_INDEX + " hidden" );
+					fixture.CheckSelection( szOperation, selectionArray[ i ] );
+					fixture.CheckRowShown( szOperation, expectedArray[ i ] );
+				}
+			}
+		}
+
+		// a selected row already in view leaves the selected rows as they are, so the current row that moved out of
+		// view is shown instead of a selected row
+		private static void CheckCurrentShownWithSelectionInView()
+		{
+			using( ListFixture fixture = new ListFixture( LONG_ROW_COUNT, true ) ) {
+				ThemedDataGridView list = fixture.List;
+				fixture.ShowFewRows();
+				fixture.ResetToFirstRow();
+				list.SetSelectedRowIndexes( new int[] { 1, 15 }, 12 );
+				string szOperation = "selecting [1, 15] with the current row moved to 12";
+				fixture.CheckSelection( szOperation, 1, 15 );
+				fixture.CheckRowShown( szOperation, 12 );
 			}
 		}
 
@@ -814,6 +893,26 @@ namespace EditorActionCheck
 				}
 			}
 
+			// a list that shows only the first few rows whole
+			public void ShowFewRows()
+			{
+				m_List.Height = m_List.ColumnHeadersHeight + m_List.Rows[ 0 ].Height * FEW_SHOWN_ROW_COUNT;
+				Application.DoEvents();
+			}
+
+			public void ScrollTo( int nFirstRowIndex )
+			{
+				m_List.FirstDisplayedScrollingRowIndex = nFirstRowIndex;
+				Application.DoEvents();
+			}
+
+			// row 1 selected, the anchor and the current row on it, and the list scrolled to the first row
+			public void ResetToFirstRow()
+			{
+				List.SetSelectedRowIndexes( new int[] { 1 }, 1 );
+				ScrollTo( 0 );
+			}
+
 			public Point GetCenterPoint( int nRowIndex )
 			{
 				Rectangle bounds = m_List.GetRowDisplayRectangle( nRowIndex, false );
@@ -1005,6 +1104,12 @@ namespace EditorActionCheck
 		private const int ROW_COUNT = 6;
 		private const int LONG_ROW_COUNT = 30;
 		private const int MIDDLE_ROW_INDEX = 12;
+
+		// ShowFewRows shows rows 0 to 2 at the first row, so the selected and the hidden rows below are out of view
+		private const int FEW_SHOWN_ROW_COUNT = 3;
+		private const int FEWER_ROW_COUNT = 39;
+		private const int FEWER_SELECTED_INDEX = 10;
+		private const int HIDDEN_ROW_INDEX = 8;
 		private const int LIST_WIDTH = 240;
 
 		// shows all rows of ROW_COUNT, but not of LONG_ROW_COUNT

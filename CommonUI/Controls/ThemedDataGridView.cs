@@ -184,10 +184,10 @@ namespace CommonUI.Controls
 		/// item after the rows are rebuilt in another order. With the selection rule, an anchor row in range that
 		/// differs from the anchor so far becomes the anchor and the row the arrow keys move from, also when it is not
 		/// selected, as after Ctrl clicks a selected row off; without an anchor row in range they are left to
-		/// <see cref="SetSelectedRowIndexes(IEnumerable{int})"/>. When the selected rows change and none of them is
-		/// shown, the list scrolls to show the selected row nearest to the row the arrow keys move from; otherwise it
-		/// scrolls to show that row when it moves out of view. Raises <see cref="SelectedRowsChanged"/> when the
-		/// selection changes.
+		/// <see cref="SetSelectedRowIndexes(IEnumerable{int})"/>. When the selected rows change from all the ones
+		/// before, also from those dropped with fewer rows, and none of them is shown, the list scrolls to show the
+		/// visible selected row nearest to the row the arrow keys move from; otherwise it scrolls to show that row when
+		/// it moves out of view. Raises <see cref="SelectedRowsChanged"/> when the selection changes.
 		/// </summary>
 		/// <param name="rowIndexes">0-based indexes of the rows to select; indexes out of range and null are
 		/// ignored.</param>
@@ -202,10 +202,13 @@ namespace CommonUI.Controls
 				.ToList();
 			bool isChanged = newIndexList.SequenceEqual( GetSelectedRowIndexList() ) == false;
 			if( m_isSelectionRuleEnabled ) {
+				// compared with the whole selection before, as fewer rows rebuilt may have dropped a selected row that
+				// the selected rows left are then shown without
+				bool isRowSetChanged = newIndexList.SequenceEqual( m_SelectedIndexList ) == false;
 				int nCurrentIndexBefore = m_nCurrentIndex;
-				SetAnchorOfSelection( newIndexList, nAnchorRowIndex, isChanged );
+				SetAnchorOfSelection( newIndexList, nAnchorRowIndex, isRowSetChanged );
 				m_SelectedIndexList = newIndexList;
-				ShowSetSelection( nCurrentIndexBefore, isChanged );
+				ShowSetSelection( nCurrentIndexBefore, isRowSetChanged );
 			}
 			ApplySelectionToRows( newIndexList );
 			if( isChanged ) {
@@ -660,17 +663,21 @@ namespace CommonUI.Controls
 			m_nCurrentIndex = nNewAnchorIndex;
 		}
 
-		// two checks in order: selected rows that changed with none of them in view are shown by the one nearest to the
-		// current row (of two as near, the one with the smaller index), as the anchor may stay on an unselected row
-		// apart from them; otherwise a current row that moved out of view is shown, although the rebuilt rows may
-		// already have it as the current cell; the same selection and current row keep where the user scrolled, e.g.
-		// after the rows are rebuilt
+		// two checks in order: selected rows that changed with none of them in view are shown by the visible one
+		// nearest to the current row (of two as near, the one with the smaller index), as the anchor may stay on an
+		// unselected row apart from them and a hidden row cannot be shown; otherwise, also when every selected row is
+		// hidden, a current row that moved out of view is shown, although the rebuilt rows may already have it as the
+		// current cell; the same selection and current row keep where the user scrolled, e.g. after the rows are
+		// rebuilt
 		private void ShowSetSelection( int nCurrentIndexBefore, bool isSelectionChanged )
 		{
-			bool isSelectionShown = m_SelectedIndexList.Count == 0 || m_SelectedIndexList.Any( IsRowShown );
+			List<int> visibleSelectedIndexList = m_SelectedIndexList
+				.Where( nIndex => Rows[ nIndex ].Visible )
+				.ToList();
+			bool isSelectionShown = visibleSelectedIndexList.Count == 0 || visibleSelectedIndexList.Any( IsRowShown );
 			if( isSelectionChanged && isSelectionShown == false ) {
 				SetCurrentRowKeepingScroll( m_nCurrentIndex );
-				int nNearestIndex = m_SelectedIndexList
+				int nNearestIndex = visibleSelectedIndexList
 					.OrderBy( nIndex => Math.Abs( nIndex - m_nCurrentIndex ) )
 					.ThenBy( nIndex => nIndex )
 					.First();
