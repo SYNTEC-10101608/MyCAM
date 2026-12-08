@@ -20,10 +20,10 @@
 
 ## 交接
 
-1. 目前階段：階段 9 測試驗證；Review 第 1 回合（委託 Copilot CLI，`Review.md`）已全部處置（REV 修正 commit `a24d8d81`～`0a6feabd`），修正後 Debug 建置、`EditorActionCheck` 225 案例、UICheck 靜態與 `runtime`、GuidelineCheck 全過；Release 建置與 TEST-15 人工測試未執行；待討論 2 項待人決定。
+1. 目前階段：階段 9 測試驗證；Review 第 1 回合（委託 Copilot CLI，`Review.md`）已全部處置（REV 修正 commit `a24d8d81`～`0a6feabd`），修正後 Debug 建置、`EditorActionCheck` 225 案例、UICheck 靜態與 `runtime`、GuidelineCheck 全過；Release 建置與 TEST-15 人工測試未執行；待討論已由人決定（DEC-9、DEC-10），DEC-10 施工中。
 2. 下一步：
-   1. 人決定是否委託 Review 第 2 回合（增量，只審上一回合受審 HEAD `55015574` 之後的修改）；第 1 回合的處置與理由見 `Review.md`，REV-7、REV-11、REV-3 的取捨也記在該處。
-   2. 人決定待討論第 1、2 項；第 1 項若採建議，補 `ui-style.md` 第 4 節 `Panel` 用途（STEP-8 的延續）。
+   1. 施工 DEC-10（旗標移走後重設原旗標節點的樹顏色，補案例），驗證後 commit。
+   2. 委託 Review 第 2 回合（人已同意；增量，比對基準為上一回合受審 HEAD `55015574`；Copilot CLI、`gpt-6.2-astra`、推理強度 high），範圍含 REV 修正、DEC-9 規範異動與 DEC-10。
    3. 人在 `MyCAM\bin\Release` 放入 `FCLTool.dll`（或同意複製 Debug 版：Debug 組態下 `FCLTool` 以 Release 設定編譯）後，跑 `Build.bat Release` 與 Release 版 `EditorActionCheck`。
    4. 人執行 TEST-15（人正在進行），含第 4 項各 STEP 列出的目視與實機項目。
    5. 處置 review 發現後進入階段 10 自我 review、勾選 DoD、寫 release note 草稿。
@@ -75,7 +75,7 @@
       7. 改寫的既有案例：`an order back where it started is not optimized at the end` 原本未選取時按鈕已停用，案例在什麼都沒做的情況下通過，改為先全選。
       8. REV-13 只對本議題 diff 中新增或改寫的宣告補 `private`，同檔未改動的舊常數、欄位、方法維持原樣，同一區塊會混用；另一做法是兩檔（`PathOrderAction`、`PathOrderDlg`）全部補齊，稍超出範圍。
    6. STEP-6 `PathOrderDlg` 版面：
-      1. 視窗 624×816：左「路徑清單」卡片（保留語系鍵 `m_pnlPathList`），右側無外觀 `Panel m_pnlOperation` 包路徑屬性、手動排序、自動排序三張卡片（見待討論第 1 項）。
+      1. 視窗 624×816：左「路徑清單」卡片（保留語系鍵 `m_pnlPathList`），右側無外觀 `Panel m_pnlOperation` 包路徑屬性、手動排序、自動排序三張卡片（DEC-9：已寫進 `ui-style.md` 第 4、5 節）。
       2. 符號：加工 `✓`、不加工 `✕`、旗標 `🚩`（文字符號，未新增圖示）；旗標字色用預設，未比照主樹用紅色。
       3. `SetPathRows` 重建後還原第一個可見列，列數變少時夾到最後一列；目前項目改變（如置頂、上移）時仍捲到該列使其可見（REV-16）。
       4. 圖層欄以 `PathLayerColor` 色塊為底色，選取時維持色塊；各欄內容與標題置中（程式設定 `Alignment`，避免 Designer 區域變數）。
@@ -95,14 +95,7 @@
 
 ## 待討論
 
-1. 排序視窗右側卡片欄的容器（STEP-6，重點對象第 1、4 類）：
-   1. 問題：Spec 第 1.2 節要左清單、右三張卡片；`ui-style.md` 第 4 節第 4 項的 `Panel` 用途沒有「卡片欄容器」，第 5 節第 1 項只寫兩張卡片並排。目前以無外觀 `Panel` 包右側三張卡片，UICheck 通過，但屬擴大解讀規範。
-   2. 建議：保留現做法，在 STEP-8 於 `ui-style.md` 第 4 節第 4 項補上「對話框中與另一張卡片並排的卡片欄」作為 `Panel` 用途（STEP-8 本就要改該節）。
-   3. 另一選項：不改規範，在 UICheck `StaticExceptions.txt` 為 `PathOrderDlg` 登錄 DialogGrid 例外並寫明議題編號；版面不變，只是改為例外。
-2. 排序期間樹上旗標節點的顏色（STEP-7 發現，重點對象第 3 類）：
-   1. 問題：旗標從不加工路徑移走時，`MultiSelectTreeView.SetFlagNode( node, false )` 把字色設回預設，排序期間該路徑在樹上顯示成加工，直到樹重建或結束（結束時已修正）；旗標節點固定紅色，看不出加工狀態。
-   2. 建議：維持現狀，列為已知限制，由 TEST-15 確認是否可接受；要修時再定方式。
-   3. 另一選項：取消旗標後由 Action 通知 Editor 重設該節點顏色（改 Action 與 Editor 的資料流），或 `SetFlagNode` 記下並還原原字色（改 `CommonUI` 公開元件行為，期間改過加工狀態會還原成舊色）。
+無。
 
 ## DoD
 

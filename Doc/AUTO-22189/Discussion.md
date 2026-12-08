@@ -10,6 +10,8 @@
 | DEC-6 | 清單上的使用者選取由 Action 轉給共用選取，`editor-action.md` 第 7 節第 1 項加上此例外 |
 | DEC-7 | 使用手冊不納入本議題，也不列後續處理 |
 | DEC-8 | 清單上規則沒定義的 Home、End、PageUp、PageDown、Space 一律不作用 |
+| DEC-9 | 「左清單＋右卡片欄」列為規範認可的對話框版面，右欄以無外觀 `Panel` 包住 |
+| DEC-10 | 旗標移走後，Action 以 `PathDataChanged` 通知 Editor 重設原旗標節點的顏色 |
 
 ## DEC-1 重新規劃的基準
 
@@ -42,3 +44,11 @@ AUTO-24118 DEC-34 以旗標路徑為起點；原規格以選取中的第一條�
 ## DEC-8 規則以外的按鍵
 
 施工時清單沿用 DataGridView 預設處理：Home、End、PageUp、PageDown 移動目前儲存格，Space 的選取被還原，形成 Spec 沒定義的行為。**人決定這些按鍵單獨按或加上 Ctrl、Shift，在開啟選取規則的清單上一律不作用；點選與方向鍵的 Ctrl、Shift 規則不變。理由是避免之後不好維護的規格分支。**
+
+## DEC-9 排序視窗的右側卡片欄
+
+排序視窗左側是高的路徑清單卡片，右側三張卡片（路徑屬性、手動排序、自動排序）同時顯示、疊成一欄（DEC-4 不設模式切換）。施工時以無外觀 `Panel` 包住右欄，但 `ui-style.md` 第 4 節第 4 項的 `Panel` 用途沒有卡片欄，第 5 節第 1 項也只允許卡片由上往下或兩張對稱卡片並排。另一選項是在 UICheck `StaticExceptions.txt` 為 `PathOrderDlg` 登錄例外。**人決定把「一張高的卡片與一欄卡片左右並排、該欄以無外觀 `Panel` 包住」寫進 `ui-style.md` 第 4 節第 4 項與第 5 節第 1 項，成為認可的版面，不登錄例外。**
+
+## DEC-10 旗標移走後的樹顏色
+
+`MultiSelectTreeView.SetFlagNode( node, false )` 把字色設回預設；以「設為旗標」把旗標從不加工路徑移走時，該路徑在主樹上暫時顯示成加工的顏色，直到下次改順序（樹重建）、改它的屬性或結束排序。排序視窗清單的符號不受影響。另兩個做法是維持現狀列為已知限制，或讓 `SetFlagNode` 記下並還原原字色（改 `CommonUI` 公開元件行為，期間改過加工狀態會還原成舊色）。**人決定修：取消旗標時由 Action 以既有的 `PathDataChanged` 事件把原旗標路徑通知 Editor，由 Editor 照改屬性時的流程重設節點顏色；不新增公開成員。**

@@ -222,7 +222,7 @@ flowchart LR
 
 #### 規範與語系 `STEP-8`
 
-1. `editor-action.md` 第 7 節第 1 項加上 dialog 清單使用者選取的例外（DEC-6）；`ui-style.md` 第 4 節表格的 `ThemedDataGridView` 用途改為含可拖曳排序的清單（DEC-5）。
+1. `editor-action.md` 第 7 節第 1 項加上 dialog 清單使用者選取的例外（DEC-6）；`ui-style.md` 第 4 節表格的 `ThemedDataGridView` 用途改為含可拖曳排序的清單（DEC-5）。`ui-style.md` 第 4 節第 4 項的 `Panel` 用途與第 5 節第 1 項的版面加上「一張高的卡片與一欄卡片左右並排」（DEC-9）。
 2. `ArchitectureCases.cs` 的禁止呼叫清單加入 `SetSelectedIDs`，只允許 `PathOrderAction`，讓規範的例外有檢查可依（現況只擋 `ClearSelection`、`SelectPathByID`）。**需人工確認**：第 1 類，異動現有測試工具的規則。
 2. `Language/PathOrderDlg_*.xml`、`PathOrderAction_*.xml` 四種語系增刪鍵。
 3. 執行 TEST-2～TEST-5，記錄第 1.4 節。
