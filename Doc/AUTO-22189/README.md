@@ -15,6 +15,8 @@
 | [Spec.md](Spec.md) | 操作規格、實作規格（SPEC）、相容性異動 |
 | [Plan.md](Plan.md) | 測試（TEST）、實作（STEP）、SPEC 對照 |
 | [Discussion.md](Discussion.md) | 討論決策（DEC） |
+| [Review.md](Review.md) | Review 回合與發現（REV） |
+| [OriginalReport.md](OriginalReport.md) | 原分支研發報告快照（Confluence 上也有原文），供追溯承接的規格 |
 
 ## 交接
 

@@ -15,7 +15,7 @@
 | 圓管軸向 | 預設 Z，不讀機構設定 |
 | 結束 | 順序有變才做一次軸向（IK）優化 |
 | 插斷 | 任何入口與 one shot（含工藝圖層、加工/不加工）都先結束排序（AUTO-24118 DEC-14 修訂：插斷規則不設排序例外） |
-| 原 22189 分支 | 起點 0.48.0，以舊 Action 架構實作，自訂 `DraggableGridView` 與 `SelectionController` 放在 `MyCAM`；與 0.49.0 起的 UI 規範（控制項只在 `CommonUI`）及 AUTO-24118 的 Action 規範都不相容，只沿用規格概念 |
+| 原 22189 分支 | 起點 0.48.0，以舊 Action 架構實作，自訂 `DraggableGridView` 與 `SelectionController` 放在 `MyCAM`；與 0.49.0 起的 UI 規範（控制項只在 `CommonUI`）及 AUTO-24118 的 Action 規範都不相容，只沿用規格概念；原研發報告見 [OriginalReport.md](OriginalReport.md) |
 
 ### 1.1 痛點
 
