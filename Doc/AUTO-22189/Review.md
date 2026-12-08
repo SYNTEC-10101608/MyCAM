@@ -142,3 +142,27 @@
 | REV-40 | 3 | 建議 | `Tools\EditorActionCheck\PathOrderActionCases.cs:345` | 雙語案例的 `finally` 先呼叫 `ResetCAM()` 才還原語系；若在 zh-CN 結束 Action 或清除選取時拋例外，`CaseList` 仍會跑下一案，但後續預期 zh-TW 的斷言會連帶失敗。建議把還原語系放在不受 `ResetCAM()` 成敗影響的 `finally`，保留原本的清理錯誤。 | 已修正（`5bc2c487`） |
 | REV-41 | 2 | 建議 | `Doc\AUTO-22189\Plan.md:71`；`Doc\AUTO-22189\Plan.md:251` | 新增的 TEST-9 直接驗證兩種驗收語系的分組標籤；SPEC-16 的對照仍只指向檢查四語系鍵是否同步的 TEST-4，依表找不到能抓出角度與間距譯文對調的案例。建議 SPEC-16 的 TEST 欄並列 TEST-4 與 TEST-9，區分鍵同步與顯示文字的驗收。 | 已修正（`5bc2c487`） |
 | REV-42 | 6 | 提問 | `Doc\AUTO-22189\README.md:23`；`Doc\AUTO-22189\README.md:76`；`Tools\EditorActionCheck\CheckRunner.cs:65` | 交接寫「待討論無」，但也明載將 REV-30 的雙語標籤修正擴及整個測試程序「待人確認」；`9bf90334` 記錄的是同意處置前回合發現，沒有記錄這項延伸決定。建議將全工具固定 zh-TW 列入待討論，取得決定後記入 DEC 與 Plan，讓既有中文斷言不受本機設定影響；另一選項是只在需要固定文字的案例內切換，保留其他案例原有的啟動語系。 | 已回覆：人同意全工具固定 zh-TW，記為 DEC-11（`d8f09351`），提問結案 |
+
+## 第 5 回合
+
+| 項目 | 內容 |
+| --- | --- |
+| 議題 | AUTO-22189 |
+| 分支 | `AUTO-22189_f_PartitionPathSorting_RedoOntoV51` |
+| 比對基準 | `2a0d588a`（上一回合受審 HEAD）；受審 HEAD `127f669b`，僅審清單回填捲動與 UICheck 卡片欄辨識 |
+| 工具與模型 | GitHub Copilot CLI、gpt-6.2-astra、推理強度 high |
+| 日期 | 2026-12-08 |
+| 結果 | 6 項新發現：必修 1、建議 3、提問 2。清單縮短時仍可能看不到應顯示的選中列。 |
+
+**門檻（第 1 段）**：依施工方在受審 HEAD 的紀錄，Debug 建置成功、EditorActionCheck 234 案例零失敗、UICheck 靜態與 `runtime`、GuidelineCheck 均通過。本回合**未重跑建置或測試**；Release 建置、Release 版 EditorActionCheck 與 TEST-15 人工驗收未執行，不列為發現。
+
+**修正核對（第 2～6 段）**：`5bc2c487` 的 TEST-10 在未選取起點位於被移動路徑之前、之後兩種置頂情境，均驗首列可見、起點索引，以及下一次 Shift 選到的路徑 ID（REV-4、19、21、28、35）；只改圖層仍驗首列不變（REV-16）。TEST-11 改選凍結列時直接比較捲動前後的首列，跨過隱藏列時用實際顯示矩形核對整列高度（REV-29、36、37）。`940271b0` 以同列的另一個水平位置辨認並排卡片，同位置輪替不算；已辨識欄內的直接子控制項逐一驗型別、寬度與頂緣，不受表單層的精靈或 `SectionStack` 豁免（REV-24、31、32、38、39）。兩處分別對應 STEP-3 的回填規則與 STEP-8 的版面檢查；本回合不是 final review。
+
+| REV | 段 | 嚴重度 | 位置 | 說明 | 處置 |
+| --- | --- | --- | --- | --- | --- |
+| REV-43 | 3 | 必修 | `CommonUI\Controls\ThemedDataGridView.cs:671`；`CommonUI\Controls\ThemedDataGridView.cs:203` | 40 列時選索引 `{10,39}`、起點為 10，將畫面捲到只見 0～2；重建為 39 列並回填 `{10}`、起點仍為 10。傳給 `ShowSetSelection` 的變更旗標是以**新列數**裁掉舊索引 39 後才比較，因此兩條捲動規則都不執行，唯一剩下的選中列 10 仍在畫面外。建議以回填前保存的完整索引集合判斷選取是否改變，另保留「只改圖層、集合未變」不捲動的斷言。 | 待處置 |
+| REV-44 | 3 | 提問 | `CommonUI\Controls\ThemedDataGridView.cs:673`；`CommonUI\Controls\ThemedDataGridView.cs:710` | 若畫面只見 0～2、索引 8 已隱藏，回填選取 `{8,12}` 並指定目前項目 9，第一條規則選中最近的 8，但 `ShowRow` 無法顯示它便返回，連可顯示的 12 也看不到。REV-35 決定取最近的選中列，REV-36 處理的是捲動途中遇到隱藏列，兩者未說明**目標本身隱藏**時如何取捨；建議只在可顯示的選中列中取最近者，全部隱藏時再判斷第二條，另一選項是明定最近者隱藏時保留畫面。 | 待處置 |
+| REV-45 | 2 | 建議 | `Tools\EditorActionCheck\PathOrderActionCases.cs:688`；`Tools\EditorActionCheck\PathOrderListCases.cs:211` | 新增的捲動案例在判斷可見位置時都只剩一列被選；即使一律捲到最小選取索引，或只看選中列、漏掉第二條規則，也能通過這些斷言。建議以只見 0～2 的清單分別回填 `{5,15}`：目前項目 12 時應見 15、目前項目 10 時應見 5；另以 `{1,15}` 且目前項目移到 12，驗已有選中列可見時仍捲到 12。 | 待處置 |
+| REV-46 | 4 | 建議 | `Tools\UICheck\CheckStatic.ps1:700`；`Tools\UICheck\DesignerParser.ps1:151` | 排序視窗右欄第一張卡片本來就在 `(0,0)`；只省略它的 `Location` 賦值，WinForms 版面不變，但 `Get-Bounds` 因缺少該屬性而不回傳矩形，欄內檢查無法計入第一張卡片的高度，於是把第二張正確的 `y=78` 判錯。建議對有 `Size` 且未指定 `Location` 的欄內卡片採用控制項預設原點，並用有、無該賦值的等價版面驗收。 | 待處置 |
+| REV-47 | 4 | 建議 | `Tools\UICheck\CheckStatic.ps1:639`；`Tools\UICheck\CheckStatic.ps1:642` | 若左右各放一個不作頁面或狀態切換的等大 `Panel`，左包兩張卡片、右包三張，兩邊看到的另一個位置都只有 `Panel`；外框可通過並排檢查，但兩欄都跳過 `Test-CardColumnCards`，即使右欄卡片重疊也不報 `DialogGrid`。這不是 DEC-9 認可的「一張高卡片與一欄卡片」；建議對兩個純卡片容器並排辨識並回報不支援的結構，保留 REV-31 已排除的合法全寬切換區。 | 待處置 |
+| REV-48 | 4 | 提問 | `Tools\UICheck\CheckStatic.ps1:611`；`Tools\UICheck\CheckStatic.ps1:639` | 在 600 像素內容區放 360 寬的高卡片、8 像素間距、232 寬的卡片欄，欄內卡片全寬且對齊，工具卻在辨識卡片欄前就要求兩側各寬 296。DEC-9 認可高卡片與卡片欄並排，UI 規範第 5 節第 1 項明寫**欄內**等寬，未明定兩側也要對半；建議此版面只驗間距、填滿與欄內等寬，若兩側等寬也是必要條件，則保留檢查並明定此限制。 | 待處置 |
