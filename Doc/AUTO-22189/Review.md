@@ -55,3 +55,32 @@
 | REV-16 | 6 | 建議 | `MyCAM/Editor/Dialog/PathOrderDlg.cs:93`；`Doc/AUTO-22189/Spec.md:17` | 原清單重建前保存首個可視列並嘗試還原；本版 `Rows.Clear()` 後只回填選取，未保留原捲動位置，改圖層等不改順序的操作也可能把長清單帶離正在對照的區段。建議保留仍有效的首列，或記錄改為跟隨焦點的理由，並以超過一頁的清單確認。 | 已修正（`d48bb888`） |
 | REV-17 | 6 | 建議 | `MyCAM/Editor/Dialog/PathOrderDlg.cs:235`；`Doc/AUTO-22189/Spec.md:36` | 原報告要求切換時標籤跟著變，原分支顯示「分組角度／分組間距」；本版兩者都讀 `m_lblBandwidth`，以角度或毫米單位區分，Spec 只交代數值各自保留。建議明定用單位取代兩種標籤的理由，或恢復不同標籤，讓 REV-8 的驗收有唯一預期。 | 已修正（`0a6feabd`） |
 | REV-18 | 6 | 建議 | `Doc/AUTO-22189/Spec.md:17`；`MyCAM/Editor/Dialog/PathOrderDlg.cs:259`；`CommonUI/Controls/ThemedDataGridView.cs:444` | 原分支可從有色工具列直接點圖層、以符號加字色辨認加工狀態、以手形游標辨認有效落點；本版改為純數字下拉、加工符號及一般箭頭，功能有承接，但文件未說清楚哪些視覺提示被取代。建議在 UI 規格簡記以清單圖層色塊、`✓`／`✕` 及主題插入線作為替代的理由，讓人工驗收不會依舊畫面判定失敗。 | 已修正（`0a6feabd`） |
+
+## 第 2 回合
+
+| 項目 | 內容 |
+| --- | --- |
+| 議題 | AUTO-22189 |
+| 分支 | `AUTO-22189_f_PartitionPathSorting_RedoOntoV51` |
+| 比對基準 | `55015574`（上一回合受審 HEAD）；受審 HEAD `48098a72`，只審兩者間的增量 |
+| 工具與模型 | GitHub Copilot CLI、gpt-6.2-astra、推理強度 high |
+| 日期 | 2026-12-08 |
+| 結果 | 9 項新發現：必修 5、建議 3、提問 1；不能判定通過 |
+
+**門檻（第 1 段）**：依請求僅靜態比對增量與 `Plan.md:152` 起的最終記錄，**未重跑建置或測試**。施工方記錄 Debug 建置成功、EditorActionCheck 226 案例零失敗（增量登錄 17 案，與前回合 209 案相符）、UICheck 靜態及最後一次畫面修改後的 runtime 通過、四語系鍵同步、GuidelineCheck 通過。Release 建置、Release 版 EditorActionCheck 與 TEST-15 人工驗收仍待執行，不列為發現；以下只報實作反例與現有驗收方法的缺口。
+
+**修正與追溯（第 2～6 段）**：逐項比對原研發報告、規格、TEST、STEP、交接與修正提交。合法插入線與游標命中列已分開處理，測試從滑鼠落點驗到路徑順序，也排除了捲軸與空白；排序結果會在寫入前核對數量、重複與 ID 集合；樹的可視起點、跨頁捲動與 Alt 導覽鍵均有對應修正。主視窗三個屬性按鈕改由真正的排序 Action 驗證插斷，旗標相鄰時的推進與不加工路徑拖移也有直接斷言。新增宣告的存取範圍與選取索引查表符合交接；四語系已分開角度與間距，客製鍵及視覺提示差異已寫入 Spec。原報告兩個排序範例都有對應，沒有把已決定不沿用的模式切換或輸入精度重新列為缺失。
+
+**兩項新決策**：DEC-9（高卡片與卡片欄並排）在 UI 規範的容器條目指向版面條目，未新增常駐規則或個案例外；Designer 右欄三張卡片均為 296 像素寬。DEC-10（由 Editor 還原舊旗標字色）先清除舊旗標，比對樹中節點實例後才通知，再標新旗標；樹已重建或 Action 結束時不發此通知。新測試用另一條不加工路徑作對照，並排除加工色、驗新旗標色，確實能抓到原本的字色錯誤。以下區分目前畫面正確與尚未被檢查的契約；本回合不是 final review。
+
+| REV | 段 | 嚴重度 | 位置 | 說明 | 處置 |
+| --- | --- | --- | --- | --- | --- |
+| REV-19 | 3 | 必修 | `CommonUI\Controls\ThemedDataGridView.cs:638`；`Doc\AUTO-22189\Spec.md:56` | 點 P4，再用 Ctrl 點 P2 兩次：只剩 P4 被選，但最後不按 Shift 點到的起點是 P2；將 P4 拖到 P1 前，回填因 P2 不在選取內而改以 P4 為起點。此時 Shift 點 P5 會選到整段，而非從新位置的 P2 到 P5；應接受仍存在但未選取的起點 ID，並以此操作補測，不只驗起點也被拖動的情況。 | 待處置 |
+| REV-20 | 3 | 必修 | `CommonUI\Controls\ThemedDataGridView.cs:424`；`CommonUI\Controls\ThemedDataGridView.cs:268` | 多選後先不按修飾鍵壓住一列，在滑鼠跨過拖曳門檻前才按住 Ctrl 或 Shift，`StartDrag()` 仍會執行，放開會改序；TEST-11 只測修飾鍵比滑鼠先按下。應在開始拖曳前再次檢查並取消這次待拖曳手勢，補驗不發移動事件且原多選不被當成普通點放。 | 待處置 |
+| REV-21 | 3 | 必修 | `MyCAM\Editor\Dialog\PathOrderDlg.cs:104`；`CommonUI\Controls\ThemedDataGridView.cs:210`；`Doc\AUTO-22189\README.md:79` | 長清單捲到中段後將選中路徑置頂：重建使首列成為 `CurrentCell`，接著還原中段視窗；回填雖然偵測到目前列移到索引 0，`SetCurrentRow` 卻因儲存格已相同而直接返回，首列仍在畫面外。應區分「已是目前列」與「已可見」，在需要跟隨移動時確保目標列可見；補驗跨頁置頂，並保留改圖層時不跳頁的案例。 | 待處置 |
+| REV-22 | 2 | 必修 | `Tools\EditorActionCheck\PathOrderActionCases.cs:236` | TEST-9 驗了 dialog 發出的順逆時針參數，但對實際直排結果只要求同起點、其餘互為反序；若 Action 傳給 helper 時把旋轉方向取反，兩個按鈕的效果對調，所有這些斷言仍成立。應對固定幾何指定至少一個已知的順時針後繼 ID 或完整期望順序，再驗逆時針反向；不必重寫排序演算法。 | 待處置 |
+| REV-23 | 2 | 建議 | `Tools\EditorActionCheck\PathOrderActionCases.cs:281`；`Doc\AUTO-22189\Plan.md:71` | 分組標籤只驗兩字串不相等；若兩個語系鍵的內容對調，直排仍可顯示「分組間距」、橫排顯示「分組角度」而通過，UICheck 比對同一份 XML 也無法辨別。建議在驗收語系逐模式核對可見標籤的預期語意，而非只驗不共用文字。 | 待處置 |
+| REV-24 | 4 | 建議 | `.github\coding\ui-style.md:71`；`Tools\UICheck\CheckStatic.ps1:623` | DEC-9 新增「欄內卡片等寬」後，`Test-CardColumn` 對一般 `Panel` 只取外框高度，未檢查欄內卡片寬度；把其中一張縮窄而不截字、不重疊，外框仍能過關。建議對含卡片欄的版面驗欄內對齊與等寬，依 UI 規範的檢查要求用一個故意不等寬的案例確認可檢出，不必為排序視窗登錄例外。 | 待處置 |
+| REV-25 | 5 | 提問 | `MyCAM\Editor\Action\CAM\PathOrderAction.cs:489`；`MyCAM\Editor\CAMEditor.cs:883` | DEC-10 已決定沿用屬性改變流程，但新呼叫不只重設字色：即使順序與加工資料都沒變，也會重建舊旗標路徑的幾何；開啟順序號時 `IndexRenderer.Show()` 還會移除並重建全清單標號。建議以大量路徑連續換旗標確認這個成本是否可接受；可接受就保留決策，否則由 Editor 區分只需恢復樹色的更新。 | 待處置 |
+| REV-26 | 6 | 必修 | `Doc\AUTO-22189\Plan.md:128`；`MyCAM\Data\DataManager.cs:320` | TEST-15 新說明要求用「路徑名稱」辨認初始身分，但排序清單沒有名稱欄，主樹的 `path_n` 也會依新順序重新編號；兩處都無法用該名稱判定 `3 1 2 4 5 6`。建議在拖曳案例開始前把六條路徑分別設成圖層 1～6，以不隨排序改變的圖層欄讀出期望序列，無須更改產品 UI。 | 待處置 |
+| REV-27 | 2 | 建議 | `Tools\EditorActionCheck\PathOrderActionCases.cs:584`；`Doc\AUTO-22189\Plan.md:206` | 舊旗標顏色案例能抓到未還原，卻未觀察 DEC-10 通知的次數與 ID；把整份清單傳給 Editor 仍會得到同樣顏色，樹重建或結束時誤發也不會由此案檢出。建議沿用屬性案例的事件計數，驗單純換旗標只送一次且只含舊 ID，重建與結束不再送。 | 待處置 |
