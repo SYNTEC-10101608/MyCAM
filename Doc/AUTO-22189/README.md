@@ -20,9 +20,9 @@
 
 ## 交接
 
-1. 目前階段：階段 9 測試驗證；Review 第 1～4 回合（委託 Copilot CLI，`Review.md`）已全部處置，第 4 回合修正 commit `5bc2c487`、`940271b0`；修正後 Debug 建置、`EditorActionCheck` 234 案例、UICheck 靜態與 `runtime`、GuidelineCheck 全過；Release 建置與 TEST-15 人工測試未執行；待討論無。
+1. 目前階段：階段 9 測試驗證；Review 第 1～5 回合（委託 Copilot CLI，`Review.md`）已全部處置，review 結束（第 5 回合後由 AI 自行靜態 review 修改處，人授權不再委託）；最後一次 Debug 建置、`EditorActionCheck` 237 案例、UICheck 靜態與 `runtime`、GuidelineCheck 全過；Release 建置與 TEST-15 人工測試未執行；待討論無。
 2. 下一步：
-   1. 處置 Review 第 5 回合（人已決定）：修正 REV-43、REV-45～REV-47；REV-44 依人決定只在可顯示的選中列中取最近者，全部隱藏時改判第二條；REV-48 依人決定在 `ui-style.md` 第 5 節第 1 項補「兩欄等寬」（DEC-9）。完成後不再委託第 6 回合（AI 依人授權決定），由 AI 自行靜態 review 修改處並跑完檢查後結束 review，進入階段 10。
+   1. 由人決定是否 push 到 `origin`（委託 review 期間的 commit 都尚未 push）。
    2. 人在 `MyCAM\bin\Release` 放入 `FCLTool.dll`（或同意複製 Debug 版：Debug 組態下 `FCLTool` 以 Release 設定編譯）後，跑 `Build.bat Release` 與 Release 版 `EditorActionCheck`。
    3. 人執行 TEST-15（人正在進行），含第 4 項各 STEP 列出的目視與實機項目。
    4. 處置 review 發現後進入階段 10 自我 review、勾選 DoD、寫 release note 草稿。
@@ -53,7 +53,7 @@
       2. 開啟規則時自動設定 `MultiSelect`、`FullRowSelect`；列上的左鍵按下不交給 base，所以不發 `MouseDown`、`CellMouseDown`。
       3. 選取只由規則或 `SetSelectedRowIndexes` 改變；base 自行改的選取（焦點、新增列、`ClearSelection`）一律還原；Home、End、PageUp、PageDown、Space 依 DEC-8 不作用。
       4. 只有選取真的改變才發 `SelectedRowsChanged`（路徑樹點選唯一被選的節點仍會發）。
-      5. `SetSelectedRowIndexes` 設入相同選取時保留 Shift 起點；指定的起點列只要在清單範圍內就採用，不在選取中也一樣（REV-4、REV-19）。選取索引或起點改變時，目前項目重設到起點；兩者都沒變時保留目前項目，例如只改圖層後方向鍵仍從原本延伸到的列繼續（REV-33）。回填的捲動依序判斷兩條（REV-35）：(1) 選取的列（索引集合）改變且選中列都不完整可見時，捲到最靠近目前項目的選中列（同距離取索引小者），多選時整組不一定都進入畫面；(2) 否則目前項目移動且不完整可見時，捲到目前項目（REV-21）。選取與目前項目都不變的回填不捲動（REV-16）。凍結列本來就可見，不捲動；捲動只以可見的可捲動列計算，隱藏列不佔畫面（REV-29、REV-36）；仍假設列等高。
+      5. `SetSelectedRowIndexes` 設入相同選取時保留 Shift 起點；指定的起點列只要在清單範圍內就採用，不在選取中也一樣（REV-4、REV-19）。選取索引或起點改變時，目前項目重設到起點；兩者都沒變時保留目前項目，例如只改圖層後方向鍵仍從原本延伸到的列繼續（REV-33）。回填的捲動依序判斷兩條（REV-35）：(1) 選取的列（索引集合）改變，且選中列都不完整可見時，捲到可顯示（列 `Visible`）的選中列中最靠近目前項目者（同距離取索引小者），多選時整組不一定都進入畫面；選中列全部不可顯示時改判 (2)（REV-44）。是否改變以回填前完整的選取集合比較，清單縮短後已不存在的舊選取列也算改變（REV-43）；`SelectedRowsChanged` 仍只在目前列數內的選取改變時發出。(2) 否則目前項目移動且不完整可見時，捲到目前項目（REV-21）。選取與目前項目都不變的回填不捲動（REV-16）。凍結列本來就可見，不捲動；捲動只以可見的可捲動列計算，隱藏列不佔畫面（REV-29、REV-36）；仍假設列等高。
       6. 落點只接受列的儲存格或列標題，依上下半部決定插在前或後；捲軸、欄右側與最後一列下方的空白、欄標題為無效落點，要放到最後需拖到最後一列的下半部；插入位置可以是被拖曳的列（例如拖到前一列的下半部），由使用端放在其後第一條未選列之前（REV-1）。只有沒按 Ctrl、Shift 的按下才準備拖曳；跨過拖曳門檻時再檢查一次，按著 Ctrl 或 Shift 就取消這次按下，不拖曳，放開也不改選取（REV-5、REV-20）；測試以反射呼叫私有的 `MovePress` 帶入修飾鍵。
       7. 插入線用 `ThemeColors.ACCENT`、寬 2 像素；上下緣半列高內或超出清單時每 50ms 捲一列。
    4. STEP-4 `PathOrderHelper`（`MyCAM/Helper/CAM`）：
