@@ -22,6 +22,7 @@ using System.Runtime.InteropServices;
 // the test tools drive the editor and data layers directly, so a renamed member breaks their build instead of a run
 [assembly: InternalsVisibleTo( "EditorActionCheck" )]
 [assembly: InternalsVisibleTo( "ContourCompensationCheck" )]
+[assembly: InternalsVisibleTo( "SaveProjectFileCheck" )]
 
 // The following GUID is for the ID of the typelib if this project is exposed to COM
 [assembly: Guid( "4cb64d75-a76d-4b75-8d20-6668700c4208" )]

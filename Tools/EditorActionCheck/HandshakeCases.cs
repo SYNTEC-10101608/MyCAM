@@ -14,7 +14,8 @@ namespace EditorActionCheck
 	// TEST-10: the editor and the main window only exchange state events. Each start and end is reported once and
 	// lights the entry; no action locks the function bar or the mode menu; three point calibration leaves the tool
 	// bar alone; converting NC ends the running action first and holds the main window under a loading bar. Reading
-	// and saving a project file report their start, end and completion once each.
+	// and saving a project file report their start, end and completion once each, also when the file dialog is
+	// cancelled.
 	internal static class HandshakeCases
 	{
 		public static void Add( CaseList caseList, TestSession session )
@@ -28,8 +29,7 @@ namespace EditorActionCheck
 				() => CheckSaveProject( session ) );
 			caseList.Add( "reading a project file reports start, end and completion once each",
 				() => CheckReadProject( session ) );
-			caseList.Add( "a cancelled save keeps running without completion until another function",
-				() => CheckSaveCancelled( session ) );
+			caseList.Add( "a cancelled save ends and completes once by itself", () => CheckSaveCancelled( session ) );
 		}
 
 		private static void CheckConvertNCLoading( TestSession session )
@@ -228,33 +228,28 @@ namespace EditorActionCheck
 			}
 		}
 
-		// cancelling the save dialog keeps the save running without completion (DEC-53); the next function ends it
+		// cancelling the save dialog means leaving the save: it ends and completes once by itself
 		private static void CheckSaveCancelled( TestSession session )
 		{
 			MainWindowDriver driver = session.Driver;
 			session.RequirePathSet();
 			FileActionLog log = new FileActionLog( driver );
+
+			// the save ends inside its start, so keep it when it starts to call its end again afterwards
+			IEditorAction saveAction = null;
+			Action<EditActionType, EActionStatus> startHandler = ( actionType, status ) =>
+			{
+				if( actionType == EditActionType.SaveProjectFile && status == EActionStatus.Start ) {
+					saveAction = driver.CADEditor.CurrentAction;
+				}
+			};
+			driver.CADEditor.ActionStatusChanged += startHandler;
 			driver.Click( "m_tsmiCAD" );
 			try {
 				RunFileEntry( driver, "m_tsbSaveProjectFile", ModalDialog.Close );
-				IEditorAction saveAction = driver.CADEditor.CurrentAction;
-				CaseList.Check( saveAction != null && saveAction.ActionType == EditActionType.SaveProjectFile,
-					"the cancelled save did not keep running" );
-				CaseList.Check( log.Count( EditActionType.SaveProjectFile, FileActionLog.START ) == 1
-					&& log.Count( EditActionType.SaveProjectFile, FileActionLog.END ) == 0
-					&& log.Count( EditActionType.SaveProjectFile, FileActionLog.COMPLETED ) == 0,
-					"the cancelled save reported " + log );
-
-				// the read interrupts the save: the save ends and completes once before the read starts
-				RunFileEntry( driver, "m_tsbReadProjectFile", ModalDialog.Close );
-				int nReadStartIndex = log.IndexOf( EditActionType.ImportProjectFile, FileActionLog.START );
-				CaseList.Check( nReadStartIndex >= 0, "the read did not start: " + log );
-				bool isSaveEndedOnce =
-					log.Count( EditActionType.SaveProjectFile, FileActionLog.END, nReadStartIndex ) == 1
-					&& log.Count( EditActionType.SaveProjectFile, FileActionLog.COMPLETED, nReadStartIndex ) == 1;
-				CaseList.Check( isSaveEndedOnce, "the save did not end and complete once before the read: " + log );
-				log.CheckOnce( EditActionType.ImportProjectFile );
-				CaseList.Check( driver.CADEditor.CurrentAction == null, "the read did not end" );
+				log.CheckOnce( EditActionType.SaveProjectFile );
+				CaseList.Check( driver.CADEditor.CurrentAction == null, "the cancelled save did not end" );
+				CaseList.Check( saveAction is SaveProjectFileAction, "the save did not start" );
 
 				// the ended save reports nothing again
 				saveAction.End();
@@ -263,6 +258,7 @@ namespace EditorActionCheck
 					"the save reported again after it ended: " + log );
 			}
 			finally {
+				driver.CADEditor.ActionStatusChanged -= startHandler;
 				log.Dispose();
 				driver.CADEditor.EndCurrentAction();
 				driver.Click( "m_tsmiCAM" );
@@ -324,19 +320,7 @@ namespace EditorActionCheck
 
 			public int Count( EditActionType actionType, string szEvent )
 			{
-				return Count( actionType, szEvent, m_EventList.Count );
-			}
-
-			// counts only the events logged before the given index
-			public int Count( EditActionType actionType, string szEvent, int nEndIndex )
-			{
-				return m_EventList.Take( nEndIndex ).Count( szLogged => szLogged == szEvent + " " + actionType );
-			}
-
-			// the index of the first such event; -1 when none is logged
-			public int IndexOf( EditActionType actionType, string szEvent )
-			{
-				return m_EventList.IndexOf( szEvent + " " + actionType );
+				return m_EventList.Count( szLogged => szLogged == szEvent + " " + actionType );
 			}
 
 			public void CheckOnce( EditActionType actionType )

@@ -1,6 +1,18 @@
-<?xml version='1.0' encoding='utf-8'?>
+﻿<?xml version='1.0' encoding='utf-8'?>
 <ResMap>
 	<Message ID="NoWorkpieceToExport" Content="Нет деталей для экспорта файла проекта" />
 	<Message ID="SaveFileError" Content="Ошибка при сохранении файла:&#10;{0}" />
 	<Message ID="SaveProjectTitle" Content="Сохранить проект" />
+	<Message ID="PrepareProjectDataFailed" Content="Не удалось подготовить данные проекта" />
+	<Message ID="PathLengthExceeded" Content="Длина пути к файлу превышает поддерживаемое ограничение" />
+	<Message ID="WriteTempFileFailed" Content="Не удалось записать временный файл" />
+	<Message ID="VerifyTempXmlFailed" Content="Не удалось проверить XML временного файла" />
+	<Message ID="VerifyTempHashFailed" Content="Не удалось проверить SHA-256 временного файла" />
+	<Message ID="UpdateProjectFileFailed" Content="Не удалось обновить файл проекта" />
+	<Message ID="VerifyProjectXmlFailed" Content="Не удалось проверить XML файла проекта" />
+	<Message ID="VerifyProjectHashFailed" Content="Не удалось проверить SHA-256 файла проекта" />
+	<Message ID="ProjectFileRecoveryInfo" Content="Проверьте наличие резервной копии {0} и временного файла {1}." />
+	<Message ID="SaveProjectSuccess" Content="Проект сохранён: {0}" />
+	<Message ID="CleanupProjectBackupFailed" Content="Не удалось удалить резервную копию. Проверьте файл: {0}" />
+	<Message ID="CleanupProjectTempFailed" Content="Не удалось удалить временный файл. Проверьте файл: {0}" />
 </ResMap>

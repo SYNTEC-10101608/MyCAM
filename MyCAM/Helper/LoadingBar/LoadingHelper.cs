@@ -20,7 +20,10 @@ namespace MyCAM.Helper.LoadingBar
 		ConvertDxf, ConnectDxfContours, BuildTargetSurface, ProjectContours, BuildEdgeMap,
 		ReadProject, RestoreObjects, RestoreSettings, ApplyProject, RestoreSupportBracket,
 		ImportComplete, ItemCountFormat, ProjectTitle, TubeTopic, ProjectContourEdges, DisplayParts, DisplayPaths,
-		NCExportTitle, GenerateNC, TransmitNC, AssignMainProgram
+		NCExportTitle, GenerateNC, TransmitNC, AssignMainProgram,
+		ProjectSaveTitle, ProjectSavePrepareStage, ProjectSaveWriteStage, ProjectSaveUpdateStage,
+		PrepareProjectSave, WriteProjectTemp, SyncProjectTemp, VerifyProjectTempXml, VerifyProjectTempHash,
+		ReplaceProjectFile, VerifyProjectFileXml, VerifyProjectFileHash, CleanupProjectBackup, ProjectSaveComplete
 	}
 
 	internal sealed class LoadingProgressDisplay
@@ -147,7 +150,21 @@ namespace MyCAM.Helper.LoadingBar
 			{ LoadingText.NCExportTitle, NC_EXPORT_TITLE },
 			{ LoadingText.GenerateNC, GENERATE_NC },
 			{ LoadingText.TransmitNC, TRANSMIT_NC },
-			{ LoadingText.AssignMainProgram, ASSIGN_MAIN_PROGRAM }
+			{ LoadingText.AssignMainProgram, ASSIGN_MAIN_PROGRAM },
+			{ LoadingText.ProjectSaveTitle, PROJECT_SAVE_TITLE },
+			{ LoadingText.ProjectSavePrepareStage, PROJECT_SAVE_PREPARE_STAGE },
+			{ LoadingText.ProjectSaveWriteStage, PROJECT_SAVE_WRITE_STAGE },
+			{ LoadingText.ProjectSaveUpdateStage, PROJECT_SAVE_UPDATE_STAGE },
+			{ LoadingText.PrepareProjectSave, PREPARE_PROJECT_SAVE },
+			{ LoadingText.WriteProjectTemp, WRITE_PROJECT_TEMP },
+			{ LoadingText.SyncProjectTemp, SYNC_PROJECT_TEMP },
+			{ LoadingText.VerifyProjectTempXml, VERIFY_PROJECT_TEMP_XML },
+			{ LoadingText.VerifyProjectTempHash, VERIFY_PROJECT_TEMP_HASH },
+			{ LoadingText.ReplaceProjectFile, REPLACE_PROJECT_FILE },
+			{ LoadingText.VerifyProjectFileXml, VERIFY_PROJECT_FILE_XML },
+			{ LoadingText.VerifyProjectFileHash, VERIFY_PROJECT_FILE_HASH },
+			{ LoadingText.CleanupProjectBackup, CLEANUP_PROJECT_BACKUP },
+			{ LoadingText.ProjectSaveComplete, PROJECT_SAVE_COMPLETE }
 		};
 
 		static readonly AnalysisDefinition[] m_AnalysisSteps = {
@@ -269,7 +286,8 @@ namespace MyCAM.Helper.LoadingBar
 			int percent = definition.Start + (int)( ( definition.End - definition.Start ) * ( definition.Index + fraction ) / definition.Count );
 
 			// The last workflow event explicitly reaches 100%.
-			if( progress.Step == LoadingStep.PathsComplete || progress.Step == LoadingStep.SimulationComplete || progress.Step == LoadingStep.ImportComplete ) {
+			if( progress.Step == LoadingStep.PathsComplete || progress.Step == LoadingStep.SimulationComplete
+				|| progress.Step == LoadingStep.ImportComplete || progress.Step == LoadingStep.ProjectSaveComplete ) {
 				percent = 100;
 				isComplete = true;
 			}
@@ -318,6 +336,11 @@ namespace MyCAM.Helper.LoadingBar
 			// NC export is not an import and has no completion message of its own
 			if( workflow == LoadingWorkflow.NCExport ) {
 				return CreateNCExportDefinitions();
+			}
+
+			// saving a project is not an import and completes with its own message
+			if( workflow == LoadingWorkflow.ProjectSave ) {
+				return CreateProjectSaveDefinitions();
 			}
 			Dictionary<LoadingStep, Definition> result;
 			if( workflow == LoadingWorkflow.DxfImport || workflow == LoadingWorkflow.ProjectImport ) {
@@ -375,6 +398,43 @@ namespace MyCAM.Helper.LoadingBar
 			AddSingle( result, LoadingStep.GenerateNC, LoadingText.GenerateNC, 10 );
 			AddSingle( result, LoadingStep.TransmitNC, LoadingText.TransmitNC, 60 );
 			AddSingle( result, LoadingStep.AssignMainProgram, LoadingText.AssignMainProgram, 85 );
+			return result;
+		}
+
+		private static Dictionary<LoadingStep, Definition> CreateProjectSaveDefinitions()
+		{
+			Dictionary<LoadingStep, Definition> result = new Dictionary<LoadingStep, Definition>();
+			AddSingle( result, LoadingStep.Preparing, LoadingText.Preparing, 0 );
+			AddGroup( result, LoadingText.ProjectSavePrepareStage, 0, 10,
+				new[] { new[] { LoadingStep.PrepareProjectSave } },
+				new[] { LoadingText.PrepareProjectSave } );
+			AddGroup( result, LoadingText.ProjectSaveWriteStage, 10, 75,
+				new[] {
+					new[] { LoadingStep.WriteProjectTemp },
+					new[] { LoadingStep.SyncProjectTemp },
+					new[] { LoadingStep.VerifyProjectTempXml },
+					new[] { LoadingStep.VerifyProjectTempHash }
+				},
+				new[] {
+					LoadingText.WriteProjectTemp,
+					LoadingText.SyncProjectTemp,
+					LoadingText.VerifyProjectTempXml,
+					LoadingText.VerifyProjectTempHash
+				} );
+			AddGroup( result, LoadingText.ProjectSaveUpdateStage, 75, 99,
+				new[] {
+					new[] { LoadingStep.ReplaceProjectFile },
+					new[] { LoadingStep.VerifyProjectFileXml },
+					new[] { LoadingStep.VerifyProjectFileHash },
+					new[] { LoadingStep.CleanupProjectBackup }
+				},
+				new[] {
+					LoadingText.ReplaceProjectFile,
+					LoadingText.VerifyProjectFileXml,
+					LoadingText.VerifyProjectFileHash,
+					LoadingText.CleanupProjectBackup
+				} );
+			AddSingle( result, LoadingStep.ProjectSaveComplete, LoadingText.ProjectSaveComplete, 100 );
 			return result;
 		}
 
@@ -576,5 +636,19 @@ namespace MyCAM.Helper.LoadingBar
 		const string GENERATE_NC = "產生NC檔案";
 		const string TRANSMIT_NC = "傳輸NC檔案";
 		const string ASSIGN_MAIN_PROGRAM = "指定加工檔";
+		const string PROJECT_SAVE_TITLE = "儲存專案";
+		const string PROJECT_SAVE_PREPARE_STAGE = "準備";
+		const string PROJECT_SAVE_WRITE_STAGE = "寫入";
+		const string PROJECT_SAVE_UPDATE_STAGE = "更新";
+		const string PREPARE_PROJECT_SAVE = "準備專案資料";
+		const string WRITE_PROJECT_TEMP = "寫入暫存檔";
+		const string SYNC_PROJECT_TEMP = "同步暫存檔";
+		const string VERIFY_PROJECT_TEMP_XML = "檢查暫存檔 XML";
+		const string VERIFY_PROJECT_TEMP_HASH = "比對暫存檔 SHA-256";
+		const string REPLACE_PROJECT_FILE = "更新正式檔";
+		const string VERIFY_PROJECT_FILE_XML = "檢查正式檔 XML";
+		const string VERIFY_PROJECT_FILE_HASH = "比對正式檔 SHA-256";
+		const string CLEANUP_PROJECT_BACKUP = "清理備份檔";
+		const string PROJECT_SAVE_COMPLETE = "存檔完成";
 	}
 }
