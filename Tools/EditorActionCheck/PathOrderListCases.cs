@@ -19,9 +19,9 @@ namespace EditorActionCheck
 	// press and before the drag size cancels the press without a move or a click. The rows follow the shared
 	// selection rule with one event per operation and none while the owner fills the list; without a current row the
 	// arrow keys start from the first visible row, as in the tree; with both off the list handles the mouse and the
-	// keys as a plain DataGridView. A frozen row selected by code is shown without scrolling to it, and a selection set
-	// apart from the anchor is scrolled into view below the frozen rows. The list control on its own needs no main
-	// window state.
+	// keys as a plain DataGridView. A frozen row selected by code is shown without scrolling the list, and a
+	// selection set apart from the anchor is scrolled into view below the frozen rows; a row below a hidden one is
+	// scrolled into view whole. The list control on its own needs no main window state.
 	// AUTO-22189 TEST-8: the order calculations of the path ordering gather the selected paths into one block in their
 	// current order and keep the order of the other paths; an insert index on a selected path puts the block before
 	// the next other path; one selected path moves as PathOrderAction moves it, and a move that cannot be done keeps
@@ -39,6 +39,8 @@ namespace EditorActionCheck
 				CheckMoveFromFirstShown );
 			caseList.Add( "path order list: a frozen row selected by code is shown without scrolling to it",
 				CheckFrozenRowSelected );
+			caseList.Add( "path order list: a row out of view below a hidden row is scrolled into view whole",
+				CheckShownPastHiddenRow );
 			caseList.Add( "path order list: the selection of the default handling is undone", CheckDefaultUndone );
 			caseList.Add( "path order list: Home, End, PageUp, PageDown and Space do nothing", CheckDeniedKeys );
 			caseList.Add( "path order list: one selection event per operation, none inside BeginFill",
@@ -160,6 +162,7 @@ namespace EditorActionCheck
 				list.FirstDisplayedScrollingRowIndex = MIDDLE_ROW_INDEX;
 				foreach( int nRowIndex in new int[] { 0, 1, MIDDLE_ROW_INDEX, LONG_ROW_COUNT - 1, 0 } ) {
 					string szOperation = "selecting row " + nRowIndex + " by code";
+					int nFirstShownBefore = list.FirstDisplayedScrollingRowIndex;
 					try {
 						list.SetSelectedRowIndexes( new int[] { nRowIndex } );
 					}
@@ -168,6 +171,13 @@ namespace EditorActionCheck
 					}
 					fixture.CheckSelection( szOperation, nRowIndex );
 					fixture.CheckRowShown( szOperation, nRowIndex );
+
+					// the frozen row is in view already, so the scrolling rows stay
+					if( nRowIndex == 0 ) {
+						CaseList.Check( list.FirstDisplayedScrollingRowIndex == nFirstShownBefore, szOperation
+							+ " scrolled the first scrolling row from " + nFirstShownBefore + " to "
+							+ list.FirstDisplayedScrollingRowIndex );
+					}
 				}
 
 				// the anchor and the current row stay on row 1 while the selection goes below the shown rows, which
@@ -178,6 +188,30 @@ namespace EditorActionCheck
 				fixture.CheckSelection( szApartOperation, MIDDLE_ROW_INDEX );
 				fixture.CheckRowShown( szApartOperation, MIDDLE_ROW_INDEX );
 				CaseList.Check( list.GetAnchorRowIndex() == 1, "the anchor moved to row " + list.GetAnchorRowIndex() );
+			}
+		}
+
+		// the shown rows are counted as rows, not as indexes: with a hidden row the row that would start the view by
+		// index is the hidden one, which a DataGridView cannot scroll to
+		private static void CheckShownPastHiddenRow()
+		{
+			using( ListFixture fixture = new ListFixture( LONG_ROW_COUNT, true ) ) {
+				ThemedDataGridView list = fixture.List;
+				list.SetSelectedRowIndexes( new int[] { 1 } );
+				list.FirstDisplayedScrollingRowIndex = 1;
+				Application.DoEvents();
+				int nShownCount = list.DisplayedRowCount( false );
+				int nTargetIndex = nShownCount * 2 + 5;
+				int nHiddenIndex = nTargetIndex - nShownCount + 1;
+				CaseList.Check( nTargetIndex < LONG_ROW_COUNT, "the list shows " + nShownCount + " rows, too many for "
+					+ "a hidden row below them" );
+				list.Rows[ nHiddenIndex ].Visible = false;
+
+				// the anchor stays on row 1, so the selection alone is scrolled to
+				list.SetSelectedRowIndexes( new int[] { nTargetIndex }, 1 );
+				string szOperation = "selecting row " + nTargetIndex + " below the hidden row " + nHiddenIndex;
+				fixture.CheckSelection( szOperation, nTargetIndex );
+				fixture.CheckRowShown( szOperation, nTargetIndex );
 			}
 		}
 

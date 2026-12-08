@@ -82,6 +82,8 @@ namespace EditorActionCheck
 				() => CheckMovedPathShown( session ) );
 			caseList.Add( "path order list: a path moved out of the shown rows apart from its anchor is scrolled into "
 				+ "view", () => CheckMovedPathShownApartFromAnchor( session ) );
+			caseList.Add( "path order list: a path moved out of the shown rows apart from an anchor before it is "
+				+ "scrolled into view", () => CheckMovedPathShownAfterAnchor( session ) );
 			caseList.Add( "path order manual: the buttons follow the enable table, the flag stays on its path",
 				() => CheckManualAndFlag( session ) );
 			caseList.Add( "path order flag: Move after flag on the path right after the flag keeps the order, the flag "
@@ -343,8 +345,13 @@ namespace EditorActionCheck
 				}
 			}
 			finally {
-				driver.ResetCAM();
-				languageProperty.SetValue( null, languageBefore );
+				// the language comes back also when the reset throws, whose error still fails the case
+				try {
+					driver.ResetCAM();
+				}
+				finally {
+					languageProperty.SetValue( null, languageBefore );
+				}
 			}
 		}
 
@@ -653,6 +660,42 @@ namespace EditorActionCheck
 			finally {
 				driver.ResetCAM();
 				RestoreLayer( layerBeforeMap );
+				RestoreOrder( driver, orderBeforeList );
+			}
+		}
+
+		// TEST-10: the anchor stays on an unselected path before the selected one, so a move to the top moves the
+		// anchor row one row down while it stays in view; the selected path that leaves the shown rows is shown first
+		private static void CheckMovedPathShownAfterAnchor( TestSession session )
+		{
+			MainWindowDriver driver = session.Driver;
+			List<string> orderBeforeList = driver.DataManager.PathIDList.ToList();
+			int nSelectedIndex = SCROLLED_ROW_INDEX + SHOWN_ROW_COUNT - 1;
+			int nAnchorIndex = SCROLLED_ROW_INDEX;
+			try {
+				PathOrderDlg dialog = StartPathOrder( driver );
+				ThemedDataGridView list = GetList( dialog );
+				list.Height = list.ColumnHeadersHeight + list.Rows[ 0 ].Height * SHOWN_ROW_COUNT;
+				ScrollList( list, SCROLLED_ROW_INDEX );
+				ClickListRow( list, nSelectedIndex, false, false );
+				ClickListRow( list, nAnchorIndex, true, false );
+				ClickListRow( list, nAnchorIndex, true, false );
+				CheckListSelection( driver, list, new[] { orderBeforeList[ nSelectedIndex ] },
+					"Ctrl on the anchor before the selected path twice" );
+
+				// the selected path goes to the first row, and the anchor path one row down
+				PressButton( dialog, "m_btnMoveToTop" );
+				CheckRowShown( list, 0, "a move to the top after the anchor" );
+				CaseList.Check( list.GetAnchorRowIndex() == nAnchorIndex + 1, "after the move to the top the anchor is "
+					+ "row " + list.GetAnchorRowIndex() + " instead of " + ( nAnchorIndex + 1 ) );
+
+				// Shift on the row below the anchor takes the range from the anchor path
+				ClickListRow( list, nAnchorIndex + 2, false, true );
+				string[] rangeIDArray = { orderBeforeList[ nAnchorIndex ], orderBeforeList[ nAnchorIndex + 1 ] };
+				CheckListSelection( driver, list, rangeIDArray, "Shift after the move to the top after the anchor" );
+			}
+			finally {
+				driver.ResetCAM();
 				RestoreOrder( driver, orderBeforeList );
 			}
 		}

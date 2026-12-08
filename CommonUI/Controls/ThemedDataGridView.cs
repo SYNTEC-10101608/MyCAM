@@ -184,9 +184,10 @@ namespace CommonUI.Controls
 		/// item after the rows are rebuilt in another order. With the selection rule, an anchor row in range that
 		/// differs from the anchor so far becomes the anchor and the row the arrow keys move from, also when it is not
 		/// selected, as after Ctrl clicks a selected row off; without an anchor row in range they are left to
-		/// <see cref="SetSelectedRowIndexes(IEnumerable{int})"/>. The list scrolls to show the row the arrow keys move
-		/// from when it changes, or else the selected row nearest to it when the selection changes and none of its rows
-		/// is shown. Raises <see cref="SelectedRowsChanged"/> when the selection changes.
+		/// <see cref="SetSelectedRowIndexes(IEnumerable{int})"/>. When the selected rows change and none of them is
+		/// shown, the list scrolls to show the selected row nearest to the row the arrow keys move from; otherwise it
+		/// scrolls to show that row when it moves out of view. Raises <see cref="SelectedRowsChanged"/> when the
+		/// selection changes.
 		/// </summary>
 		/// <param name="rowIndexes">0-based indexes of the rows to select; indexes out of range and null are
 		/// ignored.</param>
@@ -659,26 +660,30 @@ namespace CommonUI.Controls
 			m_nCurrentIndex = nNewAnchorIndex;
 		}
 
-		// the same current row and selection show where the user scrolled, e.g. after the rows are rebuilt; a current
-		// row that moved is shown, although the rebuilt rows may already have it as the current cell out of view; a
-		// selection that changed without the current row, which stays on an anchor left unselected, is shown by its
-		// row nearest to the current row when none of its rows is in view
+		// two checks in order: selected rows that changed with none of them in view are shown by the one nearest to the
+		// current row (of two as near, the one with the smaller index), as the anchor may stay on an unselected row
+		// apart from them; otherwise a current row that moved out of view is shown, although the rebuilt rows may
+		// already have it as the current cell; the same selection and current row keep where the user scrolled, e.g.
+		// after the rows are rebuilt
 		private void ShowSetSelection( int nCurrentIndexBefore, bool isSelectionChanged )
 		{
-			if( m_nCurrentIndex != nCurrentIndexBefore ) {
+			bool isSelectionShown = m_SelectedIndexList.Count == 0 || m_SelectedIndexList.Any( IsRowShown );
+			if( isSelectionChanged && isSelectionShown == false ) {
+				SetCurrentRowKeepingScroll( m_nCurrentIndex );
+				int nNearestIndex = m_SelectedIndexList
+					.OrderBy( nIndex => Math.Abs( nIndex - m_nCurrentIndex ) )
+					.ThenBy( nIndex => nIndex )
+					.First();
+				ShowRow( nNearestIndex );
+				return;
+			}
+			bool isCurrentMoved = m_nCurrentIndex != nCurrentIndexBefore;
+			if( isCurrentMoved && IsRowShown( m_nCurrentIndex ) == false ) {
 				SetCurrentRow( m_nCurrentIndex );
 				ShowRow( m_nCurrentIndex );
 				return;
 			}
 			SetCurrentRowKeepingScroll( m_nCurrentIndex );
-			bool isSelectionShown = m_SelectedIndexList.Count == 0 || m_SelectedIndexList.Any( IsRowShown );
-			if( isSelectionChanged == false || isSelectionShown ) {
-				return;
-			}
-			int nNearestIndex = m_SelectedIndexList
-				.OrderBy( nIndex => Math.Abs( nIndex - m_nCurrentIndex ) )
-				.First();
-			ShowRow( nNearestIndex );
 		}
 
 		// the current cell is set again without scrolling the list away from the rows the user looks at
@@ -697,7 +702,8 @@ namespace CommonUI.Controls
 		}
 
 		// scrolls the least to bring the whole row into view, as a new current cell does; a frozen row is always in
-		// view above the scrolling rows, which cannot start at it
+		// view above the scrolling rows, which cannot start at it; the shown rows are counted over the visible
+		// scrolling rows, so a hidden row neither takes a place in view nor becomes the first row to scroll to
 		private void ShowRow( int nRowIndex )
 		{
 			// no current row, a hidden one, or a frozen one
@@ -712,20 +718,39 @@ namespace CommonUI.Controls
 				return;
 			}
 			int nShownCount = GetShownScrollingRowCount();
-			int nLastShownIndex = nFirstShownIndex + nShownCount - 1;
+			int nLastShownIndex = StepScrollingRows( nFirstShownIndex, nShownCount - 1, true );
 			int nNewFirstIndex = nFirstShownIndex;
 			if( nRowIndex < nFirstShownIndex ) {
 				nNewFirstIndex = nRowIndex;
 			}
 			else if( nRowIndex > nLastShownIndex ) {
-				nNewFirstIndex = nRowIndex - nShownCount + 1;
+				nNewFirstIndex = StepScrollingRows( nRowIndex, nShownCount - 1, false );
 			}
 
-			// the row is already in view, or the first row to show is hidden, which cannot be scrolled to
-			if( nNewFirstIndex == nFirstShownIndex || Rows[ nNewFirstIndex ].Visible == false ) {
+			// the row is already in view
+			if( nNewFirstIndex == nFirstShownIndex ) {
 				return;
 			}
 			FirstDisplayedScrollingRowIndex = nNewFirstIndex;
+		}
+
+		// the visible scrolling row the given number of such rows after or before the start row, or the last one there
+		// is on the way
+		private int StepScrollingRows( int nStartIndex, int nStepCount, bool isForward )
+		{
+			int nIndex = nStartIndex;
+			for( int i = 0; i < nStepCount; i++ ) {
+				int nNextIndex = isForward
+					? Rows.GetNextRow( nIndex, DataGridViewElementStates.Visible, DataGridViewElementStates.Frozen )
+					: Rows.GetPreviousRow( nIndex, DataGridViewElementStates.Visible, DataGridViewElementStates.Frozen );
+
+				// no more visible scrolling rows that way
+				if( nNextIndex < 0 ) {
+					break;
+				}
+				nIndex = nNextIndex;
+			}
+			return nIndex;
 		}
 
 		// the whole row is in view: a visible frozen row, or one of the scrolling rows shown whole
@@ -744,7 +769,7 @@ namespace CommonUI.Controls
 			if( nFirstShownIndex < 0 ) {
 				return false;
 			}
-			int nLastShownIndex = nFirstShownIndex + GetShownScrollingRowCount() - 1;
+			int nLastShownIndex = StepScrollingRows( nFirstShownIndex, GetShownScrollingRowCount() - 1, true );
 			return nRowIndex >= nFirstShownIndex && nRowIndex <= nLastShownIndex;
 		}
 

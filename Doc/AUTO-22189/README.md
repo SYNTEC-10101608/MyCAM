@@ -20,7 +20,7 @@
 
 ## 交接
 
-1. 目前階段：階段 9 測試驗證；Review 第 1～3 回合（委託 Copilot CLI，`Review.md`）已全部處置，第 3 回合修正 commit `24c27600`、`253dd159`；修正後 Debug 建置、`EditorActionCheck` 232 案例、UICheck 靜態與 `runtime`、GuidelineCheck 全過；Release 建置與 TEST-15 人工測試未執行；待討論無。
+1. 目前階段：階段 9 測試驗證；Review 第 1～3 回合（委託 Copilot CLI，`Review.md`）已全部處置，第 3 回合修正 commit `24c27600`、`253dd159`；修正後 Debug 建置、`EditorActionCheck` 234 案例、UICheck 靜態與 `runtime`、GuidelineCheck 全過；Release 建置與 TEST-15 人工測試未執行；待討論無。
 2. 下一步：
    1. 處置 Review 第 4 回合（人已決定）：修正 REV-35～REV-41；REV-35 把清單回填的捲動規則簡化為兩條依序判斷：(1) 選取的列有變且選中列都不在畫面上，捲到最靠近目前項目的選中列；(2) 否則目前項目移動且不在畫面上，捲到目前項目；都沒變不捲動。REV-42 依 DEC-11 處置。完成後由 AI 委託範圍限於捲動規則與 UICheck 卡片欄辨識的第 5 回合（增量，比對基準 `2a0d588a`），沒有必修即結束 review。
    2. 人在 `MyCAM\bin\Release` 放入 `FCLTool.dll`（或同意複製 Debug 版：Debug 組態下 `FCLTool` 以 Release 設定編譯）後，跑 `Build.bat Release` 與 Release 版 `EditorActionCheck`。
@@ -53,7 +53,7 @@
       2. 開啟規則時自動設定 `MultiSelect`、`FullRowSelect`；列上的左鍵按下不交給 base，所以不發 `MouseDown`、`CellMouseDown`。
       3. 選取只由規則或 `SetSelectedRowIndexes` 改變；base 自行改的選取（焦點、新增列、`ClearSelection`）一律還原；Home、End、PageUp、PageDown、Space 依 DEC-8 不作用。
       4. 只有選取真的改變才發 `SelectedRowsChanged`（路徑樹點選唯一被選的節點仍會發）。
-      5. `SetSelectedRowIndexes` 設入相同選取時保留 Shift 起點；指定的起點列只要在清單範圍內就採用，不在選取中也一樣（REV-4、REV-19）。選取索引或起點改變時，目前項目重設到起點；兩者都沒變時保留目前項目，例如只改圖層後方向鍵仍從原本延伸到的列繼續（REV-33）。目前項目移動時捲動使該列可見（REV-21）；目前項目沒動而選取改變、且選取列都不在畫面上時，捲動使最靠近目前項目的選取列可見，多選時整組不一定都進入畫面（REV-28）；選取與目前項目都不變的回填不捲動（REV-16）。凍結列本來就可見，不捲動，捲動只以可捲動列計算（REV-29）。
+      5. `SetSelectedRowIndexes` 設入相同選取時保留 Shift 起點；指定的起點列只要在清單範圍內就採用，不在選取中也一樣（REV-4、REV-19）。選取索引或起點改變時，目前項目重設到起點；兩者都沒變時保留目前項目，例如只改圖層後方向鍵仍從原本延伸到的列繼續（REV-33）。回填的捲動依序判斷兩條（REV-35）：(1) 選取的列（索引集合）改變且選中列都不完整可見時，捲到最靠近目前項目的選中列（同距離取索引小者），多選時整組不一定都進入畫面；(2) 否則目前項目移動且不完整可見時，捲到目前項目（REV-21）。選取與目前項目都不變的回填不捲動（REV-16）。凍結列本來就可見，不捲動；捲動只以可見的可捲動列計算，隱藏列不佔畫面（REV-29、REV-36）；仍假設列等高。
       6. 落點只接受列的儲存格或列標題，依上下半部決定插在前或後；捲軸、欄右側與最後一列下方的空白、欄標題為無效落點，要放到最後需拖到最後一列的下半部；插入位置可以是被拖曳的列（例如拖到前一列的下半部），由使用端放在其後第一條未選列之前（REV-1）。只有沒按 Ctrl、Shift 的按下才準備拖曳；跨過拖曳門檻時再檢查一次，按著 Ctrl 或 Shift 就取消這次按下，不拖曳，放開也不改選取（REV-5、REV-20）；測試以反射呼叫私有的 `MovePress` 帶入修飾鍵。
       7. 插入線用 `ThemeColors.ACCENT`、寬 2 像素；上下緣半列高內或超出清單時每 50ms 捲一列。
    4. STEP-4 `PathOrderHelper`（`MyCAM/Helper/CAM`）：
