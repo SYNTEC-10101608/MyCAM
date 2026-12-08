@@ -5,6 +5,7 @@
 | [第 1 回合](#第-1-回合) | `55015574` | 18（必修 8、建議 9、提問 1） | 已修正 16；不修正 2（REV-3 由必修降為建議、REV-11） |
 | [第 2 回合](#第-2-回合) | `48098a72` | 9（必修 5、建議 3、提問 1） | 已修正 8；不修正 1（REV-25） |
 | [第 3 回合](#第-3-回合) | `522e9dbf` | 7（必修 2、建議 5） | 已修正 7 |
+| [第 4 回合](#第-4-回合) | `2a0d588a` | 8（必修 1、建議 6、提問 1） | 已修正 7；提問 1 已回覆（DEC-11） |
 
 ## 第 1 回合
 
@@ -133,11 +134,11 @@
 
 | REV | 段 | 嚴重度 | 位置 | 說明 | 處置 |
 | --- | --- | --- | --- | --- | --- |
-| REV-35 | 3 | 必修 | `CommonUI\Controls\ThemedDataGridView.cs:668`；`Tools\EditorActionCheck\PathOrderActionCases.cs:621`；`Doc\AUTO-22189\Spec.md:17` | 長清單捲到中段，選 P42，再 Ctrl 點它前面的 P40 兩次後置頂：P42 移到首列，未選取的起點 P40 也向後移一列；`ShowSetSelection` 因目前索引改變，只顯示 P40 就返回，首列的 P42 仍在畫面外。應保留 P40 作為 Shift 起點，但在重排後讓移出畫面的選中路徑可見；TEST-10 增加起點在被移動路徑**之前**的案例，同時驗首列可見與下一次 Shift 的範圍。 | 待處置 |
-| REV-36 | 3 | 建議 | `CommonUI\Controls\ThemedDataGridView.cs:681`；`CommonUI\Controls\ThemedDataGridView.cs:721` | 共用清單若一頁完整顯示索引 1～3、索引 8 隱藏，保持起點 1 並把選取改為可見屬性的索引 10，`ShowRow` 算出的新首列是 8，因該列隱藏而直接返回，索引 10 仍在畫面外。建議依實際可捲動列及顯示範圍定位，而非將顯示列數當成連續索引；以這組輸入驗證目標列完整可見。 | 待處置 |
-| REV-37 | 2 | 建議 | `Tools\EditorActionCheck\PathOrderListCases.cs:170`；`Doc\AUTO-22189\Plan.md:93` | 凍結列案例驗了「不拋例外、選取正確、第 0 列完整可見」，未驗「不捲動」：即使選第 0 列時錯把中段畫面捲回第一個可捲動列，凍結列仍然完整可見。建議在改選凍結列前後比對 `FirstDisplayedScrollingRowIndex`，並把這項預期寫入 TEST-11。 | 待處置 |
-| REV-38 | 4 | 建議 | `Tools\UICheck\CheckStatic.ps1:639` | 卡片欄辨識只要求同一個 `Top` 群組有另一個 `SectionPanel`，未要求它在另一個水平位置；與 `Panel` **同座標**輪替顯示的卡片也算「並排」，可能把普通切換區域內的兩張對稱卡片誤報為違規。建議從父層已分好的水平位置（`$slots`）找另一欄的卡片，並以同位置輪替與左右並排作對照。 | 待處置 |
-| REV-39 | 4 | 建議 | `Tools\UICheck\CheckStatic.ps1:691`；`Tools\UICheck\CheckStatic.ps1:695`；`Doc\AUTO-22189\Plan.md:227` | 在已辨識的卡片欄保留一張 `SectionPanel`，把另一張換成同尺寸、同座標的空白 `Panel`，新檢查仍將後者算成卡片，連高度也直接採用外框，與 STEP-8「欄內只有卡片」不符。建議只把直接子層的 `SectionPanel` 列入卡片清單，其餘型別報錯；卡片內用於分組的普通 `Panel` 不受影響。 | 待處置 |
-| REV-40 | 3 | 建議 | `Tools\EditorActionCheck\PathOrderActionCases.cs:345` | 雙語案例的 `finally` 先呼叫 `ResetCAM()` 才還原語系；若在 zh-CN 結束 Action 或清除選取時拋例外，`CaseList` 仍會跑下一案，但後續預期 zh-TW 的斷言會連帶失敗。建議把還原語系放在不受 `ResetCAM()` 成敗影響的 `finally`，保留原本的清理錯誤。 | 待處置 |
-| REV-41 | 2 | 建議 | `Doc\AUTO-22189\Plan.md:71`；`Doc\AUTO-22189\Plan.md:251` | 新增的 TEST-9 直接驗證兩種驗收語系的分組標籤；SPEC-16 的對照仍只指向檢查四語系鍵是否同步的 TEST-4，依表找不到能抓出角度與間距譯文對調的案例。建議 SPEC-16 的 TEST 欄並列 TEST-4 與 TEST-9，區分鍵同步與顯示文字的驗收。 | 待處置 |
-| REV-42 | 6 | 提問 | `Doc\AUTO-22189\README.md:23`；`Doc\AUTO-22189\README.md:76`；`Tools\EditorActionCheck\CheckRunner.cs:65` | 交接寫「待討論無」，但也明載將 REV-30 的雙語標籤修正擴及整個測試程序「待人確認」；`9bf90334` 記錄的是同意處置前回合發現，沒有記錄這項延伸決定。建議將全工具固定 zh-TW 列入待討論，取得決定後記入 DEC 與 Plan，讓既有中文斷言不受本機設定影響；另一選項是只在需要固定文字的案例內切換，保留其他案例原有的啟動語系。 | 待處置 |
+| REV-35 | 3 | 必修 | `CommonUI\Controls\ThemedDataGridView.cs:668`；`Tools\EditorActionCheck\PathOrderActionCases.cs:621`；`Doc\AUTO-22189\Spec.md:17` | 長清單捲到中段，選 P42，再 Ctrl 點它前面的 P40 兩次後置頂：P42 移到首列，未選取的起點 P40 也向後移一列；`ShowSetSelection` 因目前索引改變，只顯示 P40 就返回，首列的 P42 仍在畫面外。應保留 P40 作為 Shift 起點，但在重排後讓移出畫面的選中路徑可見；TEST-10 增加起點在被移動路徑**之前**的案例，同時驗首列可見與下一次 Shift 的範圍。 | 已修正（`5bc2c487`）：人決定把回填捲動簡化為兩條依序判斷（選取改變且選中列都不可見時捲到最靠近目前項目的選中列；否則目前項目移動且不可見時捲到目前項目） |
+| REV-36 | 3 | 建議 | `CommonUI\Controls\ThemedDataGridView.cs:681`；`CommonUI\Controls\ThemedDataGridView.cs:721` | 共用清單若一頁完整顯示索引 1～3、索引 8 隱藏，保持起點 1 並把選取改為可見屬性的索引 10，`ShowRow` 算出的新首列是 8，因該列隱藏而直接返回，索引 10 仍在畫面外。建議依實際可捲動列及顯示範圍定位，而非將顯示列數當成連續索引；以這組輸入驗證目標列完整可見。 | 已修正（`5bc2c487`） |
+| REV-37 | 2 | 建議 | `Tools\EditorActionCheck\PathOrderListCases.cs:170`；`Doc\AUTO-22189\Plan.md:93` | 凍結列案例驗了「不拋例外、選取正確、第 0 列完整可見」，未驗「不捲動」：即使選第 0 列時錯把中段畫面捲回第一個可捲動列，凍結列仍然完整可見。建議在改選凍結列前後比對 `FirstDisplayedScrollingRowIndex`，並把這項預期寫入 TEST-11。 | 已修正（`5bc2c487`） |
+| REV-38 | 4 | 建議 | `Tools\UICheck\CheckStatic.ps1:639` | 卡片欄辨識只要求同一個 `Top` 群組有另一個 `SectionPanel`，未要求它在另一個水平位置；與 `Panel` **同座標**輪替顯示的卡片也算「並排」，可能把普通切換區域內的兩張對稱卡片誤報為違規。建議從父層已分好的水平位置（`$slots`）找另一欄的卡片，並以同位置輪替與左右並排作對照。 | 已修正（`940271b0`） |
+| REV-39 | 4 | 建議 | `Tools\UICheck\CheckStatic.ps1:691`；`Tools\UICheck\CheckStatic.ps1:695`；`Doc\AUTO-22189\Plan.md:227` | 在已辨識的卡片欄保留一張 `SectionPanel`，把另一張換成同尺寸、同座標的空白 `Panel`，新檢查仍將後者算成卡片，連高度也直接採用外框，與 STEP-8「欄內只有卡片」不符。建議只把直接子層的 `SectionPanel` 列入卡片清單，其餘型別報錯；卡片內用於分組的普通 `Panel` 不受影響。 | 已修正（`940271b0`） |
+| REV-40 | 3 | 建議 | `Tools\EditorActionCheck\PathOrderActionCases.cs:345` | 雙語案例的 `finally` 先呼叫 `ResetCAM()` 才還原語系；若在 zh-CN 結束 Action 或清除選取時拋例外，`CaseList` 仍會跑下一案，但後續預期 zh-TW 的斷言會連帶失敗。建議把還原語系放在不受 `ResetCAM()` 成敗影響的 `finally`，保留原本的清理錯誤。 | 已修正（`5bc2c487`） |
+| REV-41 | 2 | 建議 | `Doc\AUTO-22189\Plan.md:71`；`Doc\AUTO-22189\Plan.md:251` | 新增的 TEST-9 直接驗證兩種驗收語系的分組標籤；SPEC-16 的對照仍只指向檢查四語系鍵是否同步的 TEST-4，依表找不到能抓出角度與間距譯文對調的案例。建議 SPEC-16 的 TEST 欄並列 TEST-4 與 TEST-9，區分鍵同步與顯示文字的驗收。 | 已修正（`5bc2c487`） |
+| REV-42 | 6 | 提問 | `Doc\AUTO-22189\README.md:23`；`Doc\AUTO-22189\README.md:76`；`Tools\EditorActionCheck\CheckRunner.cs:65` | 交接寫「待討論無」，但也明載將 REV-30 的雙語標籤修正擴及整個測試程序「待人確認」；`9bf90334` 記錄的是同意處置前回合發現，沒有記錄這項延伸決定。建議將全工具固定 zh-TW 列入待討論，取得決定後記入 DEC 與 Plan，讓既有中文斷言不受本機設定影響；另一選項是只在需要固定文字的案例內切換，保留其他案例原有的啟動語系。 | 已回覆：人同意全工具固定 zh-TW，記為 DEC-11（`d8f09351`），提問結案 |

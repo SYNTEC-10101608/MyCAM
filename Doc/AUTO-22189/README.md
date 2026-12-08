@@ -20,9 +20,9 @@
 
 ## 交接
 
-1. 目前階段：階段 9 測試驗證；Review 第 1～3 回合（委託 Copilot CLI，`Review.md`）已全部處置，第 3 回合修正 commit `24c27600`、`253dd159`；修正後 Debug 建置、`EditorActionCheck` 234 案例、UICheck 靜態與 `runtime`、GuidelineCheck 全過；Release 建置與 TEST-15 人工測試未執行；待討論無。
+1. 目前階段：階段 9 測試驗證；Review 第 1～4 回合（委託 Copilot CLI，`Review.md`）已全部處置，第 4 回合修正 commit `5bc2c487`、`940271b0`；修正後 Debug 建置、`EditorActionCheck` 234 案例、UICheck 靜態與 `runtime`、GuidelineCheck 全過；Release 建置與 TEST-15 人工測試未執行；待討論無。
 2. 下一步：
-   1. 處置 Review 第 4 回合（人已決定）：修正 REV-35～REV-41；REV-35 把清單回填的捲動規則簡化為兩條依序判斷：(1) 選取的列有變且選中列都不在畫面上，捲到最靠近目前項目的選中列；(2) 否則目前項目移動且不在畫面上，捲到目前項目；都沒變不捲動。REV-42 依 DEC-11 處置。完成後由 AI 委託範圍限於捲動規則與 UICheck 卡片欄辨識的第 5 回合（增量，比對基準 `2a0d588a`），沒有必修即結束 review。
+   1. 委託 Review 第 5 回合（AI 依人授權決定；範圍限於清單回填捲動規則與 UICheck 卡片欄辨識；增量，比對基準 `2a0d588a`；Copilot CLI、`gpt-6.2-astra`、推理強度 high）；沒有必修即結束 review。
    2. 人在 `MyCAM\bin\Release` 放入 `FCLTool.dll`（或同意複製 Debug 版：Debug 組態下 `FCLTool` 以 Release 設定編譯）後，跑 `Build.bat Release` 與 Release 版 `EditorActionCheck`。
    3. 人執行 TEST-15（人正在進行），含第 4 項各 STEP 列出的目視與實機項目。
    4. 處置 review 發現後進入階段 10 自我 review、勾選 DoD、寫 release note 草稿。
