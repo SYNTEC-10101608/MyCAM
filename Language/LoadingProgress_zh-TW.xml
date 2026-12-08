@@ -1,4 +1,4 @@
-<?xml version="1.0" encoding="utf-8"?>
+﻿<?xml version="1.0" encoding="utf-8"?>
 <ResMap>
 	<Message ID="Preparing" Content="準備中" />
 	<Message ID="ImportTitle" Content="導入圖檔" />
