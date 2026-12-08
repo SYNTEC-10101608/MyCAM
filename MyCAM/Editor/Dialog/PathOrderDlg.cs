@@ -458,7 +458,8 @@ namespace MyCAM.Editor.Dialog
 			if( isProcessColumn && cellTag is bool isProcess ) {
 				e.Paint( e.CellBounds, DataGridViewPaintParts.All & ~DataGridViewPaintParts.ContentForeground );
 				Image icon = isProcess ? m_tsbProcess.Image : m_tsbNoProcess.Image;
-				int nSize = Math.Min( PROCESS_ICON_SIZE, e.CellBounds.Height - 2 );
+				// as large as the images of the tool bar, which scales them with the screen
+				int nSize = Math.Min( m_tsLayer.ImageScalingSize.Height, e.CellBounds.Height - 2 );
 				Rectangle iconBounds = new Rectangle( e.CellBounds.Left + ( e.CellBounds.Width - nSize ) / 2,
 					e.CellBounds.Top + ( e.CellBounds.Height - nSize ) / 2, nSize, nSize );
 				e.Graphics.DrawImage( icon, iconBounds );
@@ -542,9 +543,6 @@ namespace MyCAM.Editor.Dialog
 			new LanguageManager.LanguageManager( "PathOrderDlg" );
 
 		private const string LAYER = "圖層{0}";
-
-		// in pixels, as the main window tool bar scales its images
-		private const int PROCESS_ICON_SIZE = 20;
 
 		// in pixels: the swatch of the layer column and its gap to the number
 		private const int LAYER_SWATCH_SIZE = 12;

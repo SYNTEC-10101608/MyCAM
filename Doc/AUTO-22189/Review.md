@@ -8,6 +8,7 @@
 | [第 4 回合](#第-4-回合) | `2a0d588a` | 8（必修 1、建議 6、提問 1） | 已修正 7；提問 1 已回覆（DEC-11） |
 | [第 5 回合](#第-5-回合) | `127f669b` | 6（必修 1、建議 3、提問 2） | 已修正 6；之後由施工方自行 review 結束，不再委託 |
 | [第 6 回合](#第-6-回合) | `b4a79df2` | 2（建議 2） | 已修正 2 |
+| [第 7 回合](#第-7-回合) | `9fb0469e` | 3（建議 3） | 已修正 3（待人確認） |
 
 ## 第 1 回合
 
@@ -188,3 +189,24 @@
 | --- | --- | --- | --- | --- | --- |
 | REV-49 | 3 | 建議 | `CommonUI/Controls/ThemedDataGridView.cs:583` | 拖曳時上下緣自動捲動以索引加減一設定首列：第 0 列凍結時捲到頂會把首列設成凍結列，或下一列隱藏時設成隱藏列，WinForms 都拋 `InvalidOperationException`，且發生在計時器事件中。排序視窗沒有凍結或隱藏列，但 REV-29、REV-36 已讓共用清單的回填支援這兩種列，自動捲動應一致：改以可見的可捲動列前進或後退，底端以最後一列可見判斷；TEST-11 加凍結列與隱藏列的自動捲動案例。 | 已修正（`d2bf817c`） |
 | REV-50 | 6 | 建議 | `Tools/EditorActionCheck/README.md:34` | 第 3 節第 5 項只寫 MyCAM 以 `InternalsVisibleTo` 開放 `internal` 成員；STEP-1 第 2 項讓 `CommonUI` 也開放，工具直接存取 `SelectionRule`，文件未同步。 | 已修正（`d2bf817c`） |
+
+## 第 7 回合
+
+| 項目 | 內容 |
+| --- | --- |
+| 議題 | AUTO-22189 |
+| 分支 | `AUTO-22189_f_PartitionPathSorting_RedoOntoV51` |
+| 比對基準 | `b4a79df2`（第 6 回合受審 HEAD）；受審 HEAD `9fb0469e`，僅審第 6 回合之後的增量（REV-49、REV-50 的修正，DEC-12～14） |
+| 工具與模型 | Claude Code |
+| 日期 | 2026-12-08 |
+| 結果 | 3 項新發現：建議 3，無必修 |
+
+**門檻（第 1 段）**：修正後重跑 Debug 建置、`EditorActionCheck`、UICheck 靜態（33 個 Designer 零問題）與 GuidelineCheck（含議題資料夾）；結果見 `Plan.md` 第 1.4 節。修正只動繪圖尺寸來源、換行與文件用詞，畫面不變，UICheck `runtime` 與 TEST-15 沿用 `4fd66f22` 的結果。
+
+**追溯與其餘各段（第 2～6 段）**：DEC-12～14 都反映到 Spec 第 1.2、2.6 節與 Plan STEP-6、STEP-8、TEST-11、TEST-13、TEST-15；主視窗工具列改用 `ClickThroughToolStrip` 超出排序視窗，由 DEC-14 人決定並列入 release note。常駐重點對象（`CommonUI` 新增公開元件、`ui-style.md` 與 `editor-action.md` 異動、UICheck 白名單）都有 DEC 與 Plan 記錄。新案例 `CheckToolBarClickThrough` 先以一般 `ToolStrip` 確認情境重現，`CheckDragScrollSkipsRows` 涵蓋 REV-49；語系四檔的鍵一致，移除的鍵都是本議題新增，不影響 0.51.0 客製語系檔。`ClickThroughToolStrip` 只改寫 `MA_ACTIVATEANDEAT`，選單 `MenuStrip` 不受影響；`DialogBase.OnLoad` 套用工具列字型對沒有工具列的對話框沒有作用。
+
+| REV | 段 | 嚴重度 | 位置 | 說明 | 處置 |
+| --- | --- | --- | --- | --- | --- |
+| REV-51 | 4 | 建議 | `MyCAM/StartupForm.cs:998`；`Tools/EditorActionCheck/PathOrderActionCases.cs:1587`、`:1712` | 三行超過 120 字元（`general.md` 第 4 項）；同檔 `CheckPropertyEnabled` 改成只剩一個控制項後仍以迴圈走單一元素陣列。換行，迴圈改為直接檢查 `m_tsLayer`。 | 已修正（待人確認） |
+| REV-52 | 5 | 建議 | `MyCAM/Editor/Dialog/PathOrderDlg.cs:461` | 清單加工欄的圖示大小以常數 20 另寫一份，與工具列 Designer 的 `ImageScalingSize` 重複；工具列依螢幕縮放圖片時兩者會不同，與 DEC-13「畫同一組圖示」的目的不符。改取 `m_tsLayer.ImageScalingSize`，刪除常數。 | 已修正（待人確認） |
+| REV-53 | 6 | 建議 | `Doc/AUTO-22189/Spec.md:17` | 第 1.2 節表格的加工欄仍寫「加工 / 不加工符號」，DEC-13 後已改為工具列按鈕的圖示（同節第 6 項已更新）。改為「工具列加工 / 不加工按鈕的圖示」。 | 已修正（待人確認） |

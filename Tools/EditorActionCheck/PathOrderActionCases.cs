@@ -1584,7 +1584,8 @@ namespace EditorActionCheck
 					szRow + " has the wrong order number" );
 				CaseList.Check( Convert.ToString( rows[ i ].Cells[ 1 ].Value ) == craftData.TechLayer.ToString(),
 					szRow + " has the wrong layer" );
-				bool isSwatchOfLayer = rows[ i ].Cells[ 1 ].Tag is int nSwatchLayer && nSwatchLayer == craftData.TechLayer;
+				bool isSwatchOfLayer = rows[ i ].Cells[ 1 ].Tag is int nSwatchLayer
+					&& nSwatchLayer == craftData.TechLayer;
 				CaseList.Check( isSwatchOfLayer, szRow + " draws the swatch of another layer" );
 				processMarkMap[ craftData.ProcessPath ].Add( Convert.ToString( rows[ i ].Cells[ 2 ].Value ) );
 
@@ -1616,10 +1617,8 @@ namespace EditorActionCheck
 
 		private static void CheckPropertyEnabled( PathOrderDlg dialog, bool isEnabled, string szState )
 		{
-			foreach( string szName in new[] { "m_tsLayer" } ) {
-				CaseList.Check( Reflect.GetField<Control>( dialog, szName ).Enabled == isEnabled,
-					szName + ( isEnabled ? " is disabled with " : " is enabled with " ) + szState );
-			}
+			CaseList.Check( Reflect.GetField<Control>( dialog, "m_tsLayer" ).Enabled == isEnabled,
+				"m_tsLayer" + ( isEnabled ? " is disabled with " : " is enabled with " ) + szState );
 		}
 
 		// the flag is on the path in the action, on its row of the list and in the tree
@@ -1709,7 +1708,8 @@ namespace EditorActionCheck
 		private const int SHOWN_ROW_COUNT = 3;
 		private const int SCROLLED_ROW_INDEX = 3;
 
-		private static readonly string[] OPERATION_NAME_ARRAY = { "m_tsLayer", "m_btnMoveToTop", "m_btnMoveUp", "m_btnMoveDown", "m_btnSetFlag", "m_btnMoveAfterFlag", "m_btnApply" };
+		private static readonly string[] OPERATION_NAME_ARRAY = { "m_tsLayer", "m_btnMoveToTop", "m_btnMoveUp",
+			"m_btnMoveDown", "m_btnSetFlag", "m_btnMoveAfterFlag", "m_btnApply" };
 
 		[DllImport( "user32.dll" )]
 		private static extern IntPtr SendMessage( IntPtr hWnd, int msg, IntPtr wParam, IntPtr lParam );
