@@ -5,7 +5,7 @@
 | 分支 | `AUTO-22189_f_PartitionPathSorting_RedoOntoV51` |
 | 分支起點 | `aa76d4a4`（0.51.0，含 AUTO-24118 Action 架構重構） |
 | 類型 | feature |
-| 狀態 | 階段 9 測試驗證（自動測試已通過，Release 建置與 TEST-15 未執行） |
+| 狀態 | 階段 9 測試驗證（委託 review 五回合已處置完；自動測試已通過，Release 建置與 TEST-15 未執行） |
 
 ## 文件
 
@@ -22,18 +22,18 @@
 
 1. 目前階段：階段 9 測試驗證；Review 第 1～5 回合（委託 Copilot CLI，`Review.md`）已全部處置，review 結束（第 5 回合後由 AI 自行靜態 review 修改處，人授權不再委託）；最後一次 Debug 建置、`EditorActionCheck` 237 案例、UICheck 靜態與 `runtime`、GuidelineCheck 全過；Release 建置與 TEST-15 人工測試未執行；待討論無。
 2. 下一步：
-   1. 由人決定是否 push 到 `origin`（委託 review 期間的 commit 都尚未 push）。
+   1. 新 session 進入階段 10（`issue` skill）：自我 review（review skill，比對基準 `aa76d4a4`，已處置的 REV 與 DEC 不重提）、勾選 DoD、寫 release note 草稿；交給人 final review 時，一次列出第 4 項可否決的細節。
    2. 人在 `MyCAM\bin\Release` 放入 `FCLTool.dll`（或同意複製 Debug 版：Debug 組態下 `FCLTool` 以 Release 設定編譯）後，跑 `Build.bat Release` 與 Release 版 `EditorActionCheck`。
-   3. 人執行 TEST-15（人正在進行），含第 4 項各 STEP 列出的目視與實機項目。
-   4. 處置 review 發現後進入階段 10 自我 review、勾選 DoD、寫 release note 草稿。
+   3. 人執行 TEST-15（人正在進行），含第 4 項各 STEP 列出的目視與實機項目；順序以「先設圖層 1～6、讀圖層欄」判讀（REV-26）。
 3. 注意：
    1. 原分支 `origin/AUTO-22189_f_PartitionPathSorting`（起點 0.48.0）只作規格參考，不沿用程式（DEC-1）。
    2. 現況以 AUTO-24118 合併後的 `PathOrderAction`、`PathOrderDlg` 與 `.github/coding/editor-action.md` 為準；`EditorActionCheck` 的建置與執行見其 `README.md`。
    3. 規劃審查已核可的重點對象：`Plan.md` 第 1.3 節現有測試的異動、STEP-8 第 2 項 `ArchitectureCases` 禁止 `SetSelectedIDs`、STEP-1 第 2 項 `CommonUI` 的 `InternalsVisibleTo`、STEP-7 第 1 項排序中暫時解除主路徑渲染暫停；照做，不再煞車。
    4. 環境：`MyCAM\bin\Debug` 已有 `FCLTool.dll`、`PostTool.dll`、`Custom/`；`MyCAM\bin\Release` 尚無 `FCLTool.dll`，跑 Release 建置或 Release 版 `EditorActionCheck` 前要先告訴人，不自行建置 `FCLTool`。這台是終端機（`MYCAM_UICHECK_UNATTENDED=1`），UICheck `runtime` 可直接執行。
-   5. 已 push 到 `origin`（GitHub）同名分支；之後 push 前仍先詢問。
+   5. 已 push 到 `origin`（GitHub）同名分支（含 review 五回合的修正）；之後 push 前仍先詢問。
    6. 新 worktree 的 `MyCAM\bin\Debug\Resource\Language` 原本是空的，已執行 `CopyRef.bat`；修改 `Language/` 後要再執行一次，`EditorActionCheck` 的語系案例才會讀到新內容。
    7. 驗證方式：每次修改後跑 `Build.bat Debug`、`CopyRef.bat`、建置並執行 `EditorActionCheck`；動到畫面加跑 UICheck，動到文件加跑 GuidelineCheck。新案例都先以故意違規確認會失敗。
+   8. 委託 review 用 `.claude/skills/review/Invoke-CopilotReview.ps1`；工作目錄根的 `REVIEW-REQUEST.md` 是第 5 回合的請求檔（`.gitignore` 排除），再委託時覆寫即可。
 4. 施工中已定、可由人否決的細節（交給人時一次列出）：
    1. STEP-1 `SelectionRule`：
       1. 介面拆成 `Click`、`Move( MoveDirection )`、`SelectAll`、`Reverse`、`GetKeyCommand`，以 `State`（選取索引、起點、目前項目）輸入輸出。
