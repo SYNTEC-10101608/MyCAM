@@ -54,7 +54,7 @@
 | 進度 | `LoadingBar`、`RoundedProgressBar` | `m_prg` |
 | 資料色的色塊 / 圓點 | `ColorSwatch` | `m_swt` |
 | 其他 | `TrackBar` / `PictureBox` / `ToolTip` / `Timer` | `m_trb` / `m_pic` / `m_ttp` / `m_tmr` |
-| 主視窗的選單與工具列；對話框中與主視窗外觀相同的工具列（路徑排序的圖層與加工） | `MenuStrip` / `ToolStrip` / `ToolStripButton` / `ToolStripMenuItem` / `ToolStripSeparator` | `m_ms` / `m_ts` / `m_tsb` / `m_tsmi` / `m_tss` |
+| 主視窗的選單與工具列；對話框中與主視窗外觀相同的工具列（路徑排序的圖層與加工） | `MenuStrip` / `ClickThroughToolStrip` / `ToolStripButton` / `ToolStripMenuItem` / `ToolStripSeparator` | `m_ms` / `m_ts` / `m_tsb` / `m_tsmi` / `m_tss` |
 
 1. 欄位名稱為「前綴 + PascalCase 名稱」，底線只用於分隔語意；控制項名稱就是語系 ID，屬於長期維護的契約。
    前綴只用於畫面自己擁有的控制項，從其他類別傳入的參考依一般物件命名。
@@ -64,6 +64,8 @@
    主視窗的區域、對話框中與另一張卡片並排的卡片欄（第 5 節第 1 項）。
 5. 按鈕種類依 `ButtonKind`：對話框用 `Normal` / `Primary` / `Danger`，`Primary` 每個容器最多一個；
    `Start` / `Hold` / `Stop` 只用於 CNC 面板。
+6. 工具列一律用 `ClickThroughToolStrip`，不用 `ToolStrip`：視窗不在前景時，`ToolStrip` 的第一下點擊只用來啟動視窗，
+   使用者要點兩次。
 
 ## 5. 對話框
 

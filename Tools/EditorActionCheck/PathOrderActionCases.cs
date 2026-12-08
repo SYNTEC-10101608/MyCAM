@@ -1584,6 +1584,8 @@ namespace EditorActionCheck
 					szRow + " has the wrong order number" );
 				CaseList.Check( Convert.ToString( rows[ i ].Cells[ 1 ].Value ) == craftData.TechLayer.ToString(),
 					szRow + " has the wrong layer" );
+				bool isSwatchOfLayer = rows[ i ].Cells[ 1 ].Tag is int nSwatchLayer && nSwatchLayer == craftData.TechLayer;
+				CaseList.Check( isSwatchOfLayer, szRow + " draws the swatch of another layer" );
 				processMarkMap[ craftData.ProcessPath ].Add( Convert.ToString( rows[ i ].Cells[ 2 ].Value ) );
 
 				// the cell draws the icon of the tool bar button of its state

@@ -20,7 +20,7 @@
 
 ## 交接
 
-1. 目前階段：階段 10 自我 review 完成，等人 final review（階段 11）。Review 第 1～5 回合（委託 Copilot CLI）已處置；第 6 回合為自我 review，REV-49（拖曳自動捲動跨過隱藏列、不捲到凍結列）、REV-50（`EditorActionCheck` README）已修正，人已確認。final review 中人決定 DEC-12（tree 畫旗標的規範例外）與 DEC-13（排序視窗改用與主視窗側邊欄相同的圖層與加工工具列，清單加工欄畫同一組圖示），已施工。最後一次 Debug 建置、`EditorActionCheck` 238 案例、UICheck 靜態與 `runtime`（DEC-13 改版面後）、GuidelineCheck 全過。DoD 除門檻與 final review 外已勾選；release note 草稿已寫；待討論無。
+1. 目前階段：階段 10 自我 review 完成，等人 final review（階段 11）。Review 第 1～5 回合（委託 Copilot CLI）已處置；第 6 回合為自我 review，REV-49（拖曳自動捲動跨過隱藏列、不捲到凍結列）、REV-50（`EditorActionCheck` README）已修正，人已確認。final review 中人決定 DEC-12（tree 畫旗標的規範例外）、DEC-13（排序視窗改用與主視窗側邊欄相同的圖層與加工工具列，清單加工欄畫同一組圖示）、DEC-14（圖層欄改小方塊色塊加編號；所有工具列改用第一下點擊就生效的 `ClickThroughToolStrip`，含主視窗），已施工。最後一次 Debug 建置、`EditorActionCheck` 239 案例、UICheck 靜態與 `runtime`（DEC-14 修改後）、GuidelineCheck 全過。DoD 除門檻與 final review 外已勾選；release note 草稿已寫；待討論無。
 2. 下一步：
    1. 人 final review：確認第 4 項可否決的細節（Alt 規則已確認維持，`SetFlagNode` 例外已補進規範）；第 1 段門檻待下列兩項完成後勾選。
    2. 人在 `MyCAM\bin\Release` 放入 `FCLTool.dll`（或同意複製 Debug 版：Debug 組態下 `FCLTool` 以 Release 設定編譯）後，跑 `Build.bat Release` 與 Release 版 `EditorActionCheck`。
@@ -78,12 +78,13 @@
       1. 視窗 624×738：左「路徑清單」卡片（保留語系鍵 `m_pnlPathList`）內放清單與直式工具列 `m_tsLayer`（DEC-13），右側無外觀 `Panel m_pnlOperation` 包手動排序、自動排序兩張卡片（DEC-9：已寫進 `ui-style.md` 第 4、5 節）。
       2. 加工欄畫工具列按鈕的同一組圖示（儲存格值為語系文字「加工」「不加工」，圖示依儲存格 `Tag`）；旗標 `🚩` 為文字符號；旗標字色用預設，未比照主樹用紅色。
       3. `SetPathRows` 重建後還原第一個可見列，列數變少時夾到最後一列；目前項目改變（如置頂、上移）時仍捲到該列使其可見，重建後第一列已是目前儲存格時也一樣（REV-16、REV-21）。
-      4. 圖層欄以 `PathLayerColor` 色塊為底色，選取時維持色塊；各欄內容與標題置中（程式設定 `Alignment`，避免 Designer 區域變數）。
+      4. 圖層欄在一般底色上畫 12 像素的小方塊色塊、間隔 4 像素後接編號，整組置中，選中列照常反白（DEC-14）；各欄內容與標題置中（程式設定 `Alignment`，避免 Designer 區域變數）。
       5. 手動排序按鈕依 Spec 排為「置頂、上移、下移」；「套用」改為「排序」（控制項名稱仍為 `m_btnApply`）；`m_lblStartPath` 改為「以選取中順序最前的路徑為起點」。
       6. 已自動驗證：開啟選取規則後雙擊仍能設旗標；拖曳中 Esc 只取消拖曳；清單有焦點時 Enter 觸發「排到旗標後」。
       7. 直排、橫排的分組標籤以控制項名稱 `m_lblRotationBandwidth`、`m_lblExtrusionBandwidth` 為語系鍵，文字為「分組角度」「分組間距」，移除 `m_lblBandwidth`（REV-17）；同名鍵語意改變（`m_lblStartPath`、`m_btnApply`、`Log_InsufficientPaths` 等）列於 Spec 第 3 節，客製語系檔須更新（REV-15）。
       8. Spec 第 3 節「客製語系檔須更新的鍵」也列了 `m_lblInsertGuide`（語意沒變，只是用詞對齊新按鈕名稱）；可刪。
       9. DEC-13 的實作：`PathLayerColor.ApplySwatchColors` 供主視窗與排序視窗共用色塊上色；`DialogBase.OnLoad` 比照主視窗替對話框內的工具列設字型（`MainWindowBase.ApplyToolStripFont` 改為 internal 共用）；排序視窗移除「顯示選中路徑一致的圖層」（`SetLayer`、`NO_LAYER`），因工具列與側邊欄一樣不顯示目前圖層；語系鍵移除 `m_pnlProperty`、`m_lblLayer`，`m_btnProcess`、`m_btnNoProcess` 改為 `m_tsbProcess`、`m_tsbNoProcess`，新增工具提示用的 `Layer`（比照主視窗）；這些鍵都是本議題新增，不影響 0.51.0 的客製語系檔。
+      10. DEC-14 的實作：`ClickThroughToolStrip` 只在 `ToolStrip` 回覆 `MA_ACTIVATEANDEAT` 時改為 `MA_ACTIVATE`，其他行為不變；主視窗 7 個工具列（`m_tsCAMFunction`、`m_tsMachiningFunction`、`m_tsSimuFunc`、`m_tsFileFunction`、`m_tsCADFunction`、`m_tsLayer`、`m_tsViewerToolBar`）都改用，選單 `MenuStrip` 不換；自動測試以 `GetMessagePos` 擺放滑鼠位置，因為隱藏桌面上 `Cursor.Position` 與工具列讀的位置不同。
    7. STEP-7 `CAMEditor`：
       1. 排序的路徑資料改變另寫 `OnPathOrderDataChanged`（暫時解除主路徑渲染暫停重畫、更新樹顏色、更新入口使能），不共用 `OnPathDataChanged`。
       2. 結束時對全部路徑重設樹顏色（0.51 已有的問題，稍超出議題範圍，改動一行）；排序中移走旗標時，由 `PathOrderAction` 以 `PathDataChanged` 只傳原旗標路徑，由 Editor 重設其顏色（DEC-10）。樹重建後的舊節點與結束時不傳，所以結束時的全路徑重設仍需保留；事件名稱「資料改變」比此情境寬，已在註解寫明。
@@ -148,9 +149,10 @@
 2. 新增 路徑排序視窗的路徑清單，顯示順序、工藝圖層、加工狀態與旗標，選取與路徑樹、畫面同步；可多選後拖曳整批移動。
 3. 新增 路徑排序視窗旁有與主視窗側邊欄相同的圖層與加工工具列，可直接修改選取路徑的工藝圖層與加工/不加工，不需結束排序。
 4. 新增 路徑排序的「設為旗標」「排到旗標後」按鈕，與雙擊、Enter 相同。
-5. 修改 路徑樹與排序清單採用相同的點選與方向鍵選取規則，路徑樹新增 Ctrl+Shift 範圍加選。
-6. 修改 圓管排序的軸向預設為機構設定的管軸，沒有設定時為 Z；直排、橫排分別顯示「分組角度」「分組間距」。
-7. 修改 路徑排序的「套用」改為「排序」，需選取 2 條以上路徑；排序期間可多選路徑。
+5. 修改 視窗不在前景時，主視窗與路徑排序視窗的工具列按鈕點一下就生效，不必先點一下視窗。
+6. 修改 路徑樹與排序清單採用相同的點選與方向鍵選取規則，路徑樹新增 Ctrl+Shift 範圍加選。
+7. 修改 圓管排序的軸向預設為機構設定的管軸，沒有設定時為 Z；直排、橫排分別顯示「分組角度」「分組間距」。
+8. 修改 路徑排序的「套用」改為「排序」，需選取 2 條以上路徑；排序期間可多選路徑。
 
 MR 說明另附：
 

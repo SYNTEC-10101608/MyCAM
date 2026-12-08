@@ -98,6 +98,7 @@ TEST-1～TEST-5 是現有的必跑檢查；TEST-6～TEST-14 是本議題加入 `
       3. 第 8 列隱藏：回填 `{8,12}`、目前項目 9 時第 12 列可見；只回填 `{8}`、目前項目 12 時第 12 列可見。
       4. 回填 `{1,15}`、目前項目移到 12：選中的第 1 列已可見，第 12 列可見。
    9. 開啟拖曳排序、第 0 列凍結的長清單：首列的下一列隱藏時拖到下緣，自動捲動跨過隱藏列、不丟例外；捲到第 1 列後拖到上緣，首列維持第 1 列、不丟例外（REV-49）。
+   10. 視窗不在前景、滑鼠在工具列第一個按鈕上：一般 `ToolStrip` 回覆丟棄點擊（確認情境重現），`ClickThroughToolStrip` 回覆啟動並點擊（DEC-14）。
 
 #### 手動按鈕與旗標 `TEST-12`
 
@@ -154,13 +155,15 @@ TEST-1～TEST-5 是現有的必跑檢查；TEST-6～TEST-14 是本議題加入 `
 | 排序中改工藝圖層、加工狀態 | 清單色塊與符號、主樹顏色、畫布顏色立即更新 |
 | 目視視窗版面、旗標符號、插入線、圓管示意圖 | 符合 UI 規範，文字未截斷 |
 | 對照主視窗側邊欄目視排序視窗的工具列與清單加工欄 | 色塊、圖示與側邊欄相同（DEC-13） |
+| 目視清單圖層欄，含選中列 | 一般底色上的小方塊色塊加編號，選中列照常反白（DEC-14） |
+| 在畫布操作後點一下排序視窗的工具列；在排序視窗操作後點一下主視窗的工具列 | 第一下就生效（DEC-14） |
 
 ### 1.4 執行結果
 
 | TEST | 結果 | 備註 |
 | --- | --- | --- |
-| TEST-1 | 通過 | `EditorActionCheck` Debug：238 cases, 0 failed；Release 未跑（`MyCAM\bin\Release` 缺 `FCLTool.dll`） |
-| TEST-2 | 通過 | UICheck 靜態 33 designer files 0 problems；`runtime`（DEC-13 改版面後重跑） zh-TW、zh-CN 各 44 screens 0 problems，controls 56 cases 0 problems |
+| TEST-1 | 通過 | `EditorActionCheck` Debug：239 cases, 0 failed；Release 未跑（`MyCAM\bin\Release` 缺 `FCLTool.dll`） |
+| TEST-2 | 通過 | UICheck 靜態 33 designer files 0 problems；`runtime`（DEC-14 修改後重跑） zh-TW、zh-CN 各 44 screens 0 problems，controls 56 cases 0 problems |
 | TEST-3 | 部分 | `Build.bat Debug` 成功；`Build.bat Release` 未跑（同 TEST-1） |
 | TEST-4 | 通過 | `PathOrderDlg`、`PathOrderAction` 四語系 ID 序列相同；程式使用的鍵都存在 |
 | TEST-5 | 通過 | GuidelineCheck PASS；`SetSelectedIDs` 例外、可拖曳排序清單各只寫一處 |
@@ -199,7 +202,7 @@ flowchart LR
 1. `ThemedDataGridView` 新增預設關閉的屬性（多選規則、拖曳排序）與事件（選取改變、要求移動：選取的列與插入位置），以及設定 / 取得選取列、取得 Shift 起點列、設定選取時一併指定起點列（不在選取中也採用；選取索引或起點改變時目前項目重設到起點，兩者都沒變時保留目前項目，例如只改圖層後方向鍵仍從原本延伸到的列繼續）、批次回填期間不發事件的方法；回填的捲動依序判斷兩條：選取的列（索引集合，與回填前完整的集合比較，清單縮短後不存在的舊選取列也算，REV-43）改變且選中列都不在畫面上時，捲動使可顯示（列 `Visible`）的選中列中最靠近目前項目者完整可見（同距離取索引小者；選中列全部不可顯示時改判下一條，REV-44）；否則目前項目移動且不在畫面上時，捲動使其完整可見；選取與目前項目都不變的回填不捲動清單；凍結列本來就可見，不捲動，捲動只以可見的可捲動列計算（隱藏列不佔畫面）；沒有目前項目時方向鍵以第一個可見列為點選對象，與路徑樹一致。
 2. 規則沒定義的 Home、End、PageUp、PageDown、Space 不作用（DEC-8）。
 3. 拖曳：只有沒按 Ctrl、Shift 的按下才準備拖曳，超過系統拖曳門檻才開始，此時按著 Ctrl 或 Shift 則取消這次按下（不拖曳、放開不改選取）；落點只接受列的儲存格或列標題，依目標列上下半部決定插入位置並繪製插入線（`ThemeColors`）；目標為已選取的列或清單外顯示禁止游標；滾輪與上下緣自動捲動（每次一個可見的可捲動列，跨過隱藏列、不捲到凍結列，REV-49）；Esc 取消；失去滑鼠捕捉時清除狀態。
-4. `EditorActionCheck` 新增 `PathOrderListCases.cs`，先放清單元件本身的案例（TEST-11 第 1～3、5～9 項）。
+4. `EditorActionCheck` 新增 `PathOrderListCases.cs`，先放清單元件本身的案例（TEST-11 第 1～3、5～10 項）。
 
 #### 排序順序計算 `STEP-4`
 
@@ -218,11 +221,12 @@ flowchart LR
 
 #### PathOrderDlg `STEP-6`
 
-1. 依 Spec 第 1.2 節重排版面：左側 `ThemedDataGridView`（開啟多選與拖曳，欄位順序、圖層色塊、加工、旗標）與其旁的直式 `ToolStrip`（圖層 1～10、不加工、加工，與主視窗側邊欄相同，色塊由 `PathLayerColor` 共用上色，字型由 `DialogBase` 比照主視窗設定），右側手動排序、自動排序兩張 `SectionPanel`，下方「完成」（DEC-13）；固定座標，Tab 順序以 `FixTabOrder.ps1` 重排。
-2. 圖層色塊與文字色取 `PathLayerColor`；加工欄畫工具列按鈕的同一組圖示，旗標以符號顯示。
+1. 依 Spec 第 1.2 節重排版面：左側 `ThemedDataGridView`（開啟多選與拖曳，欄位順序、圖層色塊、加工、旗標）與其旁的直式工具列（圖層 1～10、不加工、加工，與主視窗側邊欄相同，色塊由 `PathLayerColor` 共用上色，字型由 `DialogBase` 比照主視窗設定），右側手動排序、自動排序兩張 `SectionPanel`，下方「完成」（DEC-13）；固定座標，Tab 順序以 `FixTabOrder.ps1` 重排。
+2. 圖層欄在一般底色上畫 `PathLayerColor` 的小方塊色塊加編號，選中列照常反白（DEC-14）；加工欄畫工具列按鈕的同一組圖示，旗標以符號顯示。
 3. 新增事件與回填方法；回填包在 `BeginFill()` 內；重建清單前記下第一個可見列，重建後還原（列數變少時夾到最後一列）。
 4. 刪除「以旗標路徑為起點」標籤，改為說明起點為選取中最前的路徑。
 5. 直排、橫排的分組標籤各以自己的控制項名稱為語系鍵，文字分為「分組角度」「分組間距」（`ui-style.md` 第 4 節第 1 項）。
+6. `CommonUI` 新增 `ClickThroughToolStrip`：視窗不在前景時，把 `ToolStrip` 丟棄點擊的回覆（`MA_ACTIVATEANDEAT`）改為啟動並點擊（`MA_ACTIVATE`）；排序視窗與主視窗（`StartupForm`）的工具列都改用它（DEC-14）。
 
 #### Editor 的反應 `STEP-7`
 
@@ -233,7 +237,7 @@ flowchart LR
 #### 規範與語系 `STEP-8`
 
 1. `editor-action.md` 第 7 節第 1 項加上 dialog 清單使用者選取的例外（DEC-6），第 4 項加上 `PathOrderAction` 以 `SetFlagNode` 畫旗標的例外（DEC-12，人於 final review 決定）；`ui-style.md` 第 4 節表格的 `ThemedDataGridView` 用途改為含可拖曳排序的清單（DEC-5）。`ui-style.md` 第 4 節第 4 項的 `Panel` 用途與第 5 節第 1 項的版面加上「一張高的卡片與一欄卡片左右並排」（DEC-9）。規範改了，檢查一起改（`ui-style.md` 第 10 節第 2 項）：`Tools/UICheck/CheckStatic.ps1` 的 `DialogGrid` 對卡片欄檢查欄內只有卡片、由上往下、與欄等寬、左緣對齊、相距 8、填滿該欄，不並排（REV-24）；欄內只認直接子層的 `SectionPanel` 為卡片，其他型別的直接子控制項報錯，卡片內分組用的 `Panel` 不受影響（REV-39）。卡片欄依版面定義辨識：直接子控制項有 `SectionPanel` 的無外觀 `Panel`，且父層同一列在另一個水平位置有與它並排的另一張卡片；同座標輪替顯示的卡片不算並排，其他含卡片的 `Panel`（如一起切換 `Enabled` 的區域）依無外觀 `Panel` 的既有規則處理（REV-31、REV-38）。欄內逐張核對預期頂緣，一個位置只准一張卡片，不沿用表單層級的精靈同位置步驟與 `SectionStack` 豁免（REV-32）；欄內卡片在 Designer 未指定 `Location`（有 `Size`）時以控制項預設原點 (0,0) 計算，因為 Designer 省略預設值（REV-46）。兩個含卡片的無外觀 `Panel` 左右並排、旁邊沒有高卡片時，回報不支援的版面（DEC-9 只認可一張高卡片與一欄卡片並排，REV-47）。以縮窄、錯開、重疊、並排、同座標同尺寸、表單呼叫 `SectionStack.Arrange` 時錯開、欄內換成空白 `Panel`、兩個卡片欄並排的故意違規確認可檢出，並以 `ToolVectorDlg.m_pnlIndexParam` 內改為兩張對稱卡片並排、卡片與含卡片的 `Panel` 同座標輪替、刪除排序視窗右欄第一張卡片的 `Location` 確認不誤報。第 1 類，異動現有測試工具，人已同意。
-2. `ui-style.md` 第 4 節的工具列一列加上「對話框中與主視窗外觀相同的工具列」；`CheckStatic.ps1` 的 `ControlWhitelist` 只對 `PathOrderDlg` 放行 `ToolStrip`、`ToolStripButton`，`DesignerAppearance` 放行 `Dock = None`（不停靠，工具列預設停靠在上方）；以其他畫面使用工具列、`Dock = Top` 的故意違規確認可檢出（DEC-13，人已決定）。
+2. `ui-style.md` 第 4 節的工具列一列加上「對話框中與主視窗外觀相同的工具列」，型別改為 `ClickThroughToolStrip` 並加第 6 項（DEC-14）；`CheckStatic.ps1` 的 `ControlWhitelist` 只對 `PathOrderDlg` 放行 `ClickThroughToolStrip`、`ToolStripButton`，主視窗的白名單以 `ClickThroughToolStrip` 取代 `ToolStrip`，`DesignerAppearance` 放行 `Dock = None`（不停靠，工具列預設停靠在上方）；以其他畫面使用工具列、`Dock = Top`、排序視窗與主視窗改回一般 `ToolStrip` 的故意違規確認可檢出（DEC-13、DEC-14，人已決定）。
 3. `ArchitectureCases.cs` 的禁止呼叫清單加入 `SetSelectedIDs`，只允許 `PathOrderAction`，讓規範的例外有檢查可依（現況只擋 `ClearSelection`、`SelectPathByID`）。**需人工確認**：第 1 類，異動現有測試工具的規則。
 4. `Language/PathOrderDlg_*.xml`、`PathOrderAction_*.xml` 四種語系增刪鍵。
 5. 執行 TEST-2～TEST-5，記錄第 1.4 節。

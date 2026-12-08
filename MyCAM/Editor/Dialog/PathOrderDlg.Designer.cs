@@ -41,7 +41,7 @@
 			this.m_colLayer = new System.Windows.Forms.DataGridViewTextBoxColumn();
 			this.m_colProcess = new System.Windows.Forms.DataGridViewTextBoxColumn();
 			this.m_colFlag = new System.Windows.Forms.DataGridViewTextBoxColumn();
-			this.m_tsLayer = new System.Windows.Forms.ToolStrip();
+			this.m_tsLayer = new CommonUI.Controls.ClickThroughToolStrip();
 			this.m_tsbLayer1 = new System.Windows.Forms.ToolStripButton();
 			this.m_tsbLayer2 = new System.Windows.Forms.ToolStripButton();
 			this.m_tsbLayer3 = new System.Windows.Forms.ToolStripButton();
@@ -627,7 +627,7 @@
 		private System.Windows.Forms.DataGridViewTextBoxColumn m_colLayer;
 		private System.Windows.Forms.DataGridViewTextBoxColumn m_colProcess;
 		private System.Windows.Forms.DataGridViewTextBoxColumn m_colFlag;
-		private System.Windows.Forms.ToolStrip m_tsLayer;
+		private CommonUI.Controls.ClickThroughToolStrip m_tsLayer;
 		private System.Windows.Forms.ToolStripButton m_tsbLayer1;
 		private System.Windows.Forms.ToolStripButton m_tsbLayer2;
 		private System.Windows.Forms.ToolStripButton m_tsbLayer3;

@@ -99,10 +99,9 @@ namespace MyCAM.Editor.Dialog
 					string szProcessText = isProcess ? m_tsbProcess.Text : m_tsbNoProcess.Text;
 					int nRowIndex = m_dgvPathList.Rows.Add( ( i + 1 ).ToString(), nTechLayer.ToString(),
 						szProcessText, string.Empty );
-					DataGridViewCell layerCell = m_dgvPathList.Rows[ nRowIndex ].Cells[ m_colLayer.Index ];
-					layerCell.Style = CreateLayerCellStyle( nTechLayer );
 
-					// the cell draws the icon of the tool bar button instead of its text
+					// the cells draw the layer swatch beside the number and the icon of the tool bar button
+					m_dgvPathList.Rows[ nRowIndex ].Cells[ m_colLayer.Index ].Tag = nTechLayer;
 					m_dgvPathList.Rows[ nRowIndex ].Cells[ m_colProcess.Index ].Tag = isProcess;
 				}
 				RestoreFirstShownRow( nFirstShownIndex );
@@ -225,19 +224,6 @@ namespace MyCAM.Editor.Dialog
 				return;
 			}
 			m_dgvPathList.FirstDisplayedScrollingRowIndex = Math.Min( nFirstShownIndex, nRowCount - 1 );
-		}
-
-		// the layer cell is a swatch in the layer color, also on a selected row
-		private static DataGridViewCellStyle CreateLayerCellStyle( int nTechLayer )
-		{
-			Color swatchColor = PathLayerColor.GetSwatchColor( nTechLayer );
-			Color textColor = PathLayerColor.GetSwatchTextColor( swatchColor );
-			DataGridViewCellStyle style = new DataGridViewCellStyle();
-			style.BackColor = swatchColor;
-			style.SelectionBackColor = swatchColor;
-			style.ForeColor = textColor;
-			style.SelectionForeColor = textColor;
-			return style;
 		}
 
 		// combo box items, localized at runtime
@@ -452,26 +438,56 @@ namespace MyCAM.Editor.Dialog
 			RaiseToAction( () => ProcessChangeRequested?.Invoke( false ) );
 		}
 
-		// the machining state shows the icon of its tool bar button, centered in the cell
+		// the layer shows a small swatch of its color beside its number and the machining state the icon of its tool
+		// bar button, both centered in the cell, as in the original path order list
 		private void OnPathListCellPainting( object sender, DataGridViewCellPaintingEventArgs e )
 		{
-			// the header or another column
-			if( e.RowIndex < 0 || e.ColumnIndex != m_colProcess.Index ) {
+			// the header or a column of plain text
+			bool isLayer = e.ColumnIndex == m_colLayer.Index;
+			bool isProcessColumn = e.ColumnIndex == m_colProcess.Index;
+			if( e.RowIndex < 0 || ( isLayer == false && isProcessColumn == false ) ) {
 				return;
 			}
-			object processTag = m_dgvPathList.Rows[ e.RowIndex ].Cells[ e.ColumnIndex ].Tag;
+			object cellTag = m_dgvPathList.Rows[ e.RowIndex ].Cells[ e.ColumnIndex ].Tag;
+			if( isLayer && cellTag is int nTechLayer ) {
+				e.Paint( e.CellBounds, DataGridViewPaintParts.All & ~DataGridViewPaintParts.ContentForeground );
+				PaintLayerSwatch( e, nTechLayer );
+				e.Handled = true;
+				return;
+			}
+			if( isProcessColumn && cellTag is bool isProcess ) {
+				e.Paint( e.CellBounds, DataGridViewPaintParts.All & ~DataGridViewPaintParts.ContentForeground );
+				Image icon = isProcess ? m_tsbProcess.Image : m_tsbNoProcess.Image;
+				int nSize = Math.Min( PROCESS_ICON_SIZE, e.CellBounds.Height - 2 );
+				Rectangle iconBounds = new Rectangle( e.CellBounds.Left + ( e.CellBounds.Width - nSize ) / 2,
+					e.CellBounds.Top + ( e.CellBounds.Height - nSize ) / 2, nSize, nSize );
+				e.Graphics.DrawImage( icon, iconBounds );
+				e.Handled = true;
+			}
 
-			// a row without a machining state draws as usual
-			if( !( processTag is bool isProcess ) ) {
-				return;
+			// a row without a layer or a machining state draws as usual
+		}
+
+		// the swatch and the number side by side, in the text color of the row, also when it is selected
+		private void PaintLayerSwatch( DataGridViewCellPaintingEventArgs e, int nTechLayer )
+		{
+			string szNumber = nTechLayer.ToString();
+			bool isSelected = ( e.State & DataGridViewElementStates.Selected ) != 0;
+			Color textColor = isSelected ? e.CellStyle.SelectionForeColor : e.CellStyle.ForeColor;
+			Size textSize = TextRenderer.MeasureText( e.Graphics, szNumber, e.CellStyle.Font, Size.Empty,
+				TextFormatFlags.NoPadding );
+			int nSwatchSize = Math.Min( LAYER_SWATCH_SIZE, e.CellBounds.Height - 4 );
+			int nTotalWidth = nSwatchSize + LAYER_SWATCH_GAP + textSize.Width;
+			int nLeft = e.CellBounds.Left + ( e.CellBounds.Width - nTotalWidth ) / 2;
+			Rectangle swatchBounds = new Rectangle( nLeft, e.CellBounds.Top + ( e.CellBounds.Height - nSwatchSize ) / 2,
+				nSwatchSize, nSwatchSize );
+			using( SolidBrush brush = new SolidBrush( PathLayerColor.GetSwatchColor( nTechLayer ) ) ) {
+				e.Graphics.FillRectangle( brush, swatchBounds );
 			}
-			e.Paint( e.CellBounds, DataGridViewPaintParts.All & ~DataGridViewPaintParts.ContentForeground );
-			Image icon = isProcess ? m_tsbProcess.Image : m_tsbNoProcess.Image;
-			int nSize = Math.Min( PROCESS_ICON_SIZE, e.CellBounds.Height - 2 );
-			Rectangle iconBounds = new Rectangle( e.CellBounds.Left + ( e.CellBounds.Width - nSize ) / 2,
-				e.CellBounds.Top + ( e.CellBounds.Height - nSize ) / 2, nSize, nSize );
-			e.Graphics.DrawImage( icon, iconBounds );
-			e.Handled = true;
+			Rectangle textBounds = new Rectangle( swatchBounds.Right + LAYER_SWATCH_GAP, e.CellBounds.Top,
+				textSize.Width, e.CellBounds.Height );
+			TextRenderer.DrawText( e.Graphics, szNumber, e.CellStyle.Font, textBounds, textColor,
+				TextFormatFlags.NoPadding | TextFormatFlags.VerticalCenter | TextFormatFlags.Left );
 		}
 
 		// a double click on a row selects it first, then puts the flag on it
@@ -529,6 +545,10 @@ namespace MyCAM.Editor.Dialog
 
 		// in pixels, as the main window tool bar scales its images
 		private const int PROCESS_ICON_SIZE = 20;
+
+		// in pixels: the swatch of the layer column and its gap to the number
+		private const int LAYER_SWATCH_SIZE = 12;
+		private const int LAYER_SWATCH_GAP = 4;
 		private const string FLAG_MARK = "🚩";
 		const string SORT_METHOD_SHORTEST_PATH = "最短路徑";
 		const string SORT_METHOD_CYLINDER_VERTICAL = "圓管直排";

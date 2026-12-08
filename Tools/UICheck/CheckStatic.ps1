@@ -6,8 +6,8 @@
 #
 # Controls and naming
 #   ControlWhitelist     control types in designer files are on the white list ($ALLOWED_TYPES); TextBox only for the
-#                        non-numeric fields ($ALLOWED_TEXTBOX); a tool bar only in the dialogs that show the layer tool
-#                        bar of the main window ($ALLOWED_DIALOG_TOOLBAR)
+#                        non-numeric fields ($ALLOWED_TEXTBOX); a tool bar (ClickThroughToolStrip) only in the dialogs
+#                        that show the layer tool bar of the main window ($ALLOWED_DIALOG_TOOLBAR)
 #   CodeControlType      code creates no control outside the white list
 #   ControlInCommonUI    only CommonUI defines control classes (MyCAM and CncUI use the CommonUI controls)
 #   CommonUINamespace    a file in CommonUI\<Folder> is in namespace CommonUI.<Folder>
@@ -81,13 +81,14 @@ $ALLOWED_TYPES = @(
 	"System.Windows.Forms.ToolTip", "System.Windows.Forms.Timer", "System.ComponentModel.IContainer" )
 
 # main window only
-$MAIN_WINDOW_TYPES = @( "System.Windows.Forms.MenuStrip", "System.Windows.Forms.ToolStrip",
+$MAIN_WINDOW_TYPES = @( "System.Windows.Forms.MenuStrip", "CommonUI.Controls.ClickThroughToolStrip",
 	"System.Windows.Forms.ToolStripButton", "System.Windows.Forms.ToolStripMenuItem",
 	"System.Windows.Forms.ToolStripSeparator" )
 
-# dialogs with the tech layer and machining tool bar of the main window, which look the same there
+# dialogs with the tech layer and machining tool bar of the main window, which look the same there; every tool bar is
+# a ClickThroughToolStrip, which takes the click that activates its window, so a plain ToolStrip is on no list
 $ALLOWED_DIALOG_TOOLBAR = @( "PathOrderDlg" )
-$DIALOG_TOOLBAR_TYPES = @( "System.Windows.Forms.ToolStrip", "System.Windows.Forms.ToolStripButton" )
+$DIALOG_TOOLBAR_TYPES = @( "CommonUI.Controls.ClickThroughToolStrip", "System.Windows.Forms.ToolStripButton" )
 
 # non-numeric text fields
 $ALLOWED_TEXTBOX = @( "ConnectDlg.m_txtIP", "MeasureDlg.m_txtResult", "ExtendedGCodeDlg.m_txtGCode",
@@ -106,7 +107,7 @@ $PREFIX_MAP = @{
 	"CheckedListBox" = "m_clb"; "TrackBar" = "m_trb"; "PictureBox" = "m_pic"; "ThemedDataGridView" = "m_dgv"
 	"DataGridViewTextBoxColumn" = "m_col"; "ToolTip" = "m_ttp"; "Timer" = "m_tmr"; "ColorSwatch" = "m_swt"
 	"MultiSelectTreeView" = "m_tv"; "TreeView" = "m_tv"; "LoadingBar" = "m_prg"; "RoundedProgressBar" = "m_prg"
-	"MenuStrip" = "m_ms"; "ToolStrip" = "m_ts"; "ToolStripButton" = "m_tsb"
+	"MenuStrip" = "m_ms"; "ToolStrip" = "m_ts"; "ClickThroughToolStrip" = "m_ts"; "ToolStripButton" = "m_tsb"
 	"ToolStripMenuItem" = "m_tsmi"; "ToolStripSeparator" = "m_tss"
 }
 

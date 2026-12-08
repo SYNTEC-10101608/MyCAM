@@ -2,6 +2,7 @@
 using System.Collections.Generic;
 using System.Drawing;
 using System.Linq;
+using System.Runtime.InteropServices;
 using System.Windows.Forms;
 using CommonUI.Controls;
 using CommonUI.Theme;
@@ -24,7 +25,8 @@ namespace EditorActionCheck
 	// scrolled into view whole. A selection set by code that changed from the whole one before, also by a row dropped
 	// with fewer rows, and has no row in view is shown by the visible selected row nearest to the current row;
 	// otherwise, also with every selected row hidden, a current row that moved out of view is shown. The list control
-	// on its own needs no main window state.
+	// on its own needs no main window state. The tool bar of the dialogs takes the click that activates its window,
+	// which a plain tool strip drops.
 	// AUTO-22189 TEST-8: the order calculations of the path ordering gather the selected paths into one block in their
 	// current order and keep the order of the other paths; an insert index on a selected path puts the block before
 	// the next other path; one selected path moves as PathOrderAction moves it, and a move that cannot be done keeps
@@ -71,6 +73,8 @@ namespace EditorActionCheck
 			caseList.Add( "path order list drag: the auto scroll steps over hidden rows and stops at frozen ones",
 				CheckDragScrollSkipsRows );
 			caseList.Add( "path order list drag: the insert line is drawn in the accent color", CheckInsertLine );
+			caseList.Add( "path order tool bar: a click on an item of an inactive window is not dropped",
+				CheckToolBarClickThrough );
 			caseList.Add( "path order calculation: a block move keeps the current order inside the block",
 				CheckBlockMove );
 			caseList.Add( "path order calculation: an insert index on a selected path goes before the next other path",
@@ -1136,6 +1140,55 @@ namespace EditorActionCheck
 			private RowMoveRequestedEventArgs m_LastMove = null;
 		}
 
+		// the window stays inactive and the mouse is on the first item, where a plain tool strip drops the click that
+		// activates the window; the tool strip reads the mouse of the last message, which on the hidden desktop is not
+		// Cursor.Position, so the item is put there
+		private static void CheckToolBarClickThrough()
+		{
+			foreach( bool isClickThrough in new bool[] { false, true } ) {
+				using( HostForm host = new HostForm() ) {
+					ToolStrip toolStrip = isClickThrough ? new ClickThroughToolStrip() : new ToolStrip();
+					toolStrip.Items.Add( new ToolStripButton( "1" ) );
+					host.Controls.Add( toolStrip );
+					host.Show();
+					Application.DoEvents();
+
+					// the window moves so that the center of the item is under the mouse
+					Rectangle itemBounds = toolStrip.Items[ 0 ].Bounds;
+					Point itemCenter = toolStrip.PointToScreen( new Point( itemBounds.Left + itemBounds.Width / 2,
+						itemBounds.Top + itemBounds.Height / 2 ) );
+					Point cursorPoint = GetLastMessagePoint();
+					host.Location = new Point( host.Left + cursorPoint.X - itemCenter.X,
+						host.Top + cursorPoint.Y - itemCenter.Y );
+					Application.DoEvents();
+					string szToolBar = isClickThrough ? "the tool bar of the dialogs" : "a plain tool strip";
+					bool isOnItem = toolStrip.GetItemAt( toolStrip.PointToClient( GetLastMessagePoint() ) ) != null;
+					CaseList.Check( isOnItem, "the mouse is not on the item of " + szToolBar );
+					CaseList.Check( Form.ActiveForm != host, "the window of " + szToolBar + " is active" );
+					IntPtr lParam = (IntPtr)( ( WM_LBUTTONDOWN << 16 ) | HTCLIENT );
+					int nResult = SendMessage( toolStrip.Handle, WM_MOUSEACTIVATE, host.Handle, lParam ).ToInt32();
+
+					// a plain tool strip drops the click, which is the case the tool bar of the dialogs fixes
+					int nExpected = isClickThrough ? MA_ACTIVATE : MA_ACTIVATEANDEAT;
+					CaseList.Check( nResult == nExpected, szToolBar + ": expected the mouse activation result "
+						+ nExpected + ", actual " + nResult );
+				}
+			}
+		}
+
+		// the mouse position of the last message, in screen coordinates
+		private static Point GetLastMessagePoint()
+		{
+			int nPosition = GetMessagePos();
+			return new Point( (short)( nPosition & 0xFFFF ), (short)( ( nPosition >> 16 ) & 0xFFFF ) );
+		}
+
+		[DllImport( "user32.dll" )]
+		private static extern IntPtr SendMessage( IntPtr hWnd, int msg, IntPtr wParam, IntPtr lParam );
+
+		[DllImport( "user32.dll" )]
+		private static extern int GetMessagePos();
+
 		// shown without taking the activation from the main window
 		private sealed class HostForm : Form
 		{
@@ -1170,5 +1223,12 @@ namespace EditorActionCheck
 		private const int EMPTY_AREA_X = LIST_WIDTH - 35;
 		private const int SCROLL_BAR_X = LIST_WIDTH - 3;
 		private const int WHEEL_DELTA = 120;
+
+		// Win32 mouse activation: the message, its hit test and button, and its results
+		private const int WM_MOUSEACTIVATE = 0x0021;
+		private const int WM_LBUTTONDOWN = 0x0201;
+		private const int HTCLIENT = 1;
+		private const int MA_ACTIVATE = 1;
+		private const int MA_ACTIVATEANDEAT = 2;
 	}
 }

@@ -36,6 +36,9 @@
   <ItemGroup>
 	<Compile Include="Controls\ButtonIndicator.cs" />
 	<Compile Include="Controls\ButtonKind.cs" />
+	<Compile Include="Controls\ClickThroughToolStrip.cs">
+	  <SubType>Component</SubType>
+	</Compile>
 	<Compile Include="Controls\ColorSwatch.cs">
 	  <SubType>Component</SubType>
 	</Compile>
