@@ -9,6 +9,7 @@
 | DEC-5 | 擴充 `ThemedDataGridView` 支援多選規則與拖曳排序，選取規則與 `MultiSelectTreeView` 共用 |
 | DEC-6 | 清單上的使用者選取由 Action 轉給共用選取，`editor-action.md` 第 7 節第 1 項加上此例外 |
 | DEC-7 | 使用手冊不納入本議題，也不列後續處理 |
+| DEC-8 | 清單上規則沒定義的 Home、End、PageUp、PageDown、Space 一律不作用 |
 
 ## DEC-1 重新規劃的基準
 
@@ -37,3 +38,7 @@ AUTO-24118 DEC-34 以旗標路徑為起點；原規格以選取中的第一條�
 ## DEC-7 使用手冊
 
 **使用手冊之後由正式議題重新維護；不納入本議題，也不列入後續處理。**
+
+## DEC-8 規則以外的按鍵
+
+施工時清單沿用 DataGridView 預設處理：Home、End、PageUp、PageDown 移動目前儲存格，Space 的選取被還原，形成 Spec 沒定義的行為。**人決定這些按鍵單獨按或加上 Ctrl、Shift，在開啟選取規則的清單上一律不作用；點選與方向鍵的 Ctrl、Shift 規則不變。理由是避免之後不好維護的規格分支。**

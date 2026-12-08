@@ -86,6 +86,7 @@ TEST-1～TEST-5 是現有的必跑檢查；TEST-6～TEST-14 是本議題加入 `
    2. 目標為已選取的列、拖到清單外、按 Esc 後放開：不發出事件，拖曳狀態清除。
    3. 在已選取的列按下後未移動就放開：只選該列，不發出移動事件。
    4. Action 收到事件後的順序符合 Spec 第 1.4 節範例，選取不變。
+   5. 開啟選取規則時，Home、End、PageUp、PageDown、Space 單獨按或加上 Ctrl、Shift 都不改變選取與目前列、不發事件，之後方向鍵從原本的列移動（DEC-8）。
 
 #### 手動按鈕與旗標 `TEST-12`
 
@@ -142,7 +143,7 @@ TEST-1～TEST-5 是現有的必跑檢查；TEST-6～TEST-14 是本議題加入 `
 
 | TEST | 結果 | 備註 |
 | --- | --- | --- |
-| TEST-1 | 通過 | `EditorActionCheck` Debug：208 cases, 0 failed；Release 未跑（`MyCAM\bin\Release` 缺 `FCLTool.dll`） |
+| TEST-1 | 通過 | `EditorActionCheck` Debug：209 cases, 0 failed；Release 未跑（`MyCAM\bin\Release` 缺 `FCLTool.dll`） |
 | TEST-2 | 通過 | UICheck 靜態 33 designer files 0 problems；`runtime` zh-TW、zh-CN 各 44 screens 0 problems，controls 56 cases 0 problems |
 | TEST-3 | 部分 | `Build.bat Debug` 成功；`Build.bat Release` 未跑（同 TEST-1） |
 | TEST-4 | 通過 | `PathOrderDlg`、`PathOrderAction` 四語系 ID 序列相同；程式使用的鍵都存在 |
@@ -180,8 +181,9 @@ flowchart LR
 #### 清單的多選與拖曳 `STEP-3`
 
 1. `ThemedDataGridView` 新增預設關閉的屬性（多選規則、拖曳排序）與事件（選取改變、要求移動：選取的列與插入位置），以及設定 / 取得選取列、批次回填期間不發事件的方法。
-2. 拖曳：超過系統拖曳門檻才開始；依目標列上下半部決定插入位置並繪製插入線（`ThemeColors`）；目標為已選取的列或清單外顯示禁止游標；滾輪與上下緣自動捲動；Esc 取消；失去滑鼠捕捉時清除狀態。
-3. `EditorActionCheck` 新增 `PathOrderListCases.cs`，先放清單元件本身的案例（TEST-11 第 1～3 項）。
+2. 規則沒定義的 Home、End、PageUp、PageDown、Space 不作用（DEC-8）。
+3. 拖曳：超過系統拖曳門檻才開始；依目標列上下半部決定插入位置並繪製插入線（`ThemeColors`）；目標為已選取的列或清單外顯示禁止游標；滾輪與上下緣自動捲動；Esc 取消；失去滑鼠捕捉時清除狀態。
+4. `EditorActionCheck` 新增 `PathOrderListCases.cs`，先放清單元件本身的案例（TEST-11 第 1～3、5 項）。
 
 #### 排序順序計算 `STEP-4`
 
