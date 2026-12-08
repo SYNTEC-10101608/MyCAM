@@ -39,7 +39,7 @@
    1. 原實作在 `origin/AUTO-23236_f_SavingFileVerfication`（`e7906e1d`、`196fe4d4`）；已依 `Plan.md` 移植，未 merge 或 cherry-pick。
    2. TEST-4 為人工測試，交給人執行。
    3. 環境：worktree 的 `FCLTool.dll`、`PostTool.dll`、`Custom/` 已就緒，`bin\Debug\Resource\Language` 已以 `CopyRef.bat` 補齊；Git Bash 改檔後執行 `unix2dos`（`.cs` 加 `-m` 保留 BOM）。
-   4. 尚未 push；push 前先詢問 remote 與分支。
+   4. 已 push 到 `origin`（GitHub）同名分支並設定上游；之後 push 前仍先詢問 remote 與分支。
 
 ## 待討論
 
