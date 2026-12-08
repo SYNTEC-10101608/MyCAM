@@ -33,6 +33,7 @@ msbuild .\Tools\EditorActionCheck\EditorActionCheck.csproj /t:Build /p:Configura
 4. 結束時直接結束程序，不關閉主視窗：關閉會詢問是否儲存變更的專案，隱藏桌面上無人回答。
 5. MyCAM 以 `InternalsVisibleTo` 開放 `internal` 成員，工具以型別直接存取；只有 `private`、`protected` 成員以反射存取（`Reflect.cs`）。
 6. 會寫入檔案的案例：語系案例在 `MyCAM\bin\<組態>\Custom\Language` 暫放客製語系檔，案例結束即刪除；目錄中已有同名檔時不覆蓋，案例判為失敗。轉出 NC 與存檔案例寫到系統暫存資料夾，結束即刪除。
+7. 測試程序內固定 zh-TW：啟動時讀完設定檔的語系後、建立主視窗前，在程序內把 UI 語系與字型改為 zh-TW，不寫回設定檔，案例以 zh-TW 文字比對，結果不隨本機儲存的語系改變；要驗其他語系的案例在案例內切換，結束時還原。
 
 ## 4. 案例檔案
 

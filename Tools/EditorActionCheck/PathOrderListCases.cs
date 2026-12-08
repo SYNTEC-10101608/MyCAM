@@ -19,7 +19,9 @@ namespace EditorActionCheck
 	// press and before the drag size cancels the press without a move or a click. The rows follow the shared
 	// selection rule with one event per operation and none while the owner fills the list; without a current row the
 	// arrow keys start from the first visible row, as in the tree; with both off the list handles the mouse and the
-	// keys as a plain DataGridView. The list control on its own needs no main window state.
+	// keys as a plain DataGridView. A frozen row selected by code is shown without scrolling to it, and a selection set
+	// apart from the anchor is scrolled into view below the frozen rows. The list control on its own needs no main
+	// window state.
 	// AUTO-22189 TEST-8: the order calculations of the path ordering gather the selected paths into one block in their
 	// current order and keep the order of the other paths; an insert index on a selected path puts the block before
 	// the next other path; one selected path moves as PathOrderAction moves it, and a move that cannot be done keeps
@@ -35,6 +37,8 @@ namespace EditorActionCheck
 				CheckSelectionRule );
 			caseList.Add( "path order list: without a current row the arrow keys start from the first visible row",
 				CheckMoveFromFirstShown );
+			caseList.Add( "path order list: a frozen row selected by code is shown without scrolling to it",
+				CheckFrozenRowSelected );
 			caseList.Add( "path order list: the selection of the default handling is undone", CheckDefaultUndone );
 			caseList.Add( "path order list: Home, End, PageUp, PageDown and Space do nothing", CheckDeniedKeys );
 			caseList.Add( "path order list: one selection event per operation, none inside BeginFill",
@@ -142,6 +146,38 @@ namespace EditorActionCheck
 				}
 				fixture.Press( Keys.Down );
 				fixture.CheckSelection( "Down after starting from the first visible row", MIDDLE_ROW_INDEX + 1 );
+			}
+		}
+
+		// a frozen row stays in view above the scrolling rows, which a DataGridView cannot scroll to; the scrolling
+		// rows are shown below the frozen ones, also by a selection apart from the anchor
+		private static void CheckFrozenRowSelected()
+		{
+			using( ListFixture fixture = new ListFixture( LONG_ROW_COUNT, true ) ) {
+				ThemedDataGridView list = fixture.List;
+				list.Rows[ 0 ].Frozen = true;
+				list.SetSelectedRowIndexes( new int[] { MIDDLE_ROW_INDEX } );
+				list.FirstDisplayedScrollingRowIndex = MIDDLE_ROW_INDEX;
+				foreach( int nRowIndex in new int[] { 0, 1, MIDDLE_ROW_INDEX, LONG_ROW_COUNT - 1, 0 } ) {
+					string szOperation = "selecting row " + nRowIndex + " by code";
+					try {
+						list.SetSelectedRowIndexes( new int[] { nRowIndex } );
+					}
+					catch( InvalidOperationException ex ) {
+						CaseList.Check( false, szOperation + " threw " + ex.Message );
+					}
+					fixture.CheckSelection( szOperation, nRowIndex );
+					fixture.CheckRowShown( szOperation, nRowIndex );
+				}
+
+				// the anchor and the current row stay on row 1 while the selection goes below the shown rows, which
+				// the list scrolls to by itself, without a new current cell
+				list.SetSelectedRowIndexes( new int[] { 1 } );
+				list.SetSelectedRowIndexes( new int[] { MIDDLE_ROW_INDEX }, 1 );
+				string szApartOperation = "selecting a row below the shown rows apart from the anchor";
+				fixture.CheckSelection( szApartOperation, MIDDLE_ROW_INDEX );
+				fixture.CheckRowShown( szApartOperation, MIDDLE_ROW_INDEX );
+				CaseList.Check( list.GetAnchorRowIndex() == 1, "the anchor moved to row " + list.GetAnchorRowIndex() );
 			}
 		}
 
@@ -829,6 +865,16 @@ namespace EditorActionCheck
 				List<int> shownIndexList = GetShownSelection();
 				CaseList.Check( shownIndexList.SequenceEqual( expectedIndexArray ), szOperation + ": the rows show ["
 					+ string.Join( ", ", shownIndexList ) + "] for [" + string.Join( ", ", expectedIndexArray ) + "]" );
+			}
+
+			// the whole row is in view
+			public void CheckRowShown( string szOperation, int nRowIndex )
+			{
+				Rectangle bounds = m_List.GetRowDisplayRectangle( nRowIndex, true );
+				int nRowHeight = m_List.Rows[ nRowIndex ].Height;
+				CaseList.Check( bounds.Height == nRowHeight, szOperation + ": row " + nRowIndex + " shows "
+					+ bounds.Height + " of " + nRowHeight + " pixels, the first scrolling row is "
+					+ m_List.FirstDisplayedScrollingRowIndex );
 			}
 
 			public void CheckDrag( string szOperation, int nExpectedInsertIndex, Cursor expectedCursor )

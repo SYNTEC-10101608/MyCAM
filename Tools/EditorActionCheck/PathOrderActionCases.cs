@@ -2,6 +2,7 @@
 using System.Collections.Generic;
 using System.Drawing;
 using System.Linq;
+using System.Reflection;
 using System.Runtime.InteropServices;
 using System.Windows.Forms;
 using CommonUI.Controls;
@@ -22,14 +23,14 @@ namespace EditorActionCheck
 	// result that is not exactly the selected paths, such as no result or one without a path, keeps the order with a
 	// hint. Each cylinder direction reaches the sort and orders the paths the way it names, clockwise round the axis
 	// or from the top along it; switching the sort shows only its own inputs, the label naming its bandwidth, and
-	// each cylinder sort keeps and sends its own bandwidth.
+	// each cylinder sort keeps and sends its own bandwidth. The label reads as expected in zh-TW and in zh-CN.
 	// AUTO-22189 TEST-10: the dialog list shows one row per path with its layer, machining state and flag, and its
 	// selection follows the shared selection from the tree, the canvas and the list without raising events of its
 	// own; the user's selection on the list goes to the shared selection. A rebuild keeps the anchor of Shift on its
 	// path, also one Ctrl left unselected, and the first shown row of a long list, and shows a path a button moved
-	// out of the shown rows. The selection is not limited while the path order runs, and the selection limit and the
-	// display pause are gone after the end. Without a path the list is empty, every operation is disabled and
-	// Complete ends the path order.
+	// out of the shown rows, also while the anchor stays on an unselected path. The selection is not limited while the
+	// path order runs, and the selection limit and the display pause are gone after the end. Without a path the list
+	// is empty, every operation is disabled and Complete ends the path order.
 	// AUTO-22189 TEST-11 (action part): a drop on the list moves the selected paths as one block, also a drag with the
 	// mouse to the lower half of the row right above a selected row, whose insert index is that selected row; a path
 	// set to No process stays so when dragged before the first path.
@@ -63,6 +64,8 @@ namespace EditorActionCheck
 				() => CheckCylinderDirections( session ) );
 			caseList.Add( "path order sort: each cylinder sort keeps its own bandwidth and shows its own inputs",
 				() => CheckCylinderModeSwitch( session ) );
+			caseList.Add( "path order sort: each cylinder sort labels its bandwidth in zh-TW and in zh-CN",
+				() => CheckBandwidthLabels( session ) );
 			caseList.Add( "path order list: rows and selection follow the tree, the canvas and the list",
 				() => CheckListFollowsSelection( session ) );
 			caseList.Add( "path order list: a drop moves the selected paths as one block",
@@ -77,6 +80,8 @@ namespace EditorActionCheck
 				() => CheckRebuildKeepsScroll( session ) );
 			caseList.Add( "path order list: a path a button moves out of the shown rows is scrolled into view",
 				() => CheckMovedPathShown( session ) );
+			caseList.Add( "path order list: a path moved out of the shown rows apart from its anchor is scrolled into "
+				+ "view", () => CheckMovedPathShownApartFromAnchor( session ) );
 			caseList.Add( "path order manual: the buttons follow the enable table, the flag stays on its path",
 				() => CheckManualAndFlag( session ) );
 			caseList.Add( "path order flag: Move after flag on the path right after the flag keeps the order, the flag "
@@ -285,11 +290,8 @@ namespace EditorActionCheck
 				NumericUpDown rotationBandwidth = Reflect.GetField<NumericUpDown>( dialog, "m_numRotationBandwidth" );
 				NumericUpDown extrusionBandwidth = Reflect.GetField<NumericUpDown>( dialog, "m_numExtrusionBandwidth" );
 				SelectSortMethod( dialog, CYLINDER_VERTICAL_INDEX, "the vertical sort" );
-				CheckLabelText( dialog, "m_lblRotationBandwidth", ROTATION_BANDWIDTH_LABEL_TEXT, "the vertical sort" );
 				rotationBandwidth.Value = ROTATION_BANDWIDTH;
 				SelectSortMethod( dialog, CYLINDER_HORIZONTAL_INDEX, "the horizontal sort" );
-				CheckLabelText( dialog, "m_lblExtrusionBandwidth", EXTRUSION_BANDWIDTH_LABEL_TEXT,
-					"the horizontal sort" );
 				extrusionBandwidth.Value = EXTRUSION_BANDWIDTH;
 
 				// back and forth, each sort sends its own bandwidth
@@ -311,6 +313,38 @@ namespace EditorActionCheck
 			}
 			finally {
 				RestoreOrder( driver, orderBeforeList );
+			}
+		}
+
+		// TEST-9: the shown label names the bandwidth of the chosen sort in each acceptance language; the language is
+		// set in this process only, apart from the one saved in the settings, and each language gets a dialog of its
+		// own
+		private static void CheckBandwidthLabels( TestSession session )
+		{
+			MainWindowDriver driver = session.Driver;
+			List<string> orderBeforeList = driver.DataManager.PathIDList.ToList();
+			PropertyInfo languageProperty = CheckRunner.GetUILanguageProperty();
+			object languageBefore = languageProperty.GetValue( null );
+			try {
+				foreach( string[] labelTextArray in BANDWIDTH_LABEL_TEXT_ARRAY ) {
+					string szLanguage = labelTextArray[ 0 ];
+					languageProperty.SetValue( null, szLanguage );
+					CaseList.Check( (string)languageProperty.GetValue( null ) == szLanguage,
+						"the UI language cannot be set to " + szLanguage );
+					PathOrderDlg dialog = StartPathOrder( driver, orderBeforeList[ 0 ], orderBeforeList[ 2 ] );
+					SelectSortMethod( dialog, CYLINDER_VERTICAL_INDEX, "the vertical sort in " + szLanguage );
+					CheckLabelText( dialog, "m_lblRotationBandwidth", labelTextArray[ 1 ],
+						"the vertical sort in " + szLanguage );
+					SelectSortMethod( dialog, CYLINDER_HORIZONTAL_INDEX, "the horizontal sort in " + szLanguage );
+					CheckLabelText( dialog, "m_lblExtrusionBandwidth", labelTextArray[ 2 ],
+						"the horizontal sort in " + szLanguage );
+					SelectSortMethod( dialog, SHORTEST_PATH_INDEX, "the shortest path in " + szLanguage );
+					driver.ResetCAM();
+				}
+			}
+			finally {
+				driver.ResetCAM();
+				languageProperty.SetValue( null, languageBefore );
 			}
 		}
 
@@ -572,6 +606,53 @@ namespace EditorActionCheck
 				CheckRowShown( list, SCROLLED_ROW_INDEX - 1, "a move up past the first shown row" );
 			}
 			finally {
+				RestoreOrder( driver, orderBeforeList );
+			}
+		}
+
+		// TEST-10: the anchor stays on an unselected path whose row a move to the top leaves where it was, so the
+		// current row does not move while the selected path leaves the shown rows
+		private static void CheckMovedPathShownApartFromAnchor( TestSession session )
+		{
+			MainWindowDriver driver = session.Driver;
+			List<string> orderBeforeList = driver.DataManager.PathIDList.ToList();
+			Dictionary<string, int> layerBeforeMap = GetLayerMap( orderBeforeList );
+			int nSelectedIndex = SCROLLED_ROW_INDEX;
+			int nAnchorIndex = SCROLLED_ROW_INDEX + SHOWN_ROW_COUNT - 1;
+			try {
+				PathOrderDlg dialog = StartPathOrder( driver );
+				ThemedDataGridView list = GetList( dialog );
+				list.Height = list.ColumnHeadersHeight + list.Rows[ 0 ].Height * SHOWN_ROW_COUNT;
+				ScrollList( list, SCROLLED_ROW_INDEX );
+				ClickListRow( list, nSelectedIndex, false, false );
+				ClickListRow( list, nAnchorIndex, true, false );
+				ClickListRow( list, nAnchorIndex, true, false );
+				CheckListSelection( driver, list, new[] { orderBeforeList[ nSelectedIndex ] },
+					"Ctrl on the anchor twice" );
+
+				// a layer keeps the selection and the anchor, and so the shown rows, also with both out of view
+				ScrollList( list, 0 );
+				ComboBox layer = Reflect.GetField<ComboBox>( dialog, "m_cmbLayer" );
+				layer.SelectedIndex = layer.SelectedIndex == 0 ? 1 : 0;
+				MainWindowDriver.Wait( 100 );
+				CaseList.Check( list.FirstDisplayedScrollingRowIndex == 0,
+					"a layer scrolled the list to row " + list.FirstDisplayedScrollingRowIndex );
+
+				// the selected path goes to the first row, out of the shown rows
+				ScrollList( list, SCROLLED_ROW_INDEX );
+				PressButton( dialog, "m_btnMoveToTop" );
+				CheckRowShown( list, 0, "a move to the top apart from the anchor" );
+				CaseList.Check( list.GetAnchorRowIndex() == nAnchorIndex, "after the move to the top the anchor is row "
+					+ list.GetAnchorRowIndex() + " instead of " + nAnchorIndex );
+
+				// Shift on the row above the anchor takes the range from the anchor path
+				ClickListRow( list, nAnchorIndex - 1, false, true );
+				string[] rangeIDArray = { orderBeforeList[ nAnchorIndex - 1 ], orderBeforeList[ nAnchorIndex ] };
+				CheckListSelection( driver, list, rangeIDArray, "Shift after the move to the top" );
+			}
+			finally {
+				driver.ResetCAM();
+				RestoreLayer( layerBeforeMap );
 				RestoreOrder( driver, orderBeforeList );
 			}
 		}
@@ -1569,10 +1650,11 @@ namespace EditorActionCheck
 		private const decimal EXTRUSION_BANDWIDTH = 12.5m;
 		private const double FULL_TURN = 2 * Math.PI;
 
-		// the labels of the angle and the spacing in zh-TW, the language of the test as of the other texts here; not
-		// read from the language file, so that a mix-up there shows
-		private const string ROTATION_BANDWIDTH_LABEL_TEXT = "分組角度:";
-		private const string EXTRUSION_BANDWIDTH_LABEL_TEXT = "分組間距:";
+		// the labels of the angle and the spacing in each acceptance language: the language, then the texts; not read
+		// from the language files, so that a mix-up there shows
+		private static readonly string[][] BANDWIDTH_LABEL_TEXT_ARRAY = {
+			new string[] { "zh-TW", "分組角度:", "分組間距:" },
+			new string[] { "zh-CN", "分组角度:", "分组间距:" } };
 
 		// rows of a page and the first shown row of the scrolled list
 		private const int SHOWN_ROW_COUNT = 3;

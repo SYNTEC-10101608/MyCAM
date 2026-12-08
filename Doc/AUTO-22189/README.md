@@ -20,7 +20,7 @@
 
 ## 交接
 
-1. 目前階段：階段 9 測試驗證；Review 第 1、2 回合（委託 Copilot CLI，`Review.md`）已全部處置，第 2 回合修正 commit `a78417ca`～`872cf7dc`；修正後 Debug 建置、`EditorActionCheck` 229 案例、UICheck 靜態與 `runtime`、GuidelineCheck 全過；Release 建置與 TEST-15 人工測試未執行；待討論無。
+1. 目前階段：階段 9 測試驗證；Review 第 1、2 回合（委託 Copilot CLI，`Review.md`）已全部處置，第 2 回合修正 commit `a78417ca`～`872cf7dc`；修正後 Debug 建置、`EditorActionCheck` 232 案例、UICheck 靜態與 `runtime`、GuidelineCheck 全過；Release 建置與 TEST-15 人工測試未執行；待討論無。
 2. 下一步：
    1. 處置 Review 第 3 回合（人已決定）：修正 REV-28～REV-34（必修 REV-28、REV-29 依報告修法）；每項 commit 標 `(REV-n)`，完成後填 `Review.md` 處置欄與索引，再委託第 4 回合（增量，比對基準 `522e9dbf`；Copilot CLI、`gpt-6.2-astra`、推理強度 high），因 REV-28、REV-29 修改 production code 邏輯。
    2. 人在 `MyCAM\bin\Release` 放入 `FCLTool.dll`（或同意複製 Debug 版：Debug 組態下 `FCLTool` 以 Release 設定編譯）後，跑 `Build.bat Release` 與 Release 版 `EditorActionCheck`。
@@ -53,7 +53,7 @@
       2. 開啟規則時自動設定 `MultiSelect`、`FullRowSelect`；列上的左鍵按下不交給 base，所以不發 `MouseDown`、`CellMouseDown`。
       3. 選取只由規則或 `SetSelectedRowIndexes` 改變；base 自行改的選取（焦點、新增列、`ClearSelection`）一律還原；Home、End、PageUp、PageDown、Space 依 DEC-8 不作用。
       4. 只有選取真的改變才發 `SelectedRowsChanged`（路徑樹點選唯一被選的節點仍會發）。
-      5. `SetSelectedRowIndexes` 設入相同選取時保留 Shift 起點；指定的起點列只要在清單範圍內就採用，不在選取中也一樣，起點與目前項目都設為該列，與 `SelectionRule` 用 Ctrl 取消選取時目前項目跟著起點一致（REV-4、REV-19）；目前項目不變的回填不捲動清單，目前項目移動時捲動使該列可見（REV-21）。
+      5. `SetSelectedRowIndexes` 設入相同選取時保留 Shift 起點；指定的起點列只要在清單範圍內就採用，不在選取中也一樣（REV-4、REV-19）。選取索引或起點改變時，目前項目重設到起點；兩者都沒變時保留目前項目，例如只改圖層後方向鍵仍從原本延伸到的列繼續（REV-33）。目前項目移動時捲動使該列可見（REV-21）；目前項目沒動而選取改變、且選取列都不在畫面上時，捲動使最靠近目前項目的選取列可見，多選時整組不一定都進入畫面（REV-28）；選取與目前項目都不變的回填不捲動（REV-16）。凍結列本來就可見，不捲動，捲動只以可捲動列計算（REV-29）。
       6. 落點只接受列的儲存格或列標題，依上下半部決定插在前或後；捲軸、欄右側與最後一列下方的空白、欄標題為無效落點，要放到最後需拖到最後一列的下半部；插入位置可以是被拖曳的列（例如拖到前一列的下半部），由使用端放在其後第一條未選列之前（REV-1）。只有沒按 Ctrl、Shift 的按下才準備拖曳；跨過拖曳門檻時再檢查一次，按著 Ctrl 或 Shift 就取消這次按下，不拖曳，放開也不改選取（REV-5、REV-20）；測試以反射呼叫私有的 `MovePress` 帶入修飾鍵。
       7. 插入線用 `ThemeColors.ACCENT`、寬 2 像素；上下緣半列高內或超出清單時每 50ms 捲一列。
    4. STEP-4 `PathOrderHelper`（`MyCAM/Helper/CAM`）：
@@ -73,6 +73,7 @@
       6. 「排序」使能改依選取數（原依路徑總數）。
       7. 改寫的既有案例：`an order back where it started is not optimized at the end` 原本未選取時按鈕已停用，案例在什麼都沒做的情況下通過，改為先全選。
       8. REV-13 只對本議題 diff 中新增或改寫的宣告補 `private`，同檔未改動的舊常數、欄位、方法維持原樣，同一區塊會混用；另一做法是兩檔（`PathOrderAction`、`PathOrderDlg`）全部補齊，稍超出範圍。
+      9. `EditorActionCheck` 在程序內固定 zh-TW（`CheckRunner` 於 `MyApp.Initialize()` 後以反射設定 `CurrentUILanguage`，不寫設定檔，結束還原），雙語系案例在案例內切 zh-CN 後還原（REV-30 延伸）；這是修改現有測試工具（重點對象第 1 類），原 REV-30 只指分組標籤案例，因其他寫死 zh-TW 的案例同樣受本機語系影響而一併處理，待人確認。
    6. STEP-6 `PathOrderDlg` 版面：
       1. 視窗 624×816：左「路徑清單」卡片（保留語系鍵 `m_pnlPathList`），右側無外觀 `Panel m_pnlOperation` 包路徑屬性、手動排序、自動排序三張卡片（DEC-9：已寫進 `ui-style.md` 第 4、5 節）。
       2. 符號：加工 `✓`、不加工 `✕`、旗標 `🚩`（文字符號，未新增圖示）；旗標字色用預設，未比照主樹用紅色。
