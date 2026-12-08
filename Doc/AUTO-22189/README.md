@@ -22,10 +22,11 @@
 
 1. 目前階段：階段 9 測試驗證；Review 第 1 回合（委託 Copilot CLI，`Review.md`）已全部處置（REV 修正 commit `a24d8d81`～`0a6feabd`），修正後 Debug 建置、`EditorActionCheck` 226 案例、UICheck 靜態與 `runtime`、GuidelineCheck 全過；Release 建置與 TEST-15 人工測試未執行；待討論已由人決定並完成（DEC-9 規範異動、DEC-10）。
 2. 下一步：
-   1. 委託 Review 第 2 回合（人已同意；增量，比對基準為上一回合受審 HEAD `55015574`；Copilot CLI、`gpt-6.2-astra`、推理強度 high），範圍含 REV 修正、DEC-9 規範異動與 DEC-10。
-   2. 人在 `MyCAM\bin\Release` 放入 `FCLTool.dll`（或同意複製 Debug 版：Debug 組態下 `FCLTool` 以 Release 設定編譯）後，跑 `Build.bat Release` 與 Release 版 `EditorActionCheck`。
-   3. 人執行 TEST-15（人正在進行），含第 4 項各 STEP 列出的目視與實機項目。
-   4. 處置 review 發現後進入階段 10 自我 review、勾選 DoD、寫 release note 草稿。
+   1. 處置 Review 第 2 回合（人已決定）：修正 REV-19～REV-24、REV-26、REV-27，REV-24 在本議題補 UICheck 卡片欄等寬檢查（重點對象第 1 類，人已同意）；REV-25 不修正（換旗標是手動低頻操作，成本與改屬性相同）。每項 commit 標 `(REV-n)`，完成後填 `Review.md` 處置欄與索引。
+   2. 有 production code 邏輯修改，依人的指示修正後委託第 3 回合（增量，比對基準 `48098a72`；Copilot CLI、`gpt-6.2-astra`、推理強度 high）。
+   3. 人在 `MyCAM\bin\Release` 放入 `FCLTool.dll`（或同意複製 Debug 版：Debug 組態下 `FCLTool` 以 Release 設定編譯）後，跑 `Build.bat Release` 與 Release 版 `EditorActionCheck`。
+   4. 人執行 TEST-15（人正在進行），含第 4 項各 STEP 列出的目視與實機項目。
+   5. 處置 review 發現後進入階段 10 自我 review、勾選 DoD、寫 release note 草稿。
 3. 注意：
    1. 原分支 `origin/AUTO-22189_f_PartitionPathSorting`（起點 0.48.0）只作規格參考，不沿用程式（DEC-1）。
    2. 現況以 AUTO-24118 合併後的 `PathOrderAction`、`PathOrderDlg` 與 `.github/coding/editor-action.md` 為準；`EditorActionCheck` 的建置與執行見其 `README.md`。
