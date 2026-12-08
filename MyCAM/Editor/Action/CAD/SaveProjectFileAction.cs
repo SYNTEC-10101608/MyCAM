@@ -93,8 +93,7 @@ namespace MyCAM.Editor
 
 		protected override void OnEnd()
 		{
-			m_LoadingBarManager?.Dispose();
-			m_LoadingBarManager = null;
+			CloseLoadingBar();
 			ActionCompleted?.Invoke();
 			base.OnEnd();
 		}
@@ -102,22 +101,36 @@ namespace MyCAM.Editor
 		private void SaveProjectFile( string szProjectFilePath )
 		{
 			// the save flow reports its own failures, an invalid path still throws
+			SaveProjectFileHelper.SaveOutcome outcome = null;
 			try {
 				m_LoadingBarManager = new LoadingBarManager( m_Context.DialogOwner as Form );
 				m_LoadingBarManager.ShowProjectSave( Path.GetFileName( szProjectFilePath ) );
-				SaveProjectFileHelper.SaveOutcome outcome = SaveProjectFileHelper.Save( szProjectFilePath,
+				outcome = SaveProjectFileHelper.Save( szProjectFilePath,
 					() => new DataManagerDTO( m_DataManager ), step => m_LoadingBarManager?.Report( step ) );
 				IsSaveSuccess = outcome.Result == SaveProjectFileHelper.SaveResult.Success;
 				SavedFileName = IsSaveSuccess ? Path.GetFileName( szProjectFilePath ) : string.Empty;
+
+				// an error message opens a message box, which must not compete with the loading bar for the main window
+				CloseLoadingBar();
 				ShowResult( outcome, szProjectFilePath,
 					( szMessage, noticeType ) => MyApp.Logger.ShowOnLogPanel( szMessage, noticeType ) );
 			}
 			catch( Exception ex ) {
-				IsSaveSuccess = false;
-				SavedFileName = string.Empty;
+				// a file that is saved and verified stays saved even if showing its result fails
+				if( outcome == null ) {
+					IsSaveSuccess = false;
+					SavedFileName = string.Empty;
+				}
+				CloseLoadingBar();
 				MyApp.Logger.ShowOnLogPanel( string.Format( m_LanguageManager.TryGetString( "SaveFileError",
 					SAVE_FILE_ERROR ), ex.Message ), MyApp.NoticeType.Error );
 			}
+		}
+
+		private void CloseLoadingBar()
+		{
+			m_LoadingBarManager?.Dispose();
+			m_LoadingBarManager = null;
 		}
 
 		private string GetProjectFileInfo()
@@ -144,8 +157,10 @@ namespace MyCAM.Editor
 					szMessage = m_LanguageManager.TryGetString( "PrepareProjectDataFailed",
 						PREPARE_PROJECT_DATA_FAILED );
 					break;
+				// the stage text explains it, the exception message is not localized
 				case SaveProjectFileHelper.SaveResult.PathLengthExceeded:
 					szMessage = m_LanguageManager.TryGetString( "PathLengthExceeded", PATH_LENGTH_EXCEEDED );
+					szReason = string.Empty;
 					break;
 				case SaveProjectFileHelper.SaveResult.WriteTempFileFailed:
 					szMessage = m_LanguageManager.TryGetString( "WriteTempFileFailed", WRITE_TEMP_FILE_FAILED );

@@ -205,8 +205,8 @@ namespace MyCAM.Helper
 			error = null;
 			try {
 				dataManagerDTO = prepareData();
+				// no exception explains it, the failed stage is the whole message
 				if( dataManagerDTO == null ) {
-					error = new InvalidOperationException( "The project data is not available." );
 					return false;
 				}
 				serializer = new XmlSerializer( typeof( DataManagerDTO ) );

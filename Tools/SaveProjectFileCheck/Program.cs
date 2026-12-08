@@ -595,7 +595,10 @@ namespace SaveProjectFileCheck
 					return string.Format( SAVE_FILE_ERROR, CALLBACK_ERROR );
 				}
 				string szMessage = GetExpectedStageText();
-				if( szReason != string.Empty ) {
+
+				// an over-limit name shows only the stage text
+				bool isReasonShown = szReason != string.Empty && m_Scenario != Scenario.NameOverLimit;
+				if( isReasonShown ) {
 					szMessage += Environment.NewLine + szReason;
 				}
 
