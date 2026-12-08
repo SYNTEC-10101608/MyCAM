@@ -1,5 +1,6 @@
 ﻿using System;
 using System.Collections.Generic;
+using System.Drawing;
 using System.Linq;
 using System.Windows.Forms;
 using CommonUI.Controls;
@@ -13,7 +14,9 @@ namespace EditorActionCheck
 	// without multi selection every modifier acts as a plain click or arrow key and Ctrl+A, Ctrl+R change nothing.
 	// The path tree applies the rule to its nodes in traversal order, keeps SelectedNodes in the selecting order and
 	// raises one selection event per operation; without multi selection, in a single select action and in the
-	// simulation, it selects as before the rule. The rule and the tree control on its own need no main window state;
+	// simulation, it selects as before the rule. Keys with Alt are not selection commands. Without a current node the
+	// arrow keys of the tree start from the first visible node, and the node moved to is scrolled into view, as before
+	// the rule. The rule and the tree control on its own need no main window state;
 	// the main tree cases need the test paths.
 	internal static class SelectionRuleCases
 	{
@@ -38,6 +41,7 @@ namespace EditorActionCheck
 			caseList.Add( "selection rule: no items, a null state and indexes out of range throw nothing",
 				CheckNoItem );
 			caseList.Add( "selection rule: keys are read as selection commands", CheckKeyCommand );
+			caseList.Add( "selection rule: keys with Alt are not selection commands", CheckAltKeyCommand );
 			caseList.Add( "selection rule: without multi selection every modifier acts as a plain click or arrow key",
 				CheckSingleSelectModifier );
 			caseList.Add( "selection rule: without multi selection Ctrl+A and Ctrl+R change nothing",
@@ -45,6 +49,10 @@ namespace EditorActionCheck
 			caseList.Add( "path tree control: clicks with Ctrl, Shift and Ctrl+Shift follow the rule", CheckTreeClick );
 			caseList.Add( "path tree control: arrow keys with Ctrl and Shift follow the rule from the current node",
 				CheckTreeMove );
+			caseList.Add( "path tree control: without a current node the arrow keys start from the first visible node",
+				CheckTreeMoveFromTopNode );
+			caseList.Add( "path tree control: the node an arrow key moves to is scrolled into view",
+				CheckTreeMoveScroll );
 			caseList.Add( "path tree control: Ctrl+A, Ctrl+R and the selected nodes in the selecting order",
 				CheckTreeSelectAllAndReverse );
 			caseList.Add( "path tree control: one selection event per operation, none when nothing is done",
@@ -227,6 +235,17 @@ namespace EditorActionCheck
 			CheckKey( Keys.Left, SelectionRule.KeyCommand.None );
 		}
 
+		// keys with Alt keep the default handling of the control
+		private static void CheckAltKeyCommand()
+		{
+			CheckKey( Keys.Up | Keys.Alt, SelectionRule.KeyCommand.None );
+			CheckKey( Keys.Down | Keys.Alt, SelectionRule.KeyCommand.None );
+			CheckKey( Keys.Down | Keys.Control | Keys.Shift | Keys.Alt, SelectionRule.KeyCommand.None );
+			CheckKey( Keys.A | Keys.Control | Keys.Alt, SelectionRule.KeyCommand.None );
+			CheckKey( Keys.R | Keys.Control | Keys.Alt, SelectionRule.KeyCommand.None );
+			CheckKey( Keys.R | Keys.Alt, SelectionRule.KeyCommand.None );
+		}
+
 		// every modifier gives the same result as the plain operation: only the target is selected and anchored
 		private static void CheckSingleSelectModifier()
 		{
@@ -291,6 +310,8 @@ namespace EditorActionCheck
 				fixture.CheckSelection( "Ctrl+Down to the selected 2", 3, 1 );
 				fixture.Press( Keys.Control | Keys.Shift | Keys.Down );
 				fixture.CheckSelection( "Ctrl+Shift+Down adds the range from the anchor 2", 3, 1, 2 );
+				fixture.Press( Keys.Alt | Keys.Down );
+				fixture.CheckSelection( "Alt+Down keeps the selection", 3, 1, 2 );
 
 				// a selection set by code moves the arrow keys to its last node, as before
 				fixture.Tree.ClearSelection();
@@ -300,6 +321,59 @@ namespace EditorActionCheck
 				fixture.Tree.ClearSelection();
 				fixture.Press( Keys.Down );
 				fixture.CheckSelection( "Down after clearing by code", 0 );
+			}
+		}
+
+		// as before the rule: a tree scrolled to the middle starts from its first visible node, not from the first node
+		private static void CheckTreeMoveFromTopNode()
+		{
+			using( ShownTreeFixture fixture = new ShownTreeFixture() ) {
+				MultiSelectTreeView tree = fixture.Tree;
+				foreach( Keys keyData in new Keys[] { Keys.Down, Keys.Up, Keys.Control | Keys.Down,
+					Keys.Shift | Keys.Down } ) {
+					fixture.ScrollTo( MIDDLE_NODE_INDEX );
+					tree.ClearSelection();
+					PressTreeKey( tree, keyData );
+					fixture.CheckSelection( keyData + " without a current node", MIDDLE_NODE_INDEX );
+					int nTopIndex = fixture.NodeList.IndexOf( tree.TopNode );
+					CaseList.Check( nTopIndex == MIDDLE_NODE_INDEX, keyData + ": expected the first visible node "
+						+ MIDDLE_NODE_INDEX + ", actual " + nTopIndex );
+				}
+				PressTreeKey( tree, Keys.Down );
+				fixture.CheckSelection( "Down after starting from the first visible node", MIDDLE_NODE_INDEX + 1 );
+			}
+		}
+
+		private static void CheckTreeMoveScroll()
+		{
+			using( ShownTreeFixture fixture = new ShownTreeFixture() ) {
+				MultiSelectTreeView tree = fixture.Tree;
+				List<TreeNode> nodeList = fixture.NodeList;
+
+				// the current node above the visible nodes
+				ClickTree( tree, nodeList[ MIDDLE_NODE_INDEX ], false, false );
+				fixture.ScrollTo( LONG_NODE_COUNT - 1 );
+				foreach( Keys keyData in new Keys[] { Keys.Up, Keys.Control | Keys.Up, Keys.Shift | Keys.Up,
+					Keys.Control | Keys.Shift | Keys.Up } ) {
+					TreeNode currentNode = Reflect.GetField<TreeNode>( tree, "m_CurrentNode" );
+					TreeNode targetNode = currentNode.PrevNode;
+					CaseList.Check( targetNode.IsVisible == false, keyData + ": node "
+						+ nodeList.IndexOf( targetNode ) + " is already visible before the key" );
+					PressTreeKey( tree, keyData );
+					CaseList.Check( targetNode.IsVisible, keyData + ": node " + nodeList.IndexOf( targetNode )
+						+ " is not scrolled into view" );
+					fixture.ScrollTo( LONG_NODE_COUNT - 1 );
+				}
+
+				// the current node at the bottom of the visible nodes
+				fixture.ScrollTo( 0 );
+				TreeNode lastShownNode = nodeList.Last( node => node.IsVisible );
+				ClickTree( tree, lastShownNode, false, false );
+				TreeNode nextNode = lastShownNode.NextNode;
+				PressTreeKey( tree, Keys.Down );
+				fixture.CheckSelection( "Down from the last visible node", nodeList.IndexOf( nextNode ) );
+				CaseList.Check( nextNode.IsVisible, "Down: node " + nodeList.IndexOf( nextNode )
+					+ " is not scrolled into view" );
 			}
 		}
 
@@ -566,6 +640,69 @@ namespace EditorActionCheck
 			private int m_nEventCount = 0;
 		}
 
+		// a long flat tree shown in a window smaller than the tree, so that it scrolls
+		private sealed class ShownTreeFixture : IDisposable
+		{
+			public ShownTreeFixture()
+			{
+				for( int i = 0; i < LONG_NODE_COUNT; i++ ) {
+					TreeNode node = new TreeNode( "P" + ( i + 1 ) );
+					NodeList.Add( node );
+					Tree.Nodes.Add( node );
+				}
+				Tree.Dock = DockStyle.Fill;
+				m_Host.Controls.Add( Tree );
+				m_Host.Show();
+				Application.DoEvents();
+			}
+
+			public MultiSelectTreeView Tree
+			{
+				get;
+			} = new MultiSelectTreeView();
+
+			public List<TreeNode> NodeList
+			{
+				get;
+			} = new List<TreeNode>();
+
+			// the tree shows the node at the top, or as near the top as the end of the tree allows
+			public void ScrollTo( int nIndex )
+			{
+				Tree.TopNode = NodeList[ nIndex ];
+				Application.DoEvents();
+			}
+
+			public void CheckSelection( string szOperation, params int[] expectedIndexArray )
+			{
+				int[] actualIndexArray = Tree.SelectedNodes.Select( node => NodeList.IndexOf( node ) ).ToArray();
+				CaseList.Check( actualIndexArray.SequenceEqual( expectedIndexArray ), szOperation + ": expected ["
+					+ string.Join( ", ", expectedIndexArray ) + "], actual [" + string.Join( ", ", actualIndexArray )
+					+ "]" );
+			}
+
+			public void Dispose()
+			{
+				m_Host.Dispose();
+			}
+
+			private readonly TreeHostForm m_Host = new TreeHostForm();
+		}
+
+		// shown without taking the activation from the main window
+		private sealed class TreeHostForm : Form
+		{
+			public TreeHostForm()
+			{
+				ShowInTaskbar = false;
+				StartPosition = FormStartPosition.Manual;
+				Location = Point.Empty;
+				ClientSize = new Size( TREE_WIDTH, TREE_HEIGHT );
+			}
+
+			protected override bool ShowWithoutActivation => true;
+		}
+
 		private static State CreateState( int[] selectedIndexArray, int nAnchorIndex, int nCurrentIndex )
 		{
 			return new State( selectedIndexArray, nAnchorIndex, nCurrentIndex );
@@ -596,6 +733,12 @@ namespace EditorActionCheck
 		}
 
 		private const int ITEM_COUNT = 6;
+
+		// a tree of TREE_HEIGHT shows about ten of LONG_NODE_COUNT nodes
+		private const int LONG_NODE_COUNT = 30;
+		private const int MIDDLE_NODE_INDEX = 12;
+		private const int TREE_WIDTH = 240;
+		private const int TREE_HEIGHT = 200;
 		private const SelectionRule.MoveDirection UP = SelectionRule.MoveDirection.Up;
 		private const SelectionRule.MoveDirection DOWN = SelectionRule.MoveDirection.Down;
 		private static readonly bool[] BOOL_ARRAY = new bool[] { false, true };

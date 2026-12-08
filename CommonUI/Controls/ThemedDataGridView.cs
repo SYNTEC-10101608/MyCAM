@@ -590,7 +590,19 @@ namespace CommonUI.Controls
 		private void MoveCurrentRow( SelectionRule.MoveDirection direction, bool isCtrl, bool isShift )
 		{
 			SelectionRule.State state = GetState();
-			SelectionRule.State newState = SelectionRule.Move( Rows.Count, state, direction, isCtrl, isShift, true );
+			SelectionRule.State newState;
+
+			// without a current row the arrow keys start from the first visible row, as a click on it, the same as
+			// the tree; a list without a shown row starts from the first one
+			bool isCurrentValid = m_nCurrentIndex >= 0 && m_nCurrentIndex < Rows.Count;
+			int nFirstShownIndex = FirstDisplayedScrollingRowIndex;
+			bool isFromFirstShown = isCurrentValid == false && nFirstShownIndex >= 0;
+			if( isFromFirstShown ) {
+				newState = SelectionRule.Click( Rows.Count, state, nFirstShownIndex, isCtrl, isShift, true );
+			}
+			else {
+				newState = SelectionRule.Move( Rows.Count, state, direction, isCtrl, isShift, true );
+			}
 
 			// before the first or after the last row nothing moves and no event is raised
 			bool isMoved = newState.CurrentIndex != state.CurrentIndex;

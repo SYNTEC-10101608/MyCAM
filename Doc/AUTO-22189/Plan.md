@@ -42,8 +42,8 @@ TEST-1～TEST-5 是現有的必跑檢查；TEST-6～TEST-14 是本議題加入 `
 
 #### 選取規則 `TEST-6`
 
-1. **方法**：直接呼叫共用選取規則（純函式），以 6 個項目、各種「目前選取 + 起點 + 修飾鍵 + 點選或方向鍵」組合比對結果。
-2. **通過條件**：符合 Spec 第 1.3 節每一列；起點為空時 Shift 視為一般點選並設起點；Ctrl+R 在全選、全不選時分別得到全不選、全選；項目為 0 個時不丟例外。
+1. **方法**：直接呼叫共用選取規則（純函式），以 6 個項目、各種「目前選取 + 起點 + 修飾鍵 + 點選或方向鍵」組合比對結果；另以捲到中段的長路徑樹與長清單按方向鍵。
+2. **通過條件**：符合 Spec 第 1.3 節每一列；起點為空時 Shift 視為一般點選並設起點；Ctrl+R 在全選、全不選時分別得到全不選、全選；項目為 0 個時不丟例外；含 Alt 的方向鍵、A、R 不是選取指令，路徑樹與清單的選取不變；沒有目前項目時，路徑樹與清單的方向鍵從可見的第一項開始且不捲動；路徑樹的方向鍵（含 Ctrl、Shift）移到可見範圍外的節點時，該節點變為可見。
 
 #### 單選時路徑樹不變 `TEST-7`
 
@@ -144,7 +144,7 @@ TEST-1～TEST-5 是現有的必跑檢查；TEST-6～TEST-14 是本議題加入 `
 
 | TEST | 結果 | 備註 |
 | --- | --- | --- |
-| TEST-1 | 通過 | `EditorActionCheck` Debug：215 cases, 0 failed；Release 未跑（`MyCAM\bin\Release` 缺 `FCLTool.dll`） |
+| TEST-1 | 通過 | `EditorActionCheck` Debug：219 cases, 0 failed；Release 未跑（`MyCAM\bin\Release` 缺 `FCLTool.dll`） |
 | TEST-2 | 通過 | UICheck 靜態 33 designer files 0 problems；`runtime` zh-TW、zh-CN 各 44 screens 0 problems，controls 56 cases 0 problems |
 | TEST-3 | 部分 | `Build.bat Debug` 成功；`Build.bat Release` 未跑（同 TEST-1） |
 | TEST-4 | 通過 | `PathOrderDlg`、`PathOrderAction` 四語系 ID 序列相同；程式使用的鍵都存在 |
@@ -170,18 +170,18 @@ flowchart LR
 
 #### 共用選取規則 `STEP-1`
 
-1. `CommonUI/Controls` 新增 internal 靜態類別：輸入項目數、目前選取（索引集合）、起點、目前項目、操作（點選 / 上 / 下）、Ctrl、Shift、是否允許多選，輸出新的選取與起點；另提供 Ctrl+A、Ctrl+R 的判斷。
+1. `CommonUI/Controls` 新增 internal 靜態類別：輸入項目數、目前選取（索引集合）、起點、目前項目、操作（點選 / 上 / 下）、Ctrl、Shift、是否允許多選，輸出新的選取與起點；另提供按鍵的判斷（方向鍵、Ctrl+A、Ctrl+R；含 Alt 的按鍵不是選取指令）。
 2. `CommonUI/Properties/AssemblyInfo.cs` 加 `InternalsVisibleTo( "EditorActionCheck" )`，比照 `MyCAM`（AUTO-24118 DEC-47）。
 3. `EditorActionCheck` 新增 `SelectionRuleCases.cs`（TEST-6、TEST-7 的規則部分），登錄到 `CheckRunner`、`.csproj` 與 README 第 4 節。
 
 #### 路徑樹改用共用規則 `STEP-2`
 
-1. `MultiSelectTreeView` 的滑鼠與鍵盤選取改呼叫 STEP-1，項目順序為目前的節點走訪順序；公開成員不變。
+1. `MultiSelectTreeView` 的滑鼠與鍵盤選取改呼叫 STEP-1，項目順序為目前的節點走訪順序；公開成員不變。沒有目前節點時方向鍵以 `TopNode` 為點選對象（與 0.51.0 相同）；方向鍵移動後以 `EnsureVisible` 捲到可見。
 2. `SelectionRuleCases.cs` 加入單選 Action 與模擬中主樹按鍵的案例（TEST-7）。
 
 #### 清單的多選與拖曳 `STEP-3`
 
-1. `ThemedDataGridView` 新增預設關閉的屬性（多選規則、拖曳排序）與事件（選取改變、要求移動：選取的列與插入位置），以及設定 / 取得選取列、取得 Shift 起點列、設定選取時一併指定起點列、批次回填期間不發事件的方法；目前項目不變的回填不捲動清單。
+1. `ThemedDataGridView` 新增預設關閉的屬性（多選規則、拖曳排序）與事件（選取改變、要求移動：選取的列與插入位置），以及設定 / 取得選取列、取得 Shift 起點列、設定選取時一併指定起點列、批次回填期間不發事件的方法；目前項目不變的回填不捲動清單；沒有目前項目時方向鍵以第一個可見列為點選對象，與路徑樹一致。
 2. 規則沒定義的 Home、End、PageUp、PageDown、Space 不作用（DEC-8）。
 3. 拖曳：只有沒按 Ctrl、Shift 的按下才準備拖曳，超過系統拖曳門檻才開始；落點只接受列的儲存格或列標題，依目標列上下半部決定插入位置並繪製插入線（`ThemeColors`）；目標為已選取的列或清單外顯示禁止游標；滾輪與上下緣自動捲動；Esc 取消；失去滑鼠捕捉時清除狀態。
 4. `EditorActionCheck` 新增 `PathOrderListCases.cs`，先放清單元件本身的案例（TEST-11 第 1～3、5 項）。

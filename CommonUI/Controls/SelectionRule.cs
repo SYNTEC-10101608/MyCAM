@@ -85,9 +85,14 @@ namespace CommonUI.Controls
 		/// Get the selection command of a key; the modifiers of the arrow keys are passed to <see cref="Move"/>.
 		/// </summary>
 		/// <param name="keyData">Key code with modifiers.</param>
-		/// <returns>None for keys the selection does not handle.</returns>
+		/// <returns>None for keys the selection does not handle, including every key with Alt.</returns>
 		public static KeyCommand GetKeyCommand( Keys keyData )
 		{
+			// keys with Alt are not in the rule and keep the default handling of the control
+			bool isAlt = ( keyData & Keys.Alt ) == Keys.Alt;
+			if( isAlt ) {
+				return KeyCommand.None;
+			}
 			Keys keyCode = keyData & Keys.KeyCode;
 			bool isCtrl = ( keyData & Keys.Control ) == Keys.Control;
 			switch( keyCode ) {

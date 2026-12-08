@@ -16,8 +16,9 @@ namespace EditorActionCheck
 	// it; dropping on a selected row, outside the list, on the scroll bar or the empty area of the list, Esc and a lost
 	// mouse capture raise no move and clear the drag; a press on a selected row without a drag selects only that row
 	// on release, and a press with Ctrl or Shift only selects and never drags. The rows follow the shared
-	// selection rule with one event per operation and none while the owner fills the list; with both off the list
-	// handles the mouse and the keys as a plain DataGridView. The list control on its own needs no main window state.
+	// selection rule with one event per operation and none while the owner fills the list; without a current row the
+	// arrow keys start from the first visible row, as in the tree; with both off the list handles the mouse and the
+	// keys as a plain DataGridView. The list control on its own needs no main window state.
 	// AUTO-22189 TEST-8: the order calculations of the path ordering gather the selected paths into one block in their
 	// current order and keep the order of the other paths; an insert index on a selected path puts the block before
 	// the next other path; one selected path moves as PathOrderAction moves it, and a move that cannot be done keeps
@@ -31,6 +32,8 @@ namespace EditorActionCheck
 				CheckDefaultOff );
 			caseList.Add( "path order list: clicks and keys with Ctrl and Shift follow the selection rule",
 				CheckSelectionRule );
+			caseList.Add( "path order list: without a current row the arrow keys start from the first visible row",
+				CheckMoveFromFirstShown );
 			caseList.Add( "path order list: the selection of the default handling is undone", CheckDefaultUndone );
 			caseList.Add( "path order list: Home, End, PageUp, PageDown and Space do nothing", CheckDeniedKeys );
 			caseList.Add( "path order list: one selection event per operation, none inside BeginFill",
@@ -105,6 +108,8 @@ namespace EditorActionCheck
 				fixture.CheckSelection( "Ctrl+Up to 2", 2, 3, 4 );
 				fixture.Press( Keys.Down );
 				fixture.CheckSelection( "Down", 3 );
+				fixture.Press( Keys.Alt | Keys.Down );
+				fixture.CheckSelection( "Alt+Down keeps the selection", 3 );
 				fixture.Press( Keys.Control | Keys.A );
 				fixture.CheckSelection( "Ctrl+A", 0, 1, 2, 3, 4, 5 );
 				fixture.Press( Keys.Control | Keys.R );
@@ -114,6 +119,26 @@ namespace EditorActionCheck
 				fixture.List.SetSelectedRowIndexes( new int[] { 1, 2 } );
 				fixture.Press( Keys.Down );
 				fixture.CheckSelection( "Down after selecting 1 and 2 by code", 3 );
+			}
+		}
+
+		// the same as the tree: a list scrolled to the middle starts from its first visible row, not from the first row
+		private static void CheckMoveFromFirstShown()
+		{
+			using( ListFixture fixture = new ListFixture( LONG_ROW_COUNT, true ) ) {
+				ThemedDataGridView list = fixture.List;
+				foreach( Keys keyData in new Keys[] { Keys.Down, Keys.Up, Keys.Control | Keys.Down,
+					Keys.Shift | Keys.Down } ) {
+					list.SetSelectedRowIndexes( new int[ 0 ] );
+					list.FirstDisplayedScrollingRowIndex = MIDDLE_ROW_INDEX;
+					fixture.Press( keyData );
+					fixture.CheckSelection( keyData + " without a current row", MIDDLE_ROW_INDEX );
+					CaseList.Check( list.FirstDisplayedScrollingRowIndex == MIDDLE_ROW_INDEX, keyData
+						+ ": expected the first visible row " + MIDDLE_ROW_INDEX + ", actual "
+						+ list.FirstDisplayedScrollingRowIndex );
+				}
+				fixture.Press( Keys.Down );
+				fixture.CheckSelection( "Down after starting from the first visible row", MIDDLE_ROW_INDEX + 1 );
 			}
 		}
 
@@ -852,6 +877,7 @@ namespace EditorActionCheck
 		private static readonly string[] PATH_ID_ARRAY = new string[] { "P1", "P2", "P3", "P4", "P5", "P6" };
 		private const int ROW_COUNT = 6;
 		private const int LONG_ROW_COUNT = 30;
+		private const int MIDDLE_ROW_INDEX = 12;
 		private const int LIST_WIDTH = 240;
 
 		// shows all rows of ROW_COUNT, but not of LONG_ROW_COUNT

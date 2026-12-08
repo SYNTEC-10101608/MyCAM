@@ -135,7 +135,7 @@ namespace CommonUI.Controls
 			}
 			m_SelectedNodes.Clear();
 
-			// without a selection the arrow keys start from the first node
+			// without a selection the arrow keys start from the first visible node
 			m_CurrentNode = null;
 			OnSelectionChanged();
 		}
@@ -234,8 +234,20 @@ namespace CommonUI.Controls
 		{
 			List<TreeNode> itemList = GetItemList();
 			SelectionRule.State state = GetState( itemList );
-			SelectionRule.State newState = SelectionRule.Move( itemList.Count, state, direction,
-				isCtrl, isShift, isAllowMultiSelect );
+			SelectionRule.State newState;
+
+			// without a current node the arrow keys start from the first visible node, as a click on it; a tree
+			// without a window has no visible node and starts from the first one
+			int nTopIndex = TopNode == null ? SelectionRule.NO_INDEX : itemList.IndexOf( TopNode );
+			bool isFromTop = state.CurrentIndex == SelectionRule.NO_INDEX && nTopIndex != SelectionRule.NO_INDEX;
+			if( isFromTop ) {
+				newState = SelectionRule.Click( itemList.Count, state, nTopIndex,
+					isCtrl, isShift, isAllowMultiSelect );
+			}
+			else {
+				newState = SelectionRule.Move( itemList.Count, state, direction,
+					isCtrl, isShift, isAllowMultiSelect );
+			}
 
 			// before the first or after the last node nothing moves and no event is raised
 			bool isMoved = newState.CurrentIndex != state.CurrentIndex;
@@ -243,6 +255,11 @@ namespace CommonUI.Controls
 				return;
 			}
 			ApplyState( itemList, newState );
+
+			// scrolls the node moved to into view; a tree without a window shows nothing to scroll
+			if( m_CurrentNode != null && IsHandleCreated ) {
+				m_CurrentNode.EnsureVisible();
+			}
 		}
 
 		// the rule takes the nodes in traversal order, which is the display order since nodes never collapse

@@ -46,7 +46,7 @@
       1. 介面拆成 `Click`、`Move( MoveDirection )`、`SelectAll`、`Reverse`、`GetKeyCommand`，以 `State`（選取索引、起點、目前項目）輸入輸出。
       2. 輸出另含「目前項目」，作為方向鍵的起始項目；現有路徑樹以最後選取的節點當起始項目，Shift+↑ 越過起點後會卡住。
       3. 選取以遞增索引表示，不保留選取先後順序。
-      4. 沒有選取時按方向鍵移到第 0 項（現況是可視範圍第一個節點）。
+      4. 沒有目前項目時，按方向鍵從可見的第一項開始（路徑樹為 `TopNode`，清單為第一個可見列），由控制項以「點選該項」交給 `SelectionRule` 計算，與 0.51.0 相同（REV-7）；清單一併改是為了與路徑樹同一規格，原 review 只指路徑樹。含 Alt 的按鍵不是選取指令，交回控制項預設處理（REV-12）；0.51.0 的路徑樹原本也會攔 Alt+方向鍵，這點與 0.51.0 不同。
    2. STEP-2 `MultiSelectTreeView`：
       1. 項目順序用全部節點的前序；節點不收合，與可見順序相同。
       2. `SelectedNodes` 維持依選取先後：仍被選的保留原順序，新加入的依顯示順序接在後面。
@@ -54,6 +54,7 @@
       4. Spec 第 1.3 節第 2 項（放開時才改為單選）只用在可拖曳的清單，路徑樹照舊在按下時選取。
       5. 以程式設定選取時，方向鍵的起始項目是最後選取的節點。
       6. 測試以反射呼叫私有的 `ClickNode` 模擬修飾鍵點選；模擬案例以反射呼叫模擬入口，因為測試路徑沒有機構時入口停用。
+      7. 方向鍵移動後對目前節點 `EnsureVisible`，跨頁時捲到可見（REV-7）；它會展開父節點，但路徑樹都會先 `ExpandAll` 且禁止收合，所以不會有展開的效果。
    3. STEP-3 `ThemedDataGridView`：
       1. 公開成員：`IsSelectionRuleEnabled`、`IsDragReorderEnabled`（預設關閉，拖曳需同時開啟規則）、`SelectedRowsChanged`、`RowMoveRequested`（新增 `RowMoveRequestedEventArgs`：遞增的列索引、依移動前順序「插在第 n 列之前」）、`GetSelectedRowIndexList`、`SetSelectedRowIndexes`（另有指定 Shift 起點列的多載）、`GetAnchorRowIndex`、`BeginFill`（回傳 `IDisposable`，可巢狀）。
       2. 開啟規則時自動設定 `MultiSelect`、`FullRowSelect`；列上的左鍵按下不交給 base，所以不發 `MouseDown`、`CellMouseDown`。
