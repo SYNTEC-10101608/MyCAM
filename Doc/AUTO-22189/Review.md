@@ -8,7 +8,7 @@
 | [第 4 回合](#第-4-回合) | `2a0d588a` | 8（必修 1、建議 6、提問 1） | 已修正 7；提問 1 已回覆（DEC-11） |
 | [第 5 回合](#第-5-回合) | `127f669b` | 6（必修 1、建議 3、提問 2） | 已修正 6；之後由施工方自行 review 結束，不再委託 |
 | [第 6 回合](#第-6-回合) | `b4a79df2` | 2（建議 2） | 已修正 2 |
-| [第 7 回合](#第-7-回合) | `9fb0469e` | 3（建議 3） | 已修正 3（待人確認） |
+| [第 7 回合](#第-7-回合) | `9fb0469e` | 3（建議 3） | 已修正 3 |
 
 ## 第 1 回合
 
@@ -207,6 +207,6 @@
 
 | REV | 段 | 嚴重度 | 位置 | 說明 | 處置 |
 | --- | --- | --- | --- | --- | --- |
-| REV-51 | 4 | 建議 | `MyCAM/StartupForm.cs:998`；`Tools/EditorActionCheck/PathOrderActionCases.cs:1587`、`:1712` | 三行超過 120 字元（`general.md` 第 4 項）；同檔 `CheckPropertyEnabled` 改成只剩一個控制項後仍以迴圈走單一元素陣列。換行，迴圈改為直接檢查 `m_tsLayer`。 | 已修正（待人確認） |
-| REV-52 | 5 | 建議 | `MyCAM/Editor/Dialog/PathOrderDlg.cs:461` | 清單加工欄的圖示大小以常數 20 另寫一份，與工具列 Designer 的 `ImageScalingSize` 重複；工具列依螢幕縮放圖片時兩者會不同，與 DEC-13「畫同一組圖示」的目的不符。改取 `m_tsLayer.ImageScalingSize`，刪除常數。 | 已修正（待人確認） |
-| REV-53 | 6 | 建議 | `Doc/AUTO-22189/Spec.md:17` | 第 1.2 節表格的加工欄仍寫「加工 / 不加工符號」，DEC-13 後已改為工具列按鈕的圖示（同節第 6 項已更新）。改為「工具列加工 / 不加工按鈕的圖示」。 | 已修正（待人確認） |
+| REV-51 | 4 | 建議 | `MyCAM/StartupForm.cs:998`；`Tools/EditorActionCheck/PathOrderActionCases.cs:1587`、`:1712` | 三行超過 120 字元（`general.md` 第 4 項）；同檔 `CheckPropertyEnabled` 改成只剩一個控制項後仍以迴圈走單一元素陣列。換行，迴圈改為直接檢查 `m_tsLayer`。 | 已修正（`31eee79c`） |
+| REV-52 | 5 | 建議 | `MyCAM/Editor/Dialog/PathOrderDlg.cs:461` | 清單加工欄的圖示大小以常數 20 另寫一份，與工具列 Designer 的 `ImageScalingSize` 重複；工具列依螢幕縮放圖片時兩者會不同，與 DEC-13「畫同一組圖示」的目的不符。改取 `m_tsLayer.ImageScalingSize`，刪除常數。 | 已修正（`31eee79c`） |
+| REV-53 | 6 | 建議 | `Doc/AUTO-22189/Spec.md:17` | 第 1.2 節表格的加工欄仍寫「加工 / 不加工符號」，DEC-13 後已改為工具列按鈕的圖示（同節第 6 項已更新）。改為「工具列加工 / 不加工按鈕的圖示」。 | 已修正（`31eee79c`） |

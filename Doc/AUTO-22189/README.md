@@ -5,7 +5,7 @@
 | 分支 | `AUTO-22189_f_PartitionPathSorting_RedoOntoV51` |
 | 分支起點 | `aa76d4a4`（0.51.0，含 AUTO-24118 Action 架構重構） |
 | 類型 | feature |
-| 狀態 | final review 中；Review 第 7 回合待人確認 |
+| 狀態 | final review 完成；待送 MR |
 
 ## 文件
 
@@ -20,11 +20,9 @@
 
 ## 交接
 
-1. 目前階段：階段 11 final review 中。Review 第 1～6 回合已處置（第 6 回合為自我 review，基準 `aa76d4a4`、受審 `b4a79df2`）。之後 final review 中人決定並已施工：DEC-12（`editor-action.md` 第 7 節第 4 項補排序以 `SetFlagNode` 畫旗標的例外）、DEC-13（排序視窗改用與主視窗側邊欄相同的圖層與加工工具列，移除「路徑屬性」卡片，清單加工欄畫同一組圖示）、DEC-14（圖層欄改小方塊色塊加編號；`CommonUI` 新增 `ClickThroughToolStrip`，主視窗 7 個工具列與排序視窗都改用，`ui-style.md` 第 4 節第 6 項與 UICheck 同步）。最後一次 Debug 與 Release 建置、`EditorActionCheck` 239 案例（Debug）、UICheck 靜態與 `runtime`、GuidelineCheck 全過；TEST-15 人工通過；Release 版 `EditorActionCheck` 人決定略過。第 4 項可否決的細節人已全部確認。DoD 只剩 final review 第 1 項。Review 第 7 回合（自我 review，基準 `b4a79df2`、受審 `9fb0469e`）有 3 項建議（REV-51 超過 120 字元的行、REV-52 加工圖示大小改取工具列 `ImageScalingSize`、REV-53 Spec 第 1.2 節表格用詞），已修正待人確認；修正後 Debug 建置、`EditorActionCheck` 239 案例、UICheck 靜態、GuidelineCheck 全過。
+1. 目前階段：階段 11 final review 完成，release note 已定稿，待送 MR。Review 第 1～6 回合已處置（第 6 回合為自我 review，基準 `aa76d4a4`、受審 `b4a79df2`）。之後 final review 中人決定並已施工：DEC-12（`editor-action.md` 第 7 節第 4 項補排序以 `SetFlagNode` 畫旗標的例外）、DEC-13（排序視窗改用與主視窗側邊欄相同的圖層與加工工具列，移除「路徑屬性」卡片，清單加工欄畫同一組圖示）、DEC-14（圖層欄改小方塊色塊加編號；`CommonUI` 新增 `ClickThroughToolStrip`，主視窗 7 個工具列與排序視窗都改用，`ui-style.md` 第 4 節第 6 項與 UICheck 同步）。最後一次 Debug 與 Release 建置、`EditorActionCheck` 239 案例（Debug）、UICheck 靜態與 `runtime`、GuidelineCheck 全過；TEST-15 人工通過；Release 版 `EditorActionCheck` 人決定略過。第 4 項可否決的細節人已全部確認。DoD 已全部勾選。Review 第 7 回合（自我 review，基準 `b4a79df2`、受審 `9fb0469e`）有 3 項建議（REV-51 超過 120 字元的行、REV-52 加工圖示大小改取工具列 `ImageScalingSize`、REV-53 Spec 第 1.2 節表格用詞），人已確認；修正後 Debug 建置、`EditorActionCheck` 239 案例、UICheck 靜態、GuidelineCheck 全過。
 2. 下一步：
-   1. 人確認 Review 第 7 回合的 REV-51～53（已修正，待人確認）後移除標示。
-   2. 第 7 回合確認後，勾 DoD final review 第 1 項；以 `release-note` skill 定稿 release note，並組 merge log（MR 描述）列在對話中供人送 MR。
-   3. push 前先詢問。
+   1. 人以對話中的 merge log 送 MR；push 前先詢問。
 3. 注意：
    1. 原分支 `origin/AUTO-22189_f_PartitionPathSorting`（起點 0.48.0）只作規格參考，不沿用程式（DEC-1）。
    2. 現況以 AUTO-24118 合併後的 `PathOrderAction`、`PathOrderDlg` 與 `.github/coding/editor-action.md` 為準；`EditorActionCheck` 的建置與執行見其 `README.md`。
@@ -139,7 +137,7 @@
 
 ### final review
 
-1. [ ] 委託或人工 review 把第 1～6 段再確認一次。
+1. [x] 委託或人工 review 把第 1～6 段再確認一次。
 2. [x] 第 6 段第 4 項交代的人工待辦都已完成。
 3. [x] Review 的每項發現都已處置完成。
 
