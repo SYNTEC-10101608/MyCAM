@@ -7,6 +7,7 @@
 | [第 3 回合](#第-3-回合) | `522e9dbf` | 7（必修 2、建議 5） | 已修正 7 |
 | [第 4 回合](#第-4-回合) | `2a0d588a` | 8（必修 1、建議 6、提問 1） | 已修正 7；提問 1 已回覆（DEC-11） |
 | [第 5 回合](#第-5-回合) | `127f669b` | 6（必修 1、建議 3、提問 2） | 已修正 6；之後由施工方自行 review 結束，不再委託 |
+| [第 6 回合](#第-6-回合) | `b4a79df2` | 2（建議 2） | 已修正（待人確認）2 |
 
 ## 第 1 回合
 
@@ -167,3 +168,23 @@
 | REV-46 | 4 | 建議 | `Tools\UICheck\CheckStatic.ps1:700`；`Tools\UICheck\DesignerParser.ps1:151` | 排序視窗右欄第一張卡片本來就在 `(0,0)`；只省略它的 `Location` 賦值，WinForms 版面不變，但 `Get-Bounds` 因缺少該屬性而不回傳矩形，欄內檢查無法計入第一張卡片的高度，於是把第二張正確的 `y=78` 判錯。建議對有 `Size` 且未指定 `Location` 的欄內卡片採用控制項預設原點，並用有、無該賦值的等價版面驗收。 | 已修正（`76b211d7`） |
 | REV-47 | 4 | 建議 | `Tools\UICheck\CheckStatic.ps1:639`；`Tools\UICheck\CheckStatic.ps1:642` | 若左右各放一個不作頁面或狀態切換的等大 `Panel`，左包兩張卡片、右包三張，兩邊看到的另一個位置都只有 `Panel`；外框可通過並排檢查，但兩欄都跳過 `Test-CardColumnCards`，即使右欄卡片重疊也不報 `DialogGrid`。這不是 DEC-9 認可的「一張高卡片與一欄卡片」；建議對兩個純卡片容器並排辨識並回報不支援的結構，保留 REV-31 已排除的合法全寬切換區。 | 已修正（`76b211d7`） |
 | REV-48 | 4 | 提問 | `Tools\UICheck\CheckStatic.ps1:611`；`Tools\UICheck\CheckStatic.ps1:639` | 在 600 像素內容區放 360 寬的高卡片、8 像素間距、232 寬的卡片欄，欄內卡片全寬且對齊，工具卻在辨識卡片欄前就要求兩側各寬 296。DEC-9 認可高卡片與卡片欄並排，UI 規範第 5 節第 1 項明寫**欄內**等寬，未明定兩側也要對半；建議此版面只驗間距、填滿與欄內等寬，若兩側等寬也是必要條件，則保留檢查並明定此限制。 | 已修正（`57d7f229`）：人決定在 `ui-style.md` 第 5 節第 1 項補「兩欄等寬」（DEC-9），工具維持要求等寬 |
+
+## 第 6 回合
+
+| 項目 | 內容 |
+| --- | --- |
+| 議題 | AUTO-22189 |
+| 分支 | `AUTO-22189_f_PartitionPathSorting_RedoOntoV51` |
+| 比對基準 | `aa76d4a4`；受審 HEAD `b4a79df2`，全量（階段 10 自我 review） |
+| 工具與模型 | Claude Code |
+| 日期 | 2026-12-08 |
+| 結果 | 2 項新發現：建議 2，無必修；門檻待 Release 建置與 TEST-15 |
+
+**門檻（第 1 段）**：修正後重跑 Debug 建置、`EditorActionCheck` 238 案例零失敗（新增 1 案，先以修正前的程式確認失敗）、UICheck 靜態 33 個 Designer 零問題。Release 建置、Release 版 `EditorActionCheck` 與 TEST-15 人工驗收未執行，留在交接的人工待辦。
+
+**追溯與其餘各段（第 2～6 段）**：REQ-1～7 經 Spec 第 4 節、Plan 第 3 節對到 STEP-1～8 與 TEST-1～15；diff 中的 production code、測試程式、規範與工具異動都有對應 STEP 或 TEST，常駐重點對象清單的項目（`CommonUI` 公開成員、`SetSelectedIDs` 例外、`ui-style.md` 版面、`EditorActionCheck` 與 UICheck 規則、測試語系）都有 DEC 與 Plan 的「需人工確認」或規劃審查核可。第 1～5 回合已處置的發現不重提；本回合看的是前幾回合增量審查沒涵蓋的共用控制項其他路徑與工具文件。
+
+| REV | 段 | 嚴重度 | 位置 | 說明 | 處置 |
+| --- | --- | --- | --- | --- | --- |
+| REV-49 | 3 | 建議 | `CommonUI/Controls/ThemedDataGridView.cs:583` | 拖曳時上下緣自動捲動以索引加減一設定首列：第 0 列凍結時捲到頂會把首列設成凍結列，或下一列隱藏時設成隱藏列，WinForms 都拋 `InvalidOperationException`，且發生在計時器事件中。排序視窗沒有凍結或隱藏列，但 REV-29、REV-36 已讓共用清單的回填支援這兩種列，自動捲動應一致：改以可見的可捲動列前進或後退，底端以最後一列可見判斷；TEST-11 加凍結列與隱藏列的自動捲動案例。 | 已修正（待人確認）（`d2bf817c`） |
+| REV-50 | 6 | 建議 | `Tools/EditorActionCheck/README.md:34` | 第 3 節第 5 項只寫 MyCAM 以 `InternalsVisibleTo` 開放 `internal` 成員；STEP-1 第 2 項讓 `CommonUI` 也開放，工具直接存取 `SelectionRule`，文件未同步。 | 已修正（待人確認）（`d2bf817c`） |

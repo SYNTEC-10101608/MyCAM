@@ -97,6 +97,7 @@ TEST-1～TEST-5 是現有的必跑檢查；TEST-6～TEST-14 是本議題加入 `
       2. 回填 `{5,15}`：目前項目 12 時第 15 列可見；目前項目 10 時第 5 列可見（同距離取索引小者）。
       3. 第 8 列隱藏：回填 `{8,12}`、目前項目 9 時第 12 列可見；只回填 `{8}`、目前項目 12 時第 12 列可見。
       4. 回填 `{1,15}`、目前項目移到 12：選中的第 1 列已可見，第 12 列可見。
+   9. 開啟拖曳排序、第 0 列凍結的長清單：首列的下一列隱藏時拖到下緣，自動捲動跨過隱藏列、不丟例外；捲到第 1 列後拖到上緣，首列維持第 1 列、不丟例外（REV-49）。
 
 #### 手動按鈕與旗標 `TEST-12`
 
@@ -157,8 +158,8 @@ TEST-1～TEST-5 是現有的必跑檢查；TEST-6～TEST-14 是本議題加入 `
 
 | TEST | 結果 | 備註 |
 | --- | --- | --- |
-| TEST-1 | 通過 | `EditorActionCheck` Debug：237 cases, 0 failed；Release 未跑（`MyCAM\bin\Release` 缺 `FCLTool.dll`） |
-| TEST-2 | 通過 | UICheck 靜態 33 designer files 0 problems；`runtime` zh-TW、zh-CN 各 44 screens 0 problems，controls 56 cases 0 problems |
+| TEST-1 | 通過 | `EditorActionCheck` Debug：238 cases, 0 failed；Release 未跑（`MyCAM\bin\Release` 缺 `FCLTool.dll`） |
+| TEST-2 | 通過 | UICheck 靜態 33 designer files 0 problems（REV-49 修正後重跑）；`runtime` zh-TW、zh-CN 各 44 screens 0 problems，controls 56 cases 0 problems |
 | TEST-3 | 部分 | `Build.bat Debug` 成功；`Build.bat Release` 未跑（同 TEST-1） |
 | TEST-4 | 通過 | `PathOrderDlg`、`PathOrderAction` 四語系 ID 序列相同；程式使用的鍵都存在 |
 | TEST-5 | 通過 | GuidelineCheck PASS；`SetSelectedIDs` 例外、可拖曳排序清單各只寫一處 |
@@ -196,8 +197,8 @@ flowchart LR
 
 1. `ThemedDataGridView` 新增預設關閉的屬性（多選規則、拖曳排序）與事件（選取改變、要求移動：選取的列與插入位置），以及設定 / 取得選取列、取得 Shift 起點列、設定選取時一併指定起點列（不在選取中也採用；選取索引或起點改變時目前項目重設到起點，兩者都沒變時保留目前項目，例如只改圖層後方向鍵仍從原本延伸到的列繼續）、批次回填期間不發事件的方法；回填的捲動依序判斷兩條：選取的列（索引集合，與回填前完整的集合比較，清單縮短後不存在的舊選取列也算，REV-43）改變且選中列都不在畫面上時，捲動使可顯示（列 `Visible`）的選中列中最靠近目前項目者完整可見（同距離取索引小者；選中列全部不可顯示時改判下一條，REV-44）；否則目前項目移動且不在畫面上時，捲動使其完整可見；選取與目前項目都不變的回填不捲動清單；凍結列本來就可見，不捲動，捲動只以可見的可捲動列計算（隱藏列不佔畫面）；沒有目前項目時方向鍵以第一個可見列為點選對象，與路徑樹一致。
 2. 規則沒定義的 Home、End、PageUp、PageDown、Space 不作用（DEC-8）。
-3. 拖曳：只有沒按 Ctrl、Shift 的按下才準備拖曳，超過系統拖曳門檻才開始，此時按著 Ctrl 或 Shift 則取消這次按下（不拖曳、放開不改選取）；落點只接受列的儲存格或列標題，依目標列上下半部決定插入位置並繪製插入線（`ThemeColors`）；目標為已選取的列或清單外顯示禁止游標；滾輪與上下緣自動捲動；Esc 取消；失去滑鼠捕捉時清除狀態。
-4. `EditorActionCheck` 新增 `PathOrderListCases.cs`，先放清單元件本身的案例（TEST-11 第 1～3、5～8 項）。
+3. 拖曳：只有沒按 Ctrl、Shift 的按下才準備拖曳，超過系統拖曳門檻才開始，此時按著 Ctrl 或 Shift 則取消這次按下（不拖曳、放開不改選取）；落點只接受列的儲存格或列標題，依目標列上下半部決定插入位置並繪製插入線（`ThemeColors`）；目標為已選取的列或清單外顯示禁止游標；滾輪與上下緣自動捲動（每次一個可見的可捲動列，跨過隱藏列、不捲到凍結列，REV-49）；Esc 取消；失去滑鼠捕捉時清除狀態。
+4. `EditorActionCheck` 新增 `PathOrderListCases.cs`，先放清單元件本身的案例（TEST-11 第 1～3、5～9 項）。
 
 #### 排序順序計算 `STEP-4`
 

@@ -5,7 +5,7 @@
 | 分支 | `AUTO-22189_f_PartitionPathSorting_RedoOntoV51` |
 | 分支起點 | `aa76d4a4`（0.51.0，含 AUTO-24118 Action 架構重構） |
 | 類型 | feature |
-| 狀態 | 階段 9 測試驗證（委託 review 五回合已處置完；自動測試已通過，Release 建置與 TEST-15 未執行） |
+| 狀態 | 階段 10 自我 review 完成，等 final review（Release 建置與 TEST-15 未執行） |
 
 ## 文件
 
@@ -20,9 +20,9 @@
 
 ## 交接
 
-1. 目前階段：階段 9 測試驗證；Review 第 1～5 回合（委託 Copilot CLI，`Review.md`）已全部處置，review 結束（第 5 回合後由 AI 自行靜態 review 修改處，人授權不再委託）；最後一次 Debug 建置、`EditorActionCheck` 237 案例、UICheck 靜態與 `runtime`、GuidelineCheck 全過；Release 建置與 TEST-15 人工測試未執行；待討論無。
+1. 目前階段：階段 10 自我 review 完成，等人 final review（階段 11）。Review 第 1～5 回合（委託 Copilot CLI）已處置；第 6 回合為自我 review，REV-49（拖曳自動捲動跨過隱藏列、不捲到凍結列）、REV-50（`EditorActionCheck` README）已修正，待人確認。最後一次 Debug 建置、`EditorActionCheck` 238 案例、UICheck 靜態、GuidelineCheck 全過；UICheck `runtime` 最後一次在版面修改後通過，之後未再動版面。DoD 除門檻與 final review 外已勾選；release note 草稿已寫；待討論無。
 2. 下一步：
-   1. 新 session 進入階段 10（`issue` skill）：自我 review（review skill，比對基準 `aa76d4a4`，已處置的 REV 與 DEC 不重提）、勾選 DoD、寫 release note 草稿；交給人 final review 時，一次列出第 4 項可否決的細節。
+   1. 人 final review：確認 REV-49、REV-50 與第 4 項可否決的細節；第 1 段門檻待下列兩項完成後勾選。
    2. 人在 `MyCAM\bin\Release` 放入 `FCLTool.dll`（或同意複製 Debug 版：Debug 組態下 `FCLTool` 以 Release 設定編譯）後，跑 `Build.bat Release` 與 Release 版 `EditorActionCheck`。
    3. 人執行 TEST-15（人正在進行），含第 4 項各 STEP 列出的目視與實機項目；順序以「先設圖層 1～6、讀圖層欄」判讀（REV-26）。
 3. 注意：
@@ -105,35 +105,35 @@
 
 ### 2 追溯
 
-1. [ ] 每個 REQ、SPEC 都有對應的實作（STEP）與測試（TEST）。
-2. [ ] 所有 production code 都記錄在 `Plan.md` 的 STEP，且內容相符。
-3. [ ] 所有測試程式都記錄在 `Plan.md` 的 TEST，且內容相符。
-4. [ ] 以上可追溯到 `Spec.md`，`Spec.md` 可追溯到 `Goal.md`；沒有範圍外的修改。
-5. [ ] 指引、工具、第三方依賴的異動同樣可追溯。
-6. [ ] 常駐重點對象清單的項目都能追溯到 DEC 與文件。
-7. [ ] 修改都已 commit，STEP、REV 可對應到 commit。
+1. [x] 每個 REQ、SPEC 都有對應的實作（STEP）與測試（TEST）。
+2. [x] 所有 production code 都記錄在 `Plan.md` 的 STEP，且內容相符。
+3. [x] 所有測試程式都記錄在 `Plan.md` 的 TEST，且內容相符。
+4. [x] 以上可追溯到 `Spec.md`，`Spec.md` 可追溯到 `Goal.md`；沒有範圍外的修改。
+5. [x] 指引、工具、第三方依賴的異動同樣可追溯。
+6. [x] 常駐重點對象清單的項目都能追溯到 DEC 與文件。
+7. [x] 修改都已 commit，STEP、REV 可對應到 commit。
 
 ### 3 功能正確性
 
-1. [ ] 依測試條件的六類檢查。
+1. [x] 依測試條件的六類檢查。
 
 ### 4 規範
 
-1. [ ] 以 diff 查規範表，修改的檔案符合查出的規範。
+1. [x] 以 diff 查規範表，修改的檔案符合查出的規範。
 
 ### 5 設計品質
 
-1. [ ] 沒有不必要的重複；架構、效率、可維護性合理。
+1. [x] 沒有不必要的重複；架構、效率、可維護性合理。
 
 ### 6 文件
 
-1. [ ] 工具有 `README.md` 說明使用方式，且內容正確。
-2. [ ] 相容性異動都有說明且完整。
-3. [ ] 後續處理分類明確，沒有本議題範圍內應處理的項目。
-4. [ ] 需要人工接手的待辦都有明確交代。
-5. [ ] 沒有未決的待討論；DEC 的結論都已反映到主文件；`README.md` 的狀態與交接已更新。
-6. [ ] 修改的指引在議題文件寫明異動與理由，並符合常駐文件通則；新增的常駐內容符合常駐門檻。
-7. [ ] Release note 草稿已寫好。
+1. [x] 工具有 `README.md` 說明使用方式，且內容正確。
+2. [x] 相容性異動都有說明且完整。
+3. [x] 後續處理分類明確，沒有本議題範圍內應處理的項目。
+4. [x] 需要人工接手的待辦都有明確交代。
+5. [x] 沒有未決的待討論；DEC 的結論都已反映到主文件；`README.md` 的狀態與交接已更新。
+6. [x] 修改的指引在議題文件寫明異動與理由，並符合常駐文件通則；新增的常駐內容符合常駐門檻。
+7. [x] Release note 草稿已寫好。
 
 ### final review
 
@@ -142,3 +142,15 @@
 3. [ ] Review 的每項發現都已處置完成。
 
 ## Release Note
+
+1. 新增 路徑排序支援分區排序：自動排序只排序選取的路徑，結果集中放在原本第一條選取路徑的位置，其他路徑順序不變；最短路徑以選取中順序最前的路徑為起點。
+2. 新增 路徑排序視窗的路徑清單，顯示順序、工藝圖層、加工狀態與旗標，選取與路徑樹、畫面同步；可多選後拖曳整批移動。
+3. 新增 路徑排序視窗可直接修改選取路徑的工藝圖層與加工/不加工，不需結束排序。
+4. 新增 路徑排序的「設為旗標」「排到旗標後」按鈕，與雙擊、Enter 相同。
+5. 修改 路徑樹與排序清單採用相同的點選與方向鍵選取規則，路徑樹新增 Ctrl+Shift 範圍加選。
+6. 修改 圓管排序的軸向預設為機構設定的管軸，沒有設定時為 Z；直排、橫排分別顯示「分組角度」「分組間距」。
+7. 修改 路徑排序的「套用」改為「排序」，需選取 2 條以上路徑；排序期間可多選路徑。
+
+MR 說明另附：
+
+1. 客製語系檔有語意改變或新增的鍵，須依 [Spec.md](Spec.md#3-相容性異動) 第 3 節更新。
