@@ -7,7 +7,7 @@
 | [第 3 回合](#第-3-回合) | `522e9dbf` | 7（必修 2、建議 5） | 已修正 7 |
 | [第 4 回合](#第-4-回合) | `2a0d588a` | 8（必修 1、建議 6、提問 1） | 已修正 7；提問 1 已回覆（DEC-11） |
 | [第 5 回合](#第-5-回合) | `127f669b` | 6（必修 1、建議 3、提問 2） | 已修正 6；之後由施工方自行 review 結束，不再委託 |
-| [第 6 回合](#第-6-回合) | `b4a79df2` | 2（建議 2） | 已修正（待人確認）2 |
+| [第 6 回合](#第-6-回合) | `b4a79df2` | 2（建議 2） | 已修正 2 |
 
 ## 第 1 回合
 
@@ -186,5 +186,5 @@
 
 | REV | 段 | 嚴重度 | 位置 | 說明 | 處置 |
 | --- | --- | --- | --- | --- | --- |
-| REV-49 | 3 | 建議 | `CommonUI/Controls/ThemedDataGridView.cs:583` | 拖曳時上下緣自動捲動以索引加減一設定首列：第 0 列凍結時捲到頂會把首列設成凍結列，或下一列隱藏時設成隱藏列，WinForms 都拋 `InvalidOperationException`，且發生在計時器事件中。排序視窗沒有凍結或隱藏列，但 REV-29、REV-36 已讓共用清單的回填支援這兩種列，自動捲動應一致：改以可見的可捲動列前進或後退，底端以最後一列可見判斷；TEST-11 加凍結列與隱藏列的自動捲動案例。 | 已修正（待人確認）（`d2bf817c`） |
-| REV-50 | 6 | 建議 | `Tools/EditorActionCheck/README.md:34` | 第 3 節第 5 項只寫 MyCAM 以 `InternalsVisibleTo` 開放 `internal` 成員；STEP-1 第 2 項讓 `CommonUI` 也開放，工具直接存取 `SelectionRule`，文件未同步。 | 已修正（待人確認）（`d2bf817c`） |
+| REV-49 | 3 | 建議 | `CommonUI/Controls/ThemedDataGridView.cs:583` | 拖曳時上下緣自動捲動以索引加減一設定首列：第 0 列凍結時捲到頂會把首列設成凍結列，或下一列隱藏時設成隱藏列，WinForms 都拋 `InvalidOperationException`，且發生在計時器事件中。排序視窗沒有凍結或隱藏列，但 REV-29、REV-36 已讓共用清單的回填支援這兩種列，自動捲動應一致：改以可見的可捲動列前進或後退，底端以最後一列可見判斷；TEST-11 加凍結列與隱藏列的自動捲動案例。 | 已修正（`d2bf817c`） |
+| REV-50 | 6 | 建議 | `Tools/EditorActionCheck/README.md:34` | 第 3 節第 5 項只寫 MyCAM 以 `InternalsVisibleTo` 開放 `internal` 成員；STEP-1 第 2 項讓 `CommonUI` 也開放，工具直接存取 `SelectionRule`，文件未同步。 | 已修正（`d2bf817c`） |

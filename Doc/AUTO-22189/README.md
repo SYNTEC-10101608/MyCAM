@@ -20,9 +20,9 @@
 
 ## 交接
 
-1. 目前階段：階段 10 自我 review 完成，等人 final review（階段 11）。Review 第 1～5 回合（委託 Copilot CLI）已處置；第 6 回合為自我 review，REV-49（拖曳自動捲動跨過隱藏列、不捲到凍結列）、REV-50（`EditorActionCheck` README）已修正，待人確認。最後一次 Debug 建置、`EditorActionCheck` 238 案例、UICheck 靜態、GuidelineCheck 全過；UICheck `runtime` 最後一次在版面修改後通過，之後未再動版面。DoD 除門檻與 final review 外已勾選；release note 草稿已寫；待討論無。
+1. 目前階段：階段 10 自我 review 完成，等人 final review（階段 11）。Review 第 1～5 回合（委託 Copilot CLI）已處置；第 6 回合為自我 review，REV-49（拖曳自動捲動跨過隱藏列、不捲到凍結列）、REV-50（`EditorActionCheck` README）已修正，人已確認。最後一次 Debug 建置、`EditorActionCheck` 238 案例、UICheck 靜態、GuidelineCheck 全過；UICheck `runtime` 最後一次在版面修改後通過，之後未再動版面。DoD 除門檻與 final review 外已勾選；release note 草稿已寫；待討論無。
 2. 下一步：
-   1. 人 final review：確認 REV-49、REV-50 與第 4 項可否決的細節；第 1 段門檻待下列兩項完成後勾選。
+   1. 人 final review：確認第 4 項可否決的細節（人在確認 STEP-1 的 Alt 規則與 Editor/Action 規範的特例）；第 1 段門檻待下列兩項完成後勾選。
    2. 人在 `MyCAM\bin\Release` 放入 `FCLTool.dll`（或同意複製 Debug 版：Debug 組態下 `FCLTool` 以 Release 設定編譯）後，跑 `Build.bat Release` 與 Release 版 `EditorActionCheck`。
    3. 人執行 TEST-15（人正在進行），含第 4 項各 STEP 列出的目視與實機項目；順序以「先設圖層 1～6、讀圖層欄」判讀（REV-26）。
 3. 注意：
