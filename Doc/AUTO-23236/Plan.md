@@ -92,7 +92,7 @@
 | TEST-1 | PASS（14 個情境，結束碼 0；Release 同） | 有效性：逐一略過暫存檔雜湊比對、成功時不清除備份檔、清理失敗不設旗標、不顯示清除暫存檔或備份檔警告、回呼例外不轉 `UnexpectedError`、略過正式檔 XML 檢查、檔名上限改 256，對應情境皆 `FAIL`，還原後全部 `PASS`。REV-4～8 修正後重跑 PASS（Debug）；有效性：檔名過長仍附例外原因，「file name of 219 code units」`FAIL` |
 | TEST-2 | PASS（157 個案例，結束碼 0） | 有效性：取消時不 `End()`，「a cancelled save ends and completes once by itself」`FAIL`。REV-4～8 修正後重跑 PASS |
 | TEST-3 | PASS | 進度條、錯誤處理表、4 語系、Action 架構、檔名長度逐項一致 |
-| TEST-4 | 待人工執行 | |
+| TEST-4 | PASS（8 個步驟，人工） | 第 8 步：防毒即時掃描（Apex One）在存檔後短暫開著檔案、只允許改名，獨占鎖檔需重試到掃描結束；鎖住後覆蓋存檔跳出「更新正式檔失敗」並列出備份檔與暫存檔路徑，留下通過檢查的 `.tmp`、沒有 `.bak`（`File.Replace` 改名前即失敗），原檔不變 |
 
 ## 2. 實作
 
