@@ -24,9 +24,10 @@
 #   NoDpiScaling         no DPI scaling (DeviceDpi): the layout is designed for 96 DPI
 # Dialog layout
 #   DialogGrid           margins, card width / gap, row grid, card height, button bar (ThemeMetrics); a card column (a
-#                        plain Panel holding cards, with a card beside it in the same row) holds only cards, each at
-#                        its own position from the top: full width, 8 apart, filling it; other panels holding cards
-#                        (an area switched as a whole) keep the rules of a plain panel
+#                        plain Panel holding cards, with a card beside it at another x of the same row) holds only
+#                        cards (SectionPanel) directly, each at its own position from the top: full width, 8 apart,
+#                        filling it; other panels holding cards (an area switched as a whole, a card shown in turn at
+#                        the same location) keep the rules of a plain panel
 #   RowAlignment         the first input of each row in a card starts at the same x; a unit label is 6 after its input
 #   SectionTitle         a card title is SectionPanel.Text; no emphasized label in the title bar of a card
 #   TitleBarControl      title bar of a titled card: button 23 high at y=5, check box at y=5, label 24 high at y=4,
@@ -632,11 +633,13 @@ function Test-CardColumn( $screen, [string]$szContainer, [int]$nLeft, [int]$nTop
 					$card.Height
 				}
 
-				# a card column (UI style 5.1): a plain Panel holding cards, beside a card of the same row; a panel
-				# holding cards without one (an area switched as a whole) is not a card column
+				# a card column (UI style 5.1): a plain Panel holding cards, beside a card in another slot of the same
+				# row; a panel holding cards without one (an area switched as a whole, or a card shown in turn at the
+				# same location) is not a card column
 				$isCardColumn = $screen.Fields[$card.Name] -eq "System.Windows.Forms.Panel" -and
 					@( $screen.Children[$card.Name] | Where-Object { $_ -and $screen.Fields[$_] -eq "CommonUI.Controls.SectionPanel" } ).Count -gt 0 -and
-					@( $rowCards | Where-Object { $_.Name -ne $card.Name -and $screen.Fields[$_.Name] -eq "CommonUI.Controls.SectionPanel" } ).Count -gt 0
+					@( $slots | Where-Object { $_.Name -ne $slot.Name } | ForEach-Object { $_.Group } |
+						Where-Object { $screen.Fields[$_.Name] -eq "CommonUI.Controls.SectionPanel" } ).Count -gt 0
 				if ($isCardColumn) {
 					Test-CardColumnCards $screen $card.Name $card.Width $card.Height
 				}
@@ -681,18 +684,19 @@ function Test-CardColumn( $screen, [string]$szContainer, [int]$nLeft, [int]$nTop
 	}
 }
 
-# cards of a card column: each at its own position from the top (no two at one location, none side by side), full
-# width, 8 apart, the column ending at the last card. Checked card by card, without the exemptions of the dialog
-# (steps at one location, SectionStack): the column shows all its cards at once.
+# cards of a card column: only cards (SectionPanel) directly in it, each at its own position from the top (no two at
+# one location, none side by side), full width, 8 apart, the column ending at the last card. Checked card by card,
+# without the exemptions of the dialog (steps at one location, SectionStack): the column shows all its cards at once.
+# A plain Panel inside a card (a radio group) is not a child of the column and keeps its own rules.
 function Test-CardColumnCards( $screen, [string]$szColumn, [int]$nWidth, [int]$nHeight ) {
 	$szClass = $screen.ClassName
 	$children = @( $screen.Children[$szColumn] | Where-Object { $_ } )
 	foreach ($name in $children) {
-		if ($screen.Fields[$name] -notmatch "(CommonUI.Controls.SectionPanel|System.Windows.Forms.Panel)$") {
-			Report "DialogGrid" $szClass $name "a card column holds only cards ($szColumn)"
+		if ($screen.Fields[$name] -ne "CommonUI.Controls.SectionPanel") {
+			Report "DialogGrid" $szClass $name "a card column holds only cards (SectionPanel) ($szColumn)"
 		}
 	}
-	$cards = @( $children | Where-Object { $screen.Fields[$_] -match "(CommonUI.Controls.SectionPanel|System.Windows.Forms.Panel)$" } |
+	$cards = @( $children | Where-Object { $screen.Fields[$_] -eq "CommonUI.Controls.SectionPanel" } |
 		ForEach-Object { Get-Bounds $screen $_ } | Sort-Object Top, Left )
 	$nExpectedTop = 0
 	$previous = $null
@@ -709,12 +713,9 @@ function Test-CardColumnCards( $screen, [string]$szColumn, [int]$nWidth, [int]$n
 			Report "DialogGrid" $szClass $card.Name "section must be at y=$nExpectedTop in $szColumn (is $($card.Top))"
 		}
 
-		# a plain Panel (radio group) has no card height of its own
-		if ($screen.Fields[$card.Name] -eq "CommonUI.Controls.SectionPanel") {
-			$nCardHeight = Test-SectionRows $screen $card.Name 36 -NoHeightCheck
-			if ($card.Height -ne $nCardHeight) {
-				Report "DialogGrid" $szClass $card.Name "section height must be $nCardHeight (is $($card.Height))"
-			}
+		$nCardHeight = Test-SectionRows $screen $card.Name 36 -NoHeightCheck
+		if ($card.Height -ne $nCardHeight) {
+			Report "DialogGrid" $szClass $card.Name "section height must be $nCardHeight (is $($card.Height))"
 		}
 		$nExpectedTop = $card.Top + $card.Height + 8
 		$previous = $card
