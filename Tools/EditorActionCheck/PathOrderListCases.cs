@@ -15,7 +15,8 @@ namespace EditorActionCheck
 	// reordering on. Dropping on the upper / lower half of a row requests inserting the selected rows before / after
 	// it; dropping on a selected row, outside the list, on the scroll bar or the empty area of the list, Esc and a lost
 	// mouse capture raise no move and clear the drag; a press on a selected row without a drag selects only that row
-	// on release, and a press with Ctrl or Shift only selects and never drags. The rows follow the shared
+	// on release, and a press with Ctrl or Shift only selects and never drags; Ctrl or Shift held down after a plain
+	// press and before the drag size cancels the press without a move or a click. The rows follow the shared
 	// selection rule with one event per operation and none while the owner fills the list; without a current row the
 	// arrow keys start from the first visible row, as in the tree; with both off the list handles the mouse and the
 	// keys as a plain DataGridView. The list control on its own needs no main window state.
@@ -48,6 +49,8 @@ namespace EditorActionCheck
 				CheckPressWithoutDrag );
 			caseList.Add( "path order list drag: a press with Ctrl or Shift only selects and does not drag",
 				CheckModifierPressNoDrag );
+			caseList.Add( "path order list drag: Ctrl or Shift pressed before the drag size cancels a plain press",
+				CheckModifierBeforeDrag );
 			caseList.Add( "path order list drag: the wheel and the bottom edge scroll and the insert position follows",
 				CheckDragScroll );
 			caseList.Add( "path order list drag: the insert line is drawn in the accent color", CheckInsertLine );
@@ -417,6 +420,44 @@ namespace EditorActionCheck
 			}
 		}
 
+		// a plain press on a selected row of a multiple selection, then Ctrl or Shift held down while the mouse passes
+		// the drag size; the mouse handler only adds the modifier keys, which a program cannot press on the hidden
+		// desktop
+		private static void CheckModifierBeforeDrag()
+		{
+			using( ListFixture fixture = new ListFixture( ROW_COUNT, true ) ) {
+				fixture.Click( 1, false, false );
+				fixture.Click( 3, true, false );
+				fixture.ResetEventCount();
+				CheckModifierCancelsPress( fixture, true, false, "Ctrl" );
+				CheckModifierCancelsPress( fixture, false, true, "Shift" );
+
+				// a plain press still drags the rows selected so far
+				fixture.Drag( 3, fixture.GetUpperPoint( 0 ) );
+				fixture.Drop( fixture.GetUpperPoint( 0 ) );
+				fixture.CheckMove( "a plain drag after them", new int[] { 1, 3 }, 0 );
+			}
+		}
+
+		private static void CheckModifierCancelsPress( ListFixture fixture, bool isCtrl, bool isShift, string szKey )
+		{
+			string szOperation = szKey + " before the drag size";
+
+			// off the row borders, where the default handling of the move after the press shows the row resize cursor
+			Point dropPoint = fixture.GetCenterPoint( 0 );
+			fixture.MouseDown( 3 );
+			fixture.MoveWithModifier( dropPoint, isCtrl, isShift );
+			fixture.CheckCleared( szOperation );
+
+			// the rest of the gesture is not a drag either, and the release is no click on the pressed row
+			fixture.MouseMove( dropPoint );
+			fixture.Drop( dropPoint );
+			fixture.CheckMove( "release after " + szOperation, null, 0 );
+			fixture.CheckSelection( "after the release of " + szOperation, 1, 3 );
+			fixture.CheckEventCount( "the gesture with " + szOperation, 0, 0 );
+			fixture.CheckCleared( "after the release of " + szOperation );
+		}
+
 		private static void CheckDragScroll()
 		{
 			using( ListFixture fixture = new ListFixture( LONG_ROW_COUNT, true ) ) {
@@ -751,6 +792,12 @@ namespace EditorActionCheck
 			public void PressWithModifier( int nRowIndex, bool isCtrl, bool isShift )
 			{
 				Reflect.Invoke( m_List, "PressRow", nRowIndex, GetCenterPoint( nRowIndex ), isCtrl, isShift );
+			}
+
+			// the move of the mouse handler during a press with the modifier keys it would read
+			public void MoveWithModifier( Point point, bool isCtrl, bool isShift )
+			{
+				Reflect.Invoke( m_List, "MovePress", point, isCtrl, isShift );
 			}
 
 			// the mouse handler only adds the modifier keys, which a program cannot press on the hidden desktop

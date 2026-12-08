@@ -54,8 +54,8 @@
       2. 開啟規則時自動設定 `MultiSelect`、`FullRowSelect`；列上的左鍵按下不交給 base，所以不發 `MouseDown`、`CellMouseDown`。
       3. 選取只由規則或 `SetSelectedRowIndexes` 改變；base 自行改的選取（焦點、新增列、`ClearSelection`）一律還原；Home、End、PageUp、PageDown、Space 依 DEC-8 不作用。
       4. 只有選取真的改變才發 `SelectedRowsChanged`（路徑樹點選唯一被選的節點仍會發）。
-      5. `SetSelectedRowIndexes` 設入相同選取時保留 Shift 起點；指定的起點列在選取中時，起點與目前項目都設為該列（REV-4）；目前項目不變的回填不捲動清單。
-      6. 落點只接受列的儲存格或列標題，依上下半部決定插在前或後；捲軸、欄右側與最後一列下方的空白、欄標題為無效落點，要放到最後需拖到最後一列的下半部；插入位置可以是被拖曳的列（例如拖到前一列的下半部），由使用端放在其後第一條未選列之前（REV-1）。只有沒按 Ctrl、Shift 的按下才準備拖曳（REV-5）。
+      5. `SetSelectedRowIndexes` 設入相同選取時保留 Shift 起點；指定的起點列只要在清單範圍內就採用，不在選取中也一樣，起點與目前項目都設為該列，與 `SelectionRule` 用 Ctrl 取消選取時目前項目跟著起點一致（REV-4、REV-19）；目前項目不變的回填不捲動清單，目前項目移動時捲動使該列可見（REV-21）。
+      6. 落點只接受列的儲存格或列標題，依上下半部決定插在前或後；捲軸、欄右側與最後一列下方的空白、欄標題為無效落點，要放到最後需拖到最後一列的下半部；插入位置可以是被拖曳的列（例如拖到前一列的下半部），由使用端放在其後第一條未選列之前（REV-1）。只有沒按 Ctrl、Shift 的按下才準備拖曳；跨過拖曳門檻時再檢查一次，按著 Ctrl 或 Shift 就取消這次按下，不拖曳，放開也不改選取（REV-5、REV-20）；測試以反射呼叫私有的 `MovePress` 帶入修飾鍵。
       7. 插入線用 `ThemeColors.ACCENT`、寬 2 像素；上下緣半列高內或超出清單時每 50ms 捲一列。
    4. STEP-4 `PathOrderHelper`（`MyCAM/Helper/CAM`）：
       1. 方法：`MoveBlock`（插入位置與 `RowMoveRequestedEventArgs.InsertIndex` 同義）、`MergeSorted`（傳入排序後的選取路徑，整組放在其中最前一條的位置）、`MoveUp`、`MoveDown`、`MoveToTop`、`MoveAfterFlag`、`GetCylinderAxis`；回傳 `List<string>`。
@@ -77,7 +77,7 @@
    6. STEP-6 `PathOrderDlg` 版面：
       1. 視窗 624×816：左「路徑清單」卡片（保留語系鍵 `m_pnlPathList`），右側無外觀 `Panel m_pnlOperation` 包路徑屬性、手動排序、自動排序三張卡片（DEC-9：已寫進 `ui-style.md` 第 4、5 節）。
       2. 符號：加工 `✓`、不加工 `✕`、旗標 `🚩`（文字符號，未新增圖示）；旗標字色用預設，未比照主樹用紅色。
-      3. `SetPathRows` 重建後還原第一個可見列，列數變少時夾到最後一列；目前項目改變（如置頂、上移）時仍捲到該列使其可見（REV-16）。
+      3. `SetPathRows` 重建後還原第一個可見列，列數變少時夾到最後一列；目前項目改變（如置頂、上移）時仍捲到該列使其可見，重建後第一列已是目前儲存格時也一樣（REV-16、REV-21）。
       4. 圖層欄以 `PathLayerColor` 色塊為底色，選取時維持色塊；各欄內容與標題置中（程式設定 `Alignment`，避免 Designer 區域變數）。
       5. 手動排序按鈕依 Spec 排為「置頂、上移、下移」；「套用」改為「排序」（控制項名稱仍為 `m_btnApply`）；`m_lblStartPath` 改為「以選取中順序最前的路徑為起點」。
       6. 已自動驗證：開啟選取規則後雙擊仍能設旗標；拖曳中 Esc 只取消拖曳；清單有焦點時 Enter 觸發「排到旗標後」。

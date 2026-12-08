@@ -67,7 +67,7 @@ namespace CommonUI.Controls
 		/// Ctrl+R. Turning it on sets <see cref="DataGridView.MultiSelect"/> and full row selection; the rows then show
 		/// only the selection of the rule and <see cref="SetSelectedRowIndexes"/>. A left press on a row is handled
 		/// here: it raises no MouseDown or cell mouse down event, and with <see cref="IsDragReorderEnabled"/> a press
-		/// without Ctrl and Shift raises no MouseMove while the button is held.
+		/// without Ctrl and Shift raises no MouseMove until the press ends.
 		/// </summary>
 		[Category( "Behavior" )]
 		[DefaultValue( false )]
@@ -96,7 +96,8 @@ namespace CommonUI.Controls
 		/// True to let the user drag the selected rows and drop them before or after another row, which raises
 		/// <see cref="RowMoveRequested"/>. Takes effect only with <see cref="IsSelectionRuleEnabled"/>; only a press
 		/// without Ctrl and Shift drags, and such a press on a selected row then selects only that row on release when
-		/// the mouse did not drag.
+		/// the mouse did not drag. Ctrl or Shift held down before the mouse passes the drag size cancels the press: it
+		/// neither drags nor selects on release.
 		/// </summary>
 		[Category( "Behavior" )]
 		[DefaultValue( false )]
@@ -180,14 +181,15 @@ namespace CommonUI.Controls
 
 		/// <summary>
 		/// Select exactly the given rows and put the anchor of Shift on the given row, e.g. on the row of the anchor
-		/// item after the rows are rebuilt in another order. With the selection rule, a selected anchor row that
-		/// differs from the selection and anchor so far becomes the anchor and the row the arrow keys move from; an
-		/// anchor row that is not selected leaves them to <see cref="SetSelectedRowIndexes(IEnumerable{int})"/>.
-		/// Raises <see cref="SelectedRowsChanged"/> when the selection changes.
+		/// item after the rows are rebuilt in another order. With the selection rule, an anchor row in range that
+		/// differs from the anchor so far becomes the anchor and the row the arrow keys move from, also when it is not
+		/// selected, as after Ctrl clicks a selected row off; without an anchor row in range they are left to
+		/// <see cref="SetSelectedRowIndexes(IEnumerable{int})"/>. The list scrolls to show the row the arrow keys move
+		/// from when it changes. Raises <see cref="SelectedRowsChanged"/> when the selection changes.
 		/// </summary>
 		/// <param name="rowIndexes">0-based indexes of the rows to select; indexes out of range and null are
 		/// ignored.</param>
-		/// <param name="nAnchorRowIndex">0-based index of the anchor row; -1 for none.</param>
+		/// <param name="nAnchorRowIndex">0-based index of the anchor row; -1 or out of range for none.</param>
 		public void SetSelectedRowIndexes( IEnumerable<int> rowIndexes, int nAnchorRowIndex )
 		{
 			int nRowCount = Rows.Count;
@@ -202,12 +204,14 @@ namespace CommonUI.Controls
 				SetAnchorOfSelection( newIndexList, nAnchorRowIndex, isChanged );
 				m_SelectedIndexList = newIndexList;
 
-				// the same current row shows where the user scrolled, e.g. after the rows are rebuilt
+				// the same current row shows where the user scrolled, e.g. after the rows are rebuilt; a current row
+				// that moved is shown, although the rebuilt rows may already have it as the current cell out of view
 				if( m_nCurrentIndex == nCurrentIndexBefore ) {
 					SetCurrentRowKeepingScroll( m_nCurrentIndex );
 				}
 				else {
 					SetCurrentRow( m_nCurrentIndex );
+					ShowRow( m_nCurrentIndex );
 				}
 			}
 			ApplySelectionToRows( newIndexList );
@@ -256,18 +260,9 @@ namespace CommonUI.Controls
 				base.OnMouseMove( e );
 				return;
 			}
-			if( m_isDragging == false ) {
-				if( IsBeyondDragSize( e.Location ) == false ) {
-					return;
-				}
-
-				// the owner set a selection without the pressed row during the press: nothing to drag
-				if( GetSelectedRowIndexList().Contains( m_nPressRowIndex ) == false ) {
-					return;
-				}
-				StartDrag();
-			}
-			UpdateDrag( e.Location );
+			bool isCtrl = ( ModifierKeys & Keys.Control ) == Keys.Control;
+			bool isShift = ( ModifierKeys & Keys.Shift ) == Keys.Shift;
+			MovePress( e.Location, isCtrl, isShift );
 		}
 
 		protected override void OnMouseUp( MouseEventArgs e )
@@ -439,6 +434,31 @@ namespace CommonUI.Controls
 
 			// the mouse moves and the release outside the list still come here
 			Capture = true;
+		}
+
+		// the press becomes a drag once the mouse passes the drag size
+		private void MovePress( Point location, bool isCtrl, bool isShift )
+		{
+			if( m_isDragging == false ) {
+				if( IsBeyondDragSize( location ) == false ) {
+					return;
+				}
+
+				// Ctrl or Shift held down before the drag starts makes the press a selection with the modifier, which
+				// never drags; the selection stays as it is, without the click deferred to the release
+				bool isPlainPress = isCtrl == false && isShift == false;
+				if( isPlainPress == false ) {
+					EndPress();
+					return;
+				}
+
+				// the owner set a selection without the pressed row during the press: nothing to drag
+				if( GetSelectedRowIndexList().Contains( m_nPressRowIndex ) == false ) {
+					return;
+				}
+				StartDrag();
+			}
+			UpdateDrag( location );
 		}
 
 		private void ReleasePress( Point location )
@@ -631,17 +651,18 @@ namespace CommonUI.Controls
 			}
 		}
 
-		// a selected anchor row given by the owner wins; otherwise the same selection keeps the anchor and the current
-		// row, and a different one moves them to its last row
+		// an anchor row given by the owner wins, selected or not, and the current row follows it as after a click with
+		// Ctrl; otherwise the same selection keeps the anchor and the current row, and a different one moves them to
+		// its last row
 		private void SetAnchorOfSelection( List<int> newIndexList, int nAnchorRowIndex, bool isSelectionChanged )
 		{
-			bool isAnchorSelected = newIndexList.Contains( nAnchorRowIndex );
-			bool isAnchorMoved = isAnchorSelected && nAnchorRowIndex != m_nAnchorIndex;
+			bool isAnchorInRange = nAnchorRowIndex >= 0 && nAnchorRowIndex < Rows.Count;
+			bool isAnchorMoved = isAnchorInRange && nAnchorRowIndex != m_nAnchorIndex;
 			if( isSelectionChanged == false && isAnchorMoved == false ) {
 				return;
 			}
 			int nLastIndex = newIndexList.Count > 0 ? newIndexList.Last() : SelectionRule.NO_INDEX;
-			int nNewAnchorIndex = isAnchorSelected ? nAnchorRowIndex : nLastIndex;
+			int nNewAnchorIndex = isAnchorInRange ? nAnchorRowIndex : nLastIndex;
 			m_nAnchorIndex = nNewAnchorIndex;
 			m_nCurrentIndex = nNewAnchorIndex;
 		}
@@ -659,6 +680,36 @@ namespace CommonUI.Controls
 				return;
 			}
 			FirstDisplayedScrollingRowIndex = nFirstRowIndex;
+		}
+
+		// scrolls the least to bring the whole row into view, as a new current cell does
+		private void ShowRow( int nRowIndex )
+		{
+			// no current row, or a hidden one
+			if( nRowIndex < 0 || nRowIndex >= Rows.Count || Rows[ nRowIndex ].Visible == false ) {
+				return;
+			}
+			int nFirstShownIndex = FirstDisplayedScrollingRowIndex;
+
+			// no row is shown to scroll from
+			if( nFirstShownIndex < 0 ) {
+				return;
+			}
+			int nShownCount = Math.Max( 1, DisplayedRowCount( false ) );
+			int nLastShownIndex = nFirstShownIndex + nShownCount - 1;
+			int nNewFirstIndex = nFirstShownIndex;
+			if( nRowIndex < nFirstShownIndex ) {
+				nNewFirstIndex = nRowIndex;
+			}
+			else if( nRowIndex > nLastShownIndex ) {
+				nNewFirstIndex = nRowIndex - nShownCount + 1;
+			}
+
+			// the row is already in view, or the first row to show is hidden, which cannot be scrolled to
+			if( nNewFirstIndex == nFirstShownIndex || Rows[ nNewFirstIndex ].Visible == false ) {
+				return;
+			}
+			FirstDisplayedScrollingRowIndex = nNewFirstIndex;
 		}
 
 		// the current cell follows the current row, so the focus cue and the scrolling follow the arrow keys

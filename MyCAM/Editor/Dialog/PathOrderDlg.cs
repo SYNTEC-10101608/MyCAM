@@ -133,7 +133,7 @@ namespace MyCAM.Editor.Dialog
 		/// </summary>
 		/// <param name="rowIndexes">0-based row indexes; indexes out of range are ignored.</param>
 		/// <param name="nAnchorRowIndex">0-based index of the row Shift selects the range from, e.g. the row the
-		/// anchor path has after a rebuild; -1, or a row that is not selected, leaves it to the list.</param>
+		/// anchor path has after a rebuild, also when it is not selected; -1 leaves it to the list.</param>
 		public void SetSelectedRows( IEnumerable<int> rowIndexes, int nAnchorRowIndex = -1 )
 		{
 			using( BeginFill() )

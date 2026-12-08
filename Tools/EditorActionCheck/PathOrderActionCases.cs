@@ -25,9 +25,10 @@ namespace EditorActionCheck
 	// AUTO-22189 TEST-10: the dialog list shows one row per path with its layer, machining state and flag, and its
 	// selection follows the shared selection from the tree, the canvas and the list without raising events of its
 	// own; the user's selection on the list goes to the shared selection. A rebuild keeps the anchor of Shift on its
-	// path and the first shown row of a long list. The selection is not limited while the path order runs, and the
-	// selection limit and the display pause are gone after the end. Without a path the list is empty, every
-	// operation is disabled and Complete ends the path order.
+	// path, also one Ctrl left unselected, and the first shown row of a long list, and shows a path a button moved
+	// out of the shown rows. The selection is not limited while the path order runs, and the selection limit and the
+	// display pause are gone after the end. Without a path the list is empty, every operation is disabled and
+	// Complete ends the path order.
 	// AUTO-22189 TEST-11 (action part): a drop on the list moves the selected paths as one block, also a drag with the
 	// mouse to the lower half of the row right above a selected row, whose insert index is that selected row; a path
 	// set to No process stays so when dragged before the first path.
@@ -67,8 +68,12 @@ namespace EditorActionCheck
 				() => CheckDropNoProcessPath( session ) );
 			caseList.Add( "path order list: after a drop Shift selects from the anchor path on its new row",
 				() => CheckAnchorAfterDrop( session ) );
+			caseList.Add( "path order list: after a drop Shift selects from an unselected anchor path on its new row",
+				() => CheckUnselectedAnchorAfterDrop( session ) );
 			caseList.Add( "path order list: a rebuild keeps the first shown row of a long list",
 				() => CheckRebuildKeepsScroll( session ) );
+			caseList.Add( "path order list: a path a button moves out of the shown rows is scrolled into view",
+				() => CheckMovedPathShown( session ) );
 			caseList.Add( "path order manual: the buttons follow the enable table, the flag stays on its path",
 				() => CheckManualAndFlag( session ) );
 			caseList.Add( "path order flag: Move after flag on the path right after the flag keeps the order, the flag "
@@ -470,6 +475,36 @@ namespace EditorActionCheck
 			}
 		}
 
+		// TEST-10: P4, then P2 with Ctrl twice, which leaves P2 the anchor without selecting it; P4 dropped before P1
+		private static void CheckUnselectedAnchorAfterDrop( TestSession session )
+		{
+			MainWindowDriver driver = session.Driver;
+			List<string> orderBeforeList = driver.DataManager.PathIDList.ToList();
+			try {
+				PathOrderDlg dialog = StartPathOrder( driver );
+				ThemedDataGridView list = GetList( dialog );
+				ClickListRow( list, 3, false, false );
+				ClickListRow( list, 1, true, false );
+				ClickListRow( list, 1, true, false );
+				CheckListSelection( driver, list, new[] { orderBeforeList[ 3 ] }, "Ctrl on P2 twice" );
+				Drop( dialog, list, new[] { 3 }, 0 );
+				List<string> expectedIDList = new List<string> { orderBeforeList[ 3 ] };
+				expectedIDList.AddRange( orderBeforeList.Take( 3 ) );
+				expectedIDList.AddRange( orderBeforeList.Skip( 4 ) );
+				CheckOrder( driver, expectedIDList, "the drop" );
+				CaseList.Check( list.GetAnchorRowIndex() == 2,
+					"after the drop the anchor is row " + list.GetAnchorRowIndex() + " instead of the row of P2" );
+
+				// Shift on P5 takes the range from P2 in the new order
+				ClickListRow( list, 4, false, true );
+				string[] rangeIDArray = { orderBeforeList[ 1 ], orderBeforeList[ 2 ], orderBeforeList[ 4 ] };
+				CheckListSelection( driver, list, rangeIDArray, "Shift on P5 after the drop" );
+			}
+			finally {
+				RestoreOrder( driver, orderBeforeList );
+			}
+		}
+
 		// TEST-10: a list shorter than its paths, scrolled past the selected path
 		private static void CheckRebuildKeepsScroll( TestSession session )
 		{
@@ -504,6 +539,37 @@ namespace EditorActionCheck
 			finally {
 				driver.ResetCAM();
 				RestoreLayer( layerBeforeMap );
+				RestoreOrder( driver, orderBeforeList );
+			}
+		}
+
+		// TEST-10: the rebuilt rows make the first row the current cell before the list scrolls back, so a path moved
+		// to the first row is already on the current cell while that row is out of view
+		private static void CheckMovedPathShown( TestSession session )
+		{
+			MainWindowDriver driver = session.Driver;
+			List<string> orderBeforeList = driver.DataManager.PathIDList.ToList();
+			try {
+				PathOrderDlg dialog = StartPathOrder( driver, orderBeforeList[ SCROLLED_ROW_INDEX + 1 ] );
+				ThemedDataGridView list = GetList( dialog );
+				list.Height = list.ColumnHeadersHeight + list.Rows[ 0 ].Height * SHOWN_ROW_COUNT;
+				ScrollList( list, SCROLLED_ROW_INDEX );
+				PressButton( dialog, "m_btnMoveToTop" );
+				CheckRowShown( list, 0, "a move to the top" );
+
+				// a move down past the last shown row
+				ScrollList( list, 0 );
+				driver.SelectPaths( driver.DataManager.PathIDList[ SHOWN_ROW_COUNT - 1 ] );
+				PressButton( dialog, "m_btnMoveDown" );
+				CheckRowShown( list, SHOWN_ROW_COUNT, "a move down past the last shown row" );
+
+				// a move up past the first shown row
+				ScrollList( list, SCROLLED_ROW_INDEX );
+				driver.SelectPaths( driver.DataManager.PathIDList[ SCROLLED_ROW_INDEX ] );
+				PressButton( dialog, "m_btnMoveUp" );
+				CheckRowShown( list, SCROLLED_ROW_INDEX - 1, "a move up past the first shown row" );
+			}
+			finally {
 				RestoreOrder( driver, orderBeforeList );
 			}
 		}
@@ -1229,6 +1295,24 @@ namespace EditorActionCheck
 		{
 			Rectangle bounds = list.GetRowDisplayRectangle( nRowIndex, false );
 			return new Point( bounds.Left + bounds.Width / 2, bounds.Top + bounds.Height / 2 );
+		}
+
+		private static void ScrollList( ThemedDataGridView list, int nFirstShownIndex )
+		{
+			list.FirstDisplayedScrollingRowIndex = nFirstShownIndex;
+			MainWindowDriver.Wait( 100 );
+			CaseList.Check( list.FirstDisplayedScrollingRowIndex == nFirstShownIndex,
+				"the list cannot be scrolled to row " + nFirstShownIndex );
+		}
+
+		// the whole row is in view, as the arrow keys show the current row
+		private static void CheckRowShown( ThemedDataGridView list, int nRowIndex, string szStep )
+		{
+			int nFirstShownIndex = list.FirstDisplayedScrollingRowIndex;
+			int nShownCount = list.DisplayedRowCount( false );
+			bool isShown = nRowIndex >= nFirstShownIndex && nRowIndex < nFirstShownIndex + nShownCount;
+			CaseList.Check( isShown, "after " + szStep + " row " + nRowIndex + " is out of the shown rows "
+				+ nFirstShownIndex + " to " + ( nFirstShownIndex + nShownCount - 1 ) );
 		}
 
 		private static ThemedDataGridView GetList( PathOrderDlg dialog )
