@@ -5,7 +5,7 @@
 | 分支 | `AUTO-22189_f_PartitionPathSorting_RedoOntoV51` |
 | 分支起點 | `aa76d4a4`（0.51.0，含 AUTO-24118 Action 架構重構） |
 | 類型 | feature |
-| 狀態 | 階段 10 自我 review 完成，等 final review（Release 建置與 TEST-15 未執行） |
+| 狀態 | final review 中；TEST-15 已通過，Release 建置未執行 |
 
 ## 文件
 
@@ -22,9 +22,9 @@
 
 1. 目前階段：階段 10 自我 review 完成，等人 final review（階段 11）。Review 第 1～5 回合（委託 Copilot CLI）已處置；第 6 回合為自我 review，REV-49（拖曳自動捲動跨過隱藏列、不捲到凍結列）、REV-50（`EditorActionCheck` README）已修正，人已確認。final review 中人決定 DEC-12（tree 畫旗標的規範例外）、DEC-13（排序視窗改用與主視窗側邊欄相同的圖層與加工工具列，清單加工欄畫同一組圖示）、DEC-14（圖層欄改小方塊色塊加編號；所有工具列改用第一下點擊就生效的 `ClickThroughToolStrip`，含主視窗），已施工。最後一次 Debug 建置、`EditorActionCheck` 239 案例、UICheck 靜態與 `runtime`（DEC-14 修改後）、GuidelineCheck 全過。DoD 除門檻與 final review 外已勾選；release note 草稿已寫；待討論無。
 2. 下一步：
-   1. 人 final review：確認第 4 項可否決的細節（Alt 規則已確認維持，`SetFlagNode` 例外已補進規範）；第 1 段門檻待下列兩項完成後勾選。
+   1. 人 final review：確認第 4 項可否決的細節（Alt 規則已確認維持，`SetFlagNode` 例外已補進規範）；第 1 段門檻待下列第 2 項完成後勾選。
    2. 人在 `MyCAM\bin\Release` 放入 `FCLTool.dll`（或同意複製 Debug 版：Debug 組態下 `FCLTool` 以 Release 設定編譯）後，跑 `Build.bat Release` 與 Release 版 `EditorActionCheck`。
-   3. 人執行 TEST-15（人正在進行），含第 4 項各 STEP 列出的目視與實機項目；順序以「先設圖層 1～6、讀圖層欄」判讀（REV-26）。
+   3. TEST-15 人工測試已通過（2026-12-08，`4fd66f22`）。
 3. 注意：
    1. 原分支 `origin/AUTO-22189_f_PartitionPathSorting`（起點 0.48.0）只作規格參考，不沿用程式（DEC-1）。
    2. 現況以 AUTO-24118 合併後的 `PathOrderAction`、`PathOrderDlg` 與 `.github/coding/editor-action.md` 為準；`EditorActionCheck` 的建置與執行見其 `README.md`。

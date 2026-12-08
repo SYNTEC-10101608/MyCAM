@@ -168,7 +168,7 @@ TEST-1～TEST-5 是現有的必跑檢查；TEST-6～TEST-14 是本議題加入 `
 | TEST-4 | 通過 | `PathOrderDlg`、`PathOrderAction` 四語系 ID 序列相同；程式使用的鍵都存在 |
 | TEST-5 | 通過 | GuidelineCheck PASS；`SetSelectedIDs` 例外、可拖曳排序清單各只寫一處 |
 | TEST-6～TEST-14 | 通過 | 含於 TEST-1：`SelectionRuleCases`、`PathOrderListCases`、`PathOrderActionCases`、`DirectActionCases`；每個新案例都做過違規驗證 |
-| TEST-15 | 未執行 | 人工；含各 STEP 留下的目視與實機項目（見 `README.md` 交接） |
+| TEST-15 | 通過 | 人工（2026-12-08，`4fd66f22`）；含各 STEP 留下的目視與實機項目及 DEC-13、DEC-14 新增項目 |
 
 ## 2. 實作
 
