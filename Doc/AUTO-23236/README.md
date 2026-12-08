@@ -6,7 +6,7 @@
 | 分支起點 | `aa76d4a4`（master，含 AUTO-24118 Action 互動框架重構） |
 | 原實作 | `origin/AUTO-23236_f_SavingFileVerfication`（`e7906e1d`、`196fe4d4`，起點 `ca76390a`，0.50.0 期間） |
 | 類型 | feature |
-| 狀態 | 階段 11 final review 進行中（委託 review 第 2 回合已處置，TEST-4 待人工） |
+| 狀態 | 階段 11 final review 進行中（委託 review 已完成並處置，待 TEST-4 人工測試） |
 
 ## 文件
 
@@ -22,10 +22,10 @@
 
 ## 交接
 
-1. 目前階段：階段 11 final review 進行中。最近的審查點為規劃審查，2026-12-08 由人確認通過。STEP-1～6 已施工，各一個 commit；必跑檢查全部通過（`Build.bat Debug`、`Release`、`EditorActionCheck`、`SaveProjectFileCheck`、4 語系 ID 一致、`GuidelineCheck`），TEST-1～3 通過，結果見 `Plan.md` 第 1.4 節；自我 review 見 `Review.md` 第 1 回合（無必修），DoD 第 2～6 組已勾選，release note 草稿已寫。final review 委託 GitHub Copilot CLI（gpt-6.2-astra、high）為 `Review.md` 第 2 回合，REV-4～11 已依人的決定處置，修正後必跑檢查重跑通過。
+1. 目前階段：階段 11 final review 進行中，只剩 TEST-4。最近的審查點為規劃審查，2026-12-08 由人確認通過。STEP-1～6 已施工，各一個 commit；必跑檢查全部通過（`Build.bat Debug`、`Release`、`EditorActionCheck`、`SaveProjectFileCheck`、4 語系 ID 一致、`GuidelineCheck`），TEST-1～3 通過，結果見 `Plan.md` 第 1.4 節；自我 review 見 `Review.md` 第 1 回合（無必修），DoD 第 2～6 組已勾選，release note 草稿已寫。final review 委託 GitHub Copilot CLI（gpt-6.2-astra、high）為 `Review.md` 第 2 回合，REV-4～11 已依人的決定處置（`829eb260`、`25e060d6`、`b13c0dd9`），修正後必跑檢查重跑通過；人決定不再跑增量回合，DoD 第 7 組第 1、3 項已勾選。
 2. 下一步：
    1. 人執行 TEST-4（`Plan.md` 第 1.3 節的 8 個步驟，第 8 步為 REV-4 新增的鎖檔失敗），AI 把結果記入 `Plan.md` 第 1.4 節，通過後勾選 DoD 第 1 組；不通過時依議題流程第 4 節回溯修正。
-   2. 人逐項確認第 3 項的細節，並決定是否對第 2 回合的修正再跑增量回合（只審 `03e61eb9` 之後的修改）；完成後勾選 DoD 第 7 組。
+   2. 人逐項確認第 3 項的細節；TEST-4 通過後勾選 DoD 第 7 組第 2 項。
    3. final review 通過後定稿 release note，依 release-note skill 組 merge log；push 前詢問 remote 與分支。
 3. 施工中已定、可由人否決的細節：
    1. `SaveProjectFileHelper.Save` 只把進度回呼的例外轉成 `UnexpectedError`；其他非預期例外（如路徑含非法字元）照原實作向外拋，由 Action 的 `catch` 顯示「儲存檔案時發生錯誤」。
@@ -87,9 +87,9 @@
 
 ### 7 final review
 
-1. [ ] 委託或人工 review 把第 1.1～1.6 節再確認一次。
+1. [x] 委託或人工 review 把第 1.1～1.6 節再確認一次。
 2. [ ] 第 1.6 節第 4 項交代的人工待辦都已完成。
-3. [ ] Review 的每項發現都已處置完成。
+3. [x] Review 的每項發現都已處置完成。
 
 ## Release Note
 
