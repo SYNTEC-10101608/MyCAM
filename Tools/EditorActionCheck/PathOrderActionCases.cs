@@ -20,8 +20,9 @@ namespace EditorActionCheck
 	// them was; the other paths keep their order, the shortest path starts at the first selected path, and the
 	// selection, the flag, the layers and the machining states stay. The sort needs two selected paths, and a sort
 	// result that is not exactly the selected paths, such as no result or one without a path, keeps the order with a
-	// hint. Each cylinder direction reaches the sort and the other one gives the opposite order; switching the sort
-	// shows only its own inputs and label, and each cylinder sort keeps and sends its own bandwidth.
+	// hint. Each cylinder direction reaches the sort and orders the paths the way it names, clockwise round the axis
+	// or from the top along it; switching the sort shows only its own inputs, the label naming its bandwidth, and
+	// each cylinder sort keeps and sends its own bandwidth.
 	// AUTO-22189 TEST-10: the dialog list shows one row per path with its layer, machining state and flag, and its
 	// selection follows the shared selection from the tree, the canvas and the list without raising events of its
 	// own; the user's selection on the list goes to the shared selection. A rebuild keeps the anchor of Shift on its
@@ -37,7 +38,9 @@ namespace EditorActionCheck
 	// moves after the flag; on the path right after the flag "Move after flag" keeps the order and moves the flag. On
 	// the list a double click sets the flag and Enter moves after it, although the selection rule takes the mouse
 	// press and the list has keys of its own; Esc during a drag ends only the drag. A path that is not machined shows
-	// its color again in the tree once "Set flag" moves the flag off it, and the new flag keeps the flag style.
+	// its color again in the tree once "Set flag" moves the flag off it, and the new flag keeps the flag style; the
+	// editor is told of the path the flag left only on such a move, not when the flag is set again on its path, moved
+	// by a reorder that rebuilds the tree, or the path order ends.
 	// AUTO-22189 TEST-13: the tech layer and the machining state are written only to the selected paths whose value
 	// differs, with one data event, and the action keeps running; the machining state counts as changed only when
 	// it differs from the start. The tree and the canvas show the written paths at once, while the other paths stay
@@ -56,7 +59,7 @@ namespace EditorActionCheck
 				() => CheckSortNeedsTwo( session ) );
 			caseList.Add( "path order sort: a sort result without every selected path keeps the order",
 				() => CheckSortWithoutSelectedPath( session ) );
-			caseList.Add( "path order sort: each cylinder direction reaches the sort, the other one reverses the order",
+			caseList.Add( "path order sort: each cylinder direction orders the paths the way it names",
 				() => CheckCylinderDirections( session ) );
 			caseList.Add( "path order sort: each cylinder sort keeps its own bandwidth and shows its own inputs",
 				() => CheckCylinderModeSwitch( session ) );
@@ -238,14 +241,17 @@ namespace EditorActionCheck
 					COUNTERCLOCKWISE_INDEX, selectedIDArray, "counterclockwise" );
 				CheckSent( sentList, 2, SortMethod.CylinderVertical, CylinderAxisType.Z, true, false,
 					"counterclockwise" );
-				bool isOpposite = clockwiseList[ 0 ] == counterclockwiseList[ 0 ]
-					&& clockwiseList.Skip( 1 ).SequenceEqual( counterclockwiseList.Skip( 1 ).Reverse() )
-					&& clockwiseList.SequenceEqual( counterclockwiseList ) == false;
-				CaseList.Check( isOpposite, "clockwise [" + string.Join( ", ", clockwiseList )
-					+ "] and counterclockwise [" + string.Join( ", ", counterclockwiseList )
-					+ "] do not go round the opposite ways" );
 
-				// horizontal along X: from the top is the highest X first, from the bottom the reverse
+				// all the paths lie at Z = 0, so the height leaves the start path open; whichever it is, both
+				// directions start there and clockwise, seen from +Z down the axis, goes round by the falling angle
+				// atan2( Y, X ) of the centers, counterclockwise by the rising one
+				string szStartID = clockwiseList[ 0 ];
+				CheckSortedAs( clockwiseList, GetRoundOrder( szStartID, selectedIDArray, true ), "clockwise" );
+				CheckSortedAs( counterclockwiseList, GetRoundOrder( szStartID, selectedIDArray, false ),
+					"counterclockwise" );
+
+				// horizontal along X: the axis points up, so from the top is the highest X first, from the bottom
+				// the lowest
 				SelectCylinderSort( dialog, CYLINDER_HORIZONTAL_INDEX, AXIS_X_INDEX );
 				Reflect.GetField<NumericUpDown>( dialog, "m_numExtrusionBandwidth" ).Value = MIN_BANDWIDTH;
 				List<string> fromTopList = SortInDirection( driver, dialog, "m_cmbExtrusionDir", FROM_TOP_INDEX,
@@ -256,13 +262,10 @@ namespace EditorActionCheck
 					selectedIDArray, "from the bottom" );
 				CheckSent( sentList, 4, SortMethod.CylinderHorizontal, CylinderAxisType.X, false, false,
 					"from the bottom" );
-				List<double> fromTopXList = fromTopList.Select( GetCenterX ).ToList();
-				bool isDescending = fromTopXList.Zip( fromTopXList.Skip( 1 ), ( dHigher, dLower ) => dHigher > dLower )
-					.All( isHolding => isHolding );
-				CaseList.Check( isDescending, "from the top is not the highest X first: ["
-					+ string.Join( ", ", fromTopXList ) + "]" );
-				CaseList.Check( fromBottomList.SequenceEqual( Enumerable.Reverse( fromTopList ) ), "from the bottom ["
-					+ string.Join( ", ", fromBottomList ) + "] is not the reverse of from the top" );
+				CheckSortedAs( fromTopList, selectedIDArray.OrderByDescending( szPathID => GetCenter( szPathID ).X() )
+					.ToList(), "from the top" );
+				CheckSortedAs( fromBottomList, selectedIDArray.OrderBy( szPathID => GetCenter( szPathID ).X() )
+					.ToList(), "from the bottom" );
 			}
 			finally {
 				RestoreOrder( driver, orderBeforeList );
@@ -281,13 +284,12 @@ namespace EditorActionCheck
 				dialog.ApplyRequested += sortParams => sentList.Add( sortParams );
 				NumericUpDown rotationBandwidth = Reflect.GetField<NumericUpDown>( dialog, "m_numRotationBandwidth" );
 				NumericUpDown extrusionBandwidth = Reflect.GetField<NumericUpDown>( dialog, "m_numExtrusionBandwidth" );
-				string szAngleLabel = Reflect.GetField<Label>( dialog, "m_lblRotationBandwidth" ).Text;
-				string szSpacingLabel = Reflect.GetField<Label>( dialog, "m_lblExtrusionBandwidth" ).Text;
-				CaseList.Check( szAngleLabel != szSpacingLabel,
-					"the angle and the spacing share the label \"" + szAngleLabel + "\"" );
 				SelectSortMethod( dialog, CYLINDER_VERTICAL_INDEX, "the vertical sort" );
+				CheckLabelText( dialog, "m_lblRotationBandwidth", ROTATION_BANDWIDTH_LABEL_TEXT, "the vertical sort" );
 				rotationBandwidth.Value = ROTATION_BANDWIDTH;
 				SelectSortMethod( dialog, CYLINDER_HORIZONTAL_INDEX, "the horizontal sort" );
+				CheckLabelText( dialog, "m_lblExtrusionBandwidth", EXTRUSION_BANDWIDTH_LABEL_TEXT,
+					"the horizontal sort" );
 				extrusionBandwidth.Value = EXTRUSION_BANDWIDTH;
 
 				// back and forth, each sort sends its own bandwidth
@@ -646,7 +648,8 @@ namespace EditorActionCheck
 		}
 
 		// TEST-12: the flag moved by "Set flag" off a path that is not machined, without a reorder that rebuilds the
-		// tree; the old flag path is compared with another path set to No process, which the editor colored
+		// tree; the old flag path is compared with another path set to No process, which the editor colored, and the
+		// data events tell only the path the flag left
 		private static void CheckFlagLeavesNoProcessPath( TestSession session )
 		{
 			MainWindowDriver driver = session.Driver;
@@ -662,15 +665,25 @@ namespace EditorActionCheck
 				}
 				PathOrderDlg dialog = StartPathOrder( driver, szOldFlagID, szOtherNoProcessID );
 				PathOrderAction action = (PathOrderAction)driver.CurrentCAMAction;
+				string szStartFlagID = GetFlagPathID( action );
 				PressButton( dialog, "m_btnNoProcess" );
+
+				// each move of the flag tells the editor only the path the flag left; setting it again on its path
+				// tells nothing
+				List<List<string>> eventList = new List<List<string>>();
+				action.PathDataChanged += pathIDList => eventList.Add( pathIDList.ToList() );
 				driver.SelectPaths( szOldFlagID );
 				PressButton( dialog, "m_btnSetFlag" );
 				CheckFlag( driver, dialog, action, szOldFlagID, "Set flag on a path that is not machined" );
+				CheckEvents( eventList, 1, new[] { szStartFlagID }, "Set flag off the first path" );
+				PressButton( dialog, "m_btnSetFlag" );
+				CaseList.Check( eventList.Count == 1, "Set flag again on the flag path raised a data event" );
 				driver.SelectPaths( szNewFlagID );
 				PressButton( dialog, "m_btnSetFlag" );
 				string szStep = "Set flag on another path";
 				CheckOrder( driver, orderBeforeList, szStep );
 				CheckFlag( driver, dialog, action, szNewFlagID, szStep );
+				CheckEvents( eventList, 2, new[] { szOldFlagID }, szStep );
 				CaseList.Check( driver.GetTreeNode( szNewFlagID ).ForeColor == ThemeColors.ERROR,
 					"after " + szStep + " the new flag path lost the color of the flag" );
 
@@ -683,6 +696,19 @@ namespace EditorActionCheck
 					"after " + szStep + " the old flag path keeps the flag mark" );
 				CaseList.Check( oldFlagNode.ForeColor == expectedColor, "after " + szStep + " the tree writes the old "
 					+ "flag path in " + oldFlagNode.ForeColor.Name + ", expected " + expectedColor.Name );
+
+				// a reorder rebuilds the tree, which colors every path, and the end leaves the colors to the editor
+				string szMovedID = orderBeforeList[ 6 ];
+				driver.SelectPaths( szMovedID );
+				PressButton( dialog, "m_btnMoveAfterFlag" );
+				szStep = "Move after flag";
+				CaseList.Check( driver.DataManager.PathIndexOf( szMovedID )
+					== driver.DataManager.PathIndexOf( szNewFlagID ) + 1, szStep + " did not move the path" );
+				CheckFlag( driver, dialog, action, szMovedID, szStep );
+				CaseList.Check( eventList.Count == 2, szStep + " that rebuilds the tree raised a data event" );
+				driver.CAMEditor.EndCurrentAction();
+				MainWindowDriver.Wait( 100 );
+				CaseList.Check( eventList.Count == 2, "the end raised a data event" );
 			}
 			finally {
 				driver.ResetCAM();
@@ -1207,12 +1233,50 @@ namespace EditorActionCheck
 			CaseList.Check( wrongList.Count == 0, "with " + szStep + ": " + string.Join( ", ", wrongList ) );
 		}
 
-		// the place of the path along X, where the test paths lie side by side
-		private static double GetCenterX( string szPathID )
+		// the shown label of the chosen sort tells what its bandwidth is
+		private static void CheckLabelText( PathOrderDlg dialog, string szLabelName, string szExpectedText,
+			string szStep )
+		{
+			string szText = Reflect.GetField<Label>( dialog, szLabelName ).Text;
+			CaseList.Check( szText == szExpectedText, "with " + szStep + " " + szLabelName + " reads \"" + szText
+				+ "\", expected \"" + szExpectedText + "\"" );
+		}
+
+		// the center the cylinder sorts place the path by
+		private static gp_Pnt GetCenter( string szPathID )
 		{
 			CaseList.Check( DataGettingHelper.GetPathCacheByID( szPathID, out IPathCache pathCache ),
 				"no path cache of " + szPathID );
-			return pathCache.ComputeRefCenterDir.Location().X();
+			return pathCache.ComputeRefCenterDir.Location();
+		}
+
+		// the paths in turn round the Z axis from the start path, seen from +Z: clockwise by the falling angle of the
+		// centers, counterclockwise by the rising one
+		private static List<string> GetRoundOrder( string szStartID, string[] pathIDArray, bool isClockwise )
+		{
+			double dStartAngle = GetAngleAroundZ( szStartID );
+			return pathIDArray.OrderBy( szPathID => GetTurn( dStartAngle, GetAngleAroundZ( szPathID ), isClockwise ) )
+				.ToList();
+		}
+
+		// the angle from +X toward +Y, as the right hand turns round +Z
+		private static double GetAngleAroundZ( string szPathID )
+		{
+			gp_Pnt center = GetCenter( szPathID );
+			return Math.Atan2( center.Y(), center.X() );
+		}
+
+		// the turn from the start angle to the angle in the direction, in [0, 2PI)
+		private static double GetTurn( double dStartAngle, double dAngle, bool isClockwise )
+		{
+			double dTurn = isClockwise ? dStartAngle - dAngle : dAngle - dStartAngle;
+			return ( dTurn % FULL_TURN + FULL_TURN ) % FULL_TURN;
+		}
+
+		private static void CheckSortedAs( List<string> sortedIDList, List<string> expectedIDList, string szStep )
+		{
+			CaseList.Check( sortedIDList.SequenceEqual( expectedIDList ), "the sort " + szStep + " gave ["
+				+ string.Join( ", ", sortedIDList ) + "], expected [" + string.Join( ", ", expectedIDList ) + "]" );
 		}
 
 		// choose the direction and sort; returns the selected paths in their new order
@@ -1503,6 +1567,12 @@ namespace EditorActionCheck
 		private const decimal MIN_BANDWIDTH = 0.1m;
 		private const decimal ROTATION_BANDWIDTH = 7.5m;
 		private const decimal EXTRUSION_BANDWIDTH = 12.5m;
+		private const double FULL_TURN = 2 * Math.PI;
+
+		// the labels of the angle and the spacing in zh-TW, the language of the test as of the other texts here; not
+		// read from the language file, so that a mix-up there shows
+		private const string ROTATION_BANDWIDTH_LABEL_TEXT = "分組角度:";
+		private const string EXTRUSION_BANDWIDTH_LABEL_TEXT = "分組間距:";
 
 		// rows of a page and the first shown row of the scrolled list
 		private const int SHOWN_ROW_COUNT = 3;
