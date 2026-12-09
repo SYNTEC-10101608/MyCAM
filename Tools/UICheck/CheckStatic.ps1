@@ -6,7 +6,8 @@
 #
 # Controls and naming
 #   ControlWhitelist     control types in designer files are on the white list ($ALLOWED_TYPES); TextBox only for the
-#                        non-numeric fields ($ALLOWED_TEXTBOX)
+#                        non-numeric fields ($ALLOWED_TEXTBOX); a tool bar (ClickThroughToolStrip) only in the dialogs
+#                        that show the layer tool bar of the main window ($ALLOWED_DIALOG_TOOLBAR)
 #   CodeControlType      code creates no control outside the white list
 #   ControlInCommonUI    only CommonUI defines control classes (MyCAM and CncUI use the CommonUI controls)
 #   CommonUINamespace    a file in CommonUI\<Folder> is in namespace CommonUI.<Folder>
@@ -15,7 +16,7 @@
 #                        embedded panel from PanelBase
 # Appearance comes from the theme
 #   DesignerAppearance   designer files contain no appearance (font, colors, frame, auto scaling, flat style,
-#                        dock / anchor)
+#                        dock / anchor; Dock = None, which docks nothing, is allowed)
 #   MainWindowDesigner   the main window designer uses only white list types and contains no appearance
 #   ThemeToken           screen code contains no Color / SystemColors / new Font (data colors: named constants)
 #   DataColor            every "static readonly Color" constant is a registered data color (StaticExceptions.txt)
@@ -23,7 +24,12 @@
 #                        what runs)
 #   NoDpiScaling         no DPI scaling (DeviceDpi): the layout is designed for 96 DPI
 # Dialog layout
-#   DialogGrid           margins, card width / gap, row grid, card height, button bar (ThemeMetrics)
+#   DialogGrid           margins, card width / gap, row grid, card height, button bar (ThemeMetrics); a card column (a
+#                        plain Panel holding cards, with a card beside it at another x of the same row) holds only
+#                        cards (SectionPanel) directly, each at its own position from the top (no Location reads as
+#                        (0, 0)): full width, 8 apart, filling it; two panels holding cards side by side without a
+#                        card beside them are not supported; other panels holding cards (an area switched as a whole,
+#                        a card shown in turn at the same location) keep the rules of a plain panel
 #   RowAlignment         the first input of each row in a card starts at the same x; a unit label is 6 after its input
 #   SectionTitle         a card title is SectionPanel.Text; no emphasized label in the title bar of a card
 #   TitleBarControl      title bar of a titled card: button 23 high at y=5, check box at y=5, label 24 high at y=4,
@@ -75,9 +81,14 @@ $ALLOWED_TYPES = @(
 	"System.Windows.Forms.ToolTip", "System.Windows.Forms.Timer", "System.ComponentModel.IContainer" )
 
 # main window only
-$MAIN_WINDOW_TYPES = @( "System.Windows.Forms.MenuStrip", "System.Windows.Forms.ToolStrip",
+$MAIN_WINDOW_TYPES = @( "System.Windows.Forms.MenuStrip", "CommonUI.Controls.ClickThroughToolStrip",
 	"System.Windows.Forms.ToolStripButton", "System.Windows.Forms.ToolStripMenuItem",
 	"System.Windows.Forms.ToolStripSeparator" )
+
+# dialogs with the tech layer and machining tool bar of the main window, which look the same there; every tool bar is
+# a ClickThroughToolStrip, which takes the click that activates its window, so a plain ToolStrip is on no list
+$ALLOWED_DIALOG_TOOLBAR = @( "PathOrderDlg" )
+$DIALOG_TOOLBAR_TYPES = @( "CommonUI.Controls.ClickThroughToolStrip", "System.Windows.Forms.ToolStripButton" )
 
 # non-numeric text fields
 $ALLOWED_TEXTBOX = @( "ConnectDlg.m_txtIP", "MeasureDlg.m_txtResult", "ExtendedGCodeDlg.m_txtGCode",
@@ -96,7 +107,7 @@ $PREFIX_MAP = @{
 	"CheckedListBox" = "m_clb"; "TrackBar" = "m_trb"; "PictureBox" = "m_pic"; "ThemedDataGridView" = "m_dgv"
 	"DataGridViewTextBoxColumn" = "m_col"; "ToolTip" = "m_ttp"; "Timer" = "m_tmr"; "ColorSwatch" = "m_swt"
 	"MultiSelectTreeView" = "m_tv"; "TreeView" = "m_tv"; "LoadingBar" = "m_prg"; "RoundedProgressBar" = "m_prg"
-	"MenuStrip" = "m_ms"; "ToolStrip" = "m_ts"; "ToolStripButton" = "m_tsb"
+	"MenuStrip" = "m_ms"; "ToolStrip" = "m_ts"; "ClickThroughToolStrip" = "m_ts"; "ToolStripButton" = "m_tsb"
 	"ToolStripMenuItem" = "m_tsmi"; "ToolStripSeparator" = "m_tss"
 }
 
@@ -597,7 +608,8 @@ function Test-CardColumn( $screen, [string]$szContainer, [int]$nLeft, [int]$nTop
 		if ($slots.Count -eq 1) {
 			foreach ($card in $rowCards) {
 				if ($card.Left -ne $nLeft -or $card.Width -ne $nWidth) {
-					Report "DialogGrid" $szClass $card.Name "section must be at x=$nLeft with width $nWidth (is x=$($card.Left), w=$($card.Width))"
+					$szIn = if ($szContainer -ne "(form)") { " in $szContainer" } else { "" }
+					Report "DialogGrid" $szClass $card.Name "section must be at x=$nLeft$szIn with width $nWidth (is x=$($card.Left), w=$($card.Width))"
 				}
 			}
 		}
@@ -626,6 +638,26 @@ function Test-CardColumn( $screen, [string]$szContainer, [int]$nLeft, [int]$nTop
 				}
 				else {
 					$card.Height
+				}
+
+				# a card column (UI style 5.1): a plain Panel holding cards, beside a card in another slot of the same
+				# row; a panel holding cards without one (an area switched as a whole, or a card shown in turn at the
+				# same location) is not a card column. Two panels holding cards side by side, with no card beside
+				# them, are two card columns, which the layout does not define (one tall card beside one column).
+				$isPanelOfCards = $screen.Fields[$card.Name] -eq "System.Windows.Forms.Panel" -and
+					(Test-HoldsCards $screen $card.Name)
+				$otherSlotItems = @( $slots | Where-Object { $_.Name -ne $slot.Name } | ForEach-Object { $_.Group } )
+				$isBesideCard = @( $otherSlotItems |
+					Where-Object { $screen.Fields[$_.Name] -eq "CommonUI.Controls.SectionPanel" } ).Count -gt 0
+				$isBesideColumn = @( $otherSlotItems | Where-Object {
+						$screen.Fields[$_.Name] -eq "System.Windows.Forms.Panel" -and
+						(Test-HoldsCards $screen $_.Name) } ).Count -gt 0
+				if ($isPanelOfCards -and $isBesideCard) {
+					Test-CardColumnCards $screen $card.Name $card.Width $card.Height
+				}
+				elseif ($isPanelOfCards -and $isBesideColumn) {
+					Report "DialogGrid" $szClass $card.Name ("two card columns side by side are not supported: " +
+						"a card column (Panel of cards) stands beside one tall card")
 				}
 			}
 			$nSlotHeight = ($expectedMap.Values | Measure-Object -Maximum).Maximum
@@ -665,6 +697,55 @@ function Test-CardColumn( $screen, [string]$szContainer, [int]$nLeft, [int]$nTop
 		if ($button.Left + $button.Width -gt $nLeft + $nWidth -or $button.Left -lt $nLeft) {
 			Report "DialogGrid" $szClass $button.Name "button outside the margins"
 		}
+	}
+}
+
+# a container with a card (SectionPanel) directly in it
+function Test-HoldsCards( $screen, [string]$szContainer ) {
+	return @( $screen.Children[$szContainer] |
+		Where-Object { $_ -and $screen.Fields[$_] -eq "CommonUI.Controls.SectionPanel" } ).Count -gt 0
+}
+
+# cards of a card column: only cards (SectionPanel) directly in it, each at its own position from the top (no two at
+# one location, none side by side), full width, 8 apart, the column ending at the last card. Checked card by card,
+# without the exemptions of the dialog (steps at one location, SectionStack): the column shows all its cards at once.
+# A plain Panel inside a card (a radio group) is not a child of the column and keeps its own rules.
+function Test-CardColumnCards( $screen, [string]$szColumn, [int]$nWidth, [int]$nHeight ) {
+	$szClass = $screen.ClassName
+	$children = @( $screen.Children[$szColumn] | Where-Object { $_ } )
+	foreach ($name in $children) {
+		if ($screen.Fields[$name] -ne "CommonUI.Controls.SectionPanel") {
+			Report "DialogGrid" $szClass $name "a card column holds only cards (SectionPanel) ($szColumn)"
+		}
+	}
+	# a card at (0, 0) may have no Location in the designer file, which leaves out the default
+	$cards = @( $children | Where-Object { $screen.Fields[$_] -eq "CommonUI.Controls.SectionPanel" } |
+		ForEach-Object { Get-Bounds $screen $_ -DefaultLocation } | Where-Object { $_ } | Sort-Object Top, Left )
+	$nExpectedTop = 0
+	$previous = $null
+	foreach ($card in $cards) {
+		if ($card.Left -ne 0 -or $card.Width -ne $nWidth) {
+			Report "DialogGrid" $szClass $card.Name "a card of the card column $szColumn is at x=0 with its full width $nWidth (is x=$($card.Left), w=$($card.Width))"
+		}
+
+		# one card per position: a card at the top of the previous one overlaps it or stands beside it
+		if ($null -ne $previous -and $card.Top -eq $previous.Top) {
+			Report "DialogGrid" $szClass $card.Name "cards of the card column $szColumn stand one below the other, one per position (is at y=$($card.Top) like $($previous.Name))"
+		}
+		elseif ($card.Top -ne $nExpectedTop) {
+			Report "DialogGrid" $szClass $card.Name "section must be at y=$nExpectedTop in $szColumn (is $($card.Top))"
+		}
+
+		$nCardHeight = Test-SectionRows $screen $card.Name 36 -NoHeightCheck
+		if ($card.Height -ne $nCardHeight) {
+			Report "DialogGrid" $szClass $card.Name "section height must be $nCardHeight (is $($card.Height))"
+		}
+		$nExpectedTop = $card.Top + $card.Height + 8
+		$previous = $card
+	}
+	$nColumnBottom = $nExpectedTop - 8
+	if ($cards.Count -gt 0 -and $nColumnBottom -ne $nHeight) {
+		Report "DialogGrid" $szClass $szColumn "card column height must be $nColumnBottom, the bottom of its last card (is $nHeight)"
 	}
 }
 
@@ -756,6 +837,11 @@ foreach ($file in $designerFiles) {
 				Report "ControlWhitelist" $szClass $name "TextBox is only for non-numeric text (use DebouncedNumericUpDown or Label)"
 			}
 		}
+		elseif ($DIALOG_TOOLBAR_TYPES -contains $szType) {
+			if ($ALLOWED_DIALOG_TOOLBAR -notcontains $szClass) {
+				Report "ControlWhitelist" $szClass $name "a tool bar is only for the layer tool bar of the main window in the dialogs of `$ALLOWED_DIALOG_TOOLBAR"
+			}
+		}
 		elseif ($ALLOWED_TYPES -notcontains $szType) {
 			Report "ControlWhitelist" $szClass $name "type $szType is not in the white list"
 		}
@@ -774,6 +860,10 @@ foreach ($file in $designerFiles) {
 				continue
 			}
 			if ($screen.Props[$name].ContainsKey($prop)) {
+				# a tool bar docks at the top unless told not to, which is no dock layout
+				if ($prop -eq "Dock" -and $screen.Props[$name][$prop] -match "DockStyle\.None$") {
+					continue
+				}
 				Report "DesignerAppearance" $szClass $name "sets $prop"
 			}
 		}

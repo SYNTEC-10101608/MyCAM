@@ -31,19 +31,23 @@ msbuild .\Tools\EditorActionCheck\EditorActionCheck.csproj /t:Build /p:Configura
 2. UI 執行緒在建立任何視窗前切到隱藏桌面，主視窗與 dialog 不出現在螢幕上、不搶焦點；多個執行各用自己的桌面。
 3. 主視窗顯示後依序執行所有案例；失敗的案例不中斷後續案例。
 4. 結束時直接結束程序，不關閉主視窗：關閉會詢問是否儲存變更的專案，隱藏桌面上無人回答。
-5. MyCAM 以 `InternalsVisibleTo` 開放 `internal` 成員，工具以型別直接存取；只有 `private`、`protected` 成員以反射存取（`Reflect.cs`）。
+5. MyCAM 與 CommonUI 以 `InternalsVisibleTo` 開放 `internal` 成員，工具以型別直接存取；只有 `private`、`protected` 成員以反射存取（`Reflect.cs`）。
 6. 會寫入檔案的案例：語系案例在 `MyCAM\bin\<組態>\Custom\Language` 暫放客製語系檔，案例結束即刪除；目錄中已有同名檔時不覆蓋，案例判為失敗。轉出 NC 與存檔案例寫到系統暫存資料夾，結束即刪除。
+7. 測試程序內固定 zh-TW：啟動時讀完設定檔的語系後、建立主視窗前，在程序內把 UI 語系與字型改為 zh-TW，不寫回設定檔，案例以 zh-TW 文字比對，結果不隨本機儲存的語系改變；要驗其他語系的案例在案例內切換，結束時還原。
 
 ## 4. 案例檔案
 
-案例依 `CheckRunner.RunCases` 的順序執行，後面的案例沿用前面留下的狀態（主視窗、測試路徑）。TEST 編號為 AUTO-24118 `Plan.md` 的編號，各檔開頭的註解寫明檢查的規則。
+案例依 `CheckRunner.RunCases` 的順序執行，後面的案例沿用前面留下的狀態（主視窗、測試路徑）。TEST 編號未註明議題時為 AUTO-24118 `Plan.md` 的編號，各檔開頭的註解寫明檢查的規則。
 
 | 檔案 | 主題 | TEST |
 | --- | --- | --- |
 | `ArchitectureCases.cs` | 架構規則 | TEST-1 |
+| `SelectionRuleCases.cs` | 清單與路徑樹共用的選取規則 | AUTO-22189 TEST-6、TEST-7 |
+| `PathOrderListCases.cs` | 路徑排序清單的多選與拖曳；排序順序計算 | AUTO-22189 TEST-8、TEST-11 |
 | `FeasibilityCases.cs` | 測試路徑與操作的前提 | — |
 | `ActionFlowCases.cs` | 結束方式與插斷 | TEST-2、TEST-7 |
 | `SelectionStateCases.cs` | tree 與共用選取 | TEST-7 |
+| `SelectionRuleCases.cs`（主視窗部分） | 主樹套用選取規則；單選 Action 與模擬中選取不變 | AUTO-22189 TEST-7 |
 | `EntryEnableCases.cs` | 入口使能與驗證 | TEST-5 |
 | `HandshakeCases.cs` | 主視窗交握與檔案 Action 的狀態事件 | TEST-10 |
 | `PathListCases.cs` | 路徑清單異動 | TEST-6 |
@@ -51,6 +55,7 @@ msbuild .\Tools\EditorActionCheck\EditorActionCheck.csproj /t:Build /p:Configura
 | `PointEditCases.cs` | 編輯路徑點的 Action | TEST-2、TEST-3、TEST-4、TEST-6、TEST-8 |
 | `FeaturePickCases.cs` | 在零件上選特徵或操作操縱器的 Action | TEST-2、TEST-3、TEST-7、TEST-8 |
 | `DirectActionCases.cs` | 直接繼承 `EditActionBase` 的 Action | TEST-3、TEST-9 |
+| `PathOrderActionCases.cs` | 路徑排序 Action：分區排序、清單與共用選取同步、拖曳移動、手動與旗標、路徑屬性、圓管軸向預選 | AUTO-22189 TEST-9～TEST-14 |
 | `LanguageCases.cs` | 客製語系檔的檔名 | TEST-17 |
 
 ## 5. 新增案例

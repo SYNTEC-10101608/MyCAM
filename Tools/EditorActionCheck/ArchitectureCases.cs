@@ -108,7 +108,7 @@ namespace EditorActionCheck
 			foreach( Type type in checkedTypeList ) {
 				List<MemberInfo> memberList = ILReferenceScanner.GetReferencedMembers( type );
 				for( int i = 0; i < memberList.Count; i++ ) {
-					string szProblem = GetForbiddenReference( memberList, i );
+					string szProblem = GetForbiddenReference( type, memberList, i );
 					if( szProblem != null ) {
 						problemList.Add( type.Name + " " + szProblem );
 					}
@@ -117,7 +117,7 @@ namespace EditorActionCheck
 			CaseList.Check( problemList.Count == 0, string.Join( "; ", problemList.Distinct() ) );
 		}
 
-		private static string GetForbiddenReference( List<MemberInfo> memberList, int nIndex )
+		private static string GetForbiddenReference( Type checkedType, List<MemberInfo> memberList, int nIndex )
 		{
 			MemberInfo member = memberList[ nIndex ];
 			Type declaringType = member as Type ?? member.DeclaringType;
@@ -130,6 +130,11 @@ namespace EditorActionCheck
 
 			// the selection belongs to the editor; actions only read it
 			if( member is MethodInfo && ( member.Name == "ClearSelection" || member.Name == "SelectPathByID" ) ) {
+				return "calls " + member.Name;
+			}
+
+			// AUTO-22189: only the path order action passes the user's selection on its dialog list to the editor
+			if( member is MethodInfo && member.Name == "SetSelectedIDs" && checkedType.Name != "PathOrderAction" ) {
 				return "calls " + member.Name;
 			}
 

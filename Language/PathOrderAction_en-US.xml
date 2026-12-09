@@ -3,7 +3,7 @@
 	<Message ID="PleaseSelectPath" Content="[Operation reminder] Please select a toolpath" />
 	<Message ID="OnlySinglePath" Content="[Operation reminder] Only one toolpath can be selected" />
 	<Message ID="InvalidFlagPosition" Content="[Operation reminder] Invalid flag position" />
-	<Message ID="Log_InsufficientPaths" Content="[Toolpath Sequencing] Insufficient paths, minimum 2 required" />
+	<Message ID="Log_InsufficientPaths" Content="[Toolpath Sequencing] Select at least 2 toolpaths" />
 	<Message ID="Log_SortFailed" Content="[Toolpath Sequencing] {0} sequencing failed to generate results, please verify the toolpath data" />
 	<Message ID="SortMethod_ShortestPath" Content="Shortest Path" />
 	<Message ID="SortMethod_CylinderVertical" Content="Round Tube Vertical" />

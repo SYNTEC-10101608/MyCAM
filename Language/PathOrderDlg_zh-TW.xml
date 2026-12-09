@@ -1,19 +1,30 @@
 ﻿<?xml version="1.0" encoding="utf-8"?>
 <ResMap>
 	<Message ID="PathOrderDlg" Content="路徑排序" />
+	<Message ID="m_pnlPathList" Content="路徑清單" />
+	<Message ID="m_colOrder" Content="順序" />
+	<Message ID="m_colLayer" Content="圖層" />
+	<Message ID="m_colProcess" Content="加工" />
+	<Message ID="m_colFlag" Content="旗標" />
+	<Message ID="m_tsbProcess" Content="加工" />
+	<Message ID="m_tsbNoProcess" Content="不加工" />
+	<Message ID="Layer" Content="圖層{0}" />
+	<Message ID="m_btnSetFlag" Content="設為旗標" />
+	<Message ID="m_btnMoveAfterFlag" Content="排到旗標後" />
 	<Message ID="m_pnlManual" Content="手動排序" />
-	<Message ID="m_lblInsertGuide" Content="雙擊路徑設為旗標；選取路徑後按 Enter，插入到旗標路徑之後。" />
+	<Message ID="m_lblInsertGuide" Content="雙擊路徑設為旗標；選取路徑後按 Enter，排到旗標後。" />
 	<Message ID="m_btnMoveUp" Content="上移" />
 	<Message ID="m_btnMoveDown" Content="下移" />
 	<Message ID="m_btnMoveToTop" Content="置頂" />
 	<Message ID="m_pnlAuto" Content="自動排序" />
 	<Message ID="m_lblSortMethod" Content="排序方式:" />
-	<Message ID="m_btnApply" Content="套用" />
-	<Message ID="m_lblStartPath" Content="以旗標路徑為起點" />
+	<Message ID="m_btnApply" Content="排序" />
+	<Message ID="m_lblStartPath" Content="以選取中順序最前的路徑為起點" />
 	<Message ID="m_lblCylinderAxis" Content="圓管軸向:" />
 	<Message ID="m_lblExtrusionDir" Content="拉伸軸方向:" />
 	<Message ID="m_lblRotationDir" Content="旋轉軸方向:" />
-	<Message ID="m_lblBandwidth" Content="分組帶寬:" />
+	<Message ID="m_lblRotationBandwidth" Content="分組角度:" />
+	<Message ID="m_lblExtrusionBandwidth" Content="分組間距:" />
 	<Message ID="m_lblRotationUnit" Content="度" />
 	<Message ID="SortMethod_ShortestPath" Content="最短路徑" />
 	<Message ID="SortMethod_CylinderVertical" Content="圓管直排" />

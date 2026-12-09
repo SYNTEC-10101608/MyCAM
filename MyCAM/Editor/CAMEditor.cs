@@ -815,6 +815,22 @@ namespace MyCAM.Editor
 			RaiseEntryEnableChanged();
 		}
 
+		// the path order wrote the tech layer or the machining state, or took the flag off a path; the axes are optimized
+		// at its end
+		private void OnPathOrderDataChanged( IReadOnlyList<string> pathIDList )
+		{
+			// the main paths stay as they are while the order runs, except the written ones
+			m_MainPathRenderer.SetPauseRefresh( false );
+			try {
+				ShowCAMData( pathIDList );
+			}
+			finally {
+				m_MainPathRenderer.SetPauseRefresh( true );
+			}
+			UpdatePathTreeNodeColors( pathIDList.ToList() );
+			RaiseEntryEnableChanged();
+		}
+
 		void DoOptimizeIKContinuity()
 		{
 			IReadOnlyList<string> IDList = m_DataManager.PathIDList;
@@ -1028,7 +1044,8 @@ namespace MyCAM.Editor
 			}
 
 			// the path order shows only the paths and their order numbers
-			if( action is PathOrderAction ) {
+			if( action is PathOrderAction pathOrderAction ) {
+				pathOrderAction.PathDataChanged += OnPathOrderDataChanged;
 				ManualStartIO( true );
 			}
 		}
@@ -1039,12 +1056,17 @@ namespace MyCAM.Editor
 				pathTargetAction.PathDataChanged -= OnPathDataChanged;
 			}
 
-			// a reorder is not optimized when it happens, so a changed order is optimized once at the end
+			// a reorder or a machining state written in the path order is not optimized when it happens, so a change
+			// of either is optimized once at the end
 			if( action is PathOrderAction pathOrderAction ) {
-				if( pathOrderAction.IsOrderChanged ) {
+				pathOrderAction.PathDataChanged -= OnPathOrderDataChanged;
+				if( pathOrderAction.IsOrderChanged || pathOrderAction.IsProcessChanged ) {
 					DoOptimizeIKContinuity();
 				}
 				ManualStartIO( false );
+
+				// the flag mark left the tree with its own color, which hides whether the path is machined
+				UpdatePathTreeNodeColors( m_DataManager.PathIDList.ToList() );
 			}
 			base.OnEditActionEnd( action );
 		}

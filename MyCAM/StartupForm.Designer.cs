@@ -53,7 +53,7 @@
 			this.m_tsmiCNCConnection = new System.Windows.Forms.ToolStripMenuItem();
 			this.m_tsmiController = new System.Windows.Forms.ToolStripMenuItem();
 			this.m_tsmiLanguage = new System.Windows.Forms.ToolStripMenuItem();
-			this.m_tsCAMFunction = new System.Windows.Forms.ToolStrip();
+			this.m_tsCAMFunction = new CommonUI.Controls.ClickThroughToolStrip();
 			this.m_tsbAddPath = new System.Windows.Forms.ToolStripButton();
 			this.m_tsbSplitPath = new System.Windows.Forms.ToolStripButton();
 			this.m_tsbDeletePath = new System.Windows.Forms.ToolStripButton();
@@ -77,13 +77,13 @@
 			this.m_tsbPathCompensation = new System.Windows.Forms.ToolStripButton();
 			this.m_tsbContourEdit = new System.Windows.Forms.ToolStripButton();
 			this.m_tsbMeasureCAM = new System.Windows.Forms.ToolStripButton();
-			this.m_tsMachiningFunction = new System.Windows.Forms.ToolStrip();
+			this.m_tsMachiningFunction = new CommonUI.Controls.ClickThroughToolStrip();
 			this.m_tsbSetOffset = new System.Windows.Forms.ToolStripButton();
 			this.m_tsbCalibrationPnt = new System.Windows.Forms.ToolStripButton();
 			this.m_tsbProcessSettings = new System.Windows.Forms.ToolStripButton();
 			this.m_tsbConvertNC = new System.Windows.Forms.ToolStripButton();
 			this.m_pnlToolBar = new System.Windows.Forms.Panel();
-			this.m_tsSimuFunc = new System.Windows.Forms.ToolStrip();
+			this.m_tsSimuFunc = new CommonUI.Controls.ClickThroughToolStrip();
 			this.m_tsbPlay = new System.Windows.Forms.ToolStripButton();
 			this.m_tsbPause = new System.Windows.Forms.ToolStripButton();
 			this.m_tsbStop = new System.Windows.Forms.ToolStripButton();
@@ -96,13 +96,13 @@
 			this.m_tsbSpeedUp = new System.Windows.Forms.ToolStripButton();
 			this.m_tsbSlowDown = new System.Windows.Forms.ToolStripButton();
 			this.m_tsbCheck = new System.Windows.Forms.ToolStripButton();
-			this.m_tsFileFunction = new System.Windows.Forms.ToolStrip();
+			this.m_tsFileFunction = new CommonUI.Controls.ClickThroughToolStrip();
 			this.m_tsbImport3DFile = new System.Windows.Forms.ToolStripButton();
 			this.m_tsbAddRevolution = new System.Windows.Forms.ToolStripButton();
 			this.m_tsbAddTube = new System.Windows.Forms.ToolStripButton();
 			this.m_tsbReadProjectFile = new System.Windows.Forms.ToolStripButton();
 			this.m_tsbSaveProjectFile = new System.Windows.Forms.ToolStripButton();
-			this.m_tsCADFunction = new System.Windows.Forms.ToolStrip();
+			this.m_tsCADFunction = new CommonUI.Controls.ClickThroughToolStrip();
 			this.m_tsbSewPart = new System.Windows.Forms.ToolStripButton();
 			this.m_tsbDesignSupportBracket = new System.Windows.Forms.ToolStripButton();
 			this.m_tsbAddPoint_BoundingBoxCenter = new System.Windows.Forms.ToolStripButton();
@@ -121,7 +121,7 @@
 			this.m_pnlLog = new System.Windows.Forms.Panel();
 			this.m_pnlMessages = new System.Windows.Forms.Panel();
 			this.m_pnlViewer = new System.Windows.Forms.Panel();
-			this.m_tsLayer = new System.Windows.Forms.ToolStrip();
+			this.m_tsLayer = new CommonUI.Controls.ClickThroughToolStrip();
 			this.m_tsbLayer1 = new System.Windows.Forms.ToolStripButton();
 			this.m_tsbLayer2 = new System.Windows.Forms.ToolStripButton();
 			this.m_tsbLayer3 = new System.Windows.Forms.ToolStripButton();
@@ -134,7 +134,7 @@
 			this.m_tsbLayer10 = new System.Windows.Forms.ToolStripButton();
 			this.m_tsbLayerNone = new System.Windows.Forms.ToolStripButton();
 			this.m_tsbNeedProcess = new System.Windows.Forms.ToolStripButton();
-			this.m_tsViewerToolBar = new System.Windows.Forms.ToolStrip();
+			this.m_tsViewerToolBar = new CommonUI.Controls.ClickThroughToolStrip();
 			this.m_tsbAXO = new System.Windows.Forms.ToolStripButton();
 			this.m_tsbXPos = new System.Windows.Forms.ToolStripButton();
 			this.m_tsbXNeg = new System.Windows.Forms.ToolStripButton();
@@ -1360,8 +1360,8 @@
 		private System.Windows.Forms.ToolStripMenuItem m_tsmiFile;
 		private System.Windows.Forms.ToolStripMenuItem m_tsmiCAD;
 		private System.Windows.Forms.ToolStripMenuItem m_tsmiCAM;
-		private System.Windows.Forms.ToolStrip m_tsCAMFunction;
-		private System.Windows.Forms.ToolStrip m_tsMachiningFunction;
+		private CommonUI.Controls.ClickThroughToolStrip m_tsCAMFunction;
+		private CommonUI.Controls.ClickThroughToolStrip m_tsMachiningFunction;
 		private System.Windows.Forms.ToolStripButton m_tsbSetOffset;
 		private System.Windows.Forms.ToolStripButton m_tsbProcessSettings;
 		private System.Windows.Forms.ToolStripButton m_tsbAddPath;
@@ -1375,7 +1375,7 @@
 		private System.Windows.Forms.ToolStripButton m_tsbToolVec;
 		private System.Windows.Forms.ToolStripButton m_tsbPathOrder;
 		private System.Windows.Forms.Panel m_pnlToolBar;
-		private System.Windows.Forms.ToolStrip m_tsCADFunction;
+		private CommonUI.Controls.ClickThroughToolStrip m_tsCADFunction;
 		private System.Windows.Forms.ToolStripButton m_tsbSetTraverseData;
 		private System.Windows.Forms.ToolStripButton m_tsbFlyCut;
 		private System.Windows.Forms.ToolStripButton m_tsbConvertNC;
@@ -1390,7 +1390,7 @@
 		private System.Windows.Forms.ToolStripButton m_tsbMeasureCAD;
 		private System.Windows.Forms.ToolStripButton m_tsbWireDiscreteVertex;
 		private System.Windows.Forms.ToolStripButton m_tsbAxisTransform;
-		private System.Windows.Forms.ToolStrip m_tsFileFunction;
+		private CommonUI.Controls.ClickThroughToolStrip m_tsFileFunction;
 		private System.Windows.Forms.ToolStripButton m_tsbImport3DFile;
 		private System.Windows.Forms.ToolStripButton m_tsbReadProjectFile;
 		private System.Windows.Forms.ToolStripButton m_tsbSaveProjectFile;
@@ -1405,7 +1405,7 @@
 		private System.Windows.Forms.Panel m_pnlLog;
 		private System.Windows.Forms.Panel m_pnlMessages;
 		private System.Windows.Forms.Panel m_pnlViewer;
-		private System.Windows.Forms.ToolStrip m_tsViewerToolBar;
+		private CommonUI.Controls.ClickThroughToolStrip m_tsViewerToolBar;
 		private System.Windows.Forms.Panel m_pnlCNC;
 		private System.Windows.Forms.Panel m_pnlCNCInfo;
 		private System.Windows.Forms.Panel m_pnlBottom;
@@ -1426,7 +1426,7 @@
 		private System.Windows.Forms.ToolStripMenuItem m_tsmiSetting;
 		private System.Windows.Forms.ToolStripMenuItem m_tsmiCNCConnection;
 		private System.Windows.Forms.ToolStripMenuItem m_tsmiSimulation;
-		private System.Windows.Forms.ToolStrip m_tsSimuFunc;
+		private CommonUI.Controls.ClickThroughToolStrip m_tsSimuFunc;
 		private System.Windows.Forms.ToolStripButton m_tsbPlay;
 		private System.Windows.Forms.ToolStripButton m_tsbPause;
 		private System.Windows.Forms.ToolStripButton m_tsbStop;
@@ -1444,7 +1444,7 @@
 		private System.Windows.Forms.ToolStripButton m_tsbNextPoint;
 		private System.Windows.Forms.ToolStripMenuItem m_tsmiController;
 		private System.Windows.Forms.ToolStripMenuItem m_tsmiCNC;
-		private System.Windows.Forms.ToolStrip m_tsLayer;
+		private CommonUI.Controls.ClickThroughToolStrip m_tsLayer;
 		private System.Windows.Forms.ToolStripButton m_tsbLayer1;
 		private System.Windows.Forms.ToolStripButton m_tsbLayer2;
 		private System.Windows.Forms.ToolStripButton m_tsbLayer3;

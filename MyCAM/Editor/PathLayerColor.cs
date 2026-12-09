@@ -1,14 +1,15 @@
 ﻿using System;
 using System.Collections.Generic;
 using System.Drawing;
+using System.Windows.Forms;
 using CommonUI.Theme;
 using OCC.Quantity;
 
 namespace MyCAM.Editor
 {
 	/// <summary>
-	/// The only definition of the path layer colors (data colors): the 3D path color and the layer swatch of the
-	/// main window tool bar both come from here.
+	/// The only definition of the path layer colors (data colors): the 3D path color and the layer swatches of the
+	/// main window tool bar and the path order tool bar all come from here.
 	/// </summary>
 	internal static class PathLayerColor
 	{
@@ -50,6 +51,19 @@ namespace MyCAM.Editor
 			double dDarkContrast = ( dLuminance + CONTRAST_OFFSET )
 				/ ( GetRelativeLuminance( ThemeColors.TEXT ) + CONTRAST_OFFSET );
 			return dLightContrast > dDarkContrast ? ThemeColors.TEXT_ON_ACCENT : ThemeColors.TEXT;
+		}
+
+		/// <summary>
+		/// Color the tech layer buttons of a tool bar as swatches, so that every layer tool bar looks the same.
+		/// </summary>
+		/// <param name="layerButtonList">The buttons of tech layer 1, 2, ... in order.</param>
+		public static void ApplySwatchColors( IReadOnlyList<ToolStripButton> layerButtonList )
+		{
+			for( int i = 0; i < layerButtonList.Count; i++ ) {
+				Color swatchColor = GetSwatchColor( i + 1 );
+				layerButtonList[ i ].BackColor = swatchColor;
+				layerButtonList[ i ].ForeColor = GetSwatchTextColor( swatchColor );
+			}
 		}
 
 		// index 0 is the path that is not machined, 1 to 10 are the tech layers

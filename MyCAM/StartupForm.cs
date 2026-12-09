@@ -995,14 +995,8 @@ namespace MyCAM
 		// each layer swatch shows the 3D path color of its tech layer (data colors from PathLayerColor)
 		void InitLayerSwatches()
 		{
-			ToolStripButton[] swatchArray = { m_tsbLayer1, m_tsbLayer2, m_tsbLayer3, m_tsbLayer4, m_tsbLayer5,
-				m_tsbLayer6, m_tsbLayer7, m_tsbLayer8, m_tsbLayer9, m_tsbLayer10 };
-			for( int i = 0; i < swatchArray.Length; i++ ) {
-				int nTechLayer = i + 1;
-				Color swatchColor = PathLayerColor.GetSwatchColor( nTechLayer );
-				swatchArray[ i ].BackColor = swatchColor;
-				swatchArray[ i ].ForeColor = PathLayerColor.GetSwatchTextColor( swatchColor );
-			}
+			PathLayerColor.ApplySwatchColors( new ToolStripButton[] { m_tsbLayer1, m_tsbLayer2, m_tsbLayer3,
+				m_tsbLayer4, m_tsbLayer5, m_tsbLayer6, m_tsbLayer7, m_tsbLayer8, m_tsbLayer9, m_tsbLayer10 } );
 		}
 
 		#region Get machine data
