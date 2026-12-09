@@ -14,6 +14,8 @@ namespace EditorActionCheck
 	// nothing.
 	// TEST-9: path order reorders at once, keeps the selection and the flag path, needs one selected path for the
 	// manual buttons, pauses the display while it runs and optimizes the axes once at the end after a change.
+	// AUTO-22189 (Plan 1.3): the shortest path starts at the first selected path, the sort needs two selected paths
+	// and several paths selected at the entry show no hint.
 	internal static class DirectActionCases
 	{
 		public static void Add( CaseList caseList, TestSession session )
@@ -25,9 +27,9 @@ namespace EditorActionCheck
 				() => CheckManualMoves( session ) );
 			caseList.Add( "path order: the flag moves by double click, Enter inserts after it",
 				() => CheckFlagInsert( session ) );
-			caseList.Add( "path order: the automatic sorts keep the flag and the selection",
-				() => CheckAutoSort( session ) );
-			caseList.Add( "path order: the manual buttons need exactly one selected path",
+			caseList.Add( "path order: the automatic sorts keep the flag and the selection, the shortest path "
+				+ "starts at the first selected path", () => CheckAutoSort( session ) );
+			caseList.Add( "path order: the manual buttons need exactly one selected path, several show no hint",
 				() => CheckManualNeedsOnePath( session ) );
 			caseList.Add( "path order: the display pauses, the axes are optimized at the end after a change only",
 				() => CheckDisplayAndOptimize( session ) );
@@ -176,16 +178,16 @@ namespace EditorActionCheck
 			MainWindowDriver driver = session.Driver;
 			List<string> orderBeforeList = driver.DataManager.PathIDList.ToList();
 			try {
-				string szSelectedID = orderBeforeList[ 1 ];
-				ActionDialogBase dialog = StartPathOrder( driver, szSelectedID );
+				string[] selectedIDArray = orderBeforeList.ToArray();
+				ActionDialogBase dialog = StartPathOrder( driver );
 				IEditorAction action = driver.CurrentCAMAction;
-				CaseList.Check( Reflect.GetField<ThemedButton>( dialog, "m_btnApply" ).Enabled,
-					"Apply is disabled with enough paths" );
 
-				// the shortest path starts at the flag path, which is not the selected one
+				// the shortest path starts at the first selected path, not at the flag path
 				string szFlagID = orderBeforeList[ 4 ];
 				DoubleClickTreeNode( driver, szFlagID );
-				driver.SelectPaths( szSelectedID );
+				driver.SelectPaths( selectedIDArray );
+				CaseList.Check( Reflect.GetField<ThemedButton>( dialog, "m_btnApply" ).Enabled,
+					"Apply is disabled with all paths selected" );
 				ComboBox sortMethod = Reflect.GetField<ComboBox>( dialog, "m_cmbSortMethod" );
 				for( int nMethod = 0; nMethod < sortMethod.Items.Count; nMethod++ ) {
 					sortMethod.SelectedIndex = nMethod;
@@ -194,11 +196,12 @@ namespace EditorActionCheck
 					CaseList.Check( new HashSet<string>( sortedIDList ).SetEquals( orderBeforeList ),
 						"sort " + nMethod + " changed the paths" );
 					if( nMethod == 0 ) {
-						CaseList.Check( sortedIDList[ 0 ] == szFlagID, "the shortest path did not start at the flag" );
+						CaseList.Check( sortedIDList[ 0 ] == orderBeforeList[ 0 ],
+							"the shortest path did not start at the first selected path" );
 					}
 					CaseList.Check( GetFlagPathID( action ) == szFlagID, "sort " + nMethod + " moved the flag" );
 					CheckFlagMark( driver, szFlagID );
-					CheckSelection( driver, szSelectedID );
+					CheckSelectionSet( driver, selectedIDArray, "sort " + nMethod );
 					CaseList.Check( driver.CurrentCAMAction == action, "sort " + nMethod + " ended the action" );
 				}
 			}
@@ -221,7 +224,7 @@ namespace EditorActionCheck
 				ActionDialogBase dialog = GetDialog( driver.CurrentCAMAction );
 				CaseList.Check( driver.GetSelectedPathIDList().Count == 2, "the entry changed the selection" );
 				CheckManualEnabled( dialog, false, "two selected paths" );
-				CaseList.Check( driver.LogCount > nLogCount, "two selected paths showed no hint" );
+				CaseList.Check( driver.LogCount == nLogCount, "two selected paths at the entry showed a hint" );
 
 				// with nothing selected neither the buttons nor Enter move anything
 				driver.TreeView.ClearSelection();
@@ -304,14 +307,17 @@ namespace EditorActionCheck
 			MainWindowDriver driver = session.Driver;
 			List<string> orderBeforeList = driver.DataManager.PathIDList.ToList();
 			try {
-				// sort once, so that the same sort from the same flag gives the same order again
-				ActionDialogBase dialog = StartPathOrder( driver );
+				// sort all paths once, so that the same sort from the same first path gives the same order again
+				string[] allIDArray = orderBeforeList.ToArray();
+				ActionDialogBase dialog = StartPathOrder( driver, allIDArray );
+				CaseList.Check( Reflect.GetField<ThemedButton>( dialog, "m_btnApply" ).Enabled,
+					"Apply is disabled with all paths selected" );
 				PressButton( dialog, "m_btnApply" );
 				driver.CAMEditor.EndCurrentAction();
 				MainWindowDriver.Wait( 100 );
 
 				int nOptimizeCount = CountOptimizeLogs( driver );
-				dialog = StartPathOrder( driver );
+				dialog = StartPathOrder( driver, allIDArray );
 				PathOrderAction action = (PathOrderAction)driver.CurrentCAMAction;
 				List<string> sortedIDList = driver.DataManager.PathIDList.ToList();
 				PressButton( dialog, "m_btnApply" );

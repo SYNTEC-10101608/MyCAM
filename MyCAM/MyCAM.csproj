@@ -175,6 +175,7 @@
       <DependentUpon>PathOrderDlg.cs</DependentUpon>
     </Compile>
     <Compile Include="Editor\Dialog\SortMethod.cs" />
+    <Compile Include="Editor\Dialog\PathOrderRow.cs" />
     <Compile Include="Editor\Dialog\SortParams.cs" />
     <Compile Include="Editor\Dialog\RCornerDlg.cs">
       <SubType>Form</SubType>
@@ -247,6 +248,7 @@
     <Compile Include="Helper\FileIO\DxfReader.cs" />
     <Compile Include="Helper\FormShow\DialogShowHelper.cs" />
     <Compile Include="Helper\RevolutionRecognition\RingShapedIdentifyHelper.cs" />
+    <Compile Include="Helper\CAM\PathOrderHelper.cs" />
     <Compile Include="Helper\CAM\PathSortHelper.cs" />
     <Compile Include="Helper\Simulation\CollisionHelper.cs" />
     <Compile Include="Helper\Simulation\FiveAxisSimuPathBuilder.cs" />

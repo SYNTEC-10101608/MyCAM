@@ -50,24 +50,27 @@
 | 非數值文字輸入（IP、路徑、G-code 等） | `TextBox` | `m_txt` |
 | 選項 | `CheckBox` / `RadioButton` / `ComboBox` / `CheckedListBox` | `m_chk` / `m_rdo` / `m_cmb` / `m_clb` |
 | 樹 | `MultiSelectTreeView` | `m_tv` |
-| 唯讀清單與欄 | `ThemedDataGridView`、`DataGridViewTextBoxColumn` | `m_dgv`、`m_col` |
+| 清單與欄（唯讀，或可拖曳排序） | `ThemedDataGridView`、`DataGridViewTextBoxColumn` | `m_dgv`、`m_col` |
 | 進度 | `LoadingBar`、`RoundedProgressBar` | `m_prg` |
 | 資料色的色塊 / 圓點 | `ColorSwatch` | `m_swt` |
 | 其他 | `TrackBar` / `PictureBox` / `ToolTip` / `Timer` | `m_trb` / `m_pic` / `m_ttp` / `m_tmr` |
-| 主視窗的選單與工具列 | `MenuStrip` / `ToolStrip` / `ToolStripButton` / `ToolStripMenuItem` / `ToolStripSeparator` | `m_ms` / `m_ts` / `m_tsb` / `m_tsmi` / `m_tss` |
+| 主視窗的選單與工具列；對話框中與主視窗外觀相同的工具列（路徑排序的圖層與加工） | `MenuStrip` / `ClickThroughToolStrip` / `ToolStripButton` / `ToolStripMenuItem` / `ToolStripSeparator` | `m_ms` / `m_ts` / `m_tsb` / `m_tsmi` / `m_tss` |
 
 1. 欄位名稱為「前綴 + PascalCase 名稱」，底線只用於分隔語意；控制項名稱就是語系 ID，屬於長期維護的契約。
    前綴只用於畫面自己擁有的控制項，從其他類別傳入的參考依一般物件命名。
 2. 所有數值輸入一律是 `DebouncedNumericUpDown`，以範圍屬性表達欄位限制；只顯示、從不輸入的值用 `ThemedLabel`。
 3. 畫面中有語意的區塊是 `SectionPanel`，區塊標題就是它的 `Text`，不另放標題標籤。
 4. `Panel` 只當無外觀容器：同一容器內多組 `RadioButton` 的分組、一起切換 `Enabled` / `Visible` 的區域、精靈的頁、
-   主視窗的區域。
+   主視窗的區域、對話框中與另一張卡片並排的卡片欄（第 5 節第 1 項）。
 5. 按鈕種類依 `ButtonKind`：對話框用 `Normal` / `Primary` / `Danger`，`Primary` 每個容器最多一個；
    `Start` / `Hold` / `Stop` 只用於 CNC 面板。
+6. 工具列一律用 `ClickThroughToolStrip`，不用 `ToolStrip`：視窗不在前景時，`ToolStrip` 的第一下點擊只用來啟動視窗，
+   使用者要點兩次。
 
 ## 5. 對話框
 
 1. 以 Designer 的固定座標排版，依 `ThemeMetrics` 的格線：卡片由上往下等寬排列，內容對稱的兩張卡片可左右並排；
+   一張高的卡片（如清單）可與一欄卡片左右並排，兩欄等寬，該欄以無外觀的 `Panel` 包住、欄內卡片由上往下等寬排列；
    卡片內以固定列距排列，輸入欄左緣對齊。不使用 `TableLayoutPanel`、`FlowLayoutPanel`、`Dock`、`Anchor`。
 2. 按鈕列在內容下方：主要動作在最右，取消在其左，輔助動作（重設、預覽…）靠左。
 3. 欄寬以 zh-TW、zh-CN 中較長的字串設計；Tab 順序依版面由上到下、由左到右。

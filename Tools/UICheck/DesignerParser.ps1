@@ -146,12 +146,21 @@ function ConvertTo-Size( [string]$szValue ) {
 	return $null
 }
 
-function Get-Bounds( $screen, [string]$name ) {
+# Bounds of a control from its Location and Size, or $null without them. -DefaultLocation reads a missing Location as
+# the default of a control, (0, 0), which the designer leaves out; for the callers that know the control is laid out
+# by those two only.
+function Get-Bounds( $screen, [string]$name, [switch]$DefaultLocation ) {
 	$props = $screen.Props[$name]
-	if ($null -eq $props -or -not $props.ContainsKey("Location") -or -not $props.ContainsKey("Size")) {
+	if ($null -eq $props -or -not $props.ContainsKey("Size")) {
 		return $null
 	}
-	$location = ConvertTo-Size $props["Location"]
+	if (-not $props.ContainsKey("Location") -and -not $DefaultLocation) {
+		return $null
+	}
+	$location = [pscustomobject]@{ Width = 0; Height = 0 }
+	if ($props.ContainsKey("Location")) {
+		$location = ConvertTo-Size $props["Location"]
+	}
 	$size = ConvertTo-Size $props["Size"]
 	return [pscustomobject]@{ Name = $name; Left = $location.Width; Top = $location.Height; Width = $size.Width; Height = $size.Height }
 }
